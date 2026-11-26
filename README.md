@@ -200,3 +200,17 @@ clears unsupported inherited fan state before publishing; no fan mode is
 decoded from report21. Global HVAC mode, vent actuator activation/position and
 actual heating/cooling demand are distinct; no vent position or climate action
 is inferred.
+
+### Write readiness and receive diagnostics
+
+After a confirmed write, a separate aptitude can restore write availability
+without waiting for two extra reports following one isolated checksum rejection.
+Successive explicit writes are supported; secondary reports and faults revoke
+the aptitude. Recovery/energy stabilization and no-replay protections remain.
+See [readiness and diagnostic rules](docs/protocol.md#write-readiness-and-diagnostic-refinements-after-the-27-november-trials).
+
+`Invalid frames` retains its existing identity and aggregate meaning for HA
+history. `Recognized report interruptions` and `Frame errors` separate benign
+packet-boundary transitions from receive errors. Both age sensors publish at
+most every10 seconds; internal freshness and other diagnostics keep their
+existing cadence. The reference YAML includes the two new optional counters.

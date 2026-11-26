@@ -157,6 +157,46 @@ static void test_readback() {
   Session expired;ready(expired);assert(expired.begin(c,40200));expired.delivered(true,40300);
   expired.observe(report(1,2400),100301);assert(expired.status==CommandStatus::UNCONFIRMED);
 }
+static void test_fast_write_readiness() {
+  Command c; assert(setpoint_command(0,24,c));
+  // The aptitude survives successful successor writes, including another isolated rejection.
+  Session s; ready(s);
+  for (uint32_t at : {40200U, 41000U, 42000U}) {
+    assert(s.write_ready(at) && s.begin(c,at));
+    assert(!s.begin(c,at+1)); s.delivered(true,at+2);
+    s.application_rx_fault(true);
+    assert(!s.write_ready(at+3) && s.pending());
+    s.observe(report(1,2400),at+4);
+    assert(s.status==CommandStatus::CONFIRMED && s.write_ready(at+4));
+    assert(!s.ready(at+4)); // recovery still requires three reports
+  }
+  assert(s.begin(c,42500));s.delivered(true,42600);s.observe(report(1,2400),42601);
+  assert(s.write_ready(42601) && !s.ready(42601)); // successor without rejection
+  s.observe(make_frame(0x24,87),43000);s.observe(report(1,2400),43001);
+  assert(!s.write_ready(43001)); // secondary transition revokes aptitude
+  for (int fault : {0,1,2,3,4,5,6}) {
+    Session t;ready(t);assert(t.begin(c,40200));
+    if(fault==0) {t.application_rx_fault(true);assert(t.status==CommandStatus::DELIVERY_UNKNOWN);continue;}
+    t.delivered(true,40201);t.application_rx_fault(true);
+    if(fault==1)t.application_rx_fault(true); // second checksum
+    if(fault==2)t.application_rx_fault(false); // framing/timeout, not checksum
+    if(fault==3)t.transport_fault();
+    if(fault==4){t.set_mounted(false);t.set_mounted(true);}
+    if(fault==5)t.observe(make_frame(0x26,175),40202);
+    if(fault==6)t.tick(100202); // original readback deadline
+    t.observe(report(1,2400),fault==6?100203:40203);
+    assert(!t.write_ready(fault==6?100203:40203));
+  }
+  Session mismatch;ready(mismatch);assert(mismatch.begin(c,40200));mismatch.delivered(true,40201);
+  mismatch.application_rx_fault(true);mismatch.observe(report(),40202);
+  assert(mismatch.pending() && !mismatch.write_ready(40202));
+  // Readback cannot revive readiness from an expired origin report.
+  Session stale;ready(stale);assert(stale.begin(c,100099));stale.delivered(true,100100);
+  stale.application_rx_fault(true);stale.observe(report(1,2400),100102);assert(!stale.write_ready(100102));
+  Session wrap;ready(wrap,UINT32_MAX-40100);assert(wrap.begin(c,UINT32_MAX-50));
+  wrap.delivered(true,UINT32_MAX-20);wrap.application_rx_fault(true);wrap.observe(report(1,2400),10);
+  assert(wrap.write_ready(10));wrap.tick(60011);assert(!wrap.write_ready(60011));
+}
 static void test_timeouts_wrap() {
   // Full and split reports straddle millis rollover without a false timeout.
   const auto packet=report();Framer parser;
@@ -261,6 +301,6 @@ int main(int argc,char **argv) {
     for(uint8_t m=0;m<9;m++){air_command(m,c);emit(c);}for(uint8_t m=0;m<3;m++){ecs_command(m,c);emit(c);}
     emit(vacation_clear_command());for(uint8_t p:{0x20,0x25,0x26,0x27,0x28}){recovery_command(p,c);emit(c);}return 0;
   }
-  test_framing();test_decoding();test_commands();test_readback();test_timeouts_wrap();test_recovery();test_experimental();
+  test_fast_write_readiness();test_framing();test_decoding();test_commands();test_readback();test_timeouts_wrap();test_recovery();test_experimental();
   std::cout<<"PASS: framing, 50k noisy packets, report21, all 6-zone masks, readback, wraparound, recovery, passive pages\n";
 }

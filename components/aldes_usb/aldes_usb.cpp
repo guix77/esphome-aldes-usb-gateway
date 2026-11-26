@@ -473,12 +473,15 @@ void AldesUSB::loop() {
       frame_at_ = event.at;
       const uint32_t failures = framer_.invalid + framer_.truncated;
       const auto expected_interruptions = framer_.resynchronized_frames;
+      const auto old_checksums = framer_.checksum_errors;
       framer_.feed_packet(event.data, event.size, event.at);
       if (framer_.invalid + framer_.truncated - failures != framer_.resynchronized_frames - expected_interruptions) {
         if (manual_tx_pending_) { manual_tx_pending_ = false; ESP_LOGE(TAG, "Manual page-control invalid frame; delivery unknown, no retry"); cancel_transport_(now); }
         if (navigation_ != NavigationPhase::IDLE) navigation_fail_("invalid or incomplete frame");
         const auto before = session_.status;
-        session_.application_rx_fault(); last_valid_=false;
+        const bool single_checksum = framer_.checksum_errors - old_checksums == 1 &&
+            framer_.invalid + framer_.truncated - failures == 1;
+        session_.application_rx_fault(single_checksum); last_valid_=false;
         ESP_LOGW(TAG, "Application RX framing rejected: command %s -> %s; RX packet size=%u at=%lu; no replay",
                  command_status_name(before), command_status_name(session_.status), unsigned(event.size), (unsigned long)event.at);
         if (diagnostic_mode_ || raw_logging_) {
@@ -530,7 +533,10 @@ void AldesUSB::loop() {
     // Session::tick resets its independent recovery counter on the same window.
     session_.tick(now); save_budget_();
   }
-  framer_.expire(now); session_.tick(now);
+  const auto before_expiry = framer_.truncated;
+  framer_.expire(now);
+  if (framer_.truncated != before_expiry) session_.revoke_write_aptitude();
+  session_.tick(now);
   if (manual_tx_pending_ && now - manual_tx_at_ >= protocol::TX_TIMEOUT_MS) {
     manual_tx_pending_ = false; ack_active_=false; ESP_LOGE(TAG, "Manual page-control USB delivery timeout; no retry"); cancel_transport_(now);
   }
@@ -594,11 +600,18 @@ void AldesUSB::request_mode(bool ecs, uint8_t mode) {
   request_(command);
 }
 void AldesUSB::request_vacation_clear() { request_(vacation_clear_command()); }
+bool AldesUSB::writes_available_(uint32_t now) const {
+  return allow_writes_ && !diagnostic_mode_ && persistence_ok_ && !shutting_down_ &&
+      !restart_waiting_ && usb_reset_phase_ == USBResetPhase::IDLE && usb::mounted() &&
+      !usb::reconnecting() && usb::idle() && !usb::pending_events() &&
+      usb::generation() == transport_generation_ && session_.write_ready(now) &&
+      !session_.pending() && !ack_active_ && !manual_tx_pending_ && !energy_phase_ &&
+      navigation_ == NavigationPhase::IDLE;
+}
 void AldesUSB::request_(const Command &command) {
   const uint32_t now = now_ms();
   // Check live transport as well as session state; API requests can arrive between loops.
-  if (ack_active_ || manual_tx_pending_ || energy_phase_ || navigation_ != NavigationPhase::IDLE || !usb::idle() || shutting_down_ || !persistence_ok_ || !usb::mounted() || usb::pending_events() || usb::generation() != transport_generation_ ||
-      !session_.begin(command, now)) {
+  if (!writes_available_(now) || !session_.begin(command, now)) {
     session_.reject(); ESP_LOGW(TAG, "Settings request rejected: diagnostic/read-only, stale, not ready, or busy"); return;
   }
   if (raw_logging_ || diagnostic_mode_) for(size_t offset=0;offset<command.frame.size;offset+=32) {
@@ -661,10 +674,17 @@ void AldesUSB::publish_diagnostics_(uint32_t now) {
       float(framer_.invalid + framer_.truncated), float(stats.rx_errors + stats.rearm_errors), float(stats.overflows),
       float(stats.get_lc), float(stats.set_lc), float(stats.set_cls), float(stats.send_break), float(session_.recovery_attempts),
       float(stats.device_descriptors), float(stats.configuration_descriptors), float(stats.string_descriptors),
-      float(stats.trace_drops), float(stats.bus_resets), last_valid_ ? (now-last_valid_at_)/1000.0f : NAN};
-  for (size_t i = 0; i < diagnostic_sensors_.size(); i++) if (diagnostic_sensors_[i] != nullptr) publish_changed(diagnostic_sensors_[i], values[i]);
+      float(stats.trace_drops), float(stats.bus_resets), last_valid_ ? (now-last_valid_at_)/1000.0f : NAN,
+      float(framer_.resynchronized_frames), float(framer_.invalid + framer_.truncated - framer_.resynchronized_frames)};
+  // Keep existing diagnostic indices (and HA identities); append the two new counters.
+  const bool publish_ages = !ages_published_ || now - last_age_publish_ >= 10000;
+  for (size_t i = 0; i < diagnostic_sensors_.size(); i++) {
+    if ((i == 0 || i == 16) && !publish_ages) continue;
+    if (diagnostic_sensors_[i] != nullptr) publish_changed(diagnostic_sensors_[i], values[i]);
+  }
+  if (publish_ages) { ages_published_ = true; last_age_publish_ = now; }
   const bool data = usb::mounted() && last_valid_ && now-last_valid_at_<=protocol::FRESH_MS;
-  const bool writable = allow_writes_ && !diagnostic_mode_ && persistence_ok_ && session_.ready(now) && !session_.pending() && !ack_active_ && !manual_tx_pending_ && !energy_phase_ && navigation_==NavigationPhase::IDLE && usb::idle();
+  const bool writable = writes_available_(now);
   const bool flags[] = {usb::mounted(), data, session_.pending(), session_.available(now), writable};
   for (size_t i = 0; i < diagnostic_binary_.size(); i++) if (diagnostic_binary_[i] != nullptr) publish_changed(diagnostic_binary_[i], flags[i]);
   const char *status = !persistence_ok_ ? "persistence_error_tx_disabled" :
@@ -672,8 +692,10 @@ void AldesUSB::publish_diagnostics_(uint32_t now) {
       usb_reset_phase_ != USBResetPhase::IDLE ? "usb_resetting" :
       restart_waiting_ && usb_restarts_ >= 3 ? "usb_restart_budget_exhausted" : restart_waiting_ ? "usb_off_restart_pending" :
       usb::reconnecting() ? "usb_reconnecting" :
-      !usb::mounted() ? "usb_not_mounted" : session_.recovery_blocked ? "recovery_blocked" :
-      session_.ready(now) ? (diagnostic_mode_ || !allow_writes_ ? "ready_read_only" : "ready") :
+      !usb::mounted() ? "usb_not_mounted" :
+      writable ? "ready" : session_.pending() ? command_status_name(session_.status) :
+      (ack_active_ || manual_tx_pending_ || energy_phase_ || navigation_!=NavigationPhase::IDLE) ? "protocol_transaction" : session_.recovery_blocked ? "recovery_blocked" :
+      session_.ready(now) ? (diagnostic_mode_ || !allow_writes_ ? "ready_read_only" : "writes_unavailable") :
       session_.available(now) ? "waiting_three_reports" : "waiting_report21";
   if (diagnostic_text_[0] != nullptr) publish_changed(diagnostic_text_[0], std::string(status));
   if (diagnostic_text_[1] != nullptr) {

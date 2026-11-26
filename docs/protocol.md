@@ -298,22 +298,56 @@ multiple setting changes. A counter specific to some USB writes, or another
 operating/session state, remains possible. One09→0A observation does not prove
 any interpretation. No entity or control behaviour is derived from this byte.
 
-## Proposals following the 27 November write trials (not implemented)
+## Write readiness and diagnostic refinements after the 27 November trials
 
-The detailed [capture analysis](captures/writes-2026-11-27.md) confirms fast
-application readback but about40 seconds extra write unavailability after each
-checksum rejection. application_rx_fault resets good_reports_; confirmation
-occurs on the first valid21 but ready() still requires three. Potential change:
-restore readiness immediately only for a confirmed targeted readback after an
-isolated framing rejection on an unchanged, continuously mounted generation,
-provided the transaction began ready. Keep three-report readiness after boot,
-reset, disconnect, queue loss and genuine RX errors. This requires dedicated
-fault-state tracking and tests; do not merely remove the three-report guard.
-The energy cycle's explicit three-report return criterion is a separate policy.
+A separate, session-local write aptitude now permits the next explicit write
+immediately after a matching readback. A write must begin with either three
+fresh21 reports or an aptitude earned by a previous confirmed write. Admission
+is snapshotted, so successive writes can each regain this aptitude even when
+each causes one checksum rejection. The rejected frame is never accepted or
+repaired: TX_DONE and a newer, valid, matching21 are still required.
 
-Diagnostics could expose recognized interruptions independently from checksum
-failures/timeouts. Preserve the existing total for compatibility, add a
-resynchronized/interrupted counter and a separate actual-error count. Current
-Invalid frames counts invalid+truncated, thus includes benign recognized
-interruptions. Do not change frame acceptance or transaction cancellation on
-that basis. Neither proposal has been implemented.
+Only one checksum rejection after TX_DONE qualifies for fast restoration. A
+second rejection, another framing fault, stale origin report, timeout, transport
+fault, reset or disconnect revokes eligibility. Every valid secondary report
+(including Ping4A) revokes both the aptitude and pending restoration eligibility;
+returning to21 does not restore them. Boot and secondary acquisitions retain
+the normal three-report stabilization rule. No retry or command replay is added.
+The energy loop still requires three fresh21 reports before completion; this
+write-specific aptitude neither resets recovery budgets nor clears their block.
+
+Writes available, actual settings admission, and Protocol status use a shared
+readiness predicate covering write enable, persistence, live USB/generation,
+queued events, shutdown/reset/reconnect, freshness and all concurrent operations.
+`ready` means writes are available, including through the readback aptitude;
+while pending, status is `usb_pending` or `awaiting_readback`. Active manual or
+energy transactions report `protocol_transaction`. `Last command result` still
+reports application confirmation separately. Ordinary diagnostics retain their
+one-second cadence; age publication does not delay them.
+
+Diagnostic counters are cumulative since boot and do not change frame acceptance:
+
+| YAML key / entity name | Meaning |
+|---|---|
+| `invalid_frames` / Invalid frames | Existing aggregate, invalid + truncated, including recognized interruptions. Key, name and entity generation remain unchanged to preserve HA identity/history. |
+| `recognized_interruptions` / Recognized report interruptions | Partial reports replaced by a complete, length/terminator/checksum-valid frame at a USB packet boundary. |
+| `frame_errors` / Frame errors | Existing aggregate minus recognized interruptions: checksum, framing and incomplete-frame errors. |
+
+The captured energy/write sequence therefore yields5 /2 /3 respectively. An
+unverified prefix or mere header resemblance never counts as a recognized
+interruption. Existing rejected-frame logs, validation and resynchronization
+rules remain in effect.
+
+Report21 age (`report_age`) and Last valid report age (`last_report_age`) are
+sampled for publication initially and at most once per10 seconds thereafter,
+including diagnostic publications triggered by buttons/settings requests.
+Unchanged values are suppressed as before. Internal clocks, the60-second
+freshness threshold, transaction deadlines and binary availability checks are
+unchanged; age display can lag the internal state by up to one sampling period.
+All elapsed-time calculations retain unsigned rollover handling.
+
+The owner subsequently validated successive K2 and K3 writes, rapid readiness,
+the two error counters and 10-second age publication on the T.One AIR. See the
+[hardware results](validation.md#hardware-validation-of-successive-writes-and-diagnostics).
+Hardware validation of the recognized-interruption counter remains pending a
+future energy cycle.

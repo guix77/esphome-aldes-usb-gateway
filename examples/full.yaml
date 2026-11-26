@@ -182,6 +182,10 @@ aldes_usb:
   ecs_level:
     name: DHW level
   diagnostics:
+    recognized_interruptions:
+      name: Recognized report interruptions
+    frame_errors:
+      name: Frame errors
     last_report_age:
       name: Last valid report age
     report21_fresh:

@@ -155,6 +155,7 @@ class AldesUSB : public Component {
   bool request_page23();
  protected:
   void request_(const protocol::Command &command);
+  bool writes_available_(uint32_t now) const;
   void on_frame_(const protocol::Frame &frame);
   static void rejected_callback_(void *context, const uint8_t *data, size_t size, const char *reason);
   static void frame_callback_(void *context, const protocol::Frame &frame);
@@ -173,7 +174,7 @@ class AldesUSB : public Component {
     sensor::Sensor *temperature{nullptr};
   };
   std::array<Zone, 6> zones_{};
-  std::array<sensor::Sensor *, 17> diagnostic_sensors_{};
+  std::array<sensor::Sensor *, 19> diagnostic_sensors_{};
   std::array<text_sensor::TextSensor *, 3> diagnostic_text_{};
   std::array<binary_sensor::BinarySensor *, 5> diagnostic_binary_{};
   ModeSelect *air_{nullptr}, *ecs_{nullptr};
@@ -184,6 +185,8 @@ class AldesUSB : public Component {
   protocol::Session session_{};
   bool diagnostic_mode_{true}, allow_writes_{false}, automatic_recovery_{false}, raw_logging_{false};
   bool published_available_{false}, persistence_ok_{false}, shutting_down_{false};
+  bool ages_published_{false};
+  uint32_t last_age_publish_{0};
   uint32_t last_diagnostics_{0}, last_publish_{0}, seen_overflows_{0}, seen_errors_{0};
   uint32_t transport_generation_{0}, stopped_at_{0}, budget_window_{0};
   uint16_t saved_used_{0};

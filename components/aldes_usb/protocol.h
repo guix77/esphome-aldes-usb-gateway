@@ -34,7 +34,7 @@ class Framer {
   uint32_t resynchronized_frames{0};
   void reset();
   void expire(uint32_t now);
-  uint32_t valid{0}, invalid{0}, truncated{0};
+  uint32_t valid{0}, invalid{0}, truncated{0}, checksum_errors{0};
  private:
   void reject_(const char *reason, size_t size);
   RejectedCallback rejected_{nullptr};
@@ -83,11 +83,14 @@ class Session {
   void set_options(bool writes, bool recovery) { writes_enabled_ = writes; recovery_enabled_ = recovery; }
   void set_mounted(bool mounted);
   void transport_fault();
-  void application_rx_fault();
+  void application_rx_fault(bool single_checksum = false);
+  void revoke_write_aptitude() { fast_write_ready_ = restore_write_ready_ = false; }
   void observe(const Frame &frame, uint32_t now);
   void tick(uint32_t now);
   bool available(uint32_t now) const;
   bool ready(uint32_t now) const { return available(now) && good_reports_ >= 3; }
+  // Readback-based write aptitude is independent of recovery stabilization.
+  bool write_ready(uint32_t now) const { return available(now) && (good_reports_ >= 3 || fast_write_ready_); }
   bool begin(const Command &command, uint32_t now);
   bool next_recovery(Command &out, uint32_t now);
   bool recovery_evidence_current(uint8_t page, uint32_t now) const {
@@ -120,6 +123,9 @@ class Session {
   uint32_t started_{0}, delivered_at_{0}, submitted_sequence_{0};
   uint32_t page_at_{0}, recovery_started_{0}, recovery_window_{0};
   bool recovery_started_valid_{false};
+  bool fast_write_ready_{false}, restore_write_ready_{false};
+  uint8_t write_checksum_faults_{0};
+  uint32_t write_origin_report_at_{0};
   Command command_{};
 };
 

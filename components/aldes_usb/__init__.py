@@ -55,6 +55,8 @@ DIAGNOSTIC_SENSORS = {
     "trace_drops": dict(accuracy_decimals=0),
     "bus_resets": dict(accuracy_decimals=0),
     "last_report_age": dict(unit_of_measurement="s", accuracy_decimals=1),
+    "recognized_interruptions": dict(accuracy_decimals=0),
+    "frame_errors": dict(accuracy_decimals=0),
 }
 DIAGNOSTIC_TEXT = ("status", "active_page", "last_command")
 DIAGNOSTIC_BINARY = ("usb_mounted", "data_available", "command_pending", "report21_fresh", "writes_available")

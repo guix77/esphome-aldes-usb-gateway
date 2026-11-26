@@ -347,3 +347,48 @@ now replay each captured rejected/readback pair and verify checksum rejection,
 continued waiting, confirmation and absence of USB restart/replay. The captured
 energy26 and both interruption prefixes also exercise decoding/resynchronization.
 No component behaviour changed for this validation record; no YAML compiled.
+
+## Readback aptitude and diagnostic publication — native regression coverage
+
+Implemented after the27 November hardware validation. Native ASan/UBSan tests exercise three successive
+writes, each with an isolated checksum rejection and matching readback, plus
+successor writes without rejection. They verify concurrent refusal, no replay,
+Protocol status/ Writes available agreement, mismatching readback, pre-TX_DONE
+errors, repeated/non-checksum faults, secondary transitions, transport loss,
+disconnect, stale origin, original deadline and millis rollover. Recovery and
+energy retain their separate three-report rule.
+
+Captured rejected setpoint frames and the two recognized energy interruptions
+produce Invalid frames=5, Recognized report interruptions=2, Frame errors=3.
+The existing invalid_frames key/index/name are unchanged; new diagnostics are
+appended. Adapter tests check both age sensors'10-second cadence, freshness
+expiration between publications, and rollover. Earlier clock-race tests now
+check ages at their next scheduled publication rather than demanding an
+immediate age publication. USB transport and experimental buttons are unchanged;
+no ESPHome YAML compilation is part of this validation.
+
+## Hardware validation of successive writes and diagnostics
+
+The owner reports the following post-OTA T.One AIR observations:
+
+| Event | K2: 19.5 → 19 °C | K3: 18.5 → 18 °C |
+|---|---|---|
+| New command accepted | — | 00:29:55.667, without waiting for three reports |
+| USB delivery confirmed (TX_DONE) | 00:29:50.573 | 00:30:10.565 |
+| Checksum mismatch rejected | 00:29:50.580 | 00:30:10.572 |
+| Matching readback confirmed | 00:29:50.720 | 00:30:10.724 |
+| Writes available ON; Protocol status ready | 00:29:51.267 | 00:30:11.465 |
+
+Readback followed TX_DONE by 147 ms for K2 and 159 ms for K3; readiness
+was reported 547 ms and 741 ms after the respective readbacks. The successive
+write was accepted using restored readiness. The owner observed no USB restart
+or replay, and confirmed the other setpoints and Air mode remained unchanged.
+Offset 86 of report21 remained 0A throughout these trials; its meaning remains
+unknown.
+
+Invalid frames and Frame errors both reached 2, corresponding to the two
+checksum rejections. The owner confirmed 10-second publication of the age sensors.
+The recognized-interruption counter still needs hardware validation during a
+future energy cycle; its classification has native test coverage only.
+These results are the owner's observations; raw logs for this run were not
+provided with the validation report.

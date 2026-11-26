@@ -198,9 +198,10 @@ static void test_rx_clock_races(){
    const auto packet=frame();time_at(at-1000);f.gateway.loop();time_at(at);
    // Simulate a complete RX arriving just after the loop-entry time sample.
    fake_timer_hook=[&](){time_at(at+2);enqueue_fragment(packet,0,64);enqueue_fragment(packet,64,26);};
-   f.gateway.loop();assert(f.available.state && age.has_state() && age.state>=0 && age.state<0.01f);
+   f.gateway.loop();assert(f.available.state);
    // ESPHome's RTOS-clock offset must not affect the transport clock domain.
-   fake_millis_bias=-10000;time_at(at+1002);f.gateway.loop();assert(f.available.state && age.state<2);
+   fake_millis_bias=-10000;time_at(at+10002);f.gateway.loop();
+   assert(f.available.state && age.has_state() && age.state>=10 && age.state<10.01f);
    fake_millis_bias=0;
   }
   clean();{
@@ -420,8 +421,85 @@ static void test_captured_write_readbacks() {
   }
  }
 }
+static void test_fast_successive_writes_and_status() {
+ clean(); {
+  Fixture f(true);esphome::binary_sensor::BinarySensor writes;
+  f.gateway.set_diagnostic_binary(4,&writes);stable(f.gateway);
+  assert(writes.state && f.status.state=="ready");
+  for(unsigned i=0;i<3;i++) {
+   uint32_t at=41000+i*3000;time_at(at);
+   const uint16_t target=uint16_t(i%2?2300:2400);
+   f.gateway.request_setpoint(0,target/100.0f);
+   assert(fake_deferred && !writes.state && f.status.state=="usb_pending");deferred();
+   driver->xfer_cb(0,0x81,0,88);time_at(at+100);f.gateway.loop();
+   auto bad=frame();bad.bytes[89]^=1;receive(f.gateway,bad,at+110);
+   assert(usb::running() && !writes.state);
+   receive(f.gateway,frame(0x21,target),at+1200);
+   assert(writes.state && f.status.state=="ready" && f.last_command.state=="confirmed_by_readback");
+   assert(!fake_deferred);
+  }
+  time_at(50000);f.gateway.request_setpoint(0,23);assert(fake_deferred);deferred();
+  driver->xfer_cb(0,0x81,0,88);time_at(50100);f.gateway.loop();
+  receive(f.gateway,frame(0x21,2300),50200);time_at(51200);f.gateway.loop();
+  assert(writes.state && f.status.state=="ready"); // successor without rejection
+  receive(f.gateway,report22(),53000);receive(f.gateway,frame(),54000);
+  assert(!writes.state && f.status.state!="ready");
+  f.gateway.request_setpoint(0,23);assert(!fake_deferred);
+ }
+}
+static void test_fast_write_partial_timeout() {
+ clean(); {
+  Fixture f(true);esphome::binary_sensor::BinarySensor writes;
+  f.gateway.set_diagnostic_binary(4,&writes);stable(f.gateway);
+  f.gateway.request_setpoint(0,24);deferred();
+  driver->xfer_cb(0,0x81,0,88);time_at(40200);f.gateway.loop();
+  auto bad=frame();bad.bytes[89]^=1;receive(f.gateway,bad,40210);
+  time_at(40300);enqueue_fragment(frame(),0,64);f.gateway.loop();
+  time_at(41801);f.gateway.loop(); // expiry without any new USB packet
+  receive(f.gateway,frame(0x21,2400),42000);time_at(43000);f.gateway.loop();
+  assert(f.last_command.state=="confirmed_by_readback" && !writes.state && f.status.state!="ready");
+  assert(usb::running() && !fake_deferred); // readback remains valid, aptitude is revoked
+ }
+}
+static void test_diagnostic_classification_and_age_cadence() {
+ clean(); {
+  Fixture f;esphome::sensor::Sensor legacy,interruptions,errors;
+  f.gateway.set_diagnostic_sensor(3,&legacy);f.gateway.set_diagnostic_sensor(17,&interruptions);f.gateway.set_diagnostic_sensor(18,&errors);
+  for(const uint8_t *bytes:{write_0_rejected,write_1_rejected,write_2_rejected}) {
+   Frame bad{};bad.size=90;std::copy(bytes,bytes+90,bad.bytes.begin());receive(f.gateway,bad,100);
+  }
+  Frame energy{};energy.size=175;std::copy(energy_current_capture,energy_current_capture+175,energy.bytes.begin());
+  time_at(200);enqueue_fragment(frame(),0,64);f.gateway.loop();receive(f.gateway,energy,201);
+  time_at(300);enqueue_fragment(energy,0,64);f.gateway.loop();receive(f.gateway,frame(),301);
+  time_at(1301);f.gateway.loop();
+  assert(legacy.state==5 && interruptions.state==2 && errors.state==3);
+ }
+ for(uint32_t start:{10000U,UINT32_MAX-5000}) {
+  clean(); {
+   Fixture f;esphome::sensor::Sensor age,last;
+   f.gateway.set_diagnostic_sensor(0,&age);f.gateway.set_diagnostic_sensor(16,&last);
+   receive(f.gateway,frame(),start);assert(age.state==0 && last.state==0);
+   auto count=age.publications, other=last.publications;
+   for(uint32_t dt=1000;dt<10000;dt+=1000) {
+    time_at(start+dt);f.gateway.loop();
+    assert(age.publications==count && last.publications==other);
+   }
+   time_at(start+10000);f.gateway.loop();assert(age.state==10 && last.state==10);
+   assert(age.publications==count+1 && last.publications==other+1);
+   // Internal freshness is checked every loop, independent of age publication.
+   time_at(start+60000);f.gateway.loop();assert(f.available.state);
+   time_at(start+60001);f.gateway.loop();
+   assert(age.state==60 && last.state==60); // next age sample not due yet
+   // Binary diagnostics retain their usual one-second cadence.
+   time_at(start+61001);f.gateway.loop();assert(!f.available.state);
+  }
+ }
+}
 int main(){
  uint8_t n;driver=usbd_app_driver_get_cb(&n);
+ test_fast_write_partial_timeout();
+ test_fast_successive_writes_and_status();
+ test_diagnostic_classification_and_age_cadence();
  test_direct_21_to_22_and_recovery_blocked_button();
  test_navigation_to_22();
  test_secondary_and_periodic_energy();
