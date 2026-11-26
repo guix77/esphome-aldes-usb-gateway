@@ -30,7 +30,8 @@ class Framer {
   void set_callback(Callback callback, void *context) { callback_ = callback; context_ = context; }
   using RejectedCallback = void (*)(void *, const uint8_t *, size_t, const char *);
   void set_rejected_callback(RejectedCallback callback) { rejected_ = callback; }
-  void feed_packet(const uint8_t *p, size_t n, uint32_t now);
+  void feed_packet(const uint8_t *p, size_t n, uint32_t now, bool expect_hello = false);
+  uint32_t interrupted_for_hello{0};
   void reset();
   void expire(uint32_t now);
   uint32_t valid{0}, invalid{0}, truncated{0};
@@ -40,6 +41,8 @@ class Framer {
   void consume_();
   void drop_(size_t n);
   Frame buffer_{};
+  Frame candidate_{};
+  bool replaying_{false};
   uint32_t last_byte_{0};
   Callback callback_{nullptr};
   void *context_{nullptr};

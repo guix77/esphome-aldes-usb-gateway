@@ -5,3 +5,16 @@ __pycache__/
 *.pyc
 secrets.yaml
 .DS_Store
+
+# Local private captures and configurations
+/captures/
+.env
+.env.*
+!.env.example
+*.token
+*.key
+*.pem
+credentials.json
+secrets.*.yaml
+*-personal.yaml
+*-personal.yml

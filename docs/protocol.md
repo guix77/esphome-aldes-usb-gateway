@@ -158,3 +158,100 @@ hashes and validation commentary are not PAC fields and are not added as entitie
 
 Vacation timestamps share the clock conversion and timezone. Zero, invalid or
 stale dates are unavailable independently; neither is a writable date entity.
+
+## Observations de navigation sur la T.One AIR
+
+Relevés rapportés par l'utilisateur : ACK 21 depuis 21 a été suivi de 20,
+22 ou 23 ; ACK 22 depuis 22 de 23 ou parfois 24 ; ACK 23 depuis 23 de 24.
+ACK 24 depuis 24 a été suivi du Ping 4A ; Pong 13 depuis 4A de 24, ou de 21
+lorsqu'une consigne avait changé. Depuis 24, ACK 25 a conduit deux fois à 26 ;
+ACK 27 a conduit à 28. ACK 26 depuis 26 a ramené 21 ou 24 selon la page
+précédente ; ACK 28 depuis 28 a ramené 24. Depuis 24, ACK 20, 21, 22, 23,
+26 et 28 n'ont pas changé la page active pendant les observations.
+
+La boucle 21 → ACK 25 → 26 → ACK 26 → 21 a été observée une fois sans
+changement de consigne. Il reste à confirmer sa reproductibilité ; le délai de
+retour spontané de six minutes n'est pas établi. Ces résultats ne démontrent
+pas que les contrôles sont des acquittements ou des sélecteurs de page.
+
+Sur l'installation AIR, le bloc 26 à l'offset 149 a été comparé à l'IHM :
+chauffage 3145 kWh, climatisation 119 kWh, total 3264 kWh ; coûts respectifs
+849,15 € et 32,13 €. Les octets de la capture correspondante sont nécessaires
+pour établir indépendamment le mapping AIR et l'échelle des coûts.
+
+## Secondary entities implemented from the AIR capture set
+
+`model: AIR` (default) and `model: AQUAAIR` select different 24 mappings.
+`secondary` entities retain their last observation across page changes and USB
+reconnections. Numeric observations expire after 24 hours without reacquisition;
+configuration/program text remains the last observed configuration. Nothing is
+published before a complete checksum-valid report. Unchanged values are suppressed.
+
+| Report | Exposed fields | Evidence / limits |
+|---|---|---|
+|20|TOP/BOT version words, LE16 offsets5/9|Raw version numbers; no invented model or serial number|
+|22|Heat min/max and cool min/max, LE16 offsets9/11/13/15 /100|Community complete22 fixture and local captures; other parameters unnamed|
+|23|Program A/B/C/D, seven LE32 day words from5|Text: seven six-digit hexadecimal masks, Monday first, bit0=00h; only low24bits interpreted; upper bits unknown|
+|24 AIR|Outside temperature45 /100; compressor target41 and actual43 /10|IHM photo at20:52 confirms15Hz and34.7Hz versus15/35 in nearby capture; not millisecond-synchronous|
+|24 AquaAIR|Outside45, DHW47/49, gas57, outside exchanger61, compressor outlet75 /100|Community mapping; not transferred to AIR|
+|26|DHW/cooling/heating energies and summed total; same costs|Final block149: six LE32; kWh then milli-EUR. Captured119/3145kWh and32.13/849.15EUR match rounded IHM|
+
+Numeric technical fields are diagnostic. Energies use kWh/energy/total_increasing;
+costs use EUR/monetary/total_increasing. AIR omits all DHW entities. Zero energy
+is valid. -40C in technical fields is treated as unavailable. No damper/action
+state is derived. No runtime reset of an energy counter is invented.
+
+AIR offsets39 (/10 fan rpm),51/53 (Th5/Th6),59 (Th3),67 (ThoR1)
+remain probable correlations. Offset75 is not compressor-outlet temperature on
+AIR: the heating capture remains near30C while IHM shows about59C. Offsets25/37,
+pressure, current, EEV and other undocumented values stay unexposed. The22 word
+at87 is270 in the local capture, consistent with0.270EUR/kWh; tariff assignment
+and scale are still candidates, so no tariff business entity is created.
+No historical month/date/period is assigned to25/27/28.
+
+`energy_poll_interval: 0s` disables periodic acquisition. An explicitly enabled
+interval must be at least1h. The diagnostic read-only acquisition starts only
+from three fresh21 reports, submits ACK25 once, waits for26 and USB delivery,
+submits ACK26 once after the shared5s minimum, then waits for three fresh21.
+One cycle lasts at most180s; unexpected pages/refusals stop it without retries.
+No24 navigation is automated. Manual ACK requests are refused while a periodic
+cycle is active. The loop has one complete real-world validation; keep it off
+until further supervised validation. Native tests simulate the full cycle.
+
+## État individuel des bouches — résultats et pistes restantes
+
+Les essais sur la T.One AIR de l'utilisateur n'ont identifié aucun champ
+représentant directement l'état individuel des bouches dans les rapports
+`0x21` et `0x24`. Les configurations comparées étaient : toutes les bouches
+fermées, K1 seule ouverte, K3 seule ouverte, puis K1 et K3 ouvertes.
+
+Dans le rapport `0x24`, le mot aux offsets 25–26 (offsets comptés depuis zéro
+sur la trame complète) vaut 0 à l'arrêt et 3 dans toutes les configurations
+de chauffage testées. Dans ces observations, il ne représente donc directement
+ni l'identité ni le nombre de bouches ouvertes. Sa signification reste inconnue.
+
+Dans le rapport `0x21`, aucun changement identifiable associé à la fermeture
+d'une bouche n'a été observé indépendamment des changements de consigne.
+Ces résultats ne permettent pas de déduire un état individuel fiable à partir
+des consignes, du mode air, de la ventilation ou de la demande de chauffage.
+
+Les pistes restantes sont :
+
+- Le registre 5029 (`0x13A5`), identifié dans le projet
+  [TOUG](https://github.com/djtef/toug/blob/main/doc/telecommande.md).
+  Son existence sur le protocole de la télécommande ne démontre pas son
+  exposition par USB, ni une mesure de la position mécanique des bouches.
+- Le décodage des états des bouches dans les fichiers `.hst` décrit par
+  AndroidDRE dans le [message 580 du forum HACF](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/580).
+  Il reste à rapprocher ces états des rapports et échanges USB.
+- L'exploration des commandes USB encore inconnues, à partir de captures
+  permettant d'établir leur rôle et leur contexte d'utilisation.
+- Le reverse engineering du firmware lorsqu'une version déchiffrée sera
+  disponible, notamment pour rechercher la construction des rapports USB et
+  les références aux états des canaux.
+
+La conclusion reste limitée aux rapports, configurations et fenêtres de capture
+examinés : aucune correspondance directe n'a été identifiée à ce stade. Cela
+ne prouve pas que l'information est absente du protocole USB ; elle pourrait
+être exposée dans un autre rapport, par une commande encore inconnue ou sous
+un encodage qui n'a pas encore été reconnu.

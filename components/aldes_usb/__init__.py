@@ -15,6 +15,11 @@ ZoneClimate = ns.class_("ZoneClimate", climate.Climate)
 ModeSelect = ns.class_("ModeSelect", select.Select)
 VacationClearButton = ns.class_("VacationClearButton", button.Button)
 ReconnectUSBButton = ns.class_("ReconnectUSBButton", button.Button)
+PongButton = ns.class_("PongButton", button.Button)
+AckButton = ns.class_("AckButton", button.Button)
+Page23Button = ns.class_("Page23Button", button.Button)
+Page22Button = ns.class_("Page22Button", button.Button)
+NavigationTestButton = ns.class_("NavigationTestButton", button.Button)
 ResetUSBButton = ns.class_("ResetUSBButton", button.Button)
 ObservedSensor = ns.class_("ObservedSensor", sensor.Sensor)
 ObservedTextSensor = ns.class_("ObservedTextSensor", text_sensor.TextSensor)
@@ -60,13 +65,41 @@ def validate_zones(config):
         raise cv.Invalid("Set diagnostic_mode: false before enabling allow_writes")
     if any(key in config for key in ("pac_clock", "vacation_departure", "vacation_return")) and "time_id" not in config:
         raise cv.Invalid("Timestamp entities require time_id referencing a standard ESPHome time component with the PAC timezone")
+    interval = config.get("energy_poll_interval")
+    if interval is not None and 0 < interval.total_milliseconds < 3600000:
+        raise cv.Invalid("energy_poll_interval must be disabled (0s) or at least 1h")
+    secondary = config.get("secondary", {})
+    air_only = ("compressor_target_frequency", "compressor_frequency")
+    aqua_only = ("dhw_top_temperature", "dhw_bottom_temperature", "gas_temperature", "outside_exchanger_temperature", "compressor_outlet_temperature")
+    if any(k in secondary for k in (aqua_only if config.get("model", "AIR") == "AIR" else air_only)):
+        raise cv.Invalid("secondary temperature/frequency fields must match the selected model")
     return config
+
+SECONDARY_SENSORS = {
+ "top_version": (0, "", None, None), "bottom_version": (1, "", None, None),
+ "heating_minimum": (2,"°C","temperature","measurement"), "heating_maximum": (3,"°C","temperature","measurement"),
+ "cooling_minimum": (4,"°C","temperature","measurement"), "cooling_maximum": (5,"°C","temperature","measurement"),
+ "outside_temperature": (6,"°C","temperature","measurement"),
+ "compressor_target_frequency": (7,"Hz","frequency","measurement"), "compressor_frequency": (8,"Hz","frequency","measurement"),
+ "dhw_top_temperature": (7,"°C","temperature","measurement"), "dhw_bottom_temperature": (8,"°C","temperature","measurement"),
+ "gas_temperature": (9,"°C","temperature","measurement"), "outside_exchanger_temperature": (10,"°C","temperature","measurement"), "compressor_outlet_temperature": (11,"°C","temperature","measurement"),
+ **{f"{post}_energy": (12+i,"kWh","energy","total_increasing") for i,post in enumerate(("dhw","cooling","heating","total"))},
+ **{f"{post}_cost": (16+i,"EUR","monetary","total_increasing") for i,post in enumerate(("dhw","cooling","heating","total"))},
+}
+def secondary_schema(v):
+    args = {"entity_category": "diagnostic", "unit_of_measurement": v[1], "accuracy_decimals": 2}
+    if v[2]: args["device_class"] = v[2]
+    if v[3]: args["state_class"] = v[3]
+    return sensor.sensor_schema(ObservedSensor, **args)
 
 CONFIG_SCHEMA = cv.All(cv.Schema({
     cv.GenerateID(): cv.declare_id(AldesUSB),
     cv.Optional("diagnostic_mode", default=True): cv.boolean,
     cv.Optional("allow_writes", default=False): cv.boolean,
     cv.Optional("automatic_recovery", default=False): cv.boolean,
+    cv.Optional("model", default="AIR"): cv.one_of("AIR", "AQUAAIR", upper=True),
+    cv.Optional("energy_poll_interval", default="0s"): cv.positive_time_period_milliseconds,
+    cv.Optional("secondary", default={}): cv.Schema({**{cv.Optional(k): secondary_schema(v) for k,v in SECONDARY_SENSORS.items()}, **{cv.Optional("program_"+p): text_sensor.text_sensor_schema(ObservedTextSensor, entity_category="diagnostic") for p in "abcd"}}),
     cv.Optional("raw_logging", default=False): cv.boolean,
     cv.Optional("zones", default=[]): cv.ensure_list(ZONE_SCHEMA),
     cv.Optional("air_mode"): select.select_schema(ModeSelect),
@@ -76,6 +109,11 @@ CONFIG_SCHEMA = cv.All(cv.Schema({
     cv.Optional("pac_clock"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp", entity_category="diagnostic"),
     cv.Optional("vacation_departure"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp"),
     cv.Optional("vacation_return"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp"),
+    **{cv.Optional(f"ack_{p:02x}"): button.button_schema(AckButton, entity_category="diagnostic", icon="mdi:flask") for p in range(0x20, 0x29)},
+    cv.Optional("pong_13"): button.button_schema(PongButton, entity_category="diagnostic", icon="mdi:flask"),
+    cv.Optional("advance_page23"): button.button_schema(Page23Button, entity_category="diagnostic", icon="mdi:arrow-right"),
+    cv.Optional("advance_page22"): button.button_schema(Page22Button, entity_category="diagnostic", icon="mdi:arrow-right"),
+    cv.Optional("navigation_test"): button.button_schema(NavigationTestButton, entity_category="diagnostic", icon="mdi:swap-horizontal"),
     cv.Optional("clear_vacation"): button.button_schema(VacationClearButton),
     cv.Optional("reconnect_usb", default={"name": "Reconnect USB"}): button.button_schema(
         ReconnectUSBButton, entity_category="diagnostic", icon="mdi:usb"),
@@ -132,9 +170,25 @@ async def to_code(config):
     if "clear_vacation" in config:
         ent = await button.new_button(config["clear_vacation"])
         cg.add(ent.set_parent(var))
-    for key in ("reconnect_usb", "reset_usb"):
+    for key in ("reconnect_usb", "reset_usb", "navigation_test", "advance_page22", "advance_page23", "pong_13"):
+        if key not in config:
+            continue
         ent = await button.new_button(config[key])
         cg.add(ent.set_parent(var))
+    for page in range(0x20, 0x29):
+        key = f"ack_{page:02x}"
+        if key in config:
+            ent = await button.new_button(config[key])
+            cg.add(ent.set_parent(var))
+            cg.add(ent.set_page(page))
+    cg.add(var.set_model_aqua(config["model"] == "AQUAAIR"))
+    cg.add(var.set_energy_poll_interval(config["energy_poll_interval"].total_milliseconds))
+    for key, spec in SECONDARY_SENSORS.items():
+        if key in config["secondary"]:
+            cg.add(var.set_secondary_sensor(spec[0], await sensor.new_sensor(config["secondary"][key])))
+    for i, p in enumerate("abcd"):
+        if "program_"+p in config["secondary"]:
+            cg.add(var.set_secondary_text(i, await text_sensor.new_text_sensor(config["secondary"]["program_"+p])))
     d = config["diagnostics"]
     for index, key in enumerate(DIAGNOSTIC_SENSORS):
         if key in d:

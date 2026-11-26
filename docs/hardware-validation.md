@@ -163,3 +163,29 @@ timestamped frame/control traces, requested/observed/IHM values, unmodified
 fields and recovery reservations. Mark each result as PC enumeration, ESP32/PAC
 USB receipt, report readback or physical/IHM confirmation. Successful software
 simulation remains a separate category.
+
+## Observed spontaneous report transition
+
+On the user's PAC, a valid report 0x22 was followed about 20 seconds later
+by report 0x21 without an intervening visible application TX. This is one
+observation, not a guaranteed transition or a command to request 0x21.
+Manual advance buttons refuse concurrent transfers and repeat requests while
+the same page remains active; a newly observed different page permits a later
+attempt when the relevant page returns. Unknown delivery is not retried.
+
+## Manual ACK experiments
+
+Diagnostic-only ACK buttons send one selected 8-byte control on any fresh
+valid active report. ACK 24 is extrapolated and experimental. A transaction
+waits for USB delivery and a subsequent report, with a 5-second minimum
+interval between manually initiated experiments and no automatic follow-up.
+Observed on this installation: 41/21 was followed by 20, 22 or 23; 40/20 by
+21 or 22; 42/22 by 21, 23 or 24; 43/23 by 24. These observations do not
+prove whether the controls are acknowledgements or page selectors.
+
+## Observed Ping after ACK 24
+
+On the user's PAC, ACK 24 was delivered and followed by the exact 7-byte
+Ping FA FD 07 FF 4A FE BB, repeated every 10 seconds. A manual diagnostic
+button can send FD FA 07 FF 13 FE F2 after a fresh matching Ping. Its effect
+and the next report are not yet validated; no automatic Pong is sent.

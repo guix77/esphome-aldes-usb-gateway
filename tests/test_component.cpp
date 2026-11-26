@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Actual ESPHome adapter, state machine and USB driver with fake platform I/O.
 #include "aldes_usb.h"
+#include "fixtures/secondary_captures.h"
 #include "usb_descriptors.h"
 #include "tinyusb.h"
 #include "nvs.h"
@@ -212,8 +213,142 @@ static void test_rx_clock_races(){
  }
  clean();
 }
+static Frame report22();
+static void test_navigation() {
+ clean(); {
+  Fixture f(false, true); stable(f.gateway);
+  assert(f.gateway.request_navigation_test()); assert(!f.gateway.request_navigation_test());
+  deferred(); assert(fake_transfers.back().size==8 && fake_transfers.back().buffer[4]==0x41);
+  driver->xfer_cb(0,0x81,0,8); time_at(40200); f.gateway.loop();
+  const auto partial = frame(); enqueue_fragment(partial,0,64); time_at(40250); f.gateway.loop();
+  auto hello = frame(0x20); const uint8_t prefix[] = {0xFA,0xFD,0x29,0xFF,0x20,0x34,0x81,0x08,0x00,0x03,0x00,0x02,0x00,0x01,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x25,0x00,0x00,0x00,0x01};
+  std::copy(prefix,prefix+sizeof(prefix),hello.bytes.begin()); seal(hello.bytes.data(),hello.size);
+  receive(f.gateway,hello,40300); deferred();
+  assert(fake_transfers.back().size==8 && fake_transfers.back().buffer[4]==0x40);
+  driver->xfer_cb(0,0x81,0,8); time_at(40400); f.gateway.loop();
+  receive(f.gateway,frame(),40500); receive(f.gateway,frame(),60500); receive(f.gateway,frame(),80500);
+  assert(f.gateway.request_navigation_test());
+ }
+ clean(); {
+  Fixture f(false,true); stable(f.gateway); assert(f.gateway.request_navigation_test()); deferred();
+  driver->xfer_cb(0,0x81,0,8); time_at(40200); f.gateway.loop();
+  auto count=in_count(); time_at(220200); f.gateway.loop();
+  receive(f.gateway,frame(0x25),220300); assert(in_count()==count && !fake_deferred);
+  assert(!f.gateway.request_navigation_test());
+ }
+}
+static void test_direct_21_to_22_and_recovery_blocked_button() {
+ clean(); {
+  Fixture f(false,true); stable(f.gateway); assert(f.gateway.request_navigation_test()); deferred();
+  driver->xfer_cb(0,0x81,0,8); time_at(40200); f.gateway.loop();
+  receive(f.gateway,report22(),40300); assert(!fake_deferred);
+  assert(!f.gateway.request_navigation_test()); assert(f.gateway.request_page22());
+  assert(!f.gateway.request_page22());
+ }
+ clean(); {
+  Fixture f(false,true); receive(f.gateway,report22(),100); assert(f.gateway.request_page22()); deferred();
+  driver->xfer_cb(0,0x81,0,8); time_at(200); f.gateway.loop();
+  auto page=frame(0x23); page.size=119; page.bytes[2]=119; page.bytes[117]=0xFE; seal(page.bytes.data(),page.size);
+  receive(f.gateway,page,300); assert(f.gateway.request_page23());
+ }
+}
+static void test_navigation_to_22() {
+ clean(); {
+  Fixture f(false,true); stable(f.gateway); assert(f.gateway.request_navigation_test()); deferred();
+  driver->xfer_cb(0,0x81,0,8); time_at(40200); f.gateway.loop();
+  receive(f.gateway,frame(0x20),40300); deferred();
+  driver->xfer_cb(0,0x81,0,8); time_at(40400); f.gateway.loop();
+  receive(f.gateway,report22(),40500); assert(f.gateway.request_page22());
+  assert(!f.gateway.request_page22() && !f.gateway.request_navigation_test());
+  deferred(); driver->xfer_cb(0,0x81,0,8); time_at(40600); f.gateway.loop();
+  receive(f.gateway,report22(),60500); assert(!f.gateway.request_page22());
+  receive(f.gateway,frame(),80500); receive(f.gateway,frame(),100500); receive(f.gateway,frame(),120500);
+  receive(f.gateway,report22(),140500); assert(f.gateway.request_page22());
+ }
+}
+static Frame report22() {
+ auto f=frame(0x22); f.size=112; f.bytes[2]=112; f.bytes[39]=0; f.bytes[110]=0xFE; seal(f.bytes.data(),f.size); return f;
+}
+static void test_page22_manual() {
+ clean(); {
+  Fixture f(false,true); assert(!f.gateway.request_page22());
+  receive(f.gateway,report22(),100); time_at(60101); assert(!f.gateway.request_page22());
+  receive(f.gateway,report22(),60200); assert(f.gateway.request_page22()); assert(!f.gateway.request_page22());
+  deferred(); const uint8_t expected[]={0xFD,0xFA,0x08,0xFF,0x42,0x22,0xFE,0xA0};
+  assert(fake_transfers.back().size==8 && std::memcmp(fake_transfers.back().buffer,expected,8)==0);
+  driver->xfer_cb(0,0x81,0,8); time_at(60300); f.gateway.loop(); const auto count=in_count();
+  receive(f.gateway,frame(0x25),60400); assert(in_count()==count && !fake_deferred);
+ }
+ clean(); {
+  Fixture f(false,true); receive(f.gateway,report22(),100); assert(f.gateway.request_page22()); deferred();
+  time_at(90100); f.gateway.loop(); assert(!f.gateway.request_page22());
+ }
+}
+static void test_page23_manual() {
+ clean(); {
+  Fixture f(false,true); assert(!f.gateway.request_page23());
+  auto page=frame(0x23); page.size=119; page.bytes[2]=119; page.bytes[39]=0; page.bytes[117]=0xFE; seal(page.bytes.data(),page.size);
+  receive(f.gateway,page,100); time_at(60101); assert(!f.gateway.request_page23());
+  receive(f.gateway,page,60200); assert(f.gateway.request_page23()); assert(!f.gateway.request_page23());
+  deferred(); const uint8_t expected[]={0xFD,0xFA,0x08,0xFF,0x43,0x23,0xFE,0x9E};
+  assert(fake_transfers.back().size==8 && std::memcmp(fake_transfers.back().buffer,expected,8)==0);
+  driver->xfer_cb(0,0x81,0,8); time_at(60300); f.gateway.loop(); const auto count=in_count();
+  receive(f.gateway,frame(0x25),60400); assert(in_count()==count && !fake_deferred);
+ }
+}
+static void test_direct23_and_ack() {
+ clean(); {
+  Fixture f(false,true); stable(f.gateway); assert(f.gateway.request_navigation_test()); deferred();
+  driver->xfer_cb(0,0x81,0,8); time_at(40200); f.gateway.loop();
+  auto page=frame(0x23); page.size=119; page.bytes[2]=119; page.bytes[117]=0xFE; seal(page.bytes.data(),page.size);
+  receive(f.gateway,page,40300); assert(!fake_deferred); assert(f.gateway.request_ack(0x23));
+  assert(!f.gateway.request_ack(0x24)); deferred(); const uint8_t expected[]={0xFD,0xFA,0x08,0xFF,0x43,0x23,0xFE,0x9E};
+  assert(fake_transfers.back().size==8 && std::memcmp(fake_transfers.back().buffer,expected,8)==0);
+  driver->xfer_cb(0,0x81,0,8); time_at(40400); f.gateway.loop(); receive(f.gateway,page,40500);
+  assert(!f.gateway.request_ack(0x23)); time_at(45300); assert(f.gateway.request_ack(0x24));
+  deferred(); assert(fake_transfers.back().buffer[4]==0x44 && fake_transfers.back().buffer[7]==0x9C);
+ }
+}
+static void test_manual_pong() {
+ clean(); {
+  Fixture f(false,true); assert(!f.gateway.request_ack(0x4A));
+  auto ping=frame(0x4A); ping.size=7; ping.bytes[2]=7; ping.bytes[5]=0xFE; seal(ping.bytes.data(),7);
+  receive(f.gateway,ping,100); time_at(60101); assert(!f.gateway.request_ack(0x4A));
+  receive(f.gateway,ping,60200); assert(f.gateway.request_ack(0x4A)); assert(!f.gateway.request_ack(0x4A));
+  deferred(); const uint8_t expected[]={0xFD,0xFA,0x07,0xFF,0x13,0xFE,0xF2};
+  assert(fake_transfers.back().size==7 && std::memcmp(fake_transfers.back().buffer,expected,7)==0);
+  driver->xfer_cb(0,0x81,0,7); time_at(60300); f.gateway.loop(); receive(f.gateway,ping,60400);
+  assert(!f.gateway.request_ack(0x4A)); time_at(65200); assert(f.gateway.request_ack(0x4A));
+ }
+ clean(); {
+  Fixture f(false,true); auto other=frame(0x4A); receive(f.gateway,other,100); assert(!f.gateway.request_ack(0x4A));
+ }
+}
+static void test_secondary_and_periodic_energy() {
+ clean(); {
+  Fixture f(false,true); ObservedSensor heating,total;f.gateway.set_secondary_sensor(14,&heating);f.gateway.set_secondary_sensor(15,&total);
+  stable(f.gateway); f.gateway.set_energy_poll_interval(3600000);
+  receive(f.gateway,frame(),3600000);receive(f.gateway,frame(),3620000);receive(f.gateway,frame(),3640000);
+  assert(fake_deferred);deferred();assert(fake_transfers.back().buffer[4]==0x45);
+  assert(!f.gateway.request_ack(0x24));driver->xfer_cb(0,0x81,0,8);time_at(3640100);f.gateway.loop();
+  Frame energy{};energy.size=sizeof(capture_26);std::copy(capture_26,capture_26+sizeof(capture_26),energy.bytes.begin());
+  receive(f.gateway,energy,3640200);assert(heating.state==3145 && total.state==3264);
+  time_at(3645000);f.gateway.loop();assert(fake_deferred);deferred();assert(fake_transfers.back().buffer[4]==0x46);
+  driver->xfer_cb(0,0x81,0,8);time_at(3645100);f.gateway.loop();
+  receive(f.gateway,frame(),3645200);receive(f.gateway,frame(),3665200);receive(f.gateway,frame(),3685200);
+  assert(heating.state==3145 && !fake_deferred);
+ }
+}
 int main(){
  uint8_t n;driver=usbd_app_driver_get_cb(&n);
+ test_direct_21_to_22_and_recovery_blocked_button();
+ test_navigation_to_22();
+ test_secondary_and_periodic_energy();
+ test_manual_pong();
+ test_direct23_and_ack();
+ test_page23_manual();
+ test_page22_manual();
+ test_navigation();
  test_rx_clock_races();test_no_fan_modes();test_full_reset();test_report21_entities();test_rejections();
  clean();{
   Fixture f;assert(std::isnan(f.climate.target_temperature) && !f.climate.has_state());stable(f.gateway);

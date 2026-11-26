@@ -20,7 +20,7 @@ void seal(uint8_t *p, size_t n) {
   for (size_t i = 0; i + 1 < n; i++) sum += p[i];
   p[n - 1] = uint8_t(0U - sum);
 }
-void Framer::reset() { buffer_.size = 0; }
+void Framer::reset() { buffer_.size = 0; candidate_.size = 0; }
 void Framer::drop_(size_t n) {
   if (n >= buffer_.size) { reset(); return; }
   std::memmove(buffer_.bytes.data(), buffer_.bytes.data() + n, buffer_.size - n);
@@ -57,8 +57,41 @@ void Framer::consume_() {
 void Framer::expire(uint32_t now) {
   if (buffer_.size && now - last_byte_ > 1500) { reject_("incomplete frame timeout", buffer_.size); truncated++; reset(); }
 }
-void Framer::feed_packet(const uint8_t *p, size_t n, uint32_t now) {
+void Framer::feed_packet(const uint8_t *p, size_t n, uint32_t now, bool expect_hello) {
   expire(now);
+  (void) expect_hello;
+  // A candidate starts only at a USB packet boundary. Hold it until both the
+  // original frame and candidate can be validated; prefer a valid original.
+  if (!replaying_ && buffer_.size && (candidate_.size ||
+      (n >= 4 && (p[0] == 0xFA || p[0] == 0xFF) && p[1] == 0xFD && p[2] >= 7 && p[3] == 0xFF))) {
+    if (candidate_.size + n <= MAX_FRAME) {
+      std::memcpy(candidate_.bytes.data() + candidate_.size, p, n);
+      candidate_.size += n; last_byte_ = now;
+      const size_t original_length = buffer_.bytes[2];
+      const size_t need = original_length - buffer_.size;
+      bool original_valid = false;
+      if (candidate_.size >= need) {
+        Frame original = buffer_;
+        std::memcpy(original.bytes.data() + original.size, candidate_.bytes.data(), need);
+        original_valid = valid_frame(original.bytes.data(), original_length);
+      }
+      const size_t candidate_length = candidate_.bytes[2];
+      if (!original_valid && n == 64 &&
+          (candidate_.size < candidate_length || candidate_.size < need)) return;
+      const bool candidate_valid = candidate_.size >= candidate_length &&
+          valid_frame(candidate_.bytes.data(), candidate_length);
+      Frame saved = candidate_; candidate_.size = 0;
+      if (!original_valid && candidate_valid) {
+        reject_("interrupted report before valid frame at packet boundary", buffer_.size);
+        truncated++; interrupted_for_hello++; buffer_.size = 0;
+      }
+      replaying_ = true;
+      for (size_t offset = 0; offset < saved.size; offset += 64)
+        feed_packet(saved.bytes.data() + offset, std::min(size_t(64), size_t(saved.size) - offset), now);
+      replaying_ = false;
+      return;
+    }
+  }
   if (n > 64) { if (rejected_ != nullptr) rejected_(context_, p, std::min(n, MAX_FRAME), "oversized USB packet"); invalid++; reset(); return; }
   for (size_t i = 0; i < n; i++) {
     if (buffer_.size == MAX_FRAME) { reject_("frame buffer full", buffer_.size); invalid++; reset(); }

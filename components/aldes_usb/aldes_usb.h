@@ -57,6 +57,48 @@ class ReconnectUSBButton : public button::Button {
   AldesUSB *parent_{nullptr};
 };
 
+class PongButton : public button::Button {
+ public:
+  void set_parent(AldesUSB *p) { parent_ = p; }
+ protected:
+  void press_action() override;
+  AldesUSB *parent_{nullptr};
+};
+
+class AckButton : public button::Button {
+ public:
+  void set_parent(AldesUSB *p) { parent_ = p; }
+  void set_page(uint8_t p) { page_ = p; }
+ protected:
+  void press_action() override;
+  AldesUSB *parent_{nullptr};
+  uint8_t page_{0};
+};
+
+class Page23Button : public button::Button {
+ public:
+  void set_parent(AldesUSB *parent) { parent_ = parent; }
+ protected:
+  void press_action() override;
+  AldesUSB *parent_{nullptr};
+};
+
+class Page22Button : public button::Button {
+ public:
+  void set_parent(AldesUSB *parent) { parent_ = parent; }
+ protected:
+  void press_action() override;
+  AldesUSB *parent_{nullptr};
+};
+
+class NavigationTestButton : public button::Button {
+ public:
+  void set_parent(AldesUSB *parent) { parent_ = parent; }
+ protected:
+  void press_action() override;
+  AldesUSB *parent_{nullptr};
+};
+
 class ResetUSBButton : public button::Button {
  public:
   void set_parent(AldesUSB *parent) { parent_ = parent; }
@@ -75,6 +117,10 @@ class AldesUSB : public Component {
   void set_diagnostic_mode(bool value) { diagnostic_mode_ = value; }
   void set_allow_writes(bool value) { allow_writes_ = value; }
   void set_automatic_recovery(bool value) { automatic_recovery_ = value; }
+  void set_model_aqua(bool v) { model_aqua_ = v; }
+  void set_energy_poll_interval(uint32_t v) { energy_interval_ = v; }
+  void set_secondary_sensor(uint8_t i, ObservedSensor *v) { secondary_sensors_[i]=v; }
+  void set_secondary_text(uint8_t i, ObservedTextSensor *v) { secondary_texts_[i]=v; }
   void set_raw_logging(bool value) { raw_logging_ = value; }
   void enable_zone(uint8_t i) { zones_[i].enabled = true; }
   void set_zone_climate(uint8_t i, ZoneClimate *ent) { zones_[i].climate = ent; }
@@ -95,6 +141,10 @@ class AldesUSB : public Component {
   void request_vacation_clear();
   bool request_usb_reconnect();
   bool request_usb_reset();
+  bool request_navigation_test();
+  bool request_ack(uint8_t page, bool periodic = false);
+  bool request_page22();
+  bool request_page23();
  protected:
   void request_(const protocol::Command &command);
   void on_frame_(const protocol::Frame &frame);
@@ -134,6 +184,27 @@ class AldesUSB : public Component {
   enum class USBResetPhase : uint8_t { IDLE, STOP_QUEUED, OFF, FAILED };
   USBResetPhase usb_reset_phase_{USBResetPhase::IDLE};
   uint32_t usb_reset_stopped_at_{0};
+  enum class NavigationPhase : uint8_t { IDLE, TX21, HELLO, TX20, REPORTS, FAILED };
+  NavigationPhase navigation_{NavigationPhase::IDLE};
+  uint32_t navigation_at_{0};
+  uint8_t navigation_reports_{0};
+  void navigation_fail_(const char *reason);
+  bool page22_valid_{false}, page22_attempted_{false}, page22_pending_{false};
+  bool page23_valid_{false}, page23_attempted_{false};
+  bool page21_attempted_{false}, manual_hold_{false};
+  uint32_t page23_at_{0};
+  uint32_t page22_at_{0}, page22_tx_at_{0};
+  bool ack_active_{false}, ack_delivered_{false}, ack_response_{false}, ack_used_{false};
+  uint8_t ack_page_{0}, ack_rx_page_{0};
+  uint32_t ack_at_{0}, ack_last_{0}, last_valid_at_{0};
+  bool model_aqua_{false};
+  std::array<ObservedSensor *, 20> secondary_sensors_{};
+  std::array<ObservedTextSensor *, 6> secondary_texts_{};
+  std::array<uint32_t,20> secondary_at_{};
+  std::array<bool,20> secondary_seen_{};
+  uint32_t energy_interval_{0}, energy_last_{0}, energy_started_{0};
+  uint8_t energy_phase_{0};
+  bool last_valid_{false}, ping_valid_{false};
   uint32_t frame_at_{0};
 };
 }  // namespace esphome::aldes_usb

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "protocol.h"
+#include "secondary.h"
+#include "fixtures/secondary_captures.h"
 #include "usb_descriptors.h"
 #include <algorithm>
 #include <cassert>
@@ -38,6 +40,23 @@ static void feed(Framer &parser, const Frame &f, uint32_t now = 100) {
 static void test_framing() {
   std::vector<Frame> frames; Framer p; p.set_callback(collect, &frames);
   auto f = report(); feed(p, f); assert(frames.size() == 1 && frames[0].size == 90);
+  // A plausible Hello in a continuation is ignored outside the explicit navigation phase.
+  auto hello = make_frame(0x20, 41); frames.clear(); p.feed_packet(f.bytes.data(),64,200);
+  p.feed_packet(hello.bytes.data(),41,201); assert(frames.size()==1 && frames.back().opcode()==0x20); frames.clear();
+  // Even during navigation, a damaged Hello must not be promoted.
+  p.reset(); p.feed_packet(f.bytes.data(),64,300,true); hello.bytes[40] ^= 1;
+  p.feed_packet(hello.bytes.data(),41,301,true); assert(frames.empty() && p.interrupted_for_hello == 1);
+  p.reset(); frames.clear(); feed(p,f); assert(frames.size()==1);
+  // Interrupted 112-byte 22 followed by a 119-byte 23 spanning two packets.
+  frames.clear(); p.reset(); auto prev=make_frame(0x22,112); auto next=make_frame(0x23,119);
+  p.feed_packet(prev.bytes.data(),64,400); p.feed_packet(next.bytes.data(),64,401);
+  assert(frames.empty()); p.feed_packet(next.bytes.data()+64,55,402);
+  assert(frames.size()==1 && frames[0].opcode()==0x23 && frames[0].size==119);
+  // A complete valid original wins even if a valid nested frame begins at a packet boundary.
+  frames.clear(); p.reset(); auto outer=make_frame(0x25,175); auto embedded=make_frame(0x20,41);
+  std::copy(embedded.bytes.begin(),embedded.bytes.begin()+41,outer.bytes.begin()+64); seal(outer.bytes.data(),outer.size);
+  feed(p,outer,500); assert(frames.size()==1 && frames[0].opcode()==0x25);
+  frames.clear(); feed(p,f,700); assert(frames.size()==1);
   auto page = make_frame(0x25, 175);
   // Valid-looking nested header in a genuine energy payload must not become a report.
   const auto nested = make_frame(0x4A, 7);
@@ -200,7 +219,20 @@ static void test_experimental() {
     f.bytes[f.size-1]^=1;assert(!decode_energy(f,energy));
   }
 }
+static void test_real_secondary() {
+ Secondary value;
+ Frame f{};
+ std::copy(capture_26,capture_26+sizeof(capture_26),f.bytes.begin());f.size=sizeof(capture_26);
+ assert(decode_secondary(f,false,value));assert(value.values[1]==119 && value.values[2]==3145 && value.values[3]==3264);
+ assert(std::abs(value.values[5]-32.13)<0.001 && std::abs(value.values[6]-849.15)<0.001);
+ f.bytes[174]^=1;assert(!decode_secondary(f,false,value));
+ std::copy(capture_24,capture_24+sizeof(capture_24),f.bytes.begin());f.size=sizeof(capture_24);assert(decode_secondary(f,false,value) && value.count==3);
+ std::copy(capture_22,capture_22+sizeof(capture_22),f.bytes.begin());f.size=sizeof(capture_22);assert(decode_secondary(f,false,value) && value.count==4);
+ std::copy(capture_20,capture_20+sizeof(capture_20),f.bytes.begin());f.size=sizeof(capture_20);assert(decode_secondary(f,false,value) && value.count==2);
+ std::copy(capture_23,capture_23+sizeof(capture_23),f.bytes.begin());f.size=sizeof(capture_23);Schedule23 schedule;assert(decode23(f,schedule));
+}
 int main(int argc,char **argv) {
+ test_real_secondary();
   if(argc==3 && std::string(argv[1])=="capture") {
     const std::string hex=argv[2];Frame f{};f.size=hex.size()/2;assert(f.size==112);
     for(size_t i=0;i<f.size;i++) f.bytes[i]=uint8_t(std::stoul(hex.substr(i*2,2),nullptr,16));

@@ -50,6 +50,57 @@ time:
     # If omitted, ESPHome uses the build environment timezone.
 
 aldes_usb:
+  model: AQUAAIR
+  energy_poll_interval: 0s
+  secondary:
+    top_version:
+      name: Top Version
+    bottom_version:
+      name: Bottom Version
+    heating_minimum:
+      name: Heating Minimum
+    heating_maximum:
+      name: Heating Maximum
+    cooling_minimum:
+      name: Cooling Minimum
+    cooling_maximum:
+      name: Cooling Maximum
+    outside_temperature:
+      name: Outside Temperature
+    dhw_top_temperature:
+      name: Dhw Top Temperature
+    dhw_bottom_temperature:
+      name: Dhw Bottom Temperature
+    gas_temperature:
+      name: Gas Temperature
+    outside_exchanger_temperature:
+      name: Outside Exchanger Temperature
+    compressor_outlet_temperature:
+      name: Compressor Outlet Temperature
+    dhw_energy:
+      name: Dhw Energy
+    cooling_energy:
+      name: Cooling Energy
+    heating_energy:
+      name: Heating Energy
+    total_energy:
+      name: Total Energy
+    dhw_cost:
+      name: Dhw Cost
+    cooling_cost:
+      name: Cooling Cost
+    heating_cost:
+      name: Heating Cost
+    total_cost:
+      name: Total Cost
+    program_a:
+      name: Program A
+    program_b:
+      name: Program B
+    program_c:
+      name: Program C
+    program_d:
+      name: Program D
   id: gateway
   time_id: pac_time
   pac_clock:
@@ -58,6 +109,28 @@ aldes_usb:
   allow_writes: false
   automatic_recovery: false
   raw_logging: true
+  pong_13:
+    name: Pong 0x13
+  ack_20:
+    name: ACK 0x20
+  ack_21:
+    name: ACK 0x21
+  ack_22:
+    name: ACK 0x22
+  ack_23:
+    name: ACK 0x23
+  ack_24:
+    name: ACK 0x24 experimental
+  ack_25:
+    name: ACK 0x25
+  ack_26:
+    name: ACK 0x26
+  ack_27:
+    name: ACK 0x27
+  ack_28:
+    name: ACK 0x28
+  navigation_test:
+    name: Advance report 21
   reconnect_usb:
     name: Reconnect USB
   reset_usb:

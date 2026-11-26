@@ -29,6 +29,7 @@ case("separate setpoint numbers removed", False, lambda c: c["aldes_usb"]["zones
 case("complete six-zone diagnostic", True, lambda c: None)
 case("explicit settings writes", True, lambda c: c["aldes_usb"].update(diagnostic_mode=False, allow_writes=True))
 case("passive minimal", True, lambda c: c.update(aldes_usb={}))
+case("diagnostic navigation button", True, lambda c: c["aldes_usb"].update(navigation_test={"name":"Test USB navigation"}))
 case("custom diagnostic reconnect button", True, lambda c: c["aldes_usb"].update(reconnect_usb={"name":"Reconnect USB manually"}))
 case("custom diagnostic full reset button", True, lambda c: c["aldes_usb"].update(reset_usb={"name":"Reset USB stack manually"}))
 def all_entities(c):
