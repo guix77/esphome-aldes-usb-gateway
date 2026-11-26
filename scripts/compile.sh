@@ -3,7 +3,7 @@
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 CONTAINER=${ESPHOME_CONTAINER:-esphome}
-STAGE=/config/aldes-gateway-build
+STAGE=/config/esphome-aldes-usb-gateway-build
 SECRETS=
 if [ "${1:-}" = "--secrets" ]; then
   if [ "$#" -lt 2 ]; then printf '%s\n' 'Usage: compile.sh [--secrets PATH]' >&2; exit 2; fi
@@ -21,7 +21,7 @@ if [ -n "$SECRETS" ]; then
   docker cp "$SECRETS" "$CONTAINER:$STAGE/examples/secrets.yaml"
 else
   # Deliberately fictional credentials: this binary proves compilation only.
-  docker exec -i "$CONTAINER" sh -c 'cat > /config/aldes-gateway-build/examples/secrets.yaml' <<'EOF'
+  docker exec -i "$CONTAINER" sh -c 'cat > /config/esphome-aldes-usb-gateway-build/examples/secrets.yaml' <<'EOF'
 wifi_ssid: "ALDES_BUILD_ONLY"
 wifi_password: "not-a-real-wifi-password"
 api_encryption_key: "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA="

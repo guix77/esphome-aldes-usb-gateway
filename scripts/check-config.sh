@@ -2,7 +2,7 @@
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 CONTAINER=${ESPHOME_CONTAINER:-esphome}
-STAGE=/config/aldes-gateway-build
+STAGE=/config/esphome-aldes-usb-gateway-build
 docker exec "$CONTAINER" mkdir -p "$STAGE/examples" "$STAGE/components" "$STAGE/tests"
 docker cp "$ROOT/components/aldes_usb" "$CONTAINER:$STAGE/components/"
 docker cp "$ROOT/examples/full.yaml" "$CONTAINER:$STAGE/examples/full.yaml"

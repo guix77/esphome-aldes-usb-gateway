@@ -1,16 +1,14 @@
-# Aldes Gateway
+# ESPHome Aldes USB Gateway
 
-An autonomous USB device gateway for Aldes T.One AIR / AquaAIR, implemented as
-the `aldes_usb` ESPHome external component on ESP32-S3 with ESP-IDF. The PAC is
-the USB **host**. The ESP32 replaces the ConnectBox on its native USB OTG port;
-Home Assistant uses ESPHome's encrypted native API. There is no runtime Python
-server, MQTT broker, companion container or cloud dependency.
+An autonomous local replacement for the AldesConnect Box on Aldes equipment
+with a native USB host interface, implemented as the `aldes_usb` ESPHome external
+component on ESP32-S3 with ESP-IDF. Home Assistant uses ESPHome's encrypted native
+API; no cloud service is required. Compatibility must be established per device
+and firmware: hardware testing so far has been performed on a T.One AIR.
 
-**Status: compiled and tested in software; PAC communication is not yet validated.**
-On 26 November the user reported successful ESP32 enumeration on macOS and no
-mount on the PAC. See [USB enumeration diagnostics](docs/usb-diagnostics.md).
-The example is deliberately passive and refuses settings writes. A successful
-build does not establish electrical, USB timing or PAC compatibility.
+USB communication, selected settings writes and energy polling have been
+validated on the tested T.One AIR; see [hardware validation](docs/validation.md).
+The example configuration keeps settings writes disabled by default.
 
 ## Included
 
@@ -37,9 +35,9 @@ See [hardware validation](docs/hardware-validation.md) before connecting a PAC.
 ## Build and test
 
 The repository is the source of truth. The scripts copy only this component
-and example into `/config/aldes-gateway-build` in the existing `esphome`
+and example into `/config/esphome-aldes-usb-gateway-build` in the existing `esphome`
 container. They do not replace its image, mounts or existing configuration.
-The host bind path is `~/docker/esphome/config/aldes-gateway-build`.
+The host bind path is `~/docker/esphome/config/esphome-aldes-usb-gateway-build`.
 
 ```sh
 ./scripts/test.sh             # Native C++ tests, ASan/UBSan, golden vectors

@@ -1,4 +1,4 @@
-Aldes Gateway
+ESPHome Aldes USB Gateway
 
 Protocol layouts, USB descriptor arrays, custom USB class-driver behavior and
 command masking are adapted from Aldes Pilot Community.
