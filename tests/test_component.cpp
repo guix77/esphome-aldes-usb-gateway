@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Actual ESPHome adapter, state machine and USB driver with fake platform I/O.
 #include "aldes_usb.h"
+#include "fixtures/write_readbacks.h"
 #include "fixtures/secondary_captures.h"
 #include "usb_descriptors.h"
 #include "tinyusb.h"
@@ -350,12 +351,84 @@ static void test_write_limits_and_secondary_availability() {
   f.gateway.request_setpoint(0,23);assert(!fake_deferred);
  }
 }
+static void test_ack_event_order_and_cancellation() {
+ clean(); {
+  Fixture f(false,true); stable(f.gateway); assert(f.gateway.request_ack(0x23)); deferred();
+  receive(f.gateway,frame(),40200); // A report before TX_DONE cannot complete the transaction.
+  assert(!f.gateway.request_ack(0x24));
+  driver->xfer_cb(0,0x81,0,8); time_at(40300);f.gateway.loop();
+  time_at(45100);assert(!f.gateway.request_ack(0x24));
+  receive(f.gateway,frame(),45200);assert(f.gateway.request_ack(0x24));
+ }
+ clean(); {
+  Fixture f(false,true);stable(f.gateway);assert(f.gateway.request_ack(0x23));deferred();
+  time_at(130100);f.gateway.loop();assert(!f.gateway.request_ack(0x24));
+ }
+ clean(); {
+  Fixture f(false,true);stable(f.gateway);assert(f.gateway.request_ack(0x23));deferred();
+  driver->xfer_cb(0,0x81,0,8);time_at(40200);f.gateway.loop();
+  time_at(220100);f.gateway.loop();assert(!f.gateway.request_ack(0x24));
+  receive(f.gateway,frame(),220200);assert(f.gateway.request_ack(0x24));
+ }
+ clean(); {
+  Fixture f(false,true);stable(f.gateway);assert(f.gateway.request_ack(0x23));deferred();
+  fake_suspended=true;time_at(40200);f.gateway.loop();assert(!f.gateway.request_ack(0x24));fake_suspended=false;
+ }
+}
+static void test_framing_after_confirmed_usb_delivery() {
+ for(bool deliver : {false,true}) {
+  clean(); {
+   Fixture f(true);stable(f.gateway);f.gateway.request_setpoint(0,24);deferred();
+   if(deliver){driver->xfer_cb(0,0x81,0,88);time_at(40200);f.gateway.loop();}
+   const auto stops=fake_uninstalls;auto damaged=frame();damaged.bytes[89]^=1;
+   receive(f.gateway,damaged,40211);
+   if(deliver) {
+    assert(fake_uninstalls==stops && usb::running());const auto count=in_count();
+    f.gateway.request_setpoint(0,23);assert(!fake_deferred && in_count()==count);
+    time_at(41211);f.gateway.loop();assert(f.last_command.state=="awaiting_readback");
+    receive(f.gateway,frame(0x21,2400),42000);time_at(43000);f.gateway.loop();
+    assert(f.last_command.state=="confirmed_by_readback" && fake_uninstalls==stops);
+   } else assert(fake_uninstalls==stops+1 && !usb::running());
+  }
+ }
+ clean(); {
+  Fixture f(true);stable(f.gateway);f.gateway.request_setpoint(0,24);deferred();
+  driver->xfer_cb(0,0x81,0,88);time_at(40200);f.gateway.loop();
+  auto damaged=frame();damaged.bytes[89]^=1;receive(f.gateway,damaged,50000);
+  receive(f.gateway,damaged,90000);time_at(100200);f.gateway.loop();
+  assert(f.last_command.state=="unconfirmed_no_retry" && usb::running());
+ }
+}
+static void test_captured_write_readbacks() {
+ const uint8_t *bad[]={write_0_rejected,write_1_rejected,write_2_rejected};
+ const uint8_t *good[]={write_0_readback,write_1_readback,write_2_readback};
+ const uint16_t expected[]={2000,1950,1850};
+ for(unsigned zone=0;zone<3;zone++) {
+  clean(); {
+   Fixture f(true);f.gateway.enable_zone(zone);stable(f.gateway);
+   f.gateway.request_setpoint(zone,expected[zone]/100.0f);deferred();
+   driver->xfer_cb(0,0x81,0,88);time_at(40200);f.gateway.loop();const auto stops=fake_uninstalls;
+   Frame rejected{},readback{};rejected.size=readback.size=90;
+   std::copy(bad[zone],bad[zone]+90,rejected.bytes.begin());std::copy(good[zone],good[zone]+90,readback.bytes.begin());
+   assert(!valid_frame(rejected.bytes.data(),90) && valid_frame(readback.bytes.data(),90));
+   for(unsigned i=0;i<90;i++)if(rejected.bytes[i]!=readback.bytes[i])assert(i==13+zone*2 || i==14+zone*2);
+   assert(rejected.bytes[89]==readback.bytes[89] && readback.bytes[86]==10);
+   receive(f.gateway,rejected,40211);assert(usb::running() && fake_uninstalls==stops);
+   receive(f.gateway,readback,40349);time_at(41400);f.gateway.loop();
+   assert(f.last_command.state=="confirmed_by_readback" && fake_uninstalls==stops);
+   assert(!fake_deferred); // No replay after rejection/readback.
+  }
+ }
+}
 int main(){
  uint8_t n;driver=usbd_app_driver_get_cb(&n);
  test_direct_21_to_22_and_recovery_blocked_button();
  test_navigation_to_22();
  test_secondary_and_periodic_energy();
  test_write_limits_and_secondary_availability();
+ test_ack_event_order_and_cancellation();
+ test_framing_after_confirmed_usb_delivery();
+ test_captured_write_readbacks();
  test_manual_pong();
  test_direct23_and_ack();
  test_page23_manual();

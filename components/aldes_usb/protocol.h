@@ -30,8 +30,8 @@ class Framer {
   void set_callback(Callback callback, void *context) { callback_ = callback; context_ = context; }
   using RejectedCallback = void (*)(void *, const uint8_t *, size_t, const char *);
   void set_rejected_callback(RejectedCallback callback) { rejected_ = callback; }
-  void feed_packet(const uint8_t *p, size_t n, uint32_t now, bool expect_hello = false);
-  uint32_t interrupted_for_hello{0};
+  void feed_packet(const uint8_t *p, size_t n, uint32_t now);
+  uint32_t resynchronized_frames{0};
   void reset();
   void expire(uint32_t now);
   uint32_t valid{0}, invalid{0}, truncated{0};
@@ -83,6 +83,7 @@ class Session {
   void set_options(bool writes, bool recovery) { writes_enabled_ = writes; recovery_enabled_ = recovery; }
   void set_mounted(bool mounted);
   void transport_fault();
+  void application_rx_fault();
   void observe(const Frame &frame, uint32_t now);
   void tick(uint32_t now);
   bool available(uint32_t now) const;

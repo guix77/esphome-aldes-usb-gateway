@@ -283,3 +283,37 @@ report age includes secondary pages. Valid communication never bypasses the
 The spontaneous six-minute24→21 return is unproven. Later observations were
 confounded by spontaneous setpoint changes also reported before the USB gateway
 was installed. No corrective heuristic is implemented for that phenomenon.
+
+## Report21 offset86 investigation after first hardware write
+
+All245 historical21 frames in the original local capture set contain09 at86,
+across14 distinct setpoint/air/ECS configurations, including Air OFF. In the
+20:59–21:00 window documented as K1/K2 open, K3 closed, it remains09. The owner
+now reports K1/K3 open, K2 closed; the corrected post-write frame contains0A.
+09 XOR0A =03, so two bits changed. There is no demonstrated bit-to-zone mapping.
+The historical capture set does not timestamp all physical damper states, and
+setpoints cannot substitute for them. A universal counter incrementing on every
+parameter modification is not supported by the historical constant09 despite
+multiple setting changes. A counter specific to some USB writes, or another
+operating/session state, remains possible. One09→0A observation does not prove
+any interpretation. No entity or control behaviour is derived from this byte.
+
+## Proposals following the 27 November write trials (not implemented)
+
+The detailed [capture analysis](captures/writes-2026-11-27.md) confirms fast
+application readback but about40 seconds extra write unavailability after each
+checksum rejection. application_rx_fault resets good_reports_; confirmation
+occurs on the first valid21 but ready() still requires three. Potential change:
+restore readiness immediately only for a confirmed targeted readback after an
+isolated framing rejection on an unchanged, continuously mounted generation,
+provided the transaction began ready. Keep three-report readiness after boot,
+reset, disconnect, queue loss and genuine RX errors. This requires dedicated
+fault-state tracking and tests; do not merely remove the three-report guard.
+The energy cycle's explicit three-report return criterion is a separate policy.
+
+Diagnostics could expose recognized interruptions independently from checksum
+failures/timeouts. Preserve the existing total for compatibility, add a
+resynchronized/interrupted counter and a separate actual-error count. Current
+Invalid frames counts invalid+truncated, thus includes benign recognized
+interruptions. Do not change frame acceptance or transaction cancellation on
+that basis. Neither proposal has been implemented.

@@ -170,7 +170,7 @@ optional for AquaAIR. AIR configurations omit them. Room `temperature` sensors
 remain normal entities and continue to supply the climates. PAC clock invalid,
 missing, nonexistent DST local dates and stale reports make that entity
 unavailable; a fall-back ambiguous hour follows ESPHome's standard-time choice.
-No clock correction, offset sensor or extra-page navigation is implemented.
+No clock correction or clock-offset entity is implemented. Experimental Advance, ACK and Pong buttons remain available for supervised protocol exploration; bounded periodic energy acquisition is optional and disabled by default.
 
 State publications are suppressed when unchanged, including invalidations.
 In diagnostic mode rejected assembled frames are logged with a rejection reason

@@ -82,7 +82,7 @@ it does not detect or measure a physical 8 MB PSRAM chip.
 The ELF symbols were inspected: `tx_buf` and `out_buf` are internal BSS at
 `0x3fc9ece4` and `0x3fc9ede4` in the recorded build, respectively. The seven-byte
 line-coding and SET receive buffers are internal and 4-byte aligned as well.
-Endpoint control and DMA behavior still require real USB traffic.
+Historical qualification at this stage still required real USB traffic. Later hardware observations established Slave/IRQ operation with DMA disabled.
 
 The three-zone firmware uses approximately 0.79MB image space and 109 KB static
 RAM; the six-zone variant is similar. The 16 MB partition layout has two OTA
@@ -300,3 +300,50 @@ validation firmware compiles. USB transport sources and device YAML are unchange
 Evidence is in ignored build/validation/clock-race-* logs. The reported specific
 16:30/16:34 events were not recaptured on hardware; the same failure mechanism
 is demonstrated by deterministic tests, and runtime confirmation remains due.
+
+## Non-functional cleanup after protocol exploration
+
+Removed the ignored expect_hello framing argument; the general packet-boundary
+resynchronization algorithm is unchanged. Renamed its counter and shared manual
+TX fields to describe their actual scope. Removed an unreachable ACK-response
+branch: a response is accepted only after USB delivery, so it cannot already be
+confirmed at TX_DONE. Reduced the program text pointer array to its four users.
+All experimental buttons, schema keys, YAML configurations and specific sequences
+are retained. No USB transport, DMA/Slave setting, timing or write guard changed.
+Native framing, transport and adapter tests pass. No ESPHome YAML compiled.
+
+## First AIR hardware settings write — 26 November 2026, 23:43
+
+Owner confirmed on USB and Modbus gateways: K1 changed20→20.5C (D0 07→02 08),
+K2 remained19C, K3 remained18C, global Heating Comfort unchanged. Nine valid21
+reports after reconnect retained the setting; USB recovery completed without
+replaying the command. This validates that hardware write, not its initial
+software readback confirmation: after TX_DONE at23:43:20.613, the adapter stopped
+USB at23:43:20.624 and recorded delivery_unknown_no_retry. No rejected bytes
+were available, so report interruption/corruption remains an unproven cause.
+The corrected first post-reconnect90-byte21 has a valid checksum; K1 measured
+19.37C, K2 measured19.37C, K3 measured17.87C. Those temperatures are not setpoints.
+
+The framing-error path previously used transport_fault(), which classified
+AWAITING_READBACK as delivery-unknown and uninstalled USB. Application RX framing
+failures now preserve an already confirmed USB delivery and its original
+readback deadline, invalidate observations and keep serialization until a newer
+valid matching21 or timeout. Real RX/TX errors, reset and disconnect retain their
+existing handling. Framing before TX_DONE still follows the prior cancellation
+policy. No command is replayed.
+
+Native adapter tests cover framing before/after TX_DONE, concurrent-write refusal,
+subsequent matching readback, and repeated rejections without deadline extension.
+Rejected bytes are logged with raw_logging even when diagnostic_mode is false;
+the triggering RX packet and complete settings TX bytes are also logged. Native
+tests pass; no ESPHome YAML compiled and no hardware command sent by the agent.
+
+## Write readback and periodic energy hardware validation — 27 November 2026
+
+See [raw evidence and byte comparison](captures/writes-2026-11-27.md).
+K1/K2/K3 individual writes and Air mode trials were confirmed independently on
+Modbus by the owner, with preservation of other settings. Native regression tests
+now replay each captured rejected/readback pair and verify checksum rejection,
+continued waiting, confirmation and absence of USB restart/replay. The captured
+energy26 and both interruption prefixes also exercise decoding/resynchronization.
+No component behaviour changed for this validation record; no YAML compiled.

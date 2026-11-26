@@ -47,8 +47,8 @@ void Framer::consume_() {
       if (callback_ != nullptr) callback_(context_, frame);
       drop_(size);
     } else {
-      // Do not promote a nested payload header from a checksum-invalid report
-      // to a real page. Discard the complete declared frame as one unit.
+      // Packet-boundary candidates are handled in feed_packet before this path.
+      // Never scan a checksum-invalid payload for arbitrary nested headers.
       reject_(p[size - 2] != 0xFE ? "invalid terminator" : "checksum mismatch", size);
       invalid++; drop_(size);
     }
@@ -57,9 +57,8 @@ void Framer::consume_() {
 void Framer::expire(uint32_t now) {
   if (buffer_.size && now - last_byte_ > 1500) { reject_("incomplete frame timeout", buffer_.size); truncated++; reset(); }
 }
-void Framer::feed_packet(const uint8_t *p, size_t n, uint32_t now, bool expect_hello) {
+void Framer::feed_packet(const uint8_t *p, size_t n, uint32_t now) {
   expire(now);
-  (void) expect_hello;
   // A candidate starts only at a USB packet boundary. Hold it until both the
   // original frame and candidate can be validated; prefer a valid original.
   if (!replaying_ && buffer_.size && (candidate_.size ||
@@ -83,7 +82,7 @@ void Framer::feed_packet(const uint8_t *p, size_t n, uint32_t now, bool expect_h
       Frame saved = candidate_; candidate_.size = 0;
       if (!original_valid && candidate_valid) {
         reject_("interrupted report before valid frame at packet boundary", buffer_.size);
-        truncated++; interrupted_for_hello++; buffer_.size = 0;
+        truncated++; resynchronized_frames++; buffer_.size = 0;
       }
       replaying_ = true;
       for (size_t offset = 0; offset < saved.size; offset += 64)
@@ -195,6 +194,13 @@ void Session::set_mounted(bool mounted) {
 void Session::transport_fault() {
   have_report_ = false; good_reports_ = 0; active_page = 0;
   if (pending()) status = CommandStatus::DELIVERY_UNKNOWN;
+  recovery_blocked = true;
+}
+void Session::application_rx_fault() {
+  // A rejected application frame cannot undo an already confirmed USB delivery.
+  // Preserve the original readback deadline and keep the transaction serialized.
+  if (status != CommandStatus::AWAITING_READBACK) { transport_fault(); return; }
+  have_report_ = false; good_reports_ = 0; active_page = 0;
   recovery_blocked = true;
 }
 bool Session::available(uint32_t now) const {

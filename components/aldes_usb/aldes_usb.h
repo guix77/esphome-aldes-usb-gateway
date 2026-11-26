@@ -197,12 +197,12 @@ class AldesUSB : public Component {
   uint32_t navigation_at_{0};
   uint8_t navigation_reports_{0};
   void navigation_fail_(const char *reason);
-  bool page22_valid_{false}, page22_attempted_{false}, page22_pending_{false};
+  bool page22_valid_{false}, page22_attempted_{false}, manual_tx_pending_{false};
   bool page23_valid_{false}, page23_attempted_{false};
   bool page21_attempted_{false}, manual_hold_{false};
   uint32_t page23_at_{0};
-  uint32_t page22_at_{0}, page22_tx_at_{0};
-  bool ack_active_{false}, ack_delivered_{false}, ack_response_{false}, ack_used_{false};
+  uint32_t page22_at_{0}, manual_tx_at_{0};
+  bool ack_active_{false}, ack_delivered_{false}, ack_used_{false};
   uint8_t ack_page_{0}, ack_rx_page_{0};
   uint32_t ack_at_{0}, ack_last_{0}, last_valid_at_{0};
   bool model_aqua_{false};
@@ -210,7 +210,7 @@ class AldesUSB : public Component {
   bool limits_seen_{false};
   uint32_t limits_at_{0};
   std::array<ObservedSensor *, 20> secondary_sensors_{};
-  std::array<ObservedTextSensor *, 6> secondary_texts_{};
+  std::array<ObservedTextSensor *, 4> secondary_texts_{};
   std::array<uint32_t,20> secondary_at_{};
   std::array<bool,20> secondary_seen_{};
   uint32_t energy_interval_{0}, energy_last_{0}, energy_started_{0};

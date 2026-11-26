@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "protocol.h"
 #include "secondary.h"
+#include "fixtures/write_readbacks.h"
 #include "fixtures/secondary_captures.h"
 #include "usb_descriptors.h"
 #include <algorithm>
@@ -40,12 +41,12 @@ static void feed(Framer &parser, const Frame &f, uint32_t now = 100) {
 static void test_framing() {
   std::vector<Frame> frames; Framer p; p.set_callback(collect, &frames);
   auto f = report(); feed(p, f); assert(frames.size() == 1 && frames[0].size == 90);
-  // A plausible Hello in a continuation is ignored outside the explicit navigation phase.
+  // A complete valid Hello at a packet boundary can replace an interrupted report.
   auto hello = make_frame(0x20, 41); frames.clear(); p.feed_packet(f.bytes.data(),64,200);
   p.feed_packet(hello.bytes.data(),41,201); assert(frames.size()==1 && frames.back().opcode()==0x20); frames.clear();
-  // Even during navigation, a damaged Hello must not be promoted.
-  p.reset(); p.feed_packet(f.bytes.data(),64,300,true); hello.bytes[40] ^= 1;
-  p.feed_packet(hello.bytes.data(),41,301,true); assert(frames.empty() && p.interrupted_for_hello == 1);
+  // A damaged Hello must never be promoted.
+  p.reset(); p.feed_packet(f.bytes.data(),64,300); hello.bytes[40] ^= 1;
+  p.feed_packet(hello.bytes.data(),41,301); assert(frames.empty() && p.resynchronized_frames == 1);
   p.reset(); frames.clear(); feed(p,f); assert(frames.size()==1);
   // Interrupted 112-byte 22 followed by a 119-byte 23 spanning two packets.
   frames.clear(); p.reset(); auto prev=make_frame(0x22,112); auto next=make_frame(0x23,119);
@@ -231,7 +232,18 @@ static void test_real_secondary() {
  std::copy(capture_20,capture_20+sizeof(capture_20),f.bytes.begin());f.size=sizeof(capture_20);assert(decode_secondary(f,false,value) && value.count==2);
  std::copy(capture_23,capture_23+sizeof(capture_23),f.bytes.begin());f.size=sizeof(capture_23);Schedule23 schedule;assert(decode23(f,schedule));
 }
+static void test_captured_energy_acquisition() {
+ Frame f{};f.size=sizeof(energy_current_capture);std::copy(energy_current_capture,energy_current_capture+f.size,f.bytes.begin());
+ Secondary value;assert(decode_secondary(f,false,value));assert(value.values[2]==3147 && value.values[3]==3266);
+ assert(std::abs(value.values[6]-849.69)<0.001 && std::abs(value.values[7]-881.82)<0.001);
+ std::vector<Frame> frames;Framer parser;parser.set_callback(collect,&frames);
+ parser.feed_packet(energy_interrupted_0,64,100);feed(parser,f,101);
+ assert(frames.size()==1 && frames.back().opcode()==0x26 && parser.resynchronized_frames==1);
+ parser.feed_packet(energy_interrupted_1,64,200);auto live=report();feed(parser,live,201);
+ assert(frames.size()==2 && frames.back().opcode()==0x21 && parser.resynchronized_frames==2 && parser.invalid==0);
+}
 int main(int argc,char **argv) {
+ test_captured_energy_acquisition();
  test_real_secondary();
   if(argc==3 && std::string(argv[1])=="capture") {
     const std::string hex=argv[2];Frame f{};f.size=hex.size()/2;assert(f.size==112);
