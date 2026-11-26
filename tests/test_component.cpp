@@ -339,11 +339,23 @@ static void test_secondary_and_periodic_energy() {
   assert(heating.state==3145 && !fake_deferred);
  }
 }
+static void test_write_limits_and_secondary_availability() {
+ clean(); {
+  Fixture f(true); auto limits=report22(); limits.bytes[9]=0x40;limits.bytes[10]=6;limits.bytes[11]=0x60;limits.bytes[12]=9;seal(limits.bytes.data(),limits.size);
+  receive(f.gateway,limits,50);stable(f.gateway);f.gateway.request_setpoint(0,25);assert(!fake_deferred);
+  f.gateway.request_setpoint(0,24);assert(fake_deferred);deferred();
+  driver->xfer_cb(0,0x81,0,88);time_at(40200);f.gateway.loop();assert(f.last_command.state!="confirmed_by_readback");
+  receive(f.gateway,frame(0x21,2400),40300);time_at(41300);f.gateway.loop();assert(f.climate.target_temperature==24);
+  receive(f.gateway,report22(),41400);time_at(42500);f.gateway.loop();assert(f.available.state);
+  f.gateway.request_setpoint(0,23);assert(!fake_deferred);
+ }
+}
 int main(){
  uint8_t n;driver=usbd_app_driver_get_cb(&n);
  test_direct_21_to_22_and_recovery_blocked_button();
  test_navigation_to_22();
  test_secondary_and_periodic_energy();
+ test_write_limits_and_secondary_availability();
  test_manual_pong();
  test_direct23_and_ack();
  test_page23_manual();

@@ -66,7 +66,7 @@ struct Command {
   uint16_t value{0};
   Frame frame{};
 };
-bool setpoint_command(uint8_t zone, float temperature, Command &out);
+bool setpoint_command(uint8_t zone, float temperature, Command &out, float minimum = 16, float maximum = 30);
 bool air_command(uint8_t mode, Command &out);
 bool ecs_command(uint8_t mode, Command &out);
 Command vacation_clear_command();

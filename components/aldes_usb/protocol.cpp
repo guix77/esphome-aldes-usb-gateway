@@ -133,8 +133,8 @@ static Command blank(CommandKind kind) {
   p[86] = 0xFE;
   return c;
 }
-bool setpoint_command(uint8_t zone, float t, Command &out) {
-  if (zone >= 6 || !std::isfinite(t) || t < 16 || t > 30) return false;
+bool setpoint_command(uint8_t zone, float t, Command &out, float minimum, float maximum) {
+  if (zone >= 6 || !std::isfinite(t) || !std::isfinite(minimum) || !std::isfinite(maximum) || minimum < 5 || maximum > 35 || minimum > maximum || t < minimum || t > maximum) return false;
   // Reject unrepresentable requests instead of silently changing them.
   const float half = std::round(t * 2);
   if (std::fabs(t * 2 - half) > 0.001f) return false;

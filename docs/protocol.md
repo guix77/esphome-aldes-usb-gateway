@@ -210,7 +210,7 @@ and scale are still candidates, so no tariff business entity is created.
 No historical month/date/period is assigned to25/27/28.
 
 `energy_poll_interval: 0s` disables periodic acquisition. An explicitly enabled
-interval must be at least1h. The diagnostic read-only acquisition starts only
+interval must be at least15min. The diagnostic read-only acquisition starts only
 from three fresh21 reports, submits ACK25 once, waits for26 and USB delivery,
 submits ACK26 once after the shared5s minimum, then waits for three fresh21.
 One cycle lasts at most180s; unexpected pages/refusals stop it without retries.
@@ -255,3 +255,31 @@ examinés : aucune correspondance directe n'a été identifiée à ce stade. Cel
 ne prouve pas que l'information est absente du protocole USB ; elle pourrait
 être exposée dans un autre rapport, par une commande encore inconnue ou sous
 un encodage qui n'a pas encore été reconnu.
+
+## Write validation and availability update
+
+The owner validated the read-only entities on AIR after OTA, and the energy
+loop twice, including increasing energy/cost values. Personal polling is now
+15min; defaults and reference polling remain disabled. Native tests are not
+hardware validation of the forthcoming write trials.
+
+Settings writes keep the observed masked88-byte template: only the targeted
+setpoint/mode or vacation dates change. No RX frame is copied into a write.
+AIR rejects ECS writes; AquaAIR accepts configured ECS entities. Fresh22 bounds
+are applied for the current heat/cool mode; absent/expired limits use the prior
+16–30C fallback, with half-degree steps. USB completion only starts readback
+waiting; only a newer matching21 can confirm the setting. Consultations and
+writes are serialized; no automatic retry occurs on uncertain delivery.
+
+The diagnostic Rewrite current setpoint button deliberately refuses: the
+three AIR24 setpoints do not validate preservation of every other parameter
+in this phase. No setting is changed temporarily or automatically to escape24.
+
+USB mounted, recent valid PAC communication, fresh21, and write readiness
+are separate diagnostics. Report age is now labelled Report21 age; last valid
+report age includes secondary pages. Valid communication never bypasses the
+21 readiness requirement for writing.
+
+The spontaneous six-minute24→21 return is unproven. Later observations were
+confounded by spontaneous setpoint changes also reported before the USB gateway
+was installed. No corrective heuristic is implemented for that phenomenon.

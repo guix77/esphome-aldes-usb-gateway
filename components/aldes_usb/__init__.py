@@ -15,6 +15,7 @@ ZoneClimate = ns.class_("ZoneClimate", climate.Climate)
 ModeSelect = ns.class_("ModeSelect", select.Select)
 VacationClearButton = ns.class_("VacationClearButton", button.Button)
 ReconnectUSBButton = ns.class_("ReconnectUSBButton", button.Button)
+RewriteSetpointButton = ns.class_("RewriteSetpointButton", button.Button)
 PongButton = ns.class_("PongButton", button.Button)
 AckButton = ns.class_("AckButton", button.Button)
 Page23Button = ns.class_("Page23Button", button.Button)
@@ -53,9 +54,10 @@ DIAGNOSTIC_SENSORS = {
     "string_descriptors": dict(accuracy_decimals=0),
     "trace_drops": dict(accuracy_decimals=0),
     "bus_resets": dict(accuracy_decimals=0),
+    "last_report_age": dict(unit_of_measurement="s", accuracy_decimals=1),
 }
 DIAGNOSTIC_TEXT = ("status", "active_page", "last_command")
-DIAGNOSTIC_BINARY = ("usb_mounted", "data_available", "command_pending")
+DIAGNOSTIC_BINARY = ("usb_mounted", "data_available", "command_pending", "report21_fresh", "writes_available")
 
 def validate_zones(config):
     zones = [z["zone"] for z in config.get("zones", [])]
@@ -66,8 +68,8 @@ def validate_zones(config):
     if any(key in config for key in ("pac_clock", "vacation_departure", "vacation_return")) and "time_id" not in config:
         raise cv.Invalid("Timestamp entities require time_id referencing a standard ESPHome time component with the PAC timezone")
     interval = config.get("energy_poll_interval")
-    if interval is not None and 0 < interval.total_milliseconds < 3600000:
-        raise cv.Invalid("energy_poll_interval must be disabled (0s) or at least 1h")
+    if interval is not None and 0 < interval.total_milliseconds < 900000:
+        raise cv.Invalid("energy_poll_interval must be disabled (0s) or at least 15min")
     secondary = config.get("secondary", {})
     air_only = ("compressor_target_frequency", "compressor_frequency")
     aqua_only = ("dhw_top_temperature", "dhw_bottom_temperature", "gas_temperature", "outside_exchanger_temperature", "compressor_outlet_temperature")
@@ -110,6 +112,7 @@ CONFIG_SCHEMA = cv.All(cv.Schema({
     cv.Optional("vacation_departure"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp"),
     cv.Optional("vacation_return"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp"),
     **{cv.Optional(f"ack_{p:02x}"): button.button_schema(AckButton, entity_category="diagnostic", icon="mdi:flask") for p in range(0x20, 0x29)},
+    cv.Optional("rewrite_current_setpoint"): button.button_schema(RewriteSetpointButton, entity_category="diagnostic", icon="mdi:flask"),
     cv.Optional("pong_13"): button.button_schema(PongButton, entity_category="diagnostic", icon="mdi:flask"),
     cv.Optional("advance_page23"): button.button_schema(Page23Button, entity_category="diagnostic", icon="mdi:arrow-right"),
     cv.Optional("advance_page22"): button.button_schema(Page22Button, entity_category="diagnostic", icon="mdi:arrow-right"),
@@ -170,7 +173,7 @@ async def to_code(config):
     if "clear_vacation" in config:
         ent = await button.new_button(config["clear_vacation"])
         cg.add(ent.set_parent(var))
-    for key in ("reconnect_usb", "reset_usb", "navigation_test", "advance_page22", "advance_page23", "pong_13"):
+    for key in ("reconnect_usb", "reset_usb", "navigation_test", "advance_page22", "advance_page23", "pong_13", "rewrite_current_setpoint"):
         if key not in config:
             continue
         ent = await button.new_button(config[key])

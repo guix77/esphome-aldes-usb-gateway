@@ -109,6 +109,8 @@ aldes_usb:
   allow_writes: false
   automatic_recovery: false
   raw_logging: true
+  rewrite_current_setpoint:
+    name: Rewrite current setpoint experimental
   pong_13:
     name: Pong 0x13
   ack_20:
@@ -180,6 +182,12 @@ aldes_usb:
   ecs_level:
     name: DHW level
   diagnostics:
+    last_report_age:
+      name: Last valid report age
+    report21_fresh:
+      name: Report 21 fresh
+    writes_available:
+      name: Writes available
     usb_mounted:
       name: USB mounted
     data_available:
@@ -193,7 +201,7 @@ aldes_usb:
     last_command:
       name: Last command result
     report_age:
-      name: Report age
+      name: Report 21 age
     rx_packets:
       name: USB RX packets
     valid_frames:

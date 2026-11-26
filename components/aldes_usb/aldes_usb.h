@@ -57,6 +57,14 @@ class ReconnectUSBButton : public button::Button {
   AldesUSB *parent_{nullptr};
 };
 
+class RewriteSetpointButton : public button::Button {
+ public:
+  void set_parent(AldesUSB *p) { parent_=p; }
+ protected:
+  void press_action() override;
+  AldesUSB *parent_{nullptr};
+};
+
 class PongButton : public button::Button {
  public:
   void set_parent(AldesUSB *p) { parent_ = p; }
@@ -165,9 +173,9 @@ class AldesUSB : public Component {
     sensor::Sensor *temperature{nullptr};
   };
   std::array<Zone, 6> zones_{};
-  std::array<sensor::Sensor *, 16> diagnostic_sensors_{};
+  std::array<sensor::Sensor *, 17> diagnostic_sensors_{};
   std::array<text_sensor::TextSensor *, 3> diagnostic_text_{};
-  std::array<binary_sensor::BinarySensor *, 3> diagnostic_binary_{};
+  std::array<binary_sensor::BinarySensor *, 5> diagnostic_binary_{};
   ModeSelect *air_{nullptr}, *ecs_{nullptr};
   ObservedSensor *ecs_level_{nullptr};
   ObservedTextSensor *vacation_departure_{nullptr}, *vacation_return_{nullptr}, *pac_clock_{nullptr};
@@ -198,6 +206,9 @@ class AldesUSB : public Component {
   uint8_t ack_page_{0}, ack_rx_page_{0};
   uint32_t ack_at_{0}, ack_last_{0}, last_valid_at_{0};
   bool model_aqua_{false};
+  std::array<float,4> setpoint_limits_{};
+  bool limits_seen_{false};
+  uint32_t limits_at_{0};
   std::array<ObservedSensor *, 20> secondary_sensors_{};
   std::array<ObservedTextSensor *, 6> secondary_texts_{};
   std::array<uint32_t,20> secondary_at_{};
