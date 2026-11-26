@@ -138,6 +138,13 @@ static void test_readback() {
   expired.observe(report(1,2400),100301);assert(expired.status==CommandStatus::UNCONFIRMED);
 }
 static void test_timeouts_wrap() {
+  // Full and split reports straddle millis rollover without a false timeout.
+  const auto packet=report();Framer parser;
+  parser.feed_packet(packet.bytes.data(),64,UINT32_MAX-1);parser.expire(0);
+  assert(parser.truncated==0);parser.feed_packet(packet.bytes.data()+64,26,1);assert(parser.valid==1);
+  parser.feed_packet(packet.bytes.data(),64,UINT32_MAX-1);parser.expire(1498);assert(parser.truncated==0);
+  parser.expire(1499);assert(parser.truncated==1);
+
   Session s; ready(s, UINT32_MAX-50000); Command c; air_command(0,c);
   uint32_t at=UINT32_MAX-9000; assert(s.begin(c,at));
   assert(!s.usb_timed_out(at+89999)); assert(s.usb_timed_out(at+90000));

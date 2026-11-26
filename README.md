@@ -62,11 +62,11 @@ an API key with `openssl rand -base64 32`, then run:
 
 ```sh
 cp examples/secrets.yaml.example examples/secrets.yaml
-# Edit examples/secrets.yaml and the zone names in examples/three-zones.yaml.
+# Edit examples/secrets.yaml and the zone names in examples/full.yaml.
 ./scripts/compile.sh --secrets examples/secrets.yaml
 ```
 
-The complete [three-zone example](examples/three-zones.yaml) includes Wi-Fi,
+The complete [six-zone example](examples/full.yaml) includes Wi-Fi,
 encrypted API, OTA and network-only logging. Keep the repository's `components/`
 alongside `examples/`; the local external-component path is relative to the
 YAML. After manual initial flashing, use ESPHome OTA over the network. Do not
@@ -90,10 +90,11 @@ the YAML lives in the repository's `examples/` directory.
 | `zones` | `[]` | Unique `zone: 1` through `zone: 6`, independently configured |
 | `air_mode` | absent | Global select; affects every zone |
 | `ecs_mode`, `ecs_level` | absent | Optional AquaAIR entities |
-| `vacation`, `clear_vacation` | absent | FAT-format dates and cancellation; no date programming |
+| `vacation_departure`, `vacation_return` | absent | Separate timestamp text sensors, normal category; use the PAC timezone from `time_id` |
+| `clear_vacation` | absent | Clear both dates with the existing guarded button |
 | `diagnostics` | `{}` | Optional entities shown in the example |
 
-Each zone can expose `climate`, `setpoint` (number), `temperature`
+Each zone can expose `climate`, `temperature`
 (temperature sensor), and/or reference a `temperature_sensor` ID. Entries need
 not be consecutive; K6 alone is valid. Climate current temperature uses the
 report value by default. An explicitly configured external sensor takes priority.
@@ -152,3 +153,50 @@ are left untouched. They contain unmodified upstream sources. Original work
 and adaptations are Apache-2.0; retain [NOTICE](NOTICE). ESPHome and linked
 dependencies retain their own licenses; see the provenance document for binary
 redistribution obligations.
+
+Report21 clock: configure a standard ESPHome `time` platform with the PAC's
+local timezone, then set `aldes_usb.time_id` to its ID and optionally add
+`pac_clock: {name: PAC clock}`. This diagnostic timestamp is published in UTC
+ISO 8601; it does not set either the PAC or ESP clock. The component never
+sets the global timezone; standard ESPHome time configuration owns it. The
+reference YAML imposes no timezone. When omitted, ESPHome detects the build
+environment timezone; configure the standard time platform to match the PAC
+before deploying. The personal YAML explicitly uses Europe/Paris. The clock does not require a network time sync to
+decode a PAC report. All standard time platforms must share the intended
+ESPHome timezone.
+
+`ecs_mode` (Off/On/Boost) and `ecs_level` (% raw gauge, including 24) remain
+optional for AquaAIR. AIR configurations omit them. Room `temperature` sensors
+remain normal entities and continue to supply the climates. PAC clock invalid,
+missing, nonexistent DST local dates and stale reports make that entity
+unavailable; a fall-back ambiguous hour follows ESPHome's standard-time choice.
+No clock correction, offset sensor or extra-page navigation is implemented.
+
+State publications are suppressed when unchanged, including invalidations.
+In diagnostic mode rejected assembled frames are logged with a rejection reason
+and bounded hex content, independently of valid-frame `raw_logging`. Partial
+frames are logged with the bytes actually captured. Garbage before a recognized
+frame header is still discarded for resynchronization. Logging does not change
+frame acceptance, recovery reservations or settings-write guards.
+
+The published example is [examples/full.yaml](examples/full.yaml): six zone
+climates, six room temperature sensors, all optional ECS entities, air mode,
+PAC clock, separate vacation timestamps, clear button and every diagnostic.
+For fewer zones, delete entire unused `- zone: N` blocks (not just the names).
+For T.One AIR, delete `ecs_mode` and `ecs_level`. No code change is needed.
+The personal AIR configuration keeps only K1–K3 and omits both ECS entries.
+
+Replace the old `vacation` block with `vacation_departure` and
+`vacation_return`; both use `device_class: timestamp` and the same `time_id`
+as PAC clock. A raw zero means no scheduled date and is unavailable, never an
+invented Unix epoch or a literal `none`. Invalid and stale dates are unavailable
+independently. The clear button and its existing write guards are preserved.
+Ambient temperature sensors are normal entities with temperature device class,
+°C and `state_class: measurement` for Home Assistant statistics. This metadata
+does not change the temperature source used by the climates.
+
+Zone climates advertise no supported standard/custom fan modes. The component
+clears unsupported inherited fan state before publishing; no fan mode is
+decoded from report21. Global HVAC mode, vent actuator activation/position and
+actual heating/cooling demand are distinct; no vent position or climate action
+is inferred.

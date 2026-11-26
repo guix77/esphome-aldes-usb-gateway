@@ -6,6 +6,7 @@
 #include "esphome/core/controller_registry.h"
 #endif
 #include "nvs.h"
+#include "esp_timer.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -14,27 +15,41 @@
 namespace esphome::aldes_usb {
 static const char *const TAG = "aldes_usb";
 using namespace protocol;
+// Match RX event timestamps exactly; ESPHome millis() may use RTOS ticks.
+static uint32_t now_ms() { return uint32_t(esp_timer_get_time() / 1000); }
 
+static bool same_float(float a, float b) { return a == b || (std::isnan(a) && std::isnan(b)); }
+template<typename T, typename V> static void publish_changed(T *entity, const V &value) {
+  if (entity == nullptr) return;
+  if (!entity->has_state() || entity->state != value) entity->publish_state(value);
+}
+template<typename T> static void publish_changed(T *entity, float value) {
+  if (entity != nullptr && (!entity->has_state() || !same_float(entity->state, value))) entity->publish_state(value);
+}
 void ObservedSensor::invalidate() {
+  if (!has_state()) return;
   state = NAN; set_has_state(false);
   callback_.call(NAN);
-#ifdef USE_CONTROLLER_REGISTRY
+#if defined(USE_CONTROLLER_REGISTRY) && defined(USE_SENSOR)
   ControllerRegistry::notify_sensor_update(this);
 #endif
 }
 void ObservedTextSensor::invalidate() {
+  if (!has_state()) return;
   state.clear(); set_has_state(false);
   callback_.call(state);
-#ifdef USE_CONTROLLER_REGISTRY
+#if defined(USE_CONTROLLER_REGISTRY) && defined(USE_TEXT_SENSOR)
   ControllerRegistry::notify_text_sensor_update(this);
 #endif
 }
 
 climate::ClimateTraits ZoneClimate::traits() {
-  climate::ClimateTraits t;
+  climate::ClimateTraits t{};
   // Target-only control. The current global air mode is reflected in state;
   // no selectable HVAC modes (especially no individual OFF) are advertised.
   t.set_supported_modes({});
+  // No fan mode is decoded by the Aldes protocol implementation.
+  t.set_supported_fan_modes({});
   t.add_feature_flags(climate::CLIMATE_SUPPORTS_CURRENT_TEMPERATURE);
   t.set_visual_min_temperature(16); t.set_visual_max_temperature(30); t.set_visual_temperature_step(0.5f);
   return t;
@@ -46,35 +61,36 @@ void ZoneClimate::control(const climate::ClimateCall &call) {
   if (call.get_target_temperature().has_value()) parent_->request_setpoint(zone_, *call.get_target_temperature());
 }
 void ZoneClimate::observed(const Report21 *r, float temperature) {
+  const bool had_fan = fan_mode.has_value() || has_custom_fan_mode();
+  fan_mode.reset();
+  clear_custom_fan_mode_();
   if (r == nullptr || r->air > 8) {
+    if (!has_state()) return;
     current_temperature = target_temperature = NAN;
     set_has_state(false);
     state_callback_.call(*this);
-#ifdef USE_CONTROLLER_REGISTRY
+#if defined(USE_CONTROLLER_REGISTRY) && defined(USE_CLIMATE)
     ControllerRegistry::notify_climate_update(this);
 #endif
     return;
   }
+  const float target = r->setpoints[zone_] > 0 && r->setpoints[zone_] <= 3500 ? r->setpoints[zone_] / 100.0f : NAN;
+  const auto next_mode = r->air == 0 ? climate::CLIMATE_MODE_OFF : r->air < 5 ? climate::CLIMATE_MODE_HEAT : climate::CLIMATE_MODE_COOL;
+  if (!had_fan && has_state() && same_float(current_temperature, temperature) && same_float(target_temperature, target) && mode == next_mode) return;
   current_temperature = temperature;
   target_temperature = r->setpoints[zone_] > 0 && r->setpoints[zone_] <= 3500 ? r->setpoints[zone_] / 100.0f : NAN;
   mode = r->air == 0 ? climate::CLIMATE_MODE_OFF : r->air < 5 ? climate::CLIMATE_MODE_HEAT : climate::CLIMATE_MODE_COOL;
   // No action / louver position is inferred from mode or temperature.
   publish_state();
 }
-void SetpointNumber::control(float value) { parent_->request_setpoint(zone_, value); }
-void SetpointNumber::invalidate() {
-  state = NAN; set_has_state(false); state_callback_.call(NAN);
-#if defined(USE_CONTROLLER_REGISTRY) && defined(USE_NUMBER)
-  ControllerRegistry::notify_number_update(this);
-#endif
-}
 void ModeSelect::control(const std::string &value) {
   const auto index = index_of(value);
   if (index.has_value()) parent_->request_mode(ecs_, uint8_t(*index));
 }
 void ModeSelect::invalidate() {
+  if (!has_state()) return;
   set_has_state(false); state_callback_.call(active_index_);
-#ifdef USE_CONTROLLER_REGISTRY
+#if defined(USE_CONTROLLER_REGISTRY) && defined(USE_SELECT)
   ControllerRegistry::notify_select_update(this);
 #endif
 }
@@ -120,9 +136,10 @@ void AldesUSB::setup() {
   persistence_ok_ = load_budget_();
   if (!persistence_ok_) { session_.set_options(false, false); ESP_LOGE(TAG, "Recovery budget unavailable; all transmissions disabled"); }
   framer_.set_callback(frame_callback_, this);
+  framer_.set_rejected_callback(rejected_callback_);
   if (!usb::start()) { ESP_LOGE(TAG, "TinyUSB driver installation failed"); mark_failed(); return; }
   transport_generation_ = usb::generation();
-  publish_(millis()); publish_diagnostics_(millis());
+  publish_(now_ms()); publish_diagnostics_(now_ms());
 }
 void AldesUSB::on_shutdown() {
   shutting_down_ = true; session_.transport_fault(); usb::stop();
@@ -144,7 +161,7 @@ bool AldesUSB::request_usb_reconnect() {
   }
   // Invalidate immediately, even if the host never observes the pull-up change.
   session_.set_mounted(false); framer_.reset();
-  publish_(millis()); publish_diagnostics_(millis());
+  publish_(now_ms()); publish_diagnostics_(now_ms());
   ESP_LOGI(TAG, "Reconnect USB requested; no application frame will be sent by this action");
   return true;
 }
@@ -160,42 +177,42 @@ bool AldesUSB::request_usb_reset() {
   usb_restarts_++;
   if (!save_budget_()) {
     ESP_LOGE(TAG, "Reset USB stack refused: restart reservation could not be persisted");
-    publish_diagnostics_(millis());
+    publish_diagnostics_(now_ms());
     return false;
   }
   usb_reset_phase_ = USBResetPhase::STOP_QUEUED;
   session_.set_mounted(false); framer_.reset();
-  publish_(millis()); publish_diagnostics_(millis());
+  publish_(now_ms()); publish_diagnostics_(now_ms());
   ESP_LOGI(TAG, "FULL USB @%lu requested; reserved restart %u/3; no application frame, no replay",
-           (unsigned long) millis(), usb_restarts_);
+           (unsigned long) now_ms(), usb_restarts_);
   return true;
 }
 void AldesUSB::service_usb_reset_() {
   // Called only from the ESPHome loop, never from the task that uninstall deletes.
   if (usb_reset_phase_ == USBResetPhase::STOP_QUEUED) {
-    ESP_LOGI(TAG, "FULL USB @%lu tinyusb_driver_uninstall begin", (unsigned long) millis());
+    ESP_LOGI(TAG, "FULL USB @%lu tinyusb_driver_uninstall begin", (unsigned long) now_ms());
     if (!usb::stop()) {
       usb_reset_phase_ = USBResetPhase::FAILED;
-      ESP_LOGE(TAG, "FULL USB @%lu uninstall failed; no reinstall or retry", (unsigned long) millis());
-      publish_diagnostics_(millis()); mark_failed();
+      ESP_LOGE(TAG, "FULL USB @%lu uninstall failed; no reinstall or retry", (unsigned long) now_ms());
+      publish_diagnostics_(now_ms()); mark_failed();
       return;
     }
     // Start the interval after successful teardown, not at the button press.
-    usb_reset_stopped_at_ = millis();
+    usb_reset_stopped_at_ = now_ms();
     usb_reset_phase_ = USBResetPhase::OFF;
     ESP_LOGI(TAG, "FULL USB @%lu driver uninstalled; USB off for at least 1000 ms", (unsigned long) usb_reset_stopped_at_);
   }
-  if (usb_reset_phase_ != USBResetPhase::OFF || millis() - usb_reset_stopped_at_ < 1000) return;
-  ESP_LOGI(TAG, "FULL USB @%lu tinyusb_driver_install begin (DCD Slave/IRQ)", (unsigned long) millis());
+  if (usb_reset_phase_ != USBResetPhase::OFF || now_ms() - usb_reset_stopped_at_ < 1000) return;
+  ESP_LOGI(TAG, "FULL USB @%lu tinyusb_driver_install begin (DCD Slave/IRQ)", (unsigned long) now_ms());
   if (!usb::start(true)) {
     usb_reset_phase_ = USBResetPhase::FAILED;
-    ESP_LOGE(TAG, "FULL USB @%lu install failed; no retry", (unsigned long) millis());
-    publish_diagnostics_(millis()); mark_failed();
+    ESP_LOGE(TAG, "FULL USB @%lu install failed; no retry", (unsigned long) now_ms());
+    publish_diagnostics_(now_ms()); mark_failed();
     return;
   }
   usb_reset_phase_ = USBResetPhase::IDLE;
-  ESP_LOGI(TAG, "FULL USB @%lu driver installed; waiting for new host enumeration", (unsigned long) millis());
-  publish_diagnostics_(millis());
+  ESP_LOGI(TAG, "FULL USB @%lu driver installed; waiting for new host enumeration", (unsigned long) now_ms());
+  publish_diagnostics_(now_ms());
 }
 void AldesUSB::log_usb_traces_() {
   usb::Trace trace;
@@ -254,8 +271,22 @@ void AldesUSB::log_usb_traces_() {
     }
   }
 }
+void AldesUSB::rejected_callback_(void *context, const uint8_t *data, size_t size, const char *reason) {
+  auto *self = static_cast<AldesUSB *>(context);
+  if (!self->diagnostic_mode_) return;
+  ESP_LOGW(TAG, "Rejected RX: %s; captured=%u", reason, unsigned(size));
+  for (size_t offset = 0; offset < size; offset += 32) {
+    char line[97]{};
+    const size_t count = std::min(size_t(32), size - offset);
+    for (size_t i = 0; i < count; i++) std::snprintf(line + i * 3, 4, "%02X ", data[offset+i]);
+    ESP_LOGW(TAG, "Rejected RX +%03u: %s", unsigned(offset), line);
+  }
+}
 void AldesUSB::frame_callback_(void *context, const Frame &frame) { static_cast<AldesUSB *>(context)->on_frame_(frame); }
 void AldesUSB::on_frame_(const Frame &frame) {
+  Report21 checked{};
+  if (frame.opcode() == 0x21 && !decode21(frame, checked))
+    rejected_callback_(this, frame.bytes.data(), frame.size, "invalid report21 length or signature");
   session_.observe(frame, frame_at_);
   ESP_LOGD(TAG, "RX page=0x%02X length=%u valid; reports21=%lu", frame.opcode(), frame.size,
            static_cast<unsigned long>(session_.report_sequence));
@@ -281,16 +312,11 @@ void AldesUSB::cancel_transport_(uint32_t now) {
 void AldesUSB::loop() {
   if (shutting_down_) return;
   service_usb_reset_();
-  const uint32_t now = millis();
+  uint32_t now = now_ms();
   usb::service_reconnect(now);
   usb::service_diagnostics();
   log_usb_traces_();
   if (usb_reset_phase_ != USBResetPhase::IDLE) return;
-  if (now - budget_window_ >= 3600000) {
-    budget_window_ = now; usb_restarts_ = 0;
-    // Session::tick resets its independent recovery counter on the same window.
-    session_.tick(now); save_budget_();
-  }
   if (restart_waiting_ && now - stopped_at_ >= 30000 && persistence_ok_ && usb_restarts_ < 3) {
     usb_restarts_++;
     if (!save_budget_()) return;
@@ -342,21 +368,30 @@ void AldesUSB::loop() {
       session_.delivered(false, event.at); cancel_transport_(now); break;
     }
   }
+  // RX callbacks can install timestamps newer than the loop-entry snapshot.
+  // Never expire or age those records using a pre-drain time.
+  now = now_ms();
+  if (now - budget_window_ >= 3600000) {
+    budget_window_ = now; usb_restarts_ = 0;
+    // Session::tick resets its independent recovery counter on the same window.
+    session_.tick(now); save_budget_();
+  }
   framer_.expire(now); session_.tick(now);
   if (session_.usb_timed_out(now)) cancel_transport_(now);
   Command recovery;
   if (!usb::reconnecting() && persistence_ok_ && session_.next_recovery(recovery, now)) {
     if (!save_budget_()) { session_.delivered(false, now); }
-    else if (!session_.recovery_evidence_current(uint8_t(recovery.value), millis()) || usb::pending_events() ||
+    else if (!session_.recovery_evidence_current(uint8_t(recovery.value), now_ms()) || usb::pending_events() ||
              usb::generation() != transport_generation_) {
       // NVS may have blocked or a newer USB event may have arrived. Consume
       // the durable reservation without sending on stale/unprocessed evidence.
-      session_.delivered(false, millis());
+      session_.delivered(false, now_ms());
     }
     else if (!usb::submit(recovery.frame.bytes.data(), recovery.frame.size)) { session_.delivered(false, now); }
     else ESP_LOGI(TAG, "Reserved recovery page 0x%02X, attempt %u/10", unsigned(recovery.value), session_.recovery_attempts);
   }
   if (persistence_ok_ && (saved_used_ != session_.used_pages || saved_attempts_ != session_.recovery_attempts)) save_budget_();
+  now = now_ms();  // Logging/NVS may have blocked since RX processing.
   if (now - last_publish_ >= 1000 || session_.available(now) != published_available_) { publish_(now); last_publish_ = now; }
   if (now - last_diagnostics_ >= 1000) { publish_diagnostics_(now); last_diagnostics_ = now; }
 }
@@ -376,7 +411,7 @@ void AldesUSB::request_mode(bool ecs, uint8_t mode) {
 }
 void AldesUSB::request_vacation_clear() { request_(vacation_clear_command()); }
 void AldesUSB::request_(const Command &command) {
-  const uint32_t now = millis();
+  const uint32_t now = now_ms();
   // Check live transport as well as session state; API requests can arrive between loops.
   if (shutting_down_ || !persistence_ok_ || !usb::mounted() || usb::pending_events() || usb::generation() != transport_generation_ ||
       !session_.begin(command, now)) {
@@ -388,14 +423,23 @@ void AldesUSB::request_(const Command &command) {
   publish_diagnostics_(now);
 }
 
-static std::string date_string(uint32_t raw) {
-  if (raw == 0) return "none";
+void AldesUSB::publish_timestamp_(ObservedTextSensor *sensor, uint32_t raw) {
+  if (sensor == nullptr) return;
   FatDateTime date{};
-  if (!decode_fat_datetime(raw, date)) return "invalid";
-  char value[32];
-  std::snprintf(value, sizeof(value), "%04u-%02u-%02uT%02u:%02u:%02u", unsigned(date.year), unsigned(date.month),
-                unsigned(date.day), unsigned(date.hour), unsigned(date.minute), unsigned(date.second));
-  return value;
+  if (time_source_ == nullptr || !decode_fat_datetime(raw, date)) { sensor->invalidate(); return; }
+  ESPTime local{};
+  local.year = date.year; local.month = date.month; local.day_of_month = date.day;
+  local.hour = date.hour; local.minute = date.minute; local.second = date.second;
+  local.recalc_timestamp_local();
+  auto roundtrip = ESPTime::from_epoch_local(local.timestamp);
+  if (roundtrip.year != date.year || roundtrip.month != date.month || roundtrip.day_of_month != date.day ||
+      roundtrip.hour != date.hour || roundtrip.minute != date.minute || roundtrip.second != date.second) {
+    sensor->invalidate(); return;
+  }
+  auto utc = ESPTime::from_epoch_utc(local.timestamp);
+  char value[32]{};
+  utc.strftime(value, sizeof(value), "%Y-%m-%dT%H:%M:%SZ");
+  publish_changed(sensor, std::string(value));
 }
 void AldesUSB::publish_(uint32_t now) {
   const bool available = session_.available(now);
@@ -407,25 +451,20 @@ void AldesUSB::publish_(uint32_t now) {
         ? (z.temperature->has_state() ? z.temperature->state : NAN)
         : (r != nullptr && r->candidate_valid[i] ? r->candidates[i] / 100.0f : NAN);
     if (z.climate != nullptr) z.climate->observed(r, temperature);
-    if (z.number != nullptr) {
-      if (r != nullptr && r->setpoints[i] > 0 && r->setpoints[i] <= 3500) z.number->publish_state(r->setpoints[i] / 100.0f);
-      else z.number->invalidate();
-    }
     if (z.report_temperature != nullptr) {
-      if (r != nullptr && r->candidate_valid[i]) z.report_temperature->publish_state(r->candidates[i] / 100.0f);
+      if (r != nullptr && r->candidate_valid[i]) publish_changed(z.report_temperature, r->candidates[i] / 100.0f);
       else z.report_temperature->invalidate();
     }
   }
-  if (air_ != nullptr) { if (r != nullptr && r->air <= 8) air_->publish_state(size_t(r->air)); else air_->invalidate(); }
-  if (ecs_ != nullptr) { if (r != nullptr && r->ecs <= 2) ecs_->publish_state(size_t(r->ecs)); else ecs_->invalidate(); }
+  if (air_ != nullptr) { if (r != nullptr && r->air <= 8) air_->observed(size_t(r->air)); else air_->invalidate(); }
+  if (ecs_ != nullptr) { if (r != nullptr && r->ecs <= 2) ecs_->observed(size_t(r->ecs)); else ecs_->invalidate(); }
   if (ecs_level_ != nullptr) {
-    if (r != nullptr && r->ecs_level <= 100) ecs_level_->publish_state(r->ecs_level);
+    if (r != nullptr && r->ecs_level <= 100) publish_changed(ecs_level_, float(r->ecs_level));
     else ecs_level_->invalidate();
   }
-  if (vacation_ != nullptr) {
-    if (r != nullptr) vacation_->publish_state("departure=" + date_string(r->departure) + "; return=" + date_string(r->return_date));
-    else vacation_->invalidate();
-  }
+  publish_timestamp_(pac_clock_, r != nullptr ? r->clock : 0);
+  publish_timestamp_(vacation_departure_, r != nullptr ? r->departure : 0);
+  publish_timestamp_(vacation_return_, r != nullptr ? r->return_date : 0);
 }
 void AldesUSB::publish_diagnostics_(uint32_t now) {
   const auto stats = usb::stats();
@@ -434,9 +473,9 @@ void AldesUSB::publish_diagnostics_(uint32_t now) {
       float(stats.get_lc), float(stats.set_lc), float(stats.set_cls), float(stats.send_break), float(session_.recovery_attempts),
       float(stats.device_descriptors), float(stats.configuration_descriptors), float(stats.string_descriptors),
       float(stats.trace_drops), float(stats.bus_resets)};
-  for (size_t i = 0; i < diagnostic_sensors_.size(); i++) if (diagnostic_sensors_[i] != nullptr) diagnostic_sensors_[i]->publish_state(values[i]);
+  for (size_t i = 0; i < diagnostic_sensors_.size(); i++) if (diagnostic_sensors_[i] != nullptr) publish_changed(diagnostic_sensors_[i], values[i]);
   const bool flags[] = {usb::mounted(), session_.available(now), session_.pending()};
-  for (size_t i = 0; i < diagnostic_binary_.size(); i++) if (diagnostic_binary_[i] != nullptr) diagnostic_binary_[i]->publish_state(flags[i]);
+  for (size_t i = 0; i < diagnostic_binary_.size(); i++) if (diagnostic_binary_[i] != nullptr) publish_changed(diagnostic_binary_[i], flags[i]);
   const char *status = !persistence_ok_ ? "persistence_error_tx_disabled" :
       usb_reset_phase_ == USBResetPhase::FAILED ? "usb_reset_failed" :
       usb_reset_phase_ != USBResetPhase::IDLE ? "usb_resetting" :
@@ -445,11 +484,11 @@ void AldesUSB::publish_diagnostics_(uint32_t now) {
       !usb::mounted() ? "usb_not_mounted" : session_.recovery_blocked ? "recovery_blocked" :
       session_.ready(now) ? (diagnostic_mode_ || !allow_writes_ ? "ready_read_only" : "ready") :
       session_.available(now) ? "waiting_three_reports" : "waiting_report21";
-  if (diagnostic_text_[0] != nullptr) diagnostic_text_[0]->publish_state(status);
+  if (diagnostic_text_[0] != nullptr) publish_changed(diagnostic_text_[0], std::string(status));
   if (diagnostic_text_[1] != nullptr) {
     char page[8]; std::snprintf(page, sizeof(page), "0x%02X", session_.active_page);
-    diagnostic_text_[1]->publish_state(session_.active_page ? page : "none");
+    publish_changed(diagnostic_text_[1], std::string(session_.active_page ? page : "none"));
   }
-  if (diagnostic_text_[2] != nullptr) diagnostic_text_[2]->publish_state(command_status_name(session_.status));
+  if (diagnostic_text_[2] != nullptr) publish_changed(diagnostic_text_[2], std::string(command_status_name(session_.status)));
 }
 }  // namespace esphome::aldes_usb

@@ -212,3 +212,91 @@ agent did not compile the user's device YAML, upload firmware, operate either
 diagnostic button or access the physical PAC. The new cycle still requires
 comparison on macOS and Aldes hardware; it is an experiment, not a demonstrated
 fix for the lack of SETUP reception on the PAC.
+
+## Complete report21 exposure — 26 November 2026
+
+Compared Alexandre's report21.py and report_clock.py with all exposed fields.
+ECS select/gauge and vacation text were already optional native entities; added
+an optional diagnostic timestamp text_sensor for PAC clock (time_id required).
+Standard ESPTime conversion reads the timezone owned by an ESPHome time
+platform, without the component setting global TZ. Europe/Paris is configured
+in the personal YAML and, following the user's later instruction, directly in
+the reference example too. Ambient sensors retain normal category and climate
+integration. No transport, recovery or write-guard changes were made.
+
+The native suite exercises UTC/winter/summer clock conversion, spring gap
+invalidation, invalid calendar/ECS values without discarding the main report,
+staleness, unchanged clock/climate suppression, and checksum/short-transfer/
+timeout rejection callbacks carrying the original captured bytes and reasons.
+The host time HAL uses libc; production uses ESPHome ESPTime and its standard
+fall-back-hour policy. Existing 192 golden command vectors, frame fuzzing,
+readback, recovery budgets and USB driver tests pass. Twenty-one schema cases pass,
+including missing clock time_id and obsolete standalone setpoint rejection. Rejected hex logs are diagnostic-only
+and bounded by the existing 255-byte frame size; pre-header noise is discarded.
+
+Firmware compilation evidence is retained in build/validation/report21-*.log.
+No hardware upload or PAC setting change is performed by this task. The invalid
+frame reportedly seen at 15:58:12 cannot be diagnosed retroactively without its
+raw bytes; the new logs record future rejection reasons and captured content.
+
+Following the user's final scope correction, standalone setpoint number support
+was removed from the schema, C++ entities, examples and test HAL. Only climate
+entities expose setpoints. The schema suite rejects the old setpoint key.
+
+## Final report21 configuration — 26 November 2026
+
+Replaced combined Vacation dates with independent vacation_departure and
+vacation_return timestamp text sensors (normal category). They share the PAC
+clock's ESPTime conversion helper, timezone source, calendar/DST validation,
+zero/stale invalidation and unchanged-state suppression. Clear vacation and its
+command/guard path are preserved. Ambient temperature sensor schema now sets
+state_class measurement without a diagnostic category or climate-source change.
+
+The reference example is now examples/full.yaml: K1–K6, ECS select/gauge, global
+air select, all three timestamp entities, clear/reconnect/reset buttons and all
+diagnostics. It sets no timezone; ESPHome's normal build-environment detection
+applies until the installer configures the time platform. Personal YAML retains
+Europe/Paris, K1–K3 and no ECS. README documents reducing zone/ECS coverage.
+
+ASan/UBSan tests cover separate vacation timestamps in UTC and across summer/
+winter offsets, independent invalid/absent values, stale clearing and unchanged
+publications. Existing protocol/USB/recovery/write-guard tests pass. Twenty-four
+YAML cases pass, including obsolete combined vacation rejection, timestamp time
+source requirements, three-zone AIR and normalized timestamp/measurement
+metadata. Compile/config/test logs are retained in build/validation/vacation-*.
+No firmware upload or device operation is performed by this task.
+
+## Climate fan-mode exclusion — 26 November 2026
+
+No Aldes field or component assignment supplies fan mode. Traits explicitly
+keep the fan mode set empty; standard/custom inherited fan state is cleared
+before observation/publication. Native tests inject a spurious ON state and
+verify it is removed, including an otherwise unchanged report. Existing tests
+and full firmware validation build pass. No USB, recovery, write guard or YAML
+changes. Current inspected ESPHome logging/API condition fan output on supported
+traits; the source of ON in older runtime logs is not independently reproduced.
+
+## RX timestamp ordering correction — 26 November 2026
+
+The adapter reused a pre-drain time after RX callbacks advanced report_at and
+Framer last_byte. Unsigned subtraction could therefore look like ~49.7 days,
+mark a fresh report unavailable and expire a 64-byte fragment before its tail.
+ESPHome ESP32 millis() can also use FreeRTOS ticks while the unchanged transport
+uses esp_timer_get_time()/1000. The adapter now uses that same esp_timer clock
+for its protocol deadlines, budgets, button intervals and publication times.
+It samples again after draining RX, before expiry/session ticking, and before
+publication after logging/NVS. Hourly budget ticking is evaluated after RX with
+the refreshed sample. Unsigned modulo arithmetic and existing timeout values
+are retained; there is no age clamping to hide out-of-order samples.
+
+Actual component tests inject RX immediately after the loop-entry sample and
+check age/availability for a full report, preservation of a 64-byte fragment
+across loops, reception timestamp rollover and an offset in fake ESPHome millis.
+Both complete-report and partial-frame regressions were separately reproduced
+against the previously installed adapter; the corrected adapter passes both.
+Pure framer tests check rollover and genuine expiration just after 1500 ms.
+All existing ASan/UBSan, command-vector, recovery and USB tests pass. The full
+validation firmware compiles. USB transport sources and device YAML are unchanged.
+Evidence is in ignored build/validation/clock-race-* logs. The reported specific
+16:30/16:34 events were not recaptured on hardware; the same failure mechanism
+is demonstrated by deterministic tests, and runtime confirmation remains due.

@@ -16,7 +16,7 @@ if [ "$#" -ne 0 ]; then
 fi
 docker exec "$CONTAINER" mkdir -p "$STAGE/examples" "$STAGE/components"
 docker cp "$ROOT/components/aldes_usb" "$CONTAINER:$STAGE/components/"
-docker cp "$ROOT/examples/three-zones.yaml" "$CONTAINER:$STAGE/examples/three-zones.yaml"
+docker cp "$ROOT/examples/full.yaml" "$CONTAINER:$STAGE/examples/full.yaml"
 if [ -n "$SECRETS" ]; then
   docker cp "$SECRETS" "$CONTAINER:$STAGE/examples/secrets.yaml"
 else
@@ -28,7 +28,7 @@ api_encryption_key: "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA="
 ota_password: "not-a-real-ota-password"
 EOF
 fi
-docker exec "$CONTAINER" esphome compile "$STAGE/examples/three-zones.yaml"
+docker exec "$CONTAINER" esphome compile "$STAGE/examples/full.yaml"
 ARTIFACTS="$ROOT/build/artifacts"
 mkdir -p "$ARTIFACTS"
 for artifact in firmware.factory.bin firmware.ota.bin firmware.elf; do

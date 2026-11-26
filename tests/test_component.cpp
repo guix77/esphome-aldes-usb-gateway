@@ -38,11 +38,11 @@ static void clean(){
  fake_nvs_open_ok=fake_nvs_commit_ok=true;fake_disconnect_ok=fake_connect_ok=true;time_at(0);
 }
 struct Fixture {
- AldesUSB gateway;ObservedSensor candidate;SetpointNumber number;ZoneClimate climate;
+ AldesUSB gateway;ObservedSensor candidate;ZoneClimate climate;
  esphome::text_sensor::TextSensor status,last_command;esphome::binary_sensor::BinarySensor available;
  Fixture(bool writes=false,bool recovery=false){
   gateway.enable_zone(0);gateway.set_zone_climate(0,&climate);climate.set_parent(&gateway,0);
-  gateway.set_zone_number(0,&number);number.set_parent(&gateway,0);gateway.set_zone_report_temperature(0,&candidate);
+  gateway.set_zone_report_temperature(0,&candidate);
   gateway.set_diagnostic_text(0,&status);gateway.set_diagnostic_text(2,&last_command);gateway.set_diagnostic_binary(1,&available);
   gateway.set_diagnostic_mode(!writes);gateway.set_allow_writes(writes);gateway.set_automatic_recovery(recovery);
   gateway.setup();assert(!gateway.failed);open_interfaces();
@@ -57,7 +57,7 @@ static void test_full_reset(){
   Fixture f;stable(f.gateway);const auto transfers=in_count();const auto installs=fake_installs,uninstalls=fake_uninstalls;
   fake_uninstall_delay_ms=37;
   assert(f.gateway.request_usb_reset());assert(f.status.state=="usb_resetting");
-  assert(!f.available.state && !f.number.has_state() && !f.climate.has_state());
+  assert(!f.available.state && std::isnan(f.climate.target_temperature) && !f.climate.has_state());
   assert(fake_installs==installs && fake_uninstalls==uninstalls); // button only queues teardown
   assert(!f.gateway.request_usb_reset() && !f.gateway.request_usb_reconnect());
   time_at(40500);f.gateway.loop();assert(!usb::running() && fake_uninstalls==uninstalls+1);
@@ -69,7 +69,7 @@ static void test_full_reset(){
   assert(fake_config.descriptor.full_speed_config==usb::CONFIG_DESCRIPTOR);
   mount_event();open_interfaces();receive(f.gateway,frame(),41600);
   time_at(42600);f.gateway.loop(); // normal diagnostic publication interval
-  assert(f.number.state==22 && f.status.state=="waiting_three_reports" && in_count()==transfers);
+  assert(f.climate.target_temperature==22 && f.status.state=="waiting_three_reports" && in_count()==transfers);
   fake_uninstall_delay_ms=0;
   // All three manual restarts consume the same persistent budget, with no replay.
   for(unsigned i=1;i<3;i++){
@@ -129,15 +129,98 @@ static void test_full_reset(){
  }
  clean();
 }
+static std::string rejected_reason;
+static std::vector<uint8_t> rejected_bytes;
+static void rejection(void *,const uint8_t *p,size_t n,const char *reason){rejected_reason=reason;rejected_bytes.assign(p,p+n);}
+static void test_rejections(){
+ Framer parser;parser.set_rejected_callback(rejection);
+ auto packet=frame();packet.bytes[30]^=1;
+ parser.feed_packet(packet.bytes.data(),64,0);parser.feed_packet(packet.bytes.data()+64,26,1);
+ assert(rejected_reason=="checksum mismatch" && rejected_bytes.size()==90 && rejected_bytes[30]==packet.bytes[30]);
+ parser.feed_packet(packet.bytes.data(),10,2);assert(rejected_reason=="incomplete frame at USB transfer boundary");
+ parser.feed_packet(packet.bytes.data(),64,3);parser.expire(1504);assert(rejected_reason=="incomplete frame timeout");
+}
+static uint32_t fat(unsigned y,unsigned m,unsigned d,unsigned h,unsigned min,unsigned sec){return ((y-1980)<<25)|(m<<21)|(d<<16)|(h<<11)|(min<<5)|(sec/2);}
+static void test_report21_entities(){
+ clean();{
+  Fixture f;ObservedTextSensor clock,departure,return_date;ObservedSensor level;ModeSelect ecs;esphome::time::RealTimeClock source;
+  ecs.options={"Off","On","Boost"};f.gateway.set_ecs_mode(&ecs);f.gateway.set_ecs_level(&level);
+  f.gateway.set_vacation_departure(&departure);f.gateway.set_vacation_return(&return_date);f.gateway.set_time_source(&source);f.gateway.set_pac_clock(&clock);
+  auto report=frame();auto stamp=fat(2026,11,26,12,34,56);
+  for(unsigned i=0;i<4;i++)report.bytes[77+i]=stamp>>(8*i);
+  auto depart=fat(2026,7,10,12,0,0),ret=fat(2026,11,26,12,0,0);
+  for(unsigned i=0;i<4;i++){report.bytes[5+i]=depart>>(8*i);report.bytes[9+i]=ret>>(8*i);}
+  report.bytes[82]=2;report.bytes[73]=24;seal(report.bytes.data(),report.size);
+  setenv("TZ","UTC0",1);tzset();receive(f.gateway,report,100);
+  assert(departure.state=="2026-07-10T12:00:00Z" && return_date.state=="2026-11-26T12:00:00Z");
+  assert(clock.state=="2026-11-26T12:34:56Z" && level.state==24 && ecs.has_state());
+  const auto clock_count=clock.publications,climate_count=f.climate.publications,departure_count=departure.publications;
+  receive(f.gateway,report,1100);assert(clock.publications==clock_count && f.climate.publications==climate_count && departure.publications==departure_count);
+  setenv("TZ","CET-1CEST,M3.5.0,M10.5.0/3",1);tzset();receive(f.gateway,report,2200);
+  assert(clock.state=="2026-11-26T11:34:56Z");
+  assert(departure.state=="2026-07-10T10:00:00Z" && return_date.state=="2026-11-26T11:00:00Z");
+  stamp=fat(2026,7,1,12,0,0);for(unsigned i=0;i<4;i++)report.bytes[77+i]=stamp>>(8*i);
+  seal(report.bytes.data(),report.size);receive(f.gateway,report,3300);assert(clock.state=="2026-07-01T10:00:00Z");
+  stamp=fat(2026,3,29,2,30,0);for(unsigned i=0;i<4;i++)report.bytes[77+i]=stamp>>(8*i);
+  seal(report.bytes.data(),report.size);receive(f.gateway,report,4400);assert(!clock.has_state());
+  const auto invalid_date=fat(2025,2,29,12,0,0);for(unsigned i=0;i<4;i++)report.bytes[5+i]=invalid_date>>(8*i);
+  report.bytes[82]=3;report.bytes[73]=101;for(unsigned i=77;i<81;i++)report.bytes[i]=0;
+  seal(report.bytes.data(),report.size);receive(f.gateway,report,5500);
+  assert(!clock.has_state() && !ecs.has_state() && !level.has_state() && !departure.has_state() && return_date.has_state() && f.available.state);
+  for(unsigned i=5;i<13;i++)report.bytes[i]=0;seal(report.bytes.data(),report.size);
+  receive(f.gateway,report,6600);assert(!departure.has_state() && !return_date.has_state());
+  time_at(67000);f.gateway.loop();assert(!clock.has_state() && !departure.has_state() && !return_date.has_state() && !f.available.state);
+  setenv("TZ","UTC0",1);tzset();
+ }
+ clean();
+}
+static void test_no_fan_modes(){
+ struct ExposedClimate : ZoneClimate {using ZoneClimate::traits;};
+ ExposedClimate climate;assert(!climate.traits().get_supports_fan_modes() && !climate.fan_mode.has_value());
+ Report21 report{};report.air=1;report.setpoints[0]=1800;
+ climate.fan_mode=esphome::climate::CLIMATE_FAN_ON;climate.observed(&report,15.0f);
+ assert(!climate.fan_mode.has_value() && !climate.has_custom_fan_mode());
+ const auto count=climate.publications;
+ climate.fan_mode=esphome::climate::CLIMATE_FAN_ON;climate.observed(&report,15.0f);
+ assert(!climate.fan_mode.has_value() && climate.publications==count+1);
+ climate.observed(nullptr,NAN);assert(!climate.fan_mode.has_value() && !climate.has_state());
+}
+static void enqueue_fragment(const Frame &packet,size_t offset,size_t count){
+ auto it=std::find_if(fake_transfers.rbegin(),fake_transfers.rend(),[](const FakeTransfer &t){return t.ep==1;});
+ assert(it!=fake_transfers.rend());std::memcpy(it->buffer,packet.bytes.data()+offset,count);driver->xfer_cb(0,1,0,count);
+}
+static void test_rx_clock_races(){
+ for(uint32_t at:{uint32_t(1000),UINT32_MAX-1}){
+  clean();{
+   Fixture f;esphome::sensor::Sensor age;f.gateway.set_diagnostic_sensor(0,&age);
+   const auto packet=frame();time_at(at-1000);f.gateway.loop();time_at(at);
+   // Simulate a complete RX arriving just after the loop-entry time sample.
+   fake_timer_hook=[&](){time_at(at+2);enqueue_fragment(packet,0,64);enqueue_fragment(packet,64,26);};
+   f.gateway.loop();assert(f.available.state && age.has_state() && age.state>=0 && age.state<0.01f);
+   // ESPHome's RTOS-clock offset must not affect the transport clock domain.
+   fake_millis_bias=-10000;time_at(at+1002);f.gateway.loop();assert(f.available.state && age.state<2);
+   fake_millis_bias=0;
+  }
+  clean();{
+   Fixture f;const auto packet=frame();time_at(at);
+   fake_timer_hook=[&](){time_at(at+2);enqueue_fragment(packet,0,64);};
+   f.gateway.loop();assert(!f.available.state);
+   // The 64-byte fragment must survive post-drain expiry and join the tail.
+   time_at(at+3);enqueue_fragment(packet,64,26);f.gateway.loop();assert(f.climate.has_state() && f.climate.target_temperature==22);
+   time_at(at+1003);f.gateway.loop();assert(f.available.state);
+  }
+ }
+ clean();
+}
 int main(){
  uint8_t n;driver=usbd_app_driver_get_cb(&n);
- test_full_reset();
+ test_rx_clock_races();test_no_fan_modes();test_full_reset();test_report21_entities();test_rejections();
  clean();{
-  Fixture f;assert(!f.number.has_state() && !f.climate.has_state());stable(f.gateway);
-  assert(f.number.state==22 && f.available.state && f.status.state=="ready_read_only");
+  Fixture f;assert(std::isnan(f.climate.target_temperature) && !f.climate.has_state());stable(f.gateway);
+  assert(f.climate.target_temperature==22 && f.available.state && f.status.state=="ready_read_only");
   assert(!f.candidate.has_state() && std::isnan(f.climate.current_temperature));
-  f.gateway.request_setpoint(0,24);assert(fake_deferred==nullptr && in_count()==0 && f.number.state==22);
-  time_at(102000);f.gateway.loop();assert(!f.number.has_state() && !f.climate.has_state() && !f.available.state);
+  f.gateway.request_setpoint(0,24);assert(fake_deferred==nullptr && in_count()==0 && f.climate.target_temperature==22);
+  time_at(102000);f.gateway.loop();assert(std::isnan(f.climate.target_temperature) && !f.climate.has_state() && !f.available.state);
  }
  clean();{
   Fixture f;auto reading=frame();reading.bytes[53]=0x33;reading.bytes[54]=0x06;seal(reading.bytes.data(),reading.size);
@@ -153,7 +236,7 @@ int main(){
   Fixture f;stable(f.gateway);const auto commits=fake_nvs_commits,connects=fake_connects,disconnects=fake_disconnects;
   const auto transfers=in_count();const auto installs=fake_installs,uninstalls=fake_uninstalls;
   assert(f.gateway.request_usb_reconnect());
-  assert(!f.available.state && !f.number.has_state() && !f.climate.has_state());
+  assert(!f.available.state && std::isnan(f.climate.target_temperature) && !f.climate.has_state());
   assert(f.status.state=="usb_reconnecting" && !f.gateway.request_usb_reconnect());
   assert(fake_disconnects==disconnects);time_at(40500);deferred();
   time_at(41499);f.gateway.loop();assert(!fake_deferred && fake_connects==connects);
@@ -162,7 +245,7 @@ int main(){
   // A cached configured state must not turn this into a successful mount.
   assert(fake_mounted && !usb::mounted());time_at(42500);f.gateway.loop();assert(f.status.state=="usb_not_mounted");
   tinyusb_event_t mounted{};mounted.id=TINYUSB_EVENT_ATTACHED;fake_config.event_cb(&mounted,nullptr);
-  receive(f.gateway,frame(),42600);assert(f.number.state==22);
+  receive(f.gateway,frame(),42600);assert(f.climate.target_temperature==22);
   assert(in_count()==transfers && fake_installs==installs && fake_uninstalls==uninstalls && fake_nvs_commits==commits);
  }
  clean();{
@@ -178,12 +261,12 @@ int main(){
   Fixture f(true);stable(f.gateway);f.gateway.request_setpoint(0,24);assert(fake_deferred && in_count()==0);
   assert(!f.gateway.request_usb_reconnect());assert(!f.gateway.request_usb_reset());
   deferred();assert(fake_transfers.back().size==88 && fake_transfers.back().buffer[13]==0x60);
-  assert(f.number.state==22);driver->xfer_cb(0,0x81,0,88);time_at(41200);f.gateway.loop();
+  assert(f.climate.target_temperature==22);driver->xfer_cb(0,0x81,0,88);time_at(41200);f.gateway.loop();
   assert(f.last_command.state=="awaiting_readback");receive(f.gateway,frame(0x21,2400),60100);
-  assert(f.number.state==24 && f.last_command.state=="confirmed_by_readback");
+  assert(f.climate.target_temperature==24 && f.last_command.state=="confirmed_by_readback");
   f.gateway.request_setpoint(0,23);deferred();const auto before=in_count();const auto stopped=fake_uninstalls;
   fake_suspended=true;time_at(60200);f.gateway.loop();assert(fake_uninstalls==stopped+1 && !usb::running());
-  assert(!f.number.has_state());fake_suspended=false;time_at(91200);f.gateway.loop();open_interfaces();
+  assert(std::isnan(f.climate.target_temperature));fake_suspended=false;time_at(91200);f.gateway.loop();open_interfaces();
   assert(in_count()==before && fake_deferred==nullptr && f.last_command.state=="delivery_unknown_no_retry");
  }
  clean();{
@@ -206,7 +289,7 @@ int main(){
  clean();{
   Fixture f(true);stable(f.gateway);f.gateway.request_setpoint(0,24);deferred();
   auto corrupt=frame();corrupt.bytes[30]^=1;receive(f.gateway,corrupt,40200);
-  assert(!usb::running() && !f.number.has_state());
+  assert(!usb::running() && std::isnan(f.climate.target_temperature));
  }
  clean();{
   fake_nvs_durable["budget"]={0xFF,0xFF,0xFF};Fixture f(true,true);stable(f.gateway);

@@ -26,6 +26,9 @@ void Framer::drop_(size_t n) {
   std::memmove(buffer_.bytes.data(), buffer_.bytes.data() + n, buffer_.size - n);
   buffer_.size -= n;
 }
+void Framer::reject_(const char *reason, size_t size) {
+  if (rejected_ != nullptr) rejected_(context_, buffer_.bytes.data(), size, reason);
+}
 void Framer::consume_() {
   while (buffer_.size) {
     const auto *p = buffer_.bytes.data();
@@ -34,8 +37,8 @@ void Framer::consume_() {
     if (p[1] != 0xFD) { drop_(1); continue; }
     if (buffer_.size < 3) return;
     const size_t size = p[2];
-    if (size < 7) { invalid++; drop_(1); continue; }
-    if (buffer_.size >= 4 && p[3] != 0xFF) { invalid++; drop_(1); continue; }
+    if (size < 7) { reject_("invalid declared length", buffer_.size); invalid++; drop_(1); continue; }
+    if (buffer_.size >= 4 && p[3] != 0xFF) { reject_("invalid frame header", buffer_.size); invalid++; drop_(1); continue; }
     if (buffer_.size < size) return;
     if (valid_frame(p, size)) {
       Frame frame = buffer_;
@@ -46,23 +49,24 @@ void Framer::consume_() {
     } else {
       // Do not promote a nested payload header from a checksum-invalid report
       // to a real page. Discard the complete declared frame as one unit.
+      reject_(p[size - 2] != 0xFE ? "invalid terminator" : "checksum mismatch", size);
       invalid++; drop_(size);
     }
   }
 }
 void Framer::expire(uint32_t now) {
-  if (buffer_.size && now - last_byte_ > 1500) { truncated++; reset(); }
+  if (buffer_.size && now - last_byte_ > 1500) { reject_("incomplete frame timeout", buffer_.size); truncated++; reset(); }
 }
 void Framer::feed_packet(const uint8_t *p, size_t n, uint32_t now) {
   expire(now);
-  if (n > 64) { invalid++; reset(); return; }
+  if (n > 64) { if (rejected_ != nullptr) rejected_(context_, p, std::min(n, MAX_FRAME), "oversized USB packet"); invalid++; reset(); return; }
   for (size_t i = 0; i < n; i++) {
-    if (buffer_.size == MAX_FRAME) { invalid++; reset(); }
+    if (buffer_.size == MAX_FRAME) { reject_("frame buffer full", buffer_.size); invalid++; reset(); }
     buffer_.bytes[buffer_.size++] = p[i];
     last_byte_ = now;
     consume_();
   }
-  if (n < 64 && buffer_.size) { truncated++; reset(); }
+  if (n < 64 && buffer_.size) { reject_("incomplete frame at USB transfer boundary", buffer_.size); truncated++; reset(); }
 }
 bool decode21(const Frame &f, Report21 &out) {
   const auto *p = f.bytes.data();

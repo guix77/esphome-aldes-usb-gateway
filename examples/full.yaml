@@ -43,45 +43,69 @@ ota:
   - platform: esphome
     password: !secret ota_password
 
+time:
+  - platform: homeassistant
+    id: pac_time
+    # Set timezone here to the PAC local IANA timezone before deploying.
+    # If omitted, ESPHome uses the build environment timezone.
+
 aldes_usb:
   id: gateway
+  time_id: pac_time
+  pac_clock:
+    name: PAC clock
   diagnostic_mode: true
   allow_writes: false
   automatic_recovery: false
   raw_logging: true
+  reconnect_usb:
+    name: Reconnect USB
+  reset_usb:
+    name: Reset USB stack
   zones:
     - zone: 1
       climate:
         name: K1
-      setpoint:
-        name: K1 setpoint
       temperature:
         name: K1 temperature
     - zone: 2
       climate:
         name: K2
-      setpoint:
-        name: K2 setpoint
       temperature:
         name: K2 temperature
     - zone: 3
       climate:
         name: K3
-      setpoint:
-        name: K3 setpoint
       temperature:
         name: K3 temperature
+    - zone: 4
+      climate:
+        name: K4
+      temperature:
+        name: K4 temperature
+    - zone: 5
+      climate:
+        name: K5
+      temperature:
+        name: K5 temperature
+    - zone: 6
+      climate:
+        name: K6
+      temperature:
+        name: K6 temperature
   air_mode:
     name: Global air mode
-  vacation:
-    name: Vacation dates
+  vacation_departure:
+    name: Vacation departure
+  vacation_return:
+    name: Vacation return
   clear_vacation:
     name: Clear vacation
-  # Optional AquaAIR entities; omit these for a T.One AIR.
-  # ecs_mode:
-  #   name: DHW mode
-  # ecs_level:
-  #   name: DHW level
+  # Remove both ECS entries for T.One AIR installations.
+  ecs_mode:
+    name: DHW mode
+  ecs_level:
+    name: DHW level
   diagnostics:
     usb_mounted:
       name: USB mounted

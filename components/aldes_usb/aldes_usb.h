@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 #pragma once
 #include "protocol.h"
+#include "esphome/components/time/real_time_clock.h"
 #include "usb_transport.h"
 #include "esphome/core/component.h"
 #include "esphome/components/climate/climate.h"
-#include "esphome/components/number/number.h"
 #include "esphome/components/select/select.h"
 #include "esphome/components/sensor/sensor.h"
 #include "esphome/components/binary_sensor/binary_sensor.h"
@@ -23,6 +23,7 @@ class ObservedTextSensor : public text_sensor::TextSensor {
 };
 class ZoneClimate : public climate::Climate {
  public:
+  ZoneClimate() { fan_mode.reset(); }
   void set_parent(AldesUSB *parent, uint8_t zone) { parent_ = parent; zone_ = zone; }
   void observed(const protocol::Report21 *report, float temperature);
  protected:
@@ -31,19 +32,11 @@ class ZoneClimate : public climate::Climate {
   AldesUSB *parent_{nullptr};
   uint8_t zone_{0};
 };
-class SetpointNumber : public number::Number {
- public:
-  void set_parent(AldesUSB *parent, uint8_t zone) { parent_ = parent; zone_ = zone; }
-  void invalidate();
- protected:
-  void control(float value) override;
-  AldesUSB *parent_{nullptr};
-  uint8_t zone_{0};
-};
 class ModeSelect : public select::Select {
  public:
   void set_parent(AldesUSB *parent, bool ecs) { parent_ = parent; ecs_ = ecs; }
   void invalidate();
+  void observed(size_t index) { if (!has_state() || active_index_ != index) publish_state(index); }
  protected:
   void control(const std::string &value) override;
   AldesUSB *parent_{nullptr};
@@ -85,13 +78,15 @@ class AldesUSB : public Component {
   void set_raw_logging(bool value) { raw_logging_ = value; }
   void enable_zone(uint8_t i) { zones_[i].enabled = true; }
   void set_zone_climate(uint8_t i, ZoneClimate *ent) { zones_[i].climate = ent; }
-  void set_zone_number(uint8_t i, SetpointNumber *ent) { zones_[i].number = ent; }
   void set_zone_report_temperature(uint8_t i, ObservedSensor *ent) { zones_[i].report_temperature = ent; }
   void set_zone_temperature_sensor(uint8_t i, sensor::Sensor *ent) { zones_[i].temperature = ent; }
   void set_air_mode(ModeSelect *ent) { air_ = ent; }
   void set_ecs_mode(ModeSelect *ent) { ecs_ = ent; }
   void set_ecs_level(ObservedSensor *ent) { ecs_level_ = ent; }
-  void set_vacation(ObservedTextSensor *ent) { vacation_ = ent; }
+  void set_time_source(time::RealTimeClock *source) { time_source_ = source; }
+  void set_pac_clock(ObservedTextSensor *sensor) { pac_clock_ = sensor; }
+  void set_vacation_departure(ObservedTextSensor *ent) { vacation_departure_ = ent; }
+  void set_vacation_return(ObservedTextSensor *ent) { vacation_return_ = ent; }
   void set_diagnostic_sensor(uint8_t i, sensor::Sensor *ent) { diagnostic_sensors_[i] = ent; }
   void set_diagnostic_text(uint8_t i, text_sensor::TextSensor *ent) { diagnostic_text_[i] = ent; }
   void set_diagnostic_binary(uint8_t i, binary_sensor::BinarySensor *ent) { diagnostic_binary_[i] = ent; }
@@ -103,8 +98,10 @@ class AldesUSB : public Component {
  protected:
   void request_(const protocol::Command &command);
   void on_frame_(const protocol::Frame &frame);
+  static void rejected_callback_(void *context, const uint8_t *data, size_t size, const char *reason);
   static void frame_callback_(void *context, const protocol::Frame &frame);
   void publish_(uint32_t now);
+  void publish_timestamp_(ObservedTextSensor *sensor, uint32_t raw);
   void publish_diagnostics_(uint32_t now);
   bool load_budget_();
   bool save_budget_();
@@ -114,7 +111,6 @@ class AldesUSB : public Component {
   struct Zone {
     bool enabled{false};
     ZoneClimate *climate{nullptr};
-    SetpointNumber *number{nullptr};
     ObservedSensor *report_temperature{nullptr};
     sensor::Sensor *temperature{nullptr};
   };
@@ -124,7 +120,8 @@ class AldesUSB : public Component {
   std::array<binary_sensor::BinarySensor *, 3> diagnostic_binary_{};
   ModeSelect *air_{nullptr}, *ecs_{nullptr};
   ObservedSensor *ecs_level_{nullptr};
-  ObservedTextSensor *vacation_{nullptr};
+  ObservedTextSensor *vacation_departure_{nullptr}, *vacation_return_{nullptr}, *pac_clock_{nullptr};
+  time::RealTimeClock *time_source_{nullptr};
   protocol::Framer framer_{};
   protocol::Session session_{};
   bool diagnostic_mode_{true}, allow_writes_{false}, automatic_recovery_{false}, raw_logging_{false};

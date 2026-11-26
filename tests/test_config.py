@@ -13,7 +13,7 @@ secret_values = {
 class Loader(yaml.SafeLoader):
     pass
 Loader.add_constructor("!secret", lambda loader, node: secret_values[loader.construct_scalar(node)])
-base = yaml.load((root / "examples/three-zones.yaml").read_text(), Loader=Loader)
+base = yaml.load((root / "examples/full.yaml").read_text(), Loader=Loader)
 
 cases = []
 def case(name, expected, change):
@@ -21,14 +21,19 @@ def case(name, expected, change):
     change(config)
     cases.append((name, expected, config))
 
-case("three-zone diagnostic", True, lambda c: None)
+case("vacation timestamp requires time source", False, lambda c: (c["aldes_usb"].pop("time_id"), c["aldes_usb"].pop("pac_clock")))
+case("old combined vacation removed", False, lambda c: c["aldes_usb"].update(vacation={"name":"obsolete"}))
+case("three-zone AIR", True, lambda c: (c["aldes_usb"].update(zones=c["aldes_usb"]["zones"][:3]), c["aldes_usb"].pop("ecs_mode"), c["aldes_usb"].pop("ecs_level")))
+case("clock requires time source", False, lambda c: c["aldes_usb"].pop("time_id"))
+case("separate setpoint numbers removed", False, lambda c: c["aldes_usb"]["zones"][0].update(setpoint={"name":"obsolete"}))
+case("complete six-zone diagnostic", True, lambda c: None)
 case("explicit settings writes", True, lambda c: c["aldes_usb"].update(diagnostic_mode=False, allow_writes=True))
 case("passive minimal", True, lambda c: c.update(aldes_usb={}))
 case("custom diagnostic reconnect button", True, lambda c: c["aldes_usb"].update(reconnect_usb={"name":"Reconnect USB manually"}))
 case("custom diagnostic full reset button", True, lambda c: c["aldes_usb"].update(reset_usb={"name":"Reset USB stack manually"}))
 def all_entities(c):
     c["sensor"] = [{"platform": "template", "id": "room_temperature", "name": "Independent temperature", "lambda": "return 20.0f;"}]
-    c["aldes_usb"]["zones"] = [{"zone": i, "climate": {"name": f"K{i}"}, "setpoint": {"name": f"K{i} setpoint"},
+    c["aldes_usb"]["zones"] = [{"zone": i, "climate": {"name": f"K{i}"},
         "temperature": {"name": f"K{i} temperature"}, "temperature_sensor": "room_temperature"} for i in range(1,7)]
     c["aldes_usb"].update(ecs_mode={"name": "DHW mode"}, ecs_level={"name": "DHW gauge"}, automatic_recovery=True)
     for key in ("device_descriptors", "configuration_descriptors", "string_descriptors", "trace_drops", "bus_resets"):
@@ -54,6 +59,11 @@ for name, expected, config in cases:
         path = Path(out.name)
     try:
         result = subprocess.run(["esphome", "config", str(path)], capture_output=True, text=True)
+        if expected and result.returncode == 0:
+            if any("temperature" in z for z in config["aldes_usb"].get("zones", [])):
+                assert "state_class: measurement" in result.stdout
+            if any(k in config["aldes_usb"] for k in ("pac_clock", "vacation_departure", "vacation_return")):
+                assert "device_class: timestamp" in result.stdout
         if (result.returncode == 0) != expected:
             raise AssertionError(f"{name}: expected valid={expected}\n{result.stdout}\n{result.stderr}")
     finally:

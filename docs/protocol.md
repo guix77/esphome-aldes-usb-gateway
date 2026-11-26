@@ -47,10 +47,10 @@ minute 5–10, second=(bits0–4)×2. Impossible dates, including leap-day error
 are reported as invalid. These are PAC-local timestamps, not Unix time.
 
 Zero setpoint means no setpoint in one confirmed K2 reading; it does not prove
-physical zone shutdown. Both the number and climate target show missing data
+physical zone shutdown. The climate target shows missing data
 for zero. Candidate temperatures0 andFFFF are suppressed as startup/missing
 values; their meaning across all firmware versions is not established. The user reports that K1 and K2 agree approximately with nearby Aqara sensors;
-K3 was still zero in the captured reports. Other zones remain unconfirmed.
+K3 also became available after replacing its Aldes radio thermostat batteries. Other zones remain unconfirmed.
 
 | Air value | Select option |
 |---|---|
@@ -130,3 +130,31 @@ that is not generalized to all temperature fields. Unknown offsets stay unknown.
 Each decoder rejects wrong lengths, opcodes and checksums. Future publication
 must add receive timestamps per page and truthful age/availability. RD13's
 three-hour expiry is not permission to present startup data as current.
+
+## Report21 Home Assistant exposure
+
+| Field | Native ESPHome entity / configuration |
+|---|---|
+| Setpoints 13–24 | Zone climate target (°C), the only setpoint entity |
+| Temperatures 53–64 | Zone climate current; optional `temperature` sensor (°C, temperature class, measurement state class, normal category) |
+| Departure 5–8 | Optional `vacation_departure` timestamp text sensor |
+| Return 9–12 | Optional `vacation_return` timestamp text sensor |
+| Clock 77–80 | Optional `pac_clock` text sensor (timestamp class, Diagnostic), with required `time_id` |
+| Air 81 | Optional `air_mode` native select, all nine reference values 0–8 |
+| ECS 82 | Optional `ecs_mode` native select, Off/On/Boost = 0/1/2 |
+| ECS gauge 73 | Optional `ecs_level` sensor, %, 0–100 including raw 24 |
+
+Verified against Alexandre's `report21.py` and `report_clock.py`: byte offsets,
+little-endian order, signed centidegree zone temperatures, mode ordering and FAT
+calendar fields agree. Existing zero/FFFF temperature and zero setpoint
+suppression is preserved for this validated installation. Unsupported mode and
+gauge values are unavailable, not clamped or inferred. Invalid FAT clock dates
+do not discard otherwise valid report21 data. Clock conversion uses ESPTime's
+standard configured timezone and emits UTC; spring DST gaps are rejected by
+round-trip verification, ambiguous fall times use ESPHome's standard-time rule.
+
+This audit concerns semantic report fields. Reference metadata such as frame
+hashes and validation commentary are not PAC fields and are not added as entities.
+
+Vacation timestamps share the clock conversion and timezone. Zero, invalid or
+stale dates are unavailable independently; neither is a writable date entity.

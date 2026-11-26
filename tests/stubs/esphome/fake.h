@@ -17,7 +17,7 @@ template<typename... T> inline void fake_log(T &&...) {}
 #define ESP_LOGD(...) fake_log(__VA_ARGS__)
 #define ESP_LOGCONFIG(...) fake_log(__VA_ARGS__)
 namespace esphome {
-inline uint32_t millis() { return uint32_t(fake_time/1000); }
+inline uint32_t millis() { return uint32_t(esp_timer_get_time()/1000)+uint32_t(fake_millis_bias); }
 namespace setup_priority { constexpr float BUS=1000; }
 class Component {
  public:
@@ -34,23 +34,27 @@ template<typename... T> class LazyCallbackManager<void(T...)> {
   std::vector<std::function<void(T...)>> callbacks;
 };
 class EntityBase {
- public: bool has_state()const{return has_;}void set_has_state(bool b){has_=b;}
+ public: unsigned publications{0}; bool has_state()const{return has_;}void set_has_state(bool b){has_=b;}
  protected: bool has_{false};
 };
 class ControllerRegistry {
  public:
   template<typename T>static void notify_climate_update(T*){}
-  template<typename T>static void notify_number_update(T*){}
   template<typename T>static void notify_select_update(T*){}
   template<typename T>static void notify_sensor_update(T*){}
   template<typename T>static void notify_text_sensor_update(T*){}
 };
 namespace climate {
 enum ClimateMode {CLIMATE_MODE_OFF,CLIMATE_MODE_HEAT,CLIMATE_MODE_COOL};
+enum ClimateFanMode {CLIMATE_FAN_ON};
 constexpr unsigned CLIMATE_SUPPORTS_CURRENT_TEMPERATURE=1;
 class ClimateTraits {
  public:
   void set_supported_modes(std::initializer_list<ClimateMode>){}
+  void set_supported_fan_modes(std::initializer_list<ClimateFanMode> modes){supports_fan_=modes.size()!=0;}
+  bool get_supports_fan_modes()const{return supports_fan_;}
+ private: bool supports_fan_{false};
+ public:
   void add_feature_flags(unsigned){};void set_visual_min_temperature(float){};void set_visual_max_temperature(float){};void set_visual_temperature_step(float){}
 };
 class ClimateCall {
@@ -63,17 +67,14 @@ class ClimateCall {
 };
 class Climate : public EntityBase {
  public:
+  std::optional<ClimateFanMode> fan_mode;
+  bool has_custom_fan_mode() const {return custom_fan_;}
   float current_temperature{NAN},target_temperature{NAN};ClimateMode mode{CLIMATE_MODE_OFF};
-  void publish_state(){set_has_state(true);state_callback_.call(*this);}
+  void publish_state(){publications++;set_has_state(true);state_callback_.call(*this);}
  protected:
+  bool custom_fan_{false};void clear_custom_fan_mode_(){custom_fan_=false;}
   virtual ClimateTraits traits()=0;virtual void control(const ClimateCall &)=0;
   LazyCallbackManager<void(Climate &)> state_callback_;
-};
-}
-namespace number {
-class Number : public EntityBase {
- public: float state{NAN};void publish_state(float v){state=v;set_has_state(true);state_callback_.call(v);}
- protected:virtual void control(float)=0;LazyCallbackManager<void(float)>state_callback_;
 };
 }
 namespace select {
@@ -87,13 +88,13 @@ class Select : public EntityBase {
 }
 namespace sensor {
 class Sensor : public EntityBase {
- public:float state{NAN};void publish_state(float f){state=f;set_has_state(true);callback_.call(f);}
+ public:float state{NAN};void publish_state(float f){publications++;state=f;set_has_state(true);callback_.call(f);}
  protected:LazyCallbackManager<void(float)>callback_;
 };
 }
 namespace text_sensor {
 class TextSensor : public EntityBase {
- public:std::string state;void publish_state(const std::string &s){state=s;set_has_state(true);callback_.call(state);}
+ public:std::string state;void publish_state(const std::string &s){publications++;state=s;set_has_state(true);callback_.call(state);}
  protected:LazyCallbackManager<void(const std::string &)>callback_;
 };
 }

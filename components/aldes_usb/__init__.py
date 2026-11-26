@@ -2,17 +2,16 @@
 import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome import final_validate as fv, pins
-from esphome.components import esp32, climate, number, select, sensor, binary_sensor, text_sensor, button
+from esphome.components import esp32, climate, select, sensor, binary_sensor, text_sensor, button, time
 from esphome.const import CONF_ID
 
 DEPENDENCIES = ["esp32"]
-AUTO_LOAD = ["climate", "number", "select", "sensor", "binary_sensor", "text_sensor", "button"]
+AUTO_LOAD = ["climate", "select", "sensor", "binary_sensor", "text_sensor", "button", "time"]
 CONFLICTS_WITH = ["tinyusb", "usb_cdc_acm", "usb_host", "tinyusb_keyboard"]
 MULTI_CONF = False
 ns = cg.esphome_ns.namespace("aldes_usb")
 AldesUSB = ns.class_("AldesUSB", cg.Component)
 ZoneClimate = ns.class_("ZoneClimate", climate.Climate)
-SetpointNumber = ns.class_("SetpointNumber", number.Number)
 ModeSelect = ns.class_("ModeSelect", select.Select)
 VacationClearButton = ns.class_("VacationClearButton", button.Button)
 ReconnectUSBButton = ns.class_("ReconnectUSBButton", button.Button)
@@ -27,9 +26,8 @@ ECS_MODES = ["Off", "On", "Boost"]
 ZONE_SCHEMA = cv.Schema({
     cv.Required("zone"): cv.int_range(min=1, max=6),
     cv.Optional("climate"): climate.climate_schema(ZoneClimate),
-    cv.Optional("setpoint"): number.number_schema(SetpointNumber, unit_of_measurement="°C", device_class="temperature"),
     cv.Optional("temperature"): sensor.sensor_schema(ObservedSensor, unit_of_measurement="°C", accuracy_decimals=2,
-                                                              device_class="temperature"),
+                                                              device_class="temperature", state_class="measurement"),
     cv.Optional("temperature_sensor"): cv.use_id(sensor.Sensor),
 })
 
@@ -60,6 +58,8 @@ def validate_zones(config):
         raise cv.Invalid("Each zone K1-K6 may be configured only once")
     if config["diagnostic_mode"] and config["allow_writes"]:
         raise cv.Invalid("Set diagnostic_mode: false before enabling allow_writes")
+    if any(key in config for key in ("pac_clock", "vacation_departure", "vacation_return")) and "time_id" not in config:
+        raise cv.Invalid("Timestamp entities require time_id referencing a standard ESPHome time component with the PAC timezone")
     return config
 
 CONFIG_SCHEMA = cv.All(cv.Schema({
@@ -72,7 +72,10 @@ CONFIG_SCHEMA = cv.All(cv.Schema({
     cv.Optional("air_mode"): select.select_schema(ModeSelect),
     cv.Optional("ecs_mode"): select.select_schema(ModeSelect),
     cv.Optional("ecs_level"): sensor.sensor_schema(ObservedSensor, unit_of_measurement="%", accuracy_decimals=0),
-    cv.Optional("vacation"): text_sensor.text_sensor_schema(ObservedTextSensor),
+    cv.Optional("time_id"): cv.use_id(time.RealTimeClock),
+    cv.Optional("pac_clock"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp", entity_category="diagnostic"),
+    cv.Optional("vacation_departure"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp"),
+    cv.Optional("vacation_return"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp"),
     cv.Optional("clear_vacation"): button.button_schema(VacationClearButton),
     cv.Optional("reconnect_usb", default={"name": "Reconnect USB"}): button.button_schema(
         ReconnectUSBButton, entity_category="diagnostic", icon="mdi:usb"),
@@ -108,10 +111,6 @@ async def to_code(config):
             ent = await climate.new_climate(z["climate"])
             cg.add(ent.set_parent(var, i))
             cg.add(var.set_zone_climate(i, ent))
-        if "setpoint" in z:
-            ent = await number.new_number(z["setpoint"], min_value=16, max_value=30, step=0.5)
-            cg.add(ent.set_parent(var, i))
-            cg.add(var.set_zone_number(i, ent))
         if "temperature" in z:
             ent = await sensor.new_sensor(z["temperature"])
             cg.add(var.set_zone_report_temperature(i, ent))
@@ -125,8 +124,11 @@ async def to_code(config):
             cg.add(getattr(var, "set_" + key)(ent))
     if "ecs_level" in config:
         cg.add(var.set_ecs_level(await sensor.new_sensor(config["ecs_level"])))
-    if "vacation" in config:
-        cg.add(var.set_vacation(await text_sensor.new_text_sensor(config["vacation"])))
+    if "time_id" in config:
+        cg.add(var.set_time_source(await cg.get_variable(config["time_id"])))
+    for key in ("pac_clock", "vacation_departure", "vacation_return"):
+        if key in config:
+            cg.add(getattr(var, "set_" + key)(await text_sensor.new_text_sensor(config[key])))
     if "clear_vacation" in config:
         ent = await button.new_button(config["clear_vacation"])
         cg.add(ent.set_parent(var))

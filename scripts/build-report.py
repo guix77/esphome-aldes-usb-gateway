@@ -8,7 +8,7 @@ import sys
 root = Path(__file__).resolve().parents[1]
 artifacts = root / "build/artifacts"
 paths = sorted(p for p in (root / "components/aldes_usb").glob("*") if p.is_file())
-paths += [root / "examples/three-zones.yaml"]
+paths += [root / "examples/full.yaml"]
 hashes = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
 binary_hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in artifacts.glob("*") if p.is_file() and p.name != "build-report.json"}
 report = {"built_at_utc": datetime.now(timezone.utc).isoformat(), "target": "ESP32-S3 N16R8 / ESP-IDF",

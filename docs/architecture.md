@@ -157,3 +157,8 @@ firmware versions. T.One AIR compatibility, effective temperature ranges,
 half-degree rounding, programs and candidate sensor identities must be checked
 on the intended installation. The design favors an observable blocked state
 over inventing a fallback command.
+
+Protocol timing in the adapter uses esp_timer_get_time()/1000, matching the RX
+event clock rather than assuming ESPHome millis() has the same origin. Expiry
+and publication sample after RX draining; no pre-drain snapshot may age newly
+received records. All intervals retain uint32 modulo subtraction for rollover.
