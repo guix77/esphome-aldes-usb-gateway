@@ -1,0 +1,235 @@
+// SPDX-License-Identifier: Apache-2.0
+// Adapted protocol semantics: Aldes Pilot Community, Copyright 2026 kikisarem.
+#include "protocol.h"
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+
+namespace esphome::aldes_usb::protocol {
+uint16_t le16(const uint8_t *p) { return uint16_t(p[0]) | (uint16_t(p[1]) << 8); }
+uint32_t le32(const uint8_t *p) { return uint32_t(le16(p)) | (uint32_t(le16(p + 2)) << 16); }
+bool valid_frame(const uint8_t *p, size_t n) {
+  if (n < 7 || n > MAX_FRAME || (p[0] != 0xFA && p[0] != 0xFF) || p[1] != 0xFD ||
+      p[2] != n || p[3] != 0xFF || p[n - 2] != 0xFE) return false;
+  uint8_t sum = 0;
+  for (size_t i = 0; i < n; i++) sum += p[i];
+  return sum == 0;
+}
+void seal(uint8_t *p, size_t n) {
+  uint8_t sum = 0;
+  for (size_t i = 0; i + 1 < n; i++) sum += p[i];
+  p[n - 1] = uint8_t(0U - sum);
+}
+void Framer::reset() { buffer_.size = 0; }
+void Framer::drop_(size_t n) {
+  if (n >= buffer_.size) { reset(); return; }
+  std::memmove(buffer_.bytes.data(), buffer_.bytes.data() + n, buffer_.size - n);
+  buffer_.size -= n;
+}
+void Framer::consume_() {
+  while (buffer_.size) {
+    const auto *p = buffer_.bytes.data();
+    if (p[0] != 0xFA && p[0] != 0xFF) { drop_(1); continue; }
+    if (buffer_.size < 2) return;
+    if (p[1] != 0xFD) { drop_(1); continue; }
+    if (buffer_.size < 3) return;
+    const size_t size = p[2];
+    if (size < 7) { invalid++; drop_(1); continue; }
+    if (buffer_.size >= 4 && p[3] != 0xFF) { invalid++; drop_(1); continue; }
+    if (buffer_.size < size) return;
+    if (valid_frame(p, size)) {
+      Frame frame = buffer_;
+      frame.size = size;
+      valid++;
+      if (callback_ != nullptr) callback_(context_, frame);
+      drop_(size);
+    } else {
+      // Do not promote a nested payload header from a checksum-invalid report
+      // to a real page. Discard the complete declared frame as one unit.
+      invalid++; drop_(size);
+    }
+  }
+}
+void Framer::expire(uint32_t now) {
+  if (buffer_.size && now - last_byte_ > 1500) { truncated++; reset(); }
+}
+void Framer::feed_packet(const uint8_t *p, size_t n, uint32_t now) {
+  expire(now);
+  if (n > 64) { invalid++; reset(); return; }
+  for (size_t i = 0; i < n; i++) {
+    if (buffer_.size == MAX_FRAME) { invalid++; reset(); }
+    buffer_.bytes[buffer_.size++] = p[i];
+    last_byte_ = now;
+    consume_();
+  }
+  if (n < 64 && buffer_.size) { truncated++; reset(); }
+}
+bool decode21(const Frame &f, Report21 &out) {
+  const auto *p = f.bytes.data();
+  if (f.size != 90 || f.opcode() != 0x21 || p[0] != 0xFF || !valid_frame(p, f.size)) return false;
+  for (size_t i = 0; i < 6; i++) {
+    out.setpoints[i] = le16(p + 13 + i * 2);
+    const uint16_t raw = le16(p + 53 + i * 2);
+    out.candidates[i] = static_cast<int16_t>(raw);
+    // Zero is also excluded: missing/startup sensors have been observed as zero.
+    out.candidate_valid[i] = raw != 0xFFFF && raw != 0;
+  }
+  out.departure = le32(p + 5); out.return_date = le32(p + 9); out.clock = le32(p + 77);
+  out.air = p[81]; out.ecs = p[82]; out.ecs_level = p[73];
+  return true;
+}
+bool decode_fat_datetime(uint32_t raw, FatDateTime &out) {
+  if (raw == 0) return false;
+  out = {uint16_t(1980 + (raw >> 25)), uint8_t((raw >> 21) & 15), uint8_t((raw >> 16) & 31),
+         uint8_t((raw >> 11) & 31), uint8_t((raw >> 5) & 63), uint8_t((raw & 31) * 2)};
+  if (out.month < 1 || out.month > 12 || out.day < 1 || out.hour > 23 || out.minute > 59 || out.second > 59) return false;
+  constexpr uint8_t days[] = {31,28,31,30,31,30,31,31,30,31,30,31};
+  const bool leap = out.year % 4 == 0 && (out.year % 100 != 0 || out.year % 400 == 0);
+  return out.day <= days[out.month - 1] + (out.month == 2 && leap ? 1 : 0);
+}
+static Command blank(CommandKind kind) {
+  Command c{}; c.kind = kind; c.frame.size = 88;
+  c.frame.bytes.fill(0xFF);
+  auto *p = c.frame.bytes.data();
+  p[0] = 0xFD; p[1] = 0xFA; p[2] = 88; p[3] = 0xFF; p[4] = 0x10;
+  std::fill(p + 53, p + 73, 0);  // Preserve the captured write template, never copy report21.
+  p[86] = 0xFE;
+  return c;
+}
+bool setpoint_command(uint8_t zone, float t, Command &out) {
+  if (zone >= 6 || !std::isfinite(t) || t < 16 || t > 30) return false;
+  // Reject unrepresentable requests instead of silently changing them.
+  const float half = std::round(t * 2);
+  if (std::fabs(t * 2 - half) > 0.001f) return false;
+  out = blank(CommandKind::SETPOINT); out.zone = zone; out.value = uint16_t(half * 50);
+  auto *p = out.frame.bytes.data() + 13 + 2 * zone;
+  p[0] = out.value & 0xFF; p[1] = out.value >> 8;
+  seal(out.frame.bytes.data(), out.frame.size); return true;
+}
+bool air_command(uint8_t mode, Command &out) {
+  if (mode > 8) return false;
+  out = blank(CommandKind::AIR); out.value = mode; out.frame.bytes[81] = mode;
+  seal(out.frame.bytes.data(), out.frame.size); return true;
+}
+bool ecs_command(uint8_t mode, Command &out) {
+  if (mode > 2) return false;
+  out = blank(CommandKind::ECS); out.value = mode; out.frame.bytes[82] = mode;
+  seal(out.frame.bytes.data(), out.frame.size); return true;
+}
+Command vacation_clear_command() {
+  Command out = blank(CommandKind::VACATION_CLEAR);
+  std::fill(out.frame.bytes.begin() + 5, out.frame.bytes.begin() + 13, 0);
+  seal(out.frame.bytes.data(), out.frame.size); return out;
+}
+bool recovery_command(uint8_t page, Command &out) {
+  switch (page) { case 0x20: case 0x25: case 0x26: case 0x27: case 0x28: break; default: return false; }
+  out = {}; out.kind = CommandKind::RECOVERY; out.value = page; out.frame.size = 8;
+  const uint8_t p[] = {0xFD, 0xFA, 8, 0xFF, uint8_t(page + 0x20), page, 0xFE, 0};
+  std::copy(p, p + 8, out.frame.bytes.begin()); seal(out.frame.bytes.data(), 8); return true;
+}
+bool matches(const Command &c, const Report21 &r) {
+  switch (c.kind) {
+    case CommandKind::SETPOINT: return c.zone < 6 && r.setpoints[c.zone] == c.value;
+    case CommandKind::AIR: return r.air == c.value;
+    case CommandKind::ECS: return r.ecs == c.value;
+    case CommandKind::VACATION_CLEAR: return r.departure == 0 && r.return_date == 0;
+    default: return false;
+  }
+}
+const char *command_status_name(CommandStatus s) {
+  switch (s) {
+    case CommandStatus::IDLE: return "idle";
+    case CommandStatus::USB_PENDING: return "usb_pending";
+    case CommandStatus::AWAITING_READBACK: return "awaiting_readback";
+    case CommandStatus::CONFIRMED: return "confirmed_by_readback";
+    case CommandStatus::UNCONFIRMED: return "unconfirmed_no_retry";
+    case CommandStatus::DELIVERY_UNKNOWN: return "delivery_unknown_no_retry";
+    case CommandStatus::REJECTED: return "rejected";
+  }
+  return "unknown";
+}
+void Session::set_mounted(bool mounted) {
+  if (mounted_ != mounted) {
+    have_report_ = false; good_reports_ = 0; active_page = 0;
+    if (pending()) { status = CommandStatus::DELIVERY_UNKNOWN; recovery_blocked = true; }
+  }
+  mounted_ = mounted;
+}
+void Session::transport_fault() {
+  have_report_ = false; good_reports_ = 0; active_page = 0;
+  if (pending()) status = CommandStatus::DELIVERY_UNKNOWN;
+  recovery_blocked = true;
+}
+bool Session::available(uint32_t now) const {
+  return mounted_ && have_report_ && active_page == 0x21 && now - report_at <= FRESH_MS;
+}
+void Session::observe(const Frame &f, uint32_t now) {
+  if (!mounted_ || !valid_frame(f.bytes.data(), f.size)) return;
+  tick(now);
+  active_page = f.opcode(); page_at_ = now;
+  Report21 decoded;
+  if (decode21(f, decoded)) {
+    if (!available(now)) good_reports_ = 0;
+    report = decoded; report_at = now; have_report_ = true; report_sequence++;
+    if (good_reports_ < 3) good_reports_++;
+    if (good_reports_ >= 3) { used_pages = 0; recovery_started_valid_ = false; recovery_blocked = false; }
+    // A report received while the IN transfer is pending cannot confirm delivery.
+    if (status == CommandStatus::AWAITING_READBACK && report_sequence > submitted_sequence_ && matches(command_, report))
+      status = CommandStatus::CONFIRMED;
+  } else { have_report_ = false; good_reports_ = 0; }
+}
+void Session::tick(uint32_t now) {
+  if (!available(now)) good_reports_ = 0;
+  if (status == CommandStatus::AWAITING_READBACK && now - delivered_at_ >= READBACK_TIMEOUT_MS)
+    status = CommandStatus::UNCONFIRMED;
+  if (recovery_started_valid_ && now - recovery_started_ > 600000) recovery_blocked = true;
+  if (now - recovery_window_ >= 3600000) { recovery_attempts = 0; recovery_window_ = now; }
+}
+bool Session::begin(const Command &c, uint32_t now) {
+  tick(now);
+  if (!writes_enabled_ || !ready(now) || pending() || c.kind == CommandKind::RECOVERY) return false;
+  command_ = c; started_ = now; submitted_sequence_ = report_sequence; status = CommandStatus::USB_PENDING;
+  return true;
+}
+bool Session::next_recovery(Command &out, uint32_t now) {
+  tick(now);
+  if (!recovery_enabled_ || !mounted_ || pending() || active_page == 0 || active_page == 0x21 || recovery_blocked) return false;
+  if (now - page_at_ > 1500) return false;
+  if (!recovery_command(active_page, out)) { recovery_blocked = true; return false; }
+  const uint16_t bit = uint16_t(1U << (active_page - 0x20));
+  if (used_pages & bit) return false;
+  if (recovery_attempts >= 10) { recovery_blocked = true; return false; }
+  // Exactly five bits can be reserved. No list is sent without fresh page evidence.
+  used_pages |= bit; recovery_attempts++;
+  if (!recovery_started_valid_) { recovery_started_ = now; recovery_started_valid_ = true; }
+  command_ = out; started_ = now; status = CommandStatus::USB_PENDING;
+  return true;
+}
+void Session::delivered(bool success, uint32_t now) {
+  if (status != CommandStatus::USB_PENDING) return;
+  if (!success) { status = CommandStatus::DELIVERY_UNKNOWN; recovery_blocked = true; return; }
+  if (command_.kind == CommandKind::RECOVERY) { status = CommandStatus::IDLE; return; }
+  status = CommandStatus::AWAITING_READBACK; delivered_at_ = now; submitted_sequence_ = report_sequence;
+}
+bool decode23(const Frame &f, Schedule23 &out) {
+  if (f.opcode() != 0x23 || f.size != 119 || !valid_frame(f.bytes.data(), f.size)) return false;
+  for (size_t p = 0; p < 4; p++) for (size_t d = 0; d < 7; d++) out.days[p][d] = le32(f.bytes.data() + 5 + 4 * (7 * p + d));
+  return true;
+}
+bool decode24(const Frame &f, Sensors24 &out) {
+  if (f.opcode() != 0x24 || f.size != 87 || !valid_frame(f.bytes.data(), f.size)) return false;
+  constexpr size_t offsets[] = {45, 47, 49, 57, 61, 75};
+  for (size_t i = 0; i < 6; i++) out.temperatures[i] = static_cast<int16_t>(le16(f.bytes.data() + offsets[i]));
+  out.pressure_candidate = le16(f.bytes.data() + 63); out.valve_angle_raw = le16(f.bytes.data() + 29);
+  return true;
+}
+bool decode_energy(const Frame &f, EnergyPage &out) {
+  const uint8_t page = f.opcode();
+  const size_t length = page == 0x25 || page == 0x26 ? 175 : page == 0x27 ? 151 : page == 0x28 ? 127 : 0;
+  if (length == 0 || f.size != length || !valid_frame(f.bytes.data(), f.size)) return false;
+  out.opcode = page; out.count = uint8_t((length - 7) / 24);
+  for (size_t b = 0; b < out.count; b++) for (size_t i = 0; i < 6; i++)
+    out.blocks[b].values[i] = le32(f.bytes.data() + 5 + b * 24 + i * 4);
+  return true;
+}
+}  // namespace esphome::aldes_usb::protocol

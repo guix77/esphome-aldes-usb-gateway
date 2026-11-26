@@ -1,0 +1,299 @@
+> **Current experiment:** The installed component is configured for DWC2
+> Slave/IRQ mode (DMA disabled). RXFLVL interrupts include a `FIFO` log with
+> `GRXSTSR`, a non-popping peek of the first queued receive status. The driver
+> alone reads GRXSTSP and FIFO data. This snapshot is bounded by the existing
+> 32-event per-reset IRQ trace cap, can observe only the first status at each
+> IRQ entry and does not prove what happened electrically. The earlier DMA
+> descriptions below document the preceding experiment; DMA register contents
+> have no meaning as active transfers in this build. Test on the PAC first.
+
+# USB enumeration diagnostics — 26 November 2026
+
+The user reports that macOS recognizes the ESP32-S3 as STM32 Virtual ComPort
+0483:5740, while the PAC leaves it `usb_not_mounted` with the previous USB
+counters at zero, after trying three cables. These are user-reported results,
+not an independently captured PAC trace. This diagnostic update does not
+establish that the PAC can be made to enumerate without a power cycle.
+
+## Reconnect USB
+
+The component creates a diagnostic **Reconnect USB** Home Assistant button by
+default. No device YAML changes are required for that button. Its label and
+visibility can optionally be configured:
+
+```yaml
+aldes_usb:
+  diagnostic_mode: true
+  allow_writes: false
+  automatic_recovery: false
+  reconnect_usb:
+    name: Reconnect USB
+```
+
+The action is accepted only in diagnostic/read-only mode, with the USB stack
+running, no transaction awaiting USB completion or readback, and no automatic
+stack restart pending. A press during an existing reconnect is refused without
+extending the interval. It does not bypass an exhausted USB restart budget.
+
+The USB task calls `tud_disconnect()`. After **at least 1000 ms measured from
+that successful call**, the main loop schedules `tud_connect()` on the same USB
+task. There is no blocking delay, stack uninstall/reinstall, PAC power cycle,
+application frame, setting write, replay, or NVS budget reset. Stop/shutdown
+cancels an outstanding reconnect. A failed disconnect/connect is logged and
+not retried automatically.
+
+Measurements are invalidated immediately. The status becomes `usb_reconnecting`
+during the cycle and then waits for a real new mount. TinyUSB's cached
+configuration can survive a pull-up toggle: it is deliberately not considered
+proof of a successful reconnect. Fresh PAC data must rebuild the same existing
+readiness criteria. No protocol decoder, command builder, allowlist, timeout,
+write enable or persistent budget was changed by this update.
+
+## Reset USB stack
+
+The component also creates a separate diagnostic **Reset USB stack** button by
+default. Existing device YAML needs no change. Optional customization:
+
+```yaml
+aldes_usb:
+  reset_usb:
+    name: Reset USB stack
+```
+
+This is the full-reset comparison experiment. The existing Reconnect USB
+button retains its lightweight disconnect/connect behavior. DMA mode, USB
+descriptors, EP0 handling, startup priority and application protocol are unchanged.
+
+The full reset requires diagnostic/read-only mode, a running idle transport,
+no pending application transaction, soft reconnect or automatic restart, and
+a healthy persistent restart budget. It reserves one of the existing three
+USB restarts per hour in NVS **before touching the driver**. Manual and automatic
+restarts share this cap; repeated presses during a reset are refused without
+another reservation or extension. A failed reservation prevents teardown.
+The cap survives a device restart and retains the existing hourly-release rule.
+
+The button immediately invalidates measurements and queues the operation for
+the ESPHome loop. That loop calls `tinyusb_driver_uninstall()`, which owns
+TinyUSB task deletion, descriptor cleanup, TinyUSB/DWC2 teardown and PHY release.
+It never calls uninstall from the task being deleted. After at least 1000 ms
+measured from **successful completion of uninstall**, the main loop calls
+`tinyusb_driver_install()`. The off interval is nonblocking; the driver APIs
+themselves are synchronous, and install can wait for its task to initialize.
+Shutdown cancels a queued or waiting reset. Failure of either API marks the
+component failed, logs the stage, and prevents automatic retry/reinstall.
+The reserved attempt remains consumed after failure or interruption.
+
+No application frame is sent or replayed by this cycle. On success, a fresh
+mount callback is required; a cached configured flag is insufficient. The
+normal fresh-report readiness rules then apply. Diagnostic counters remain
+cumulative so compare increments. The `status` entity reports `usb_resetting`
+during the cycle and `usb_reset_failed` on driver failure (a persistence error
+retains its existing status).
+
+INFO messages prefixed `FULL USB @...` mark the request/reservation, uninstall
+begin/completion, install begin/completion and any failure. Keep them with the
+existing `EP0`, `BUS`, `CTRL`, `ENUM` traces and `trace_drops` counter.
+
+After recompilation/upload through the user's normal ESPHome workflow, first
+validate Reset USB stack on macOS, then repeat it on the PAC without changing
+the firmware. A successful reinstall alone is not successful enumeration:
+look for a new reset, SETUP reception/DMA progression, configuration and mount.
+Do not combine this experiment with disabling DMA or delaying initial USB
+activation. No upload, button press or PAC operation is performed by the agent.
+
+## What is traced
+
+The network logger records these messages at INFO, independently of
+`raw_logging` (which still controls application-frame dumps only):
+
+```text
+BUS @... tud_disconnect OK; soft detach for at least 1000 ms
+BUS @... tud_connect OK; waiting for host enumeration
+BUS @... reset speed=...
+ENUM @... GET_DESCRIPTOR device type=0x01 index=0 langid=0x0000 length=8
+ENUM @... GET_DESCRIPTOR configuration type=0x02 index=0 langid=0x0000 length=9
+ENUM @... GET_DESCRIPTOR string type=0x03 index=1 langid=0x0409 length=255
+CTRL @... SETUP bmRequestType=... bRequest=... wValue=... wIndex=... wLength=...
+ENUM @... mount (SET_CONFIGURATION accepted)
+ENUM @... unmount
+BUS @... suspend remote_wakeup=...
+BUS @... resume
+```
+
+This is an illustrative sequence, not a hardware capture or a mandatory request
+order. SET_ADDRESS and SET_CONFIGURATION appear as control SETUP requests
+(`bRequest=05` and `09`). A mount means TinyUSB accepted a nonzero configuration;
+it does not prove report21 communication. A suspend is not by itself proof of a
+cable removal. Timestamps are receive-time milliseconds since ESP boot, not the
+later time when the main loop prints the queued message.
+
+Five optional counters can be added to the existing `diagnostics:` block:
+
+```yaml
+diagnostics:
+  device_descriptors:
+    name: USB device descriptor requests
+  configuration_descriptors:
+    name: USB configuration descriptor requests
+  string_descriptors:
+    name: USB string descriptor requests
+  bus_resets:
+    name: USB bus resets
+  trace_drops:
+    name: Dropped USB diagnostic traces
+```
+
+The three descriptor counters count standard GET_DESCRIPTOR SETUPs delivered by
+the DWC2 driver to TinyUSB, including attempts that fail later. They cannot count
+packets the controller failed to receive or dispatch. They do not count the configuration callback
+that TinyUSB also calls internally while processing SET_CONFIGURATION. Trace
+drops count only diagnostic-queue loss and do not change protocol health.
+
+## Compatibility with the actual linked stack
+
+The implementation was checked against **esp_tinyusb 2.2.1**, **TinyUSB
+0.21.0~6** and ESP-IDF 5.5.6, as resolved by the installed ESPHome 2026.11.0.
+
+Unlike the Pico implementation, Espressif owns strong descriptor and mount/
+unmount callback definitions in `descriptors_control.c` and `tinyusb.c`.
+Defining Pico-style replacements would cause duplicate symbols. The port
+therefore uses a GNU linker wrapper (`--wrap=dcd_event_handler`) to observe the
+actual DCD SETUP events, then forwards the same event pointer and ISR flag to
+the original dispatcher. This sees descriptor requests before the class driver
+has opened and preserves Espressif's descriptor generation and control replies.
+Its DWC2 interrupt dispatcher lives in a different translation unit, so the
+external call is wrapped at link time. The built ELF must retain that call to
+the wrapper; this is part of the build verification.
+
+Mount/unmount use `tinyusb_config_t.event_cb`. The supported
+`CONFIG_TINYUSB_SUSPEND_CALLBACK` and `CONFIG_TINYUSB_RESUME_CALLBACK` options
+are enabled to receive the other two events through the same callback, without
+overriding Espressif's strong symbols. Descriptor bytes, VID/PID/strings,
+GET_LINE_CODING, SET_LINE_CODING and endpoint behavior remain unchanged.
+
+The DCD observer can run in an interrupt. It only copies a bounded event to a
+separate 64-entry FreeRTOS queue and increments counters using the explicit
+ISR-safe critical-section API. Ordinary task snapshots use its corresponding
+task API. Xtensa does not guarantee lock-free `std::atomic<uint32_t>` here;
+it is not used for these ISR counters. There is no printing, parsing, waiting,
+NVS access or application transfer in the observer. Full diagnostic queues drop
+traces, while the original DCD event is always forwarded. The main loop prints
+at most 64 queued traces per iteration. The existing packet queue and its
+overflow protections stay independent.
+
+This hook depends on the pinned internal DCD API. Recheck headers, linkage and
+tests when upgrading TinyUSB; a passing PC enumeration on another stack would
+not establish compatibility of that hook.
+
+## Raw DWC2 / EP0 instrumentation
+
+The subsequent macOS reconnect capture reaches SET_ADDRESS, device descriptors
+(8/18 bytes), configuration descriptors (9/67 bytes), SET_CONFIGURATION and
+mount. On the PAC, a reset is reported after reconnect but no DCD SETUP follows.
+Those observations validate the higher-level hook with macOS, but do not prove
+that the PAC sent no SETUP on the wire. In this DMA driver, the SETUP event is
+emitted after the EP0 OUT setup-phase-done interrupt. The added instrumentation
+observes the earlier hardware stage without changing DMA mode or EP0 handling.
+
+No additional YAML is needed. INFO logs now include:
+
+```text
+EP0 USB IRQ observer registered
+EP0 @... irq-before reset=1 +0ms active=... GINT=.../... DAINT=.../...
+EP0 @... OUT ctl=... int=... size=... dma=... mask=...
+EP0 @... IN ctl=... int=... size=... dma=... mask=...
+EP0 @... core=... hw=... AHB=... USB=... DCFG=... DCTL=... DSTS=...
+EP0 @... reset-after reset=1 +0ms ...
+BUS @... class reset callback
+EP0 @... poll reset=1 +...ms ...
+```
+
+`irq-before` snapshots are taken on raw USBRST, ENUMDNE, suspend, wakeup and OTG
+interrupts, and on the first 32 EP0 IN/OUT interrupts per raw USBRST. SOF and
+bulk endpoint interrupts are not logged. A single `IRQ trace limit reached`
+message marks that deliberate cap; it is separate from `trace_drops`, which
+counts queue loss. Bus/reset snapshots continue after the EP0 cap.
+
+`reset-after` captures registers immediately after the original interrupt
+callback returns for USBRST or ENUMDNE. The existing `BUS reset speed=0` is
+TinyUSB's event at ENUMDNE (Full Speed), not a claim that enumeration completed.
+The class reset callback is another marker: after a BUS reset it shows that the
+TinyUSB task entered the application class reset. That callback can also occur
+on configuration changes and stack deinitialization; it is not a separate
+hardware reset counter or proof that the whole core reset finished.
+
+Three main-loop snapshots are due at >=10, >=100 and >=1000 ms after USBRST,
+rescheduled relative to ENUMDNE if it follows. They do not block; the `+...ms`
+field reports actual elapsed time (saturated at 65535), not a guaranteed timer
+deadline. Stop cancels pending snapshots. Registers are read sequentially, so
+these are observations of a live controller, not an atomic hardware capture.
+The ISR queues its snapshots after invoking the original handler: DCD events
+generated within that handler may print first. Use capture timestamps and the
+stage labels when comparing the sequence.
+
+The IRQ observer uses `--wrap=esp_intr_alloc` because DWC2's call to
+`dcd_int_handler` is in its own translation unit. Only the pinned registration
+with source `ETS_USB_INTR_SOURCE`, flags exactly `ESP_INTR_FLAG_LOWMED`, and
+encoded argument `0x0100` (device role 1, port 0) gets an observer callback. It
+calls the saved callback exactly once with the saved argument and preserves
+the allocation's source, flags, return handle and return code. Other calls,
+including IRAM handlers and host/other-port registrations, pass through.
+No flags, interrupt priority, clock, interrupt mask, EP0 register, PHY override,
+DMA buffer or TinyUSB source is modified. Registration must produce the
+`observer registered` line; its absence makes the raw IRQ instrumentation
+inconclusive. This mechanism depends on the pinned port implementation and
+must be rechecked on dependency upgrades. The interrupt API and non-IRAM
+behavior are documented in the [ESP-IDF interrupt allocation guide](https://docs.espressif.com/projects/esp-idf/en/v5.5.2/esp32s3/api-reference/system/intr_alloc.html).
+
+The observer uses ESP-IDF's `USB_DWC` register layout. It reads neither FIFO-pop
+register `GRXSTSP` nor FIFO/DMA packet memory. It only reads status/configuration
+registers, timestamps and queues snapshots; the original driver alone clears
+W1C interrupt bits and arms EP0. There is additional timing overhead from
+register reads and queue copies, so compare macOS and PAC with the same build.
+The 64-entry trace queue now holds 108-byte entries (6912 bytes plus FreeRTOS
+overhead, allocated at runtime); this is not reflected in the static RAM size.
+
+Useful fields for comparing the two hosts:
+
+| Field | Interpretation in the pinned DWC2 implementation |
+|---|---|
+| `active` | GINTSTS & GINTMSK sampled at IRQ entry; USBRST `0x1000`, ENUMDNE `0x2000`, OEPINT `0x80000`, IEPINT `0x40000`, suspend `0x800`, wakeup `0x80000000` |
+| `GINT`, `DAINT` | Raw status / mask; EP0 OUT DAINT bit 16, EP0 IN bit 0 |
+| OUT/IN `ctl` | EPENA bit 31, STALL bit 21, NAKSTS bit 17, USBAEP bit 15; EP0 MPS encoding is bits 0–1 |
+| OUT `int` | XFRC bit 0, AHB error bit 2, setup-phase-done bit 3, back-to-back SETUP bit 6, setup-packet-received bit 15 (inspect the raw value even when not enabled in DOEPMSK) |
+| OUT `size` / `dma` | SETUP count bits 29–30 and the current DMA address; compare reset-after and subsequent values with macOS, without reading the pointed-to buffer |
+| `AHB`, `hw`, `core` | DMA enable bit 5, hardware architecture bits 3–4, and Synopsys core ID/revision |
+| `DCFG`, `DCTL`, `DSTS` | Device address bits 4–10, soft disconnect bit 1, suspend status bit 0 and enumerated-speed bits 1–2, respectively |
+
+An EP0 interrupt/setup flag with no DCD SETUP narrows the failure toward DWC2
+handling. A correctly armed EP0 followed by no flags still does not prove the
+host transmitted nothing: malformed/unreceived traffic requires a bus capture.
+Masked pending flags, absent EPENA/USBAEP, STALL, unexpected DMA state or a
+missing class reset callback provide more specific follow-up directions. Do
+not change registers or disable DMA based solely on one snapshot.
+
+## Test without restarting the PAC
+
+1. Install the compiled diagnostic firmware through the existing programming/
+   OTA workflow. Leave the three diagnostic/write/recovery flags as shown above.
+   This development task compiles the image; it does not upload or press the
+   button on a device.
+2. First confirm on macOS that the new firmware logs device/configuration/string
+   requests and mount. This checks the instrumentation against a reacting host.
+3. Connect to the PAC. Keep network logs open and press Reconnect USB **once**.
+   Save logs from before the press through the subsequent waiting period.
+4. Interpret only the observed stage:
+
+| Evidence after the soft reconnect | Bounded conclusion |
+|---|---|
+| Disconnect/connect succeeded; no bus reset or SETUP observed | No host enumeration attempt reached this device in the observed interval. Software reconnect may be insufficient for this PAC. |
+| Bus reset, but no descriptor requests | The host reacted at bus level; standard enumeration did not advance to the observed descriptor stage. |
+| Descriptor requests/control SETUPs, no mount | Enumeration started and stopped before TinyUSB accepted a nonzero configuration. Preserve request lengths, repeats and the last stage. |
+| Mount, no application RX | Configuration succeeded; the next question concerns application exchange rather than USB enumeration. |
+| Fresh report21 | Reading has resumed; existing freshness/readiness rules still apply. |
+
+Compare counter increments, not just cumulative totals from a prior macOS
+session. Inspect `trace_drops` if the textual sequence seems incomplete. No
+software trace can prove what the PAC electrically attempted but the ESP32
+never received. This procedure does not automatically power-cycle the PAC or
+send any recovery/setting frame.

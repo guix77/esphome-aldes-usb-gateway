@@ -1,0 +1,7 @@
+.references/
+.esphome/
+build/
+__pycache__/
+*.pyc
+secrets.yaml
+.DS_Store

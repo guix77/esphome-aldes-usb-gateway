@@ -1,0 +1,25 @@
+Aldes Gateway
+
+Protocol layouts, USB descriptor arrays, custom USB class-driver behavior and
+command masking are adapted from Aldes Pilot Community.
+Copyright 2026 kikisarem
+https://github.com/kikisarem/aldes-pilot-community
+Reference commit: 17f6ae941552a4dd8db7d1866445fdb7361c05a8
+Original code and documentation: Apache License, Version 2.0.
+
+This port replaces RP2040-specific registers, networking, log-based reading and
+Python services with ESP-IDF TinyUSB, bounded queues, an embedded state machine
+and native ESPHome entities. Original files have been modified and translated.
+Golden command vectors were generated from the referenced Python builders.
+
+K5/K6 community contribution: arreus / Yanis (upstream PR #2).
+Public USB capture: tiagfernandes, HACF topic 42974, post #505.
+Community protocol research: djtef / TOUG, YannDoublet / Open-connect-box,
+saniho / aldes-bridge. Passive page observations #619: RD13.
+These acknowledgements do not imply their endorsement of this port.
+
+Third-party components retain their own copyrights and licenses.
+See LICENSE, licenses/ and docs/references.md.
+
+Independent community project; not affiliated with or endorsed by Aldes.
+Product names identify the equipment studied and remain their owners' property.

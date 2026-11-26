@@ -1,0 +1,129 @@
+substitutions:
+  device_name: aldes-gateway
+
+esphome:
+  name: ${device_name}
+  friendly_name: Aldes Gateway
+  min_version: 2026.11.0
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [aldes_usb]
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  power_save_mode: none
+  reboot_timeout: 0s
+
+logger:
+  hardware_uart: UART0
+  baud_rate: 0
+  level: DEBUG
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+  reboot_timeout: 0s
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+aldes_usb:
+  id: gateway
+  diagnostic_mode: true
+  allow_writes: false
+  automatic_recovery: false
+  raw_logging: true
+  zones:
+    - zone: 1
+      climate:
+        name: K1
+      setpoint:
+        name: K1 setpoint
+      temperature:
+        name: K1 temperature
+    - zone: 2
+      climate:
+        name: K2
+      setpoint:
+        name: K2 setpoint
+      temperature:
+        name: K2 temperature
+    - zone: 3
+      climate:
+        name: K3
+      setpoint:
+        name: K3 setpoint
+      temperature:
+        name: K3 temperature
+  air_mode:
+    name: Global air mode
+  vacation:
+    name: Vacation dates
+  clear_vacation:
+    name: Clear vacation
+  # Optional AquaAIR entities; omit these for a T.One AIR.
+  # ecs_mode:
+  #   name: DHW mode
+  # ecs_level:
+  #   name: DHW level
+  diagnostics:
+    usb_mounted:
+      name: USB mounted
+    data_available:
+      name: PAC data available
+    command_pending:
+      name: PAC command pending
+    status:
+      name: Protocol status
+    active_page:
+      name: Active report
+    last_command:
+      name: Last command result
+    report_age:
+      name: Report age
+    rx_packets:
+      name: USB RX packets
+    valid_frames:
+      name: Valid frames
+    invalid_frames:
+      name: Invalid frames
+    usb_errors:
+      name: USB errors
+    queue_overflows:
+      name: USB queue overflows
+    get_line_coding:
+      name: GET LINE CODING
+    set_line_coding:
+      name: SET LINE CODING
+    set_control_line_state:
+      name: SET CONTROL LINE STATE
+    send_break:
+      name: SEND BREAK
+    recovery_attempts:
+      name: Recovery attempts
+    device_descriptors:
+      name: USB device descriptor requests
+    configuration_descriptors:
+      name: USB configuration descriptor requests
+    string_descriptors:
+      name: USB string descriptor requests
+    trace_drops:
+      name: Dropped USB diagnostic traces
+    bus_resets:
+      name: USB bus resets

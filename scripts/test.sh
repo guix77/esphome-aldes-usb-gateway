@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+mkdir -p "$ROOT/build/tests"
+"${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+  -I "$ROOT/components/aldes_usb" "$ROOT/components/aldes_usb/protocol.cpp" \
+  "$ROOT/tests/test_protocol.cpp" -o "$ROOT/build/tests/protocol"
+"$ROOT/build/tests/protocol"
+python3 "$ROOT/tests/test_vectors.py" "$ROOT/build/tests/protocol"
+"${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror -Wno-missing-field-initializers -g -fsanitize=address,undefined \
+  -I "$ROOT/tests/stubs" -I "$ROOT/components/aldes_usb" \
+  "$ROOT/components/aldes_usb/usb_transport.cpp" "$ROOT/tests/test_usb_transport.cpp" \
+  -o "$ROOT/build/tests/usb_transport"
+"$ROOT/build/tests/usb_transport"
+"${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror -Wno-missing-field-initializers -g -fsanitize=address,undefined \
+  -I "$ROOT/tests/stubs" -I "$ROOT/components/aldes_usb" \
+  "$ROOT/components/aldes_usb/protocol.cpp" "$ROOT/components/aldes_usb/usb_transport.cpp" \
+  "$ROOT/components/aldes_usb/aldes_usb.cpp" "$ROOT/tests/test_component.cpp" \
+  -o "$ROOT/build/tests/component"
+"$ROOT/build/tests/component"
