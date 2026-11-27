@@ -70,7 +70,6 @@ struct Command {
 };
 bool setpoint_command(uint8_t zone, float temperature, Command &out, float minimum = 16, float maximum = 30);
 bool zone_off_command(uint8_t zone, Command &out);
-Command experimental_k6_command(bool restore);
 bool air_command(uint8_t mode, Command &out);
 bool ecs_command(uint8_t mode, Command &out);
 Command vacation_clear_command();
@@ -100,12 +99,9 @@ class Session {
   uint8_t good_reports() const { return good_reports_; }
   bool begin(const Command &command, uint32_t now);
   bool report24_k1(uint32_t now, uint16_t &value) const;
-  bool experimental_k1_value(uint16_t &value, uint8_t &source, uint32_t &observed_at) const;
-  uint32_t report24_age(uint32_t now) const { return now - page_at_; }
+  bool observed_k1(uint16_t &value, uint8_t &source, uint32_t &observed_at) const;
   void invalidate_report24() { report24_valid_ = false; }
-  bool begin_rewrite24(const Command &command, uint32_t now);
-  bool begin_experimental_k6(const Command &command, uint32_t now);
-  bool begin_experimental_k1(const Command &command, uint32_t now, float minimum, float maximum);
+  bool begin_k1_variation(const Command &command, uint32_t now, float minimum, float maximum);
   bool next_recovery(Command &out, uint32_t now);
   bool recovery_evidence_current(uint8_t page, uint32_t now) const {
     return mounted_ && active_page == page && now - page_at_ <= 1500;

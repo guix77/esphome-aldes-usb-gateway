@@ -1,5 +1,8 @@
 # Implemented protocol
 
+For an implementation-independent summary of observed navigation, evidence and
+open questions, see [USB navigation findings](usb-navigation-findings.md).
+
 Offsets are zero-based within a **complete** frame. Layouts and masks follow
 the pinned Aldes Pilot sources, not Modbus. Binary captures and command vectors
 are facts from the cited sources; no proprietary PAC firmware is included.
@@ -81,10 +84,9 @@ report21 and not a fully FF-filled frame with an arbitrary changed byte.
 
 The normal temperature encoder rejects nonfinite/out-of-range/off-grid values
 and unknown zones. Individual OFF uses a separate zero-setpoint command.
-Range16–30°C, step0.5°C follows upstream's supported
-guard, not a claim that the IHM accepts every value in every air mode. Reported
-IHM bounds16–24 heating and22–31 cooling from RD13 are installation-specific;
-they are not silently substituted for the upstream validated write range.
+T.One AIR/AquaAIR use mode-specific limits: report22, bound persistent cache,
+local YAML fallback, then Aldes defaults 16–24 heating / 22–31 cooling, step0.5°C.
+See [acquisition](automatic-acquisition.md) for manufacturer references and limits.
 There is no multi-field group write, command queue or automatic reconciliation.
 
 ## Recovery controls
@@ -322,8 +324,9 @@ pour établir indépendamment le mapping AIR et l'échelle des coûts.
 
 `model: AIR` (default) and `model: AQUAAIR` select different 24 mappings.
 `secondary` entities retain their last observation across page changes and USB
-reconnections. Numeric observations expire after 24 hours without reacquisition;
-configuration/program text remains the last observed configuration. Nothing is
+reconnections. Stable information, configuration and cumulative counters retain their last
+observation in RAM. Instantaneous 24 data is invalidated immediately on leaving
+24, communication loss or freshness expiry; see [data policy](data-policy.md). Nothing is
 published before a complete checksum-valid report. Unchanged values are suppressed.
 
 | Report | Exposed fields | Evidence / limits |
@@ -348,8 +351,8 @@ AIR offsets55–56: `unknown_sensor_55_56` exposes signed LE16 /100 with
 provisional scaling, no unit or device class, as a diagnostic entity. The 22
 word at 87 was 270 in the local capture; the owner subsequently confirmed its
 HP tariff association through a 270 → 271 variation (see above). The read-only
-tariff entities are diagnostic and disabled by default; no USB tariff write is
-implemented. They retain observations across pages and expire after 24 hours.
+tariff entities are diagnostic and enabled by default; no USB tariff write is
+implemented. They retain the last observations across page changes without a fixed expiry.
 
 `active_temperature_setback` exposes 21 offsets 75–76 LE16 /100 °C as a
 read-only diagnostic sensor. It publishes the actual received value, not a
@@ -377,7 +380,7 @@ interval must be at least15min. The diagnostic read-only acquisition starts only
 from three fresh21 reports, submits ACK25 once, waits for26 and USB delivery,
 submits ACK26 once after the shared5s minimum, then ends on a valid fresh21.
 The owner observed fast write availability after a manual `21 → 26 → 21`
-cycle; automatic-cycle hardware validation is still pending. See the
+cycle; automatic-cycle hardware validation is documented in the afternoon session. See the
 [hardware record](validation.md#retour-de-0x24-et-disponibilité-des-écritures--27-novembre-2026).
 One cycle lasts at most180s; unexpected pages/refusals stop it without retries.
 No24 navigation is automated. Manual ACK requests are refused while a periodic
@@ -427,13 +430,13 @@ ventilateur au registre 7 /10 et un débit cible au registre 64, mais aucune
 sont les fréquences cible et réelle du compresseur /10 déjà identifiées.
 
 Le capteur `indoor_fan_speed`, lecture seule, expose 39–40 en uint16 LE /10
-rpm sous le nom « Indoor Fan Speed (Unconfirmed) ». Il est diagnostic,
-désactivé par défaut et indépendant du mode développeur. Son attribution et
+rpm sous le nom « Indoor fan speed (unconfirmed) ». Il est diagnostic,
+activé par défaut sur AIR, désactivé par défaut sur AquaAIR et indépendant du mode développeur. Son attribution et
 la correspondance avec le registre 61 de TOUG restent hypothétiques ; une
 comparaison synchronisée des deux interfaces est nécessaire. Le capteur ne
 sert à aucune décision interne, et sa publication n'entraîne pas de navigation.
-Comme les autres mesures secondaires, il conserve la dernière observation et
-expire après 24 heures sans nouveau rapport valide.
+Comme les autres mesures instantanées 24, il est invalidé dès la sortie de 24,
+ou en cas de perte de communication ou de fraîcheur >60 s.
 
 L'investigation MCP Home Assistant du device Modbus `esphome-aldes-tone` a
 inventorié 12 entités et ne disposait de statistiques cinq minutes que pour la
@@ -481,27 +484,22 @@ un encodage qui n'a pas encore été reconnu.
 
 The owner validated the read-only entities on AIR after OTA, and the energy
 loop twice, including increasing energy/cost values. Personal polling is now
-15min; defaults and reference polling remain disabled. Native tests are not
+15min; periodic technical polling is disabled in the daily reference configuration. Native tests are not
 hardware validation of the forthcoming write trials.
 
 Settings writes keep the observed masked88-byte template: only the targeted
 setpoint/mode or vacation dates change. No RX frame is copied into a write.
-AIR rejects ECS writes; AquaAIR accepts configured ECS entities. Fresh22 bounds
-are applied for the current heat/cool mode; absent/expired limits use the prior
-16–30C fallback, with half-degree steps. USB completion only starts readback
+AIR rejects ECS writes; AquaAIR accepts configured ECS entities. Valid22 bounds, bound persistent cache, optional YAML limits and finally
+mode-specific Aldes fallback are applied, with half-degree steps. USB completion only starts readback
 waiting; only a newer matching21 can confirm the setting. Consultations and
 writes are serialized; no automatic retry occurs on uncertain delivery.
 
-The developer `Rewrite current setpoint` button performs one explicit experimental
-K1 rewrite using the latest valid and fresh active 24 (AIR mapping, offsets 5–6).
-It requires developer mode, writes enabled, K1 configured and an idle, healthy
-transport. The unchanged masked 88-byte K1 template is validated byte for byte;
-no report is copied into TX. A report may change between observation and USB
-delivery, so an effective change remains possible. Preserving every unknown field
-from 24 is not proven. This is never sent automatically or replayed. USB delivery,
-a subsequent valid 21 and matching K1 are reported separately; matching an
-already-equal value does not prove command application or causation. Ordinary
-write readiness remains unchanged, and this experiment grants no fast aptitude.
+The former unchanged-K1 rewrite and experimental K6 write tools have been
+retired, along with the three Advance buttons. Manual Debug K1 ±0.5 °C remain
+available with explicit write permission, fresh K1 evidence and mode-specific
+effective limits. See [current developer tools](development.md) for their guards
+and the distinction between elementary commands and acquisition orchestration.
+Historical experiments below retain their original observations.
 
 USB mounted, recent valid PAC communication, fresh21, and write readiness
 are separate diagnostics. Report age is now labelled Report21 age; last valid
@@ -594,3 +592,8 @@ future energy cycle.
 
 
 La session de midi du 27 novembre confirme quatre sondes AIR et documente un retour spontané 0x24 → 0x21, sans cause établie, ainsi que des intervalles 0x20 d'environ 80 s : voir [validation](validation.md#session-ihm-de-midi--27-novembre-2026). Les horodatages de logs groupés ne garantissent pas l'instant de réception réel.
+
+
+## Automatic acquisition implementation
+
+See [automatic-acquisition.md](automatic-acquisition.md) for the opt-in shared controller, page-specific 0x20 freshness, durable AIR K1 return, concurrency limits and pending hardware qualification. The acquisition controller follows observed pages, including spontaneous returns, rather than assuming ACK destinations.

@@ -19,7 +19,7 @@ The example configuration keeps settings writes disabled by default.
 - Complete-frame validation, both observed RX signatures, additive checksum,
   USB packet boundary handling, freshness and disconnect invalidation.
 - Individually configured K1–K6 setpoints, optional zone `climate` entities and
-  a global air-mode select: Off, Heating Comfort/Eco/Programs A/B, Cooling
+  a global air-mode select: Off, Heating comfort/eco/programs A/B, Cooling
   Comfort/Boost/Programs C/D.
 - Optional AquaAIR ECS (DHW) Off/On/Boost and gauge; vacation dates and clear.
 - Zone temperatures from report21, exposed as sensors and climate current temperatures.
@@ -84,9 +84,9 @@ the YAML lives in the repository's `examples/` directory.
 | `developer_mode` | `false` | Create configured developer entities; independent of write protection |
 | `allow_writes` | `false` | Enables settings commands independently of developer tools |
 | `automatic_recovery` | `false` | Permit only the five bounded, observed recovery controls |
-| `raw_logging` | `false` | Optional validated frame hex dumps on the network logger |
-| `reconnect_usb` | `name: Reconnect USB` | Diagnostic HA button; one-second nonblocking soft detach/attach, only in developer mode and idle |
-| `reset_usb` | `name: Reset USB stack` | Diagnostic HA button; full esp_tinyusb uninstall/install with at least one second off and a five-second manual cooldown; independent of the automatic restart budget |
+| `raw_logging` | `false` | Detailed USB and raw RX/TX capture, effective only with `developer_mode: true` and DEBUG logging |
+| `reconnect_usb` | `name: Debug reconnect USB` | Diagnostic HA button; one-second nonblocking soft detach/attach, only in developer mode and idle |
+| `reset_usb` | `name: Debug reset USB stack` | Diagnostic HA button; full esp_tinyusb uninstall/install with at least one second off and a five-second manual cooldown; independent of the automatic restart budget |
 | `zones` | `[]` | Unique `zone: 1` through `zone: 6`, independently configured |
 | `air_mode` | absent | Global select; affects every zone |
 | `ecs_mode`, `ecs_level` | absent | Optional AquaAIR entities |
@@ -206,10 +206,10 @@ optional for AquaAIR. AIR configurations omit them. Room `temperature` sensors
 remain normal entities and continue to supply the climates. PAC clock invalid,
 missing, nonexistent DST local dates and stale reports make that entity
 unavailable; a fall-back ambiguous hour follows ESPHome's standard-time choice.
-No clock correction or clock-offset entity is implemented. Experimental Advance, ACK and Pong buttons remain available for supervised protocol exploration; bounded periodic energy acquisition is optional and disabled by default.
+No clock correction or clock-offset entity is implemented. Debug ACK, Pong and K1 ±0.5 °C primitives remain available for supervised protocol exploration; bounded periodic energy acquisition is optional and disabled by default.
 
 State publications are suppressed when unchanged, including invalidations.
-With `raw_logging: true`, rejected assembled frames are logged with a rejection reason
+With `developer_mode: true`, `raw_logging: true` and DEBUG logger level, rejected assembled frames are logged with a rejection reason
 and bounded hex content. Partial
 frames are logged with the bytes actually captured. Garbage before a recognized
 frame header is still discarded for resynchronization. Logging does not change
@@ -259,12 +259,13 @@ temperature, energy and vacation entities are user entities. ECS level is a
 gauge, not a temperature; vacation exposes dates and a clear action, not a
 vacation-mode selector. Technical temperatures, compressor frequencies, costs,
 limits, versions, PAC clock and selected operational diagnostics are diagnostic
-entities disabled by default. Data availability still depends on receiving the
+entities. Confirmed acquisition results are enabled by default; other optional
+diagnostics remain disabled by default. Data availability still depends on receiving the
 corresponding report; no automatic report 24 acquisition is added.
 
 `developer_mode: true` creates configured experimental buttons, raw program
-masks and developer counters. It does not change `allow_writes`, writes,
-recovery or command guards. Keep the developer definitions in the YAML to
+masks and developer counters. Settings-write permission remains separate; the K1 debug buttons require
+`allow_writes: true`, a fresh setting and the applicable mode limits. Keep the developer definitions in the YAML to
 restore them later. `developer_mode: false` prevents their creation.
 
 Home Assistant applies disabled-by-default only to newly registered entities;
@@ -278,7 +279,7 @@ device name and entity names to preserve stable identities where possible.
 ### Weekly schedules
 
 Optional `secondary.program_a_schedule` through `program_d_schedule` expose
-read-only weekly Comfort periods as native text sensors, disabled by default.
+read-only weekly Comfort periods as native text sensors, enabled by default.
 For example: `Mon-Fri 07:00-09:00, 17:00-22:00; Sat-Sun 08:00-23:00`.
 Consecutive identical days are grouped; all-day non-Comfort is Eco for A/B
 and Off for C/D. Day names use English abbreviations and times use 24-hour
@@ -291,26 +292,25 @@ first follows community interpretation and should be checked against a distinct
 day on the local IHM. Values appear only after a valid report 23 and retain the
 last observation; there is no automatic 23 acquisition or schedule writing.
 The existing `program_a` through `program_d` hex-mask entities remain available
-with `developer_mode: true` and keep their existing identities.
+with `developer_mode: true`; their new Debug names affect identity as described
+in the [migration guide](docs/development.md#home-assistant-migration).
 
 ### Migration from diagnostic_mode
 
 Remove `diagnostic_mode` from existing configurations. Set `developer_mode: true`
 to expose and permit developer tools; use `allow_writes` independently to allow
 settings writes. Manual navigation, automatic energy collection and settings
-writes remain serialized. `raw_logging` controls raw frame logging independently.
+writes remain serialized. `raw_logging` enables detailed capture only together with developer mode.
 
-### Experimental K1 rewrite from report 24
+### Developer primitives and migration
 
-The developer button `Rewrite current setpoint experimental` sends one masked
-K1 write using the latest active, valid 24, only with writes enabled and the
-normal transport/concurrency guards. It logs the exact TX, USB completion and
-subsequent reports; only a newer matching 21 confirms the observation. A match
-does not prove the command was applied or caused a page transition. Unknown
-fields are not proven preserved and a setpoint can change before delivery. The
-experiment is manual, never automatically retried, and does not relax normal
-write readiness. Verify other settings independently on the installation.
+The three Advance buttons, unchanged-K1 rewrite and experimental K6 writes have
+been removed. Debug K1 ±0.5 °C remain as manual, guarded primitives independent
+of acquisition. See [developer tools, logging and Home Assistant migration](docs/development.md)
+for exact guards, removed YAML keys, name changes and validation commands.
 
 ## Support
 
 If this project is useful to you, you can optionally [support its development](https://buymeacoffee.com/guix77).
+
+Daily operation keeps report21 and automatic energy acquisition. Technical reports are [requested on demand](docs/automatic-acquisition.md). See the [entity data policy](docs/data-policy.md) for retention, availability and NVS.

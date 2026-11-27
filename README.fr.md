@@ -27,3 +27,7 @@ Pour préparer un essai matériel, consultez aussi le [guide de validation](docs
 ## Soutien
 
 Si ce projet vous est utile, vous pouvez, si vous le souhaitez, [soutenir son développement](https://buymeacoffee.com/guix77).
+
+Le fonctionnement quotidien conserve 0x21 et l’énergie automatique ; les rapports techniques sont [acquis à la demande](docs/automatic-acquisition.md). L’[inventaire des entités](docs/data-policy.md) précise conservation, disponibilité et NVS.
+
+Les [outils Debug et la migration Home Assistant](docs/development.md) précisent les primitives conservées, les gardes K1, les noms modifiés et l’activation des captures détaillées.

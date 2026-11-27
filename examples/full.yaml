@@ -32,7 +32,7 @@ wifi:
 logger:
   hardware_uart: UART0
   baud_rate: 0
-  level: DEBUG
+  level: INFO
 
 api:
   encryption:
@@ -54,25 +54,39 @@ aldes_usb:
   last_message:
     name: Last message
   energy_poll_interval: 0s
+  # On-demand actions (Diagnostic category in Home Assistant).
+  # Technical excursions require AIR and explicit temporary-return authorization.
+  refresh_system_information:
+    name: Refresh system information
+  refresh_tariffs_and_limits:
+    name: Refresh tariffs and limits
+  refresh_weekly_schedules:
+    name: Refresh weekly schedules
+  start_technical_monitoring:
+    name: Start technical monitoring
+  resume_normal_operation:
+    name: Resume normal operation
+  temperature_limits_source:
+    name: Temperature limits source
   secondary:
-    # For model: AIR, rename the fan to Indoor Fan Speed.
+    # For model: AIR, rename the fan to Indoor fan speed.
     # AIR-only probes (enable with model: AIR):
     # air_coil_th5_temperature:
-    #   name: Air Coil Th5 Temperature
+    #   name: Air coil TH5 temperature
     # air_coil_th6_temperature:
-    #   name: Air Coil Th6 Temperature
+    #   name: Air coil TH6 temperature
     # gas_line_th3_temperature:
-    #   name: Gas Line Th3 Temperature
+    #   name: Gas line TH3 temperature
     # outdoor_exchanger_thor1_temperature:
-    #   name: Outdoor Exchanger ThoR1 Temperature
+    #   name: Outdoor exchanger ThoR1 temperature
     # unknown_sensor_55_56:
-    #   name: Unknown Sensor 55-56 (Unconfirmed)
+    #   name: Unknown sensor 55-56 (unconfirmed)
     indoor_fan_speed:
-      name: Indoor Fan Speed (Unconfirmed)
+      name: Indoor fan speed (unconfirmed)
     peak_energy_tariff:
-      name: Peak Energy Tariff
+      name: Peak energy tariff
     off_peak_energy_tariff:
-      name: Off-Peak Energy Tariff
+      name: Off-peak energy tariff
     program_a_schedule:
       name: Program A schedule
     program_b_schedule:
@@ -82,20 +96,20 @@ aldes_usb:
     program_d_schedule:
       name: Program D schedule
     outside_temperature:
-      name: Outside Temperature
+      name: Outside temperature
     dhw_energy:
-      name: Dhw Energy
+      name: DHW energy
     cooling_energy:
-      name: Cooling Energy
+      name: Cooling energy
     heating_energy:
-      name: Heating Energy
+      name: Heating energy
     total_energy:
-      name: Total Energy
+      name: Total energy
   id: gateway
   active_temperature_setback:
-    name: Active Temperature Setback
+    name: Active temperature setback
   valve_routing:
-    name: Valve Routing (Unconfirmed)
+    name: Valve routing (unconfirmed)
   time_id: pac_time
   pac_clock:
     name: PAC clock

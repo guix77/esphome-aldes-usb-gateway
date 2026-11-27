@@ -65,23 +65,7 @@ class ReconnectUSBButton : public button::Button {
   AldesUSB *parent_{nullptr};
 };
 
-class RewriteSetpointButton : public button::Button {
- public:
-  void set_parent(AldesUSB *p) { parent_=p; }
- protected:
-  void press_action() override;
-  AldesUSB *parent_{nullptr};
-};
-class ExperimentalK6Button : public button::Button {
- public:
-  void set_parent(AldesUSB *p) { parent_ = p; }
-  void set_restore(bool restore) { restore_ = restore; }
- protected:
-  void press_action() override;
-  AldesUSB *parent_{nullptr};
-  bool restore_{false};
-};
-class ExperimentalK1Button : public button::Button {
+class DebugK1Button : public button::Button {
  public:
   void set_parent(AldesUSB *p) { parent_ = p; }
   void set_increase(bool increase) { increase_ = increase; }
@@ -109,36 +93,21 @@ class AckButton : public button::Button {
   uint8_t page_{0};
 };
 
-class Page23Button : public button::Button {
- public:
-  void set_parent(AldesUSB *parent) { parent_ = parent; }
- protected:
-  void press_action() override;
-  AldesUSB *parent_{nullptr};
-};
-
-class Page22Button : public button::Button {
- public:
-  void set_parent(AldesUSB *parent) { parent_ = parent; }
- protected:
-  void press_action() override;
-  AldesUSB *parent_{nullptr};
-};
-
-class NavigationTestButton : public button::Button {
- public:
-  void set_parent(AldesUSB *parent) { parent_ = parent; }
- protected:
-  void press_action() override;
-  AldesUSB *parent_{nullptr};
-};
-
 class ResetUSBButton : public button::Button {
  public:
   void set_parent(AldesUSB *parent) { parent_ = parent; }
  protected:
   void press_action() override;
   AldesUSB *parent_{nullptr};
+};
+
+class AcquisitionButton : public button::Button {
+ public:
+  void set_parent(AldesUSB *p) { parent_=p; }
+  void set_action(uint8_t action) { action_=action; }
+ protected:
+  void press_action() override;
+  AldesUSB *parent_{nullptr}; uint8_t action_{0};
 };
 
 class AldesUSB : public Component {
@@ -155,6 +124,16 @@ class AldesUSB : public Component {
   void zone_message(uint8_t zone, const char *message) { protocol::Command c{}; c.kind = protocol::CommandKind::SETPOINT; c.zone = zone; command_message_(c, message); }
   void set_automatic_recovery(bool value) { automatic_recovery_ = value; }
   void set_model_aqua(bool v) { model_aqua_ = v; }
+  void set_secondary_polling(bool enabled, uint32_t technical, uint32_t configuration, bool temporary) {
+    secondary_polling_=enabled; technical_interval_=technical; configuration_interval_=configuration; temporary_return_=temporary;
+  }
+  bool request_acquisition(uint8_t page);
+  void set_monitoring_duration(uint32_t v) { monitoring_duration_=v; }
+  void set_pac_identity(const std::string &v) { pac_identity_=v; }
+  void set_fallback_limits(float a,float b,float c,float d) { fallback_limits_={{a,b,c,d}};fallback_limits_set_=true; }
+  void set_effective_limit(uint8_t i,ObservedSensor *v) { effective_limit_sensors_[i]=v; }
+  void set_limits_source(ObservedTextSensor *v) { limits_source_sensor_=v; }
+  const std::array<float,4> &temperature_limits() const { return setpoint_limits_; }
   void set_energy_poll_interval(uint32_t v) { energy_interval_ = v; }
   void set_secondary_sensor(uint8_t i, ObservedSensor *v) { secondary_sensors_[i]=v; }
   void set_secondary_text(uint8_t i, ObservedTextSensor *v) { secondary_texts_[i]=v; }
@@ -178,17 +157,13 @@ class AldesUSB : public Component {
   void set_diagnostic_binary(uint8_t i, binary_sensor::BinarySensor *ent) { diagnostic_binary_[i] = ent; }
   void request_setpoint(uint8_t zone, float temperature);
   void request_zone_mode(uint8_t zone, climate::ClimateMode mode);
-  void request_rewrite24();
-  void request_experimental_k6(bool restore);
-  void request_experimental_k1(bool increase);
+  void request_debug_k1(bool increase);
   void request_mode(bool ecs, uint8_t mode);
   void request_vacation_clear();
   bool request_usb_reconnect();
   bool request_usb_reset();
-  bool request_navigation_test();
-  bool request_ack(uint8_t page, bool periodic = false);
-  bool request_page22();
-  bool request_page23();
+  enum class AckOrigin : uint8_t { MANUAL, CONTROLLER };
+  bool request_ack(uint8_t page, AckOrigin origin = AckOrigin::MANUAL);
  protected:
   void request_(const protocol::Command &command);
   void command_message_(const protocol::Command &command, const char *message);
@@ -205,7 +180,9 @@ class AldesUSB : public Component {
   bool load_budget_();
   bool save_budget_();
   void cancel_transport_(uint32_t now);
+  bool detailed_logging_() const { return developer_mode_ && raw_logging_; }
   void log_usb_traces_();
+  void log_frame_(const char *label, const uint8_t *data, size_t size);
   void service_usb_reset_();
   // Presentation only: never supplied to Session or command validation.
   struct ControlDisplay {
@@ -227,7 +204,7 @@ class AldesUSB : public Component {
     sensor::Sensor *temperature{nullptr};
   };
   std::array<Zone, 6> zones_{};
-  std::array<sensor::Sensor *, 19> diagnostic_sensors_{};
+  std::array<sensor::Sensor *, 21> diagnostic_sensors_{};
   std::array<text_sensor::TextSensor *, 3> diagnostic_text_{};
   std::array<binary_sensor::BinarySensor *, 5> diagnostic_binary_{};
   ModeSelect *air_{nullptr}, *ecs_{nullptr};
@@ -240,13 +217,15 @@ class AldesUSB : public Component {
   time::RealTimeClock *time_source_{nullptr};
   protocol::Framer framer_{};
   protocol::Session session_{};
-  bool rewrite24_active_{false};
   bool developer_mode_{false}, allow_writes_{false}, automatic_recovery_{false}, raw_logging_{false};
   bool published_available_{false}, persistence_ok_{false}, shutting_down_{false};
+  bool published_writable_{false};
   bool ages_published_{false};
   uint32_t last_age_publish_{0};
   uint32_t last_diagnostics_{0}, last_publish_{0}, seen_overflows_{0}, seen_errors_{0};
   uint32_t transport_generation_{0}, stopped_at_{0}, budget_window_{0};
+  // Provenance for manual debug writes only; never used by acquisition.
+  uint32_t debug_k1_generation_{0}, debug_mode_generation_{0};
   uint16_t saved_used_{0};
   uint8_t saved_attempts_{0}, usb_restarts_{0};
   bool restart_waiting_{false};
@@ -254,30 +233,58 @@ class AldesUSB : public Component {
   USBResetPhase usb_reset_phase_{USBResetPhase::IDLE};
   uint32_t usb_reset_stopped_at_{0}, manual_reset_at_{0};
   bool manual_reset_used_{false};
-  enum class NavigationPhase : uint8_t { IDLE, TX21, HELLO, TX20, REPORTS, FAILED };
-  NavigationPhase navigation_{NavigationPhase::IDLE};
-  uint32_t navigation_at_{0};
-  uint8_t navigation_reports_{0};
-  void navigation_fail_(const char *reason);
-  bool page22_valid_{false}, page22_attempted_{false}, manual_tx_pending_{false};
-  bool page23_valid_{false}, page23_attempted_{false};
-  bool page21_attempted_{false}, manual_hold_{false};
-  uint32_t page23_at_{0};
-  uint32_t page22_at_{0}, manual_tx_at_{0};
+  bool manual_tx_pending_{false}, manual_hold_{false};
+  uint32_t manual_tx_at_{0};
   bool ack_active_{false}, ack_delivered_{false}, ack_used_{false};
   uint8_t ack_page_{0}, ack_rx_page_{0};
   uint32_t ack_at_{0}, ack_last_{0}, last_valid_at_{0};
   bool model_aqua_{false};
-  std::array<float,4> setpoint_limits_{};
+  std::array<float,4> setpoint_limits_{{16,24,22,31}}, fallback_limits_{{16,24,22,31}};
+  bool fallback_limits_set_{false};
+  std::string pac_identity_{};
+  const char *limits_source_{"builtin"};
+  std::array<ObservedSensor *,4> effective_limit_sensors_{};
+  ObservedTextSensor *limits_source_sensor_{nullptr};
+  bool load_limits_();
+  void invalidate_technical_();
+  void observe_limits_(const std::array<float,4> &values);
+  static bool valid_limits_(const std::array<float,4> &values);
   bool limits_seen_{false};
-  uint32_t limits_at_{0};
   std::array<ObservedSensor *, 28> secondary_sensors_{};
   std::array<ObservedTextSensor *, 4> secondary_texts_{};
   std::array<ObservedTextSensor *, 4> program_schedules_{};
-  std::array<uint32_t,28> secondary_at_{};
-  std::array<bool,28> secondary_seen_{};
-  uint32_t energy_interval_{0}, energy_last_{0}, energy_started_{0};
-  uint8_t energy_phase_{0};
+  bool energy_attempted_{false};
+  uint32_t energy_interval_{0}, energy_last_{0}, acquisition_started_{0};
+  enum AcquisitionPhase : uint8_t {
+    ACQ_IDLE, ENERGY_REQUESTED, ENERGY_RETURN, WAIT_STABLE,
+    TECHNICAL=10, NUDGE_PENDING, RESTORE_PENDING, RECONCILE
+  };
+  AcquisitionPhase acquisition_phase_{ACQ_IDLE};
+  uint8_t requested_page_{0}; bool requested_seen_{false}, stop_monitoring_{false};
+  bool acquisition_response_seen_{false};
+  uint32_t queued_generation_{0};
+  uint32_t monitoring_duration_{600000};
+  const char *return_failure_{"none"}; bool return_deferred_{false};
+  bool suspension_message_{false};
+  bool secondary_polling_{false}, temporary_return_{false}, acquisition_suspended_{false};
+  uint32_t technical_interval_{900000}, configuration_interval_{21600000};
+  std::array<uint32_t,5> report_seen_at_{};
+  std::array<bool,5> report_seen_{};
+  uint32_t technical_attempt_at_{0};
+  bool technical_attempted_{false};
+  uint32_t acquisition_finished_{0}, user_activity_at_{0}, technical24_at_{0};
+  bool acquisition_finished_valid_{false}, technical24_seen_{false};
+  uint8_t acquisition_controls_{0};
+  struct ReturnJournal { uint32_t version{1}; uint16_t original{0}, temporary{0}; uint8_t phase{0}, mode{0}; } return_journal_{}, saved_return_{};
+  bool saved_return_valid_{false};
+  bool load_return_();
+  bool save_return_();
+  bool return_target_(uint16_t current, uint16_t &target, const char **reason = nullptr) const;
+  void service_acquisition_(uint32_t now);
+  void finish_acquisition_(uint32_t now, bool suspended=false);
+  void cancel_retry_for_user_(uint32_t now);
+  bool user_can_interrupt_acquisition_(uint32_t now) const;
+  bool submit_return_(uint16_t value, bool restore, uint32_t now);
   bool last_valid_{false}, ping_valid_{false};
   uint32_t frame_at_{0};
 };

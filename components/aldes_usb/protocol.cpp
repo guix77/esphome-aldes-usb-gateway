@@ -151,12 +151,6 @@ bool zone_off_command(uint8_t zone, Command &out) {
   out.frame.bytes[13 + 2 * zone] = out.frame.bytes[14 + 2 * zone] = 0;
   seal(out.frame.bytes.data(), out.frame.size); return true;
 }
-Command experimental_k6_command(bool restore) {
-  Command out = blank(CommandKind::SETPOINT);
-  out.zone = 5; out.value = restore ? 0 : 1600;
-  out.frame.bytes[23] = out.value & 0xFF; out.frame.bytes[24] = out.value >> 8;
-  seal(out.frame.bytes.data(), out.frame.size); return out;
-}
 bool air_command(uint8_t mode, Command &out) {
   if (mode > 8) return false;
   out = blank(CommandKind::AIR); out.value = mode; out.frame.bytes[81] = mode;
@@ -294,41 +288,16 @@ bool Session::report24_k1(uint32_t now, uint16_t &value) const {
   if (!mounted_ || !report24_valid_ || active_page != 0x24 || now - page_at_ > FRESH_MS) return false;
   value = report24_k1_; return true;
 }
-bool Session::experimental_k1_value(uint16_t &value, uint8_t &source, uint32_t &observed_at) const {
+bool Session::observed_k1(uint16_t &value, uint8_t &source, uint32_t &observed_at) const {
   if (last_k1_source_ == 0) return false;
   value = last_k1_; source = last_k1_source_; observed_at = last_k1_at_; return true;
 }
-bool Session::begin_experimental_k1(const Command &c, uint32_t now, float minimum, float maximum) {
+bool Session::begin_k1_variation(const Command &c, uint32_t now, float minimum, float maximum) {
   tick(now); uint16_t current; uint8_t source; uint32_t observed_at; Command expected;
   if (!mounted_ || pending() || c.kind != CommandKind::SETPOINT || c.zone != 0 ||
-      !experimental_k1_value(current, source, observed_at) ||
+      !observed_k1(current, source, observed_at) ||
       !(int(c.value) - int(current) == 50 || int(c.value) - int(current) == -50) ||
       !setpoint_command(0, c.value / 100.0f, expected, minimum, maximum) || c.frame.size != expected.frame.size ||
-      !std::equal(c.frame.bytes.begin(), c.frame.bytes.begin() + c.frame.size, expected.frame.bytes.begin())) return false;
-  fast_write_ready_ = restore_write_ready_ = false; startup_clean_ = false; write_checksum_faults_ = 0;
-  command_ = c; started_ = now; submitted_sequence_ = report_sequence; status = CommandStatus::USB_PENDING;
-  return true;
-}
-bool Session::begin_rewrite24(const Command &c, uint32_t now) {
-  tick(now);
-  uint16_t actual;
-  Command expected;
-  if (!writes_enabled_ || pending() || c.kind != CommandKind::SETPOINT || c.zone != 0 ||
-      !report24_k1(now, actual) || c.value != actual ||
-      !setpoint_command(0, actual / 100.0f, expected) || c.frame.size != expected.frame.size ||
-      !std::equal(c.frame.bytes.begin(), c.frame.bytes.begin() + c.frame.size, expected.frame.bytes.begin())) return false;
-  // No fast write readiness may be inherited from report 24.
-  fast_write_ready_ = restore_write_ready_ = false; startup_clean_ = false; write_checksum_faults_ = 0;
-  command_ = c; started_ = now; submitted_sequence_ = report_sequence; status = CommandStatus::USB_PENDING;
-  return true;
-}
-bool Session::begin_experimental_k6(const Command &c, uint32_t now) {
-  tick(now);
-  if (!writes_enabled_ || pending() || c.kind != CommandKind::SETPOINT || c.zone != 5 ||
-      (c.value != 0 && c.value != 1600) ||
-      !(available(now) || (mounted_ && report24_valid_ && active_page == 0x24 && now - page_at_ <= FRESH_MS))) return false;
-  const Command expected = experimental_k6_command(c.value == 0);
-  if (c.frame.size != expected.frame.size ||
       !std::equal(c.frame.bytes.begin(), c.frame.bytes.begin() + c.frame.size, expected.frame.bytes.begin())) return false;
   fast_write_ready_ = restore_write_ready_ = false; startup_clean_ = false; write_checksum_faults_ = 0;
   command_ = c; started_ = now; submitted_sequence_ = report_sequence; status = CommandStatus::USB_PENDING;

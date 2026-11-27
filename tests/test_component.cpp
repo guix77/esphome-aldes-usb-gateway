@@ -6,6 +6,8 @@
 #include "usb_descriptors.h"
 #include "tinyusb.h"
 #include "nvs.h"
+#include "esp_intr_alloc.h"
+#include "soc/periph_defs.h"
 #include <algorithm>
 #include <cassert>
 #include <iostream>
@@ -35,25 +37,30 @@ static void stable(AldesUSB &g){receive(g,frame(),100);receive(g,frame(),20100);
 static void deferred(){assert(fake_deferred);auto f=fake_deferred;fake_deferred=nullptr;f(nullptr);}
 static size_t in_count(){return std::count_if(fake_transfers.begin(),fake_transfers.end(),[](const FakeTransfer &t){return t.ep==0x81;});}
 static void clean(){
+ fake_logs.clear();fake_log_hook=nullptr;
  fake_install_result=fake_uninstall_result=ESP_OK;fake_uninstall_delay_ms=0;fake_mount_during_install=false;
  usb::stop();fake_transfers.clear();fake_deferred=nullptr;fake_mounted=true;fake_suspended=false;fake_nvs_durable.clear();fake_nvs_staged.clear();
- fake_nvs_open_ok=fake_nvs_commit_ok=true;fake_disconnect_ok=fake_connect_ok=true;time_at(0);
+ fake_nvs_commit_hook=nullptr;fake_nvs_open_ok=fake_nvs_commit_ok=true;fake_disconnect_ok=fake_connect_ok=true;time_at(0);
 }
 struct TestZoneClimate : ZoneClimate { using ZoneClimate::control; using ZoneClimate::traits; };
 struct Fixture {
- struct Gateway : AldesUSB {const Session &session() const {return session_;}} gateway;
+ struct Gateway : AldesUSB {const Session &session() const {return session_;}
+  uint8_t acquisition() const {return acquisition_phase_;}
+  uint8_t journal() const {return return_journal_.phase;}
+  bool suspended() const {return acquisition_suspended_;}
+  bool reload_limits() {return load_limits_();}} gateway;
  ObservedSensor candidate;TestZoneClimate climate;
  esphome::text_sensor::TextSensor status,last_command,last_message;esphome::binary_sensor::BinarySensor available;
- Fixture(bool writes=false,bool recovery=false){
+ Fixture(bool writes=false,bool recovery=false,bool developer=true,bool raw=false){
   gateway.enable_zone(0);gateway.set_zone_climate(0,&climate);climate.set_parent(&gateway,0);
   climate.set_fake_id(101);
   gateway.set_zone_report_temperature(0,&candidate);
   gateway.set_diagnostic_text(0,&status);gateway.set_diagnostic_text(2,&last_command);gateway.set_diagnostic_binary(1,&available);
   gateway.set_last_message(&last_message);
-  gateway.set_developer_mode(true);gateway.set_allow_writes(writes);gateway.set_automatic_recovery(recovery);
+  gateway.set_developer_mode(developer);gateway.set_raw_logging(raw);gateway.set_allow_writes(writes);gateway.set_automatic_recovery(recovery);
   gateway.setup();assert(!gateway.failed);open_interfaces();
  }
- ~Fixture(){gateway.on_shutdown();}
+ ~Fixture(){for(unsigned i=0;i<28;i++)gateway.set_secondary_sensor(i,nullptr);gateway.on_shutdown();}
 };
 static void test_startup_and_feedback() {
  clean(); {
@@ -446,100 +453,12 @@ static void test_rx_clock_races(){
  clean();
 }
 static Frame report22();
-static void test_navigation() {
- clean(); {
-  Fixture f(true,true);stable(f.gateway);assert(f.gateway.request_navigation_test());deferred();
-  driver->xfer_cb(0,0x81,0,8);time_at(40200);f.gateway.loop();
-  receive(f.gateway,frame(0x20),40300);deferred();
-  driver->xfer_cb(0,0x81,0,8);time_at(40400);f.gateway.loop();
-  receive(f.gateway,frame(),40500);assert(!f.gateway.session().ready(40500));
-  f.gateway.request_setpoint(0,24);assert(fake_deferred);
- }
- clean(); {
-  Fixture f(false, true); stable(f.gateway);
-  assert(f.gateway.request_navigation_test()); assert(!f.gateway.request_navigation_test());
-  deferred(); assert(fake_transfers.back().size==8 && fake_transfers.back().buffer[4]==0x41);
-  driver->xfer_cb(0,0x81,0,8); time_at(40200); f.gateway.loop();
-  const auto partial = frame(); enqueue_fragment(partial,0,64); time_at(40250); f.gateway.loop();
-  auto hello = frame(0x20); const uint8_t prefix[] = {0xFA,0xFD,0x29,0xFF,0x20,0x34,0x81,0x08,0x00,0x03,0x00,0x02,0x00,0x01,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x25,0x00,0x00,0x00,0x01};
-  std::copy(prefix,prefix+sizeof(prefix),hello.bytes.begin()); seal(hello.bytes.data(),hello.size);
-  receive(f.gateway,hello,40300); deferred();
-  assert(fake_transfers.back().size==8 && fake_transfers.back().buffer[4]==0x40);
-  driver->xfer_cb(0,0x81,0,8); time_at(40400); f.gateway.loop();
-  receive(f.gateway,frame(),40500); receive(f.gateway,frame(),60500); receive(f.gateway,frame(),80500);
-  assert(f.gateway.request_navigation_test());
- }
- clean(); {
-  Fixture f(false,true); stable(f.gateway); assert(f.gateway.request_navigation_test()); deferred();
-  driver->xfer_cb(0,0x81,0,8); time_at(40200); f.gateway.loop();
-  auto count=in_count(); time_at(220200); f.gateway.loop();
-  receive(f.gateway,frame(0x25),220300); assert(in_count()==count && !fake_deferred);
-  assert(!f.gateway.request_navigation_test());
- }
-}
-static void test_direct_21_to_22_and_recovery_blocked_button() {
- clean(); {
-  Fixture f(false,true); stable(f.gateway); assert(f.gateway.request_navigation_test()); deferred();
-  driver->xfer_cb(0,0x81,0,8); time_at(40200); f.gateway.loop();
-  receive(f.gateway,report22(),40300); assert(!fake_deferred);
-  assert(!f.gateway.request_navigation_test()); assert(f.gateway.request_page22());
-  assert(!f.gateway.request_page22());
- }
- clean(); {
-  Fixture f(false,true); receive(f.gateway,report22(),100); assert(f.gateway.request_page22()); deferred();
-  driver->xfer_cb(0,0x81,0,8); time_at(200); f.gateway.loop();
-  auto page=frame(0x23); page.size=119; page.bytes[2]=119; page.bytes[117]=0xFE; seal(page.bytes.data(),page.size);
-  receive(f.gateway,page,300); assert(f.gateway.request_page23());
- }
-}
-static void test_navigation_to_22() {
- clean(); {
-  Fixture f(false,true); stable(f.gateway); assert(f.gateway.request_navigation_test()); deferred();
-  driver->xfer_cb(0,0x81,0,8); time_at(40200); f.gateway.loop();
-  receive(f.gateway,frame(0x20),40300); deferred();
-  driver->xfer_cb(0,0x81,0,8); time_at(40400); f.gateway.loop();
-  receive(f.gateway,report22(),40500); assert(f.gateway.request_page22());
-  assert(!f.gateway.request_page22() && !f.gateway.request_navigation_test());
-  deferred(); driver->xfer_cb(0,0x81,0,8); time_at(40600); f.gateway.loop();
-  receive(f.gateway,report22(),60500); assert(!f.gateway.request_page22());
-  receive(f.gateway,frame(),80500); receive(f.gateway,frame(),100500); receive(f.gateway,frame(),120500);
-  receive(f.gateway,report22(),140500); assert(f.gateway.request_page22());
- }
-}
 static Frame report22() {
  auto f=frame(0x22); f.size=112; f.bytes[2]=112; f.bytes[39]=0; f.bytes[110]=0xFE; seal(f.bytes.data(),f.size); return f;
 }
-static void test_page22_manual() {
- clean(); {
-  Fixture f(false,true); assert(!f.gateway.request_page22());
-  receive(f.gateway,report22(),100); time_at(60101); assert(!f.gateway.request_page22());
-  receive(f.gateway,report22(),60200); assert(f.gateway.request_page22()); assert(!f.gateway.request_page22());
-  deferred(); const uint8_t expected[]={0xFD,0xFA,0x08,0xFF,0x42,0x22,0xFE,0xA0};
-  assert(fake_transfers.back().size==8 && std::memcmp(fake_transfers.back().buffer,expected,8)==0);
-  driver->xfer_cb(0,0x81,0,8); time_at(60300); f.gateway.loop(); const auto count=in_count();
-  receive(f.gateway,frame(0x25),60400); assert(in_count()==count && !fake_deferred);
- }
- clean(); {
-  Fixture f(false,true); receive(f.gateway,report22(),100); assert(f.gateway.request_page22()); deferred();
-  time_at(90100); f.gateway.loop(); assert(!f.gateway.request_page22());
- }
-}
-static void test_page23_manual() {
- clean(); {
-  Fixture f(false,true); assert(!f.gateway.request_page23());
-  auto page=frame(0x23); page.size=119; page.bytes[2]=119; page.bytes[39]=0; page.bytes[117]=0xFE; seal(page.bytes.data(),page.size);
-  receive(f.gateway,page,100); time_at(60101); assert(!f.gateway.request_page23());
-  receive(f.gateway,page,60200); assert(f.gateway.request_page23()); assert(!f.gateway.request_page23());
-  deferred(); const uint8_t expected[]={0xFD,0xFA,0x08,0xFF,0x43,0x23,0xFE,0x9E};
-  assert(fake_transfers.back().size==8 && std::memcmp(fake_transfers.back().buffer,expected,8)==0);
-  driver->xfer_cb(0,0x81,0,8); time_at(60300); f.gateway.loop(); const auto count=in_count();
-  receive(f.gateway,frame(0x25),60400); assert(in_count()==count && !fake_deferred);
- }
-}
 static void test_direct23_and_ack() {
  clean(); {
-  Fixture f(false,true); stable(f.gateway); assert(f.gateway.request_navigation_test()); deferred();
-  driver->xfer_cb(0,0x81,0,8); time_at(40200); f.gateway.loop();
+  Fixture f(false,true); stable(f.gateway);
   auto page=frame(0x23); page.size=119; page.bytes[2]=119; page.bytes[117]=0xFE; seal(page.bytes.data(),page.size);
   receive(f.gateway,page,40300); assert(!fake_deferred); assert(f.gateway.request_ack(0x23));
   assert(!f.gateway.request_ack(0x24)); deferred(); const uint8_t expected[]={0xFD,0xFA,0x08,0xFF,0x43,0x23,0xFE,0x9E};
@@ -579,7 +498,7 @@ static void test_developer_write_serialization() {
     if(writes) { assert(!f.gateway.request_ack(0x23));deferred();driver->xfer_cb(0,0x81,0,88);time_at(40400);f.gateway.loop();
       assert(!f.gateway.request_ack(0x23));receive(f.gateway,frame(0x21,2400),40500); }
    } else {
-    assert(!f.gateway.request_ack(0x23));assert(!f.gateway.request_navigation_test());
+    assert(!f.gateway.request_ack(0x23));
     assert(!f.gateway.request_usb_reset() && !f.gateway.request_usb_reconnect());
     f.gateway.request_setpoint(0,24);assert(bool(fake_deferred)==writes);
    }
@@ -595,14 +514,14 @@ static void test_developer_write_serialization() {
  clean(); {
   Fixture f(true);stable(f.gateway);f.gateway.set_energy_poll_interval(1000);
   time_at(41100);f.gateway.loop();assert(fake_deferred);
-  assert(!f.gateway.request_ack(0x23));assert(!f.gateway.request_navigation_test());
+  assert(!f.gateway.request_ack(0x23));
   assert(!f.gateway.request_usb_reset() && !f.gateway.request_usb_reconnect());
   f.gateway.request_setpoint(0,24);assert(f.climate.target_temperature==22);
   deferred();driver->xfer_cb(0,0x81,0,8);time_at(41200);f.gateway.loop();
   Frame energy{};energy.size=sizeof(capture_26);std::copy(capture_26,capture_26+energy.size,energy.bytes.begin());
   time_at(41250);enqueue_fragment(frame(),0,64);f.gateway.loop();
   receive(f.gateway,energy,41300);
-  assert(!f.gateway.request_ack(0x23) && !f.gateway.request_page22() && !f.gateway.request_page23());
+  assert(!f.gateway.request_ack(0x23));
   assert(!f.gateway.request_usb_reset() && !f.gateway.request_usb_reconnect());
   time_at(46100);f.gateway.loop();assert(fake_deferred);deferred();driver->xfer_cb(0,0x81,0,8);time_at(46200);f.gateway.loop();
   time_at(46250);enqueue_fragment(energy,0,64);f.gateway.loop();
@@ -809,85 +728,331 @@ static void test_schedule_entities() {
   page.bytes[118]^=1;receive(f.gateway,page,2100);assert(display.publications==1);
  }
 }
-static Frame rewrite_report24(uint16_t k1=1850) {
+static Frame report24(uint16_t k1=1850) {
  Frame f{};f.size=sizeof(capture_24);std::copy(capture_24,capture_24+f.size,f.bytes.begin());
  f.bytes[5]=k1&255;f.bytes[6]=k1>>8;seal(f.bytes.data(),f.size);return f;
 }
-static void test_rewrite24() {
- for(unsigned mode=0;mode<5;mode++) {
-  clean(); { Fixture f(mode!=0);if(mode==1)f.gateway.set_developer_mode(false);
-   if(mode==2)receive(f.gateway,frame(),100);else receive(f.gateway,rewrite_report24(mode==3?1851:1850),100);
-   if(mode==4)time_at(60101);
-   f.gateway.request_rewrite24();assert(!fake_deferred && in_count()==0);
+static void test_data_policy_and_limits() {
+ auto captured_limits=[](){Frame f{};f.size=sizeof(capture_22);std::copy(capture_22,capture_22+f.size,f.bytes.begin());return f;};
+ for(bool aqua : {false,true}) {
+  clean();Fixture f;f.gateway.set_model_aqua(aqua);
+  std::array<ObservedSensor,28> sensors;
+  for(unsigned i=0;i<28;i++)f.gateway.set_secondary_sensor(i,&sensors[i]);
+  auto r=report24(1600);receive(f.gateway,r,100);
+  assert(sensors[6].has_state() && sensors[22].has_state());
+  receive(f.gateway,frame(),200);
+  for(unsigned i=6;i<28;i++)if(i<=11 || i>=22)assert(!sensors[i].has_state() && std::isnan(sensors[i].state));
+  receive(f.gateway,r,300);assert(sensors[6].has_state());
+  time_at(60301);f.gateway.loop();assert(!sensors[6].has_state());
+  receive(f.gateway,r,60400);assert(sensors[6].has_state());
+  fake_suspended=true;time_at(60500);f.gateway.loop();assert(!sensors[6].has_state());
+  assert(!fake_nvs_durable.count("limits") && !fake_nvs_durable.count("return"));
+ }
+ clean();{
+  Fixture f;ObservedSensor tariff,energy;f.gateway.set_secondary_sensor(20,&tariff);f.gateway.set_secondary_sensor(14,&energy);
+  receive(f.gateway,captured_limits(),100);
+  Frame r{};r.size=sizeof(capture_26);std::copy(capture_26,capture_26+r.size,r.bytes.begin());receive(f.gateway,r,200);
+  receive(f.gateway,frame(),300);time_at(86401000);f.gateway.loop();assert(tariff.has_state() && energy.has_state());
+ }
+ clean();{
+  Fixture f(true);stable(f.gateway);f.gateway.request_setpoint(0,24.5f);assert(!fake_deferred);
+  auto r=frame();r.bytes[81]=5;seal(r.bytes.data(),r.size);receive(f.gateway,r,41000);
+  f.gateway.request_setpoint(0,31);assert(fake_deferred);
+ }
+ clean();{
+  Fixture f;f.gateway.set_pac_identity("test-unit");f.gateway.set_fallback_limits(17,23,23,30);assert(f.gateway.reload_limits());
+  assert(f.gateway.temperature_limits()[0]==17);
+  receive(f.gateway,captured_limits(),100);assert(f.gateway.temperature_limits()[0]==16);
+  assert(fake_nvs_durable.count("limits"));const auto commits=fake_nvs_commits;
+  receive(f.gateway,captured_limits(),200);assert(fake_nvs_commits==commits);
+  auto invalid=captured_limits();invalid.bytes[9]=0xff;invalid.bytes[10]=0xff;seal(invalid.bytes.data(),invalid.size);
+  receive(f.gateway,invalid,300);assert(f.gateway.temperature_limits()[0]==16 && fake_nvs_commits==commits);
+ }
+ fake_transfers.clear();fake_deferred=nullptr;time_at(0);
+ {Fixture f;f.gateway.set_pac_identity("test-unit");assert(f.gateway.reload_limits());assert(f.gateway.temperature_limits()[0]==16);}
+ fake_transfers.clear();fake_deferred=nullptr;time_at(0);
+ {Fixture f;f.gateway.set_pac_identity("different-unit");f.gateway.set_fallback_limits(18,23,23,30);assert(f.gateway.reload_limits());assert(f.gateway.temperature_limits()[0]==18);}
+}
+static void complete_poll_tx(Fixture &f,uint32_t at,unsigned size=8) {
+ deferred();driver->xfer_cb(0,0x81,0,size);time_at(at);f.gateway.loop();
+}
+static void test_acquisition_admission_messages() {
+ // Personal configuration: no secondary report has been received. The explicit
+ // authorization is the only failing prerequisite for a 16 C heating target.
+ for (uint8_t page : {uint8_t(0x20),uint8_t(0x22),uint8_t(0x23),uint8_t(0x24)}) {
+  clean();Fixture f(true);f.gateway.set_secondary_polling(false,900000,21600000,false);
+  receive(f.gateway,frame(0x21,1600),100);receive(f.gateway,frame(0x21,1600),20100);receive(f.gateway,frame(0x21,1600),40100);
+  assert(f.gateway.temperature_limits()[0]==16 && f.gateway.temperature_limits()[1]==24);
+  assert(!f.gateway.request_acquisition(page) && !fake_deferred);
+  assert(f.last_message.state=="Acquisition not started: temporary K1 return is not authorized (secondary_polling.allow_temporary_setpoint_return).");
+  f.gateway.set_secondary_polling(false,900000,21600000,true);
+  assert(f.gateway.request_acquisition(page) && fake_deferred);
+ }
+ clean();{Fixture f(false);stable(f.gateway);assert(!f.gateway.request_acquisition(0x20));
+  assert(f.last_message.state=="Acquisition not started: settings writes are disabled.");}
+ clean();{Fixture f(true);f.gateway.set_secondary_polling(false,900000,21600000,true);f.gateway.set_model_aqua(true);stable(f.gateway);
+  assert(!f.gateway.request_acquisition(0x20));assert(f.last_message.state=="Acquisition not started: temporary K1 return is not supported for AquaAIR.");}
+ clean();{Fixture f(true);f.gateway.set_secondary_polling(false,900000,21600000,true);
+  auto r=frame(0x21,0);receive(f.gateway,r,100);receive(f.gateway,r,20100);receive(f.gateway,r,40100);
+  assert(!f.gateway.request_acquisition(0x20));assert(f.last_message.state=="Acquisition not started: K1 is off or has no active setpoint.");}
+ clean();{Fixture f(true);f.gateway.set_secondary_polling(false,900000,21600000,true);
+  assert(!f.gateway.request_acquisition(0x20));assert(f.last_message.state=="Acquisition not started: PAC report 0x21 is not ready or stabilized.");}
+ clean();{Fixture f(true);f.gateway.set_secondary_polling(false,900000,21600000,true);
+  receive(f.gateway,frame(0x21,2500),100);receive(f.gateway,frame(0x21,2500),20100);receive(f.gateway,frame(0x21,2500),40100);
+  assert(!f.gateway.request_acquisition(0x20));assert(f.last_message.state=="Acquisition not started: K1 setpoint is outside the effective temperature limits.");}
+}
+static void test_manual_acquisition_retries() {
+ // Each target can pass through 0x20 then return to 0x21 without success.
+ for(uint8_t target : {uint8_t(0x20),uint8_t(0x22),uint8_t(0x23),uint8_t(0x24)}) {
+  clean();Fixture f(true);f.gateway.set_secondary_polling(false,900000,21600000,true);stable(f.gateway);
+  assert(f.gateway.request_acquisition(target));complete_poll_tx(f,40200);
+  // 0x22 is non-target even when the target is 0x20.
+  Frame other{};other.size=sizeof(capture_22);std::copy(capture_22,capture_22+other.size,other.bytes.begin());
+  if(target==0x22) other=frame(0x20);
+  receive(f.gateway,other,40300);receive(f.gateway,frame(),40400);
+  assert(!fake_deferred && f.gateway.acquisition());
+  receive(f.gateway,frame(),60400);assert(!fake_deferred);
+  receive(f.gateway,frame(),80400);assert(fake_deferred);
+  deferred();assert(fake_transfers.back().buffer[4]==0x41 && fake_transfers.back().buffer[5]==0x21);
+  driver->xfer_cb(0,0x81,0,8);time_at(80500);f.gateway.loop();
+  if(target==0x20) receive(f.gateway,frame(0x20),80600);
+  if(target==0x22) receive(f.gateway,other=report22(),80600);
+  if(target==0x23) {Frame p{};p.size=sizeof(capture_23);std::copy(capture_23,capture_23+p.size,p.bytes.begin());receive(f.gateway,p,80600);}
+  if(target==0x24) receive(f.gateway,report24(),80600);
+  receive(f.gateway,frame(),80700);assert(!fake_deferred && !f.gateway.acquisition());
+  assert(f.last_message.state=="Acquisition complete. Normal operation restored.");
+ }
+ // The two observed partial excursions are retried within the same budget.
+ clean();{Fixture f(true);f.gateway.set_secondary_polling(false,900000,21600000,true);stable(f.gateway);
+  assert(f.gateway.request_acquisition(0x23));complete_poll_tx(f,40200);
+  receive(f.gateway,frame(0x20),40300);receive(f.gateway,frame(),40400);receive(f.gateway,frame(),60400);receive(f.gateway,frame(),80400);
+  assert(fake_deferred);complete_poll_tx(f,80500);receive(f.gateway,report22(),80600);receive(f.gateway,frame(),80700);
+  receive(f.gateway,frame(),100700);receive(f.gateway,frame(),120700);assert(fake_deferred);complete_poll_tx(f,120800);
+  Frame p{};p.size=sizeof(capture_23);std::copy(capture_23,capture_23+p.size,p.bytes.begin());receive(f.gateway,p,120900);
+  receive(f.gateway,frame(),121000);assert(!fake_deferred && !f.gateway.acquisition());
+  assert(f.last_message.state=="Acquisition complete. Normal operation restored.");
+ }
+ // At most six controls in one acquisition, despite repeated 0x21 returns.
+ clean();{Fixture f(true);f.gateway.set_secondary_polling(false,900000,21600000,true);stable(f.gateway);
+  assert(f.gateway.request_acquisition(0x23));uint32_t now=40100;
+  for(unsigned attempt=0;attempt<6;attempt++) {
+   complete_poll_tx(f,now+100);if(attempt<5)receive(f.gateway,frame(0x20),now+200);receive(f.gateway,frame(),now+300);
+   if(attempt<5) {receive(f.gateway,frame(),now+20300);receive(f.gateway,frame(),now+40300);assert(fake_deferred);now+=40300;}
   }
+  assert(!fake_deferred && !f.gateway.acquisition());
+  assert(f.last_message.state=="Partial acquisition. Normal operation restored; requested report not received.");
  }
- clean(); {Fixture f(true);receive(f.gateway,rewrite_report24(),100);
-  // A queued newer USB event prevents use of unprocessed 24 evidence.
-  time_at(200);enqueue_fragment(rewrite_report24(1900),0,64);f.gateway.request_rewrite24();assert(!fake_deferred);
-  f.gateway.loop();time_at(1701);f.gateway.loop(); // expired partial invalidates evidence
-  f.gateway.request_rewrite24();assert(!fake_deferred);
+ // The six-minute deadline is shared across attempts and stabilization.
+ clean();{Fixture f(true);f.gateway.set_secondary_polling(false,900000,21600000,true);stable(f.gateway);
+  assert(f.gateway.request_acquisition(0x23));complete_poll_tx(f,40200);
+  receive(f.gateway,frame(0x20),40300);receive(f.gateway,frame(),40400);
+  time_at(400100);f.gateway.loop();assert(!fake_deferred && !f.gateway.acquisition());
  }
- clean(); {Fixture f(true);receive(f.gateway,rewrite_report24(),100);f.gateway.request_rewrite24();
-  assert(fake_deferred && f.gateway.session().status==CommandStatus::USB_PENDING);
-  assert(!f.gateway.request_ack(0x23));f.gateway.request_setpoint(0,23);assert(in_count()==0);
-  deferred();assert(fake_transfers.back().size==88);Command expected;assert(setpoint_command(0,18.5f,expected));
-  assert(std::equal(expected.frame.bytes.begin(),expected.frame.bytes.begin()+88,fake_transfers.back().buffer));
-  receive(f.gateway,frame(0x21,1850),200);assert(f.gateway.session().status==CommandStatus::USB_PENDING);
-  driver->xfer_cb(0,0x81,0,88);time_at(300);f.gateway.loop();
-  assert(f.gateway.session().status==CommandStatus::AWAITING_READBACK && !f.gateway.request_ack(0x23));
-  receive(f.gateway,frame(0x21,1800),400);assert(f.gateway.session().pending());
-  receive(f.gateway,frame(0x21,1850),500);assert(f.gateway.session().status==CommandStatus::CONFIRMED);
-  assert(!fake_deferred && in_count()==1); // Three real 21 reports allow normal readiness.
+ // A user command cancels a retry while normal 0x21 is available.
+ clean();{Fixture f(true);f.gateway.set_secondary_polling(false,900000,21600000,true);stable(f.gateway);
+  assert(f.gateway.request_acquisition(0x23));complete_poll_tx(f,40200);receive(f.gateway,frame(0x20),40300);receive(f.gateway,frame(),40400);
+  f.gateway.request_setpoint(0,23);assert(!f.gateway.acquisition() && fake_deferred);
+  deferred();assert(fake_transfers.back().size==88 && fake_transfers.back().buffer[4]==0x10);
  }
- clean(); {Fixture f(true);receive(f.gateway,rewrite_report24(),100);f.gateway.request_rewrite24();deferred();
-  driver->xfer_cb(0,0x81,0,88);time_at(200);f.gateway.loop();receive(f.gateway,frame(0x21,1850),300);
-  assert(f.gateway.session().status==CommandStatus::CONFIRMED && !f.gateway.session().write_ready(300));
+ // Explicit normal operation cancels pending retries.
+ clean();{Fixture f(true);f.gateway.set_secondary_polling(false,900000,21600000,true);stable(f.gateway);
+  assert(f.gateway.request_acquisition(0x23));complete_poll_tx(f,40200);receive(f.gateway,frame(0x20),40300);
+  assert(f.gateway.request_acquisition(0x21));receive(f.gateway,frame(),40400);assert(!fake_deferred && !f.gateway.acquisition());
  }
- clean(); {Fixture f(true);receive(f.gateway,rewrite_report24(),100);f.gateway.request_rewrite24();deferred();
-  driver->xfer_cb(0,0x81,0,88);time_at(200);f.gateway.loop();time_at(60200);f.gateway.loop();
-  assert(f.gateway.session().status==CommandStatus::UNCONFIRMED && in_count()==1 && !fake_deferred);
- }
- clean(); {Fixture f(true);receive(f.gateway,rewrite_report24(),100);f.gateway.request_rewrite24();deferred();
-  fake_suspended=true;time_at(200);f.gateway.loop();fake_suspended=false;
-  assert(f.gateway.session().status==CommandStatus::DELIVERY_UNKNOWN && !usb::running() && !fake_deferred);
- }
- clean(); {Fixture f(true);auto bad=rewrite_report24();bad.bytes[86]^=1;receive(f.gateway,bad,100);
-  f.gateway.request_rewrite24();assert(!fake_deferred);
+ // A control whose USB delivery timed out is never automatically replayed.
+ clean();{Fixture f(true);f.gateway.set_secondary_polling(false,900000,21600000,true);stable(f.gateway);
+  assert(f.gateway.request_acquisition(0x23));deferred();time_at(130100);f.gateway.loop();
+  assert(!fake_deferred && !f.gateway.journal());
  }
 }
-static void test_experimental_k6() {
- for (unsigned guard=0;guard<4;guard++) {
-  clean(); {Fixture f(guard!=0);if(guard==1) f.gateway.set_developer_mode(false);
-   if(guard==2) f.gateway.enable_zone(5);
-   receive(f.gateway,rewrite_report24(),100);if(guard==3)time_at(60101);
-   f.gateway.request_experimental_k6(false);assert(!fake_deferred && in_count()==0);
+static void test_acquisition_stabilization_priority() {
+ // Fast write readiness after a valid 0x21 permits user control during retry wait.
+ clean();{Fixture f(true);esphome::binary_sensor::BinarySensor writes;f.gateway.set_diagnostic_binary(4,&writes);
+  f.gateway.set_secondary_polling(false,900000,21600000,true);stable(f.gateway);
+  assert(f.gateway.request_acquisition(0x23));complete_poll_tx(f,40200);
+  receive(f.gateway,frame(0x20),40300);assert(!writes.state);receive(f.gateway,frame(),40400);
+  assert(f.gateway.acquisition() && f.gateway.session().write_ready(40400) && writes.state);
+  f.gateway.request_setpoint(0,23);assert(!f.gateway.acquisition() && fake_deferred);
+ }
+ // A new manual acquisition can wait for three reports; all targets are supported.
+ for(uint8_t page : {uint8_t(0x20),uint8_t(0x22),uint8_t(0x23),uint8_t(0x24)}) {
+  clean();Fixture f(true);esphome::binary_sensor::BinarySensor writes;f.gateway.set_diagnostic_binary(4,&writes);
+  f.gateway.set_secondary_polling(false,900000,21600000,true);receive(f.gateway,frame(),100);
+  assert(f.gateway.session().write_ready(100) && !f.gateway.session().ready(100));
+  assert(f.gateway.request_acquisition(page) && !fake_deferred);
+  assert(f.last_message.state=="Acquisition queued. Waiting for report 0x21 to stabilize.");
+  time_at(1100);f.gateway.loop();assert(writes.state);
+  receive(f.gateway,frame(),20100);assert(!fake_deferred);
+  receive(f.gateway,frame(),40100);assert(fake_deferred);
+  deferred();assert(fake_transfers.back().buffer[4]==0x41);
+ }
+ // A user write preempts a queued request and no navigation is replayed.
+ clean();{Fixture f(true);f.gateway.set_secondary_polling(false,900000,21600000,true);receive(f.gateway,frame(),100);
+  assert(f.gateway.request_acquisition(0x23));f.gateway.request_setpoint(0,23);
+  assert(!f.gateway.acquisition() && fake_deferred);deferred();assert(fake_transfers.back().size==88);
+ }
+ // Resume cancels the queue, and invalid prerequisites never enter it.
+ clean();{Fixture f(true);f.gateway.set_secondary_polling(false,900000,21600000,true);receive(f.gateway,frame(),100);
+  assert(f.gateway.request_acquisition(0x23));assert(f.gateway.request_acquisition(0x21));assert(!f.gateway.acquisition() && !fake_deferred);
+ }
+ clean();{Fixture f(true);receive(f.gateway,frame(),100);assert(!f.gateway.request_acquisition(0x23) && !f.gateway.acquisition());}
+ // Loss, restart, and expiry do not start a queued request later.
+ clean();{Fixture f(true);f.gateway.set_secondary_polling(false,900000,21600000,true);receive(f.gateway,frame(),100);
+  assert(f.gateway.request_acquisition(0x23));driver->reset(0);open_interfaces();time_at(200);f.gateway.loop();
+  assert(!f.gateway.acquisition() && !fake_deferred);
+ }
+ clean();{Fixture f(true);f.gateway.set_secondary_polling(false,900000,21600000,true);receive(f.gateway,frame(),100);
+  assert(f.gateway.request_acquisition(0x23));time_at(360100);f.gateway.loop();assert(!f.gateway.acquisition() && !fake_deferred);
+ }
+}
+static void test_monitoring_ten_minute_budget() {
+ clean();Fixture f(true);f.gateway.set_secondary_polling(false,900000,21600000,true);stable(f.gateway);
+ assert(f.gateway.request_acquisition(0x24));complete_poll_tx(f,40200);
+ // Start the clock on first valid 0x24, not on the request or navigation.
+ const uint32_t first=60300;receive(f.gateway,report24(1600),first);
+ for(uint32_t offset=20000;offset<600000;offset+=20000) {
+  receive(f.gateway,report24(1600),first+offset);assert(!fake_deferred);
+ }
+ time_at(first+599999);f.gateway.loop();assert(!fake_deferred);
+ receive(f.gateway,report24(1600),first+600000);assert(fake_deferred && f.gateway.session().command().value==1650);
+ complete_poll_tx(f,first+600100,88);receive(f.gateway,frame(0x21,1650),first+600200);
+ receive(f.gateway,frame(0x21,1650),first+620200);receive(f.gateway,frame(0x21,1650),first+640200);
+ assert(fake_deferred && f.gateway.session().command().value==1600);
+ complete_poll_tx(f,first+640300,88);receive(f.gateway,frame(0x21,1600),first+640400);assert(!f.gateway.journal());
+}
+static void test_requested_monitoring() {
+ for(bool developer : {false,true}) for(bool raw : {false,true}) for(bool explicit_stop : {false,true}) {
+  clean();Fixture f(true,false,developer,raw);f.gateway.set_secondary_polling(false,900000,21600000,true);
+  f.gateway.set_monitoring_duration(60000);ObservedSensor fan;f.gateway.set_secondary_sensor(22,&fan);
+  stable(f.gateway);assert(f.gateway.request_acquisition(0x24));complete_poll_tx(f,40200);
+  receive(f.gateway,report24(1600),40300);assert(fan.has_state());
+  receive(f.gateway,report24(1600),60300);assert(!fake_deferred);
+  if(explicit_stop) {assert(f.gateway.request_acquisition(0x21));assert(!fan.has_state());time_at(60301);f.gateway.loop();}
+  else receive(f.gateway,report24(1600),100300);
+  assert(fake_deferred && f.gateway.session().command().value==1650);
+  complete_poll_tx(f,100400,88);receive(f.gateway,frame(0x21,1650),100500);
+  receive(f.gateway,frame(0x21,1650),120500);receive(f.gateway,frame(0x21,1650),140500);
+  assert(f.gateway.session().command().value==1600);complete_poll_tx(f,140600,88);
+  receive(f.gateway,frame(0x21,1600),140700);assert(!f.gateway.journal());
+  assert(f.last_message.state=="Acquisition complete. Normal operation restored.");
+ }
+}
+static void test_automatic_secondary() {
+ // Entry requires an active, admissible K1 and explicit permission.
+ for(unsigned guard=0;guard<4;guard++) {
+  clean();Fixture f(guard!=0);f.gateway.set_secondary_polling(true,900000,21600000,guard!=1);
+  auto r=frame(0x21,guard==2?0:guard==3?2450:2200);
+  receive(f.gateway,r,100);receive(f.gateway,r,20100);receive(f.gateway,r,60100);
+  assert(!fake_deferred);
+ }
+ for(bool external : {false,true}) {
+  clean();Fixture f(true);f.gateway.set_secondary_polling(true,900000,21600000,true);
+  stable(f.gateway);receive(f.gateway,frame(),60100);assert(fake_deferred && f.gateway.acquisition()==10);
+  complete_poll_tx(f,60200);
+  // Direct jump to 24, fresh K1 differs from departure: restoration must use 23, not 22.
+  receive(f.gateway,report24(2300),60300);
+  time_at(80300);f.gateway.loop();assert(fake_deferred && f.gateway.journal()==1);
+  assert(f.gateway.session().command().value==2250);
+  complete_poll_tx(f,80400,88);
+  receive(f.gateway,frame(0x21,external?2350:2250),80500);
+  if(external) {
+   time_at(140500);f.gateway.loop();receive(f.gateway,frame(0x21,2350),140600);
+   assert(!fake_deferred && !f.gateway.journal());
+  }
+  else {
+   // Three fresh reports restore normal write aptitude after departure from 24.
+   receive(f.gateway,frame(0x21,2250),100500);receive(f.gateway,frame(0x21,2250),120500);
+   assert(fake_deferred && f.gateway.journal()==2);
+   assert(f.gateway.session().command().value==2300);
+   complete_poll_tx(f,120600,88);receive(f.gateway,frame(0x21,2300),120700);
+   assert(!f.gateway.journal() && !f.gateway.acquisition());
+  }
+  // Missing reports must be retried, but never immediately.
+  receive(f.gateway,frame(),180700);receive(f.gateway,frame(),200700);receive(f.gateway,frame(),220700);
+  assert(!fake_deferred);
+  receive(f.gateway,frame(),960100);receive(f.gateway,frame(),980100);receive(f.gateway,frame(),1000100);
+  assert(fake_deferred && f.gateway.acquisition()==10);
+ }
+ // Follow observed 22/23 pages, then accept spontaneous 21 before any nudge.
+ clean();{
+  Fixture f(true);f.gateway.set_secondary_polling(true,900000,21600000,true);
+  stable(f.gateway);receive(f.gateway,frame(),60100);complete_poll_tx(f,60200);
+  Frame p22{};p22.size=sizeof(capture_22);std::copy(capture_22,capture_22+p22.size,p22.bytes.begin());
+  receive(f.gateway,p22,70100);time_at(71100);f.gateway.loop();assert(fake_deferred);
+  complete_poll_tx(f,71200);
+  Frame p23{};p23.size=sizeof(capture_23);std::copy(capture_23,capture_23+p23.size,p23.bytes.begin());
+  receive(f.gateway,p23,80100);time_at(81100);f.gateway.loop();assert(fake_deferred);
+  complete_poll_tx(f,81200);receive(f.gateway,report24(2200),90100);
+  receive(f.gateway,frame(),100100);assert(!fake_deferred && !f.gateway.journal() && !f.gateway.acquisition());
+ }
+ // Spontaneous acquisition of every technical page suppresses an unnecessary excursion.
+ clean();{
+  Fixture f(true);f.gateway.set_secondary_polling(true,900000,21600000,true);
+  receive(f.gateway,frame(0x20),100);
+  Frame p22{};p22.size=sizeof(capture_22);std::copy(capture_22,capture_22+p22.size,p22.bytes.begin());
+  receive(f.gateway,p22,200);
+  Frame p23{};p23.size=sizeof(capture_23);std::copy(capture_23,capture_23+p23.size,p23.bytes.begin());
+  receive(f.gateway,p23,300);receive(f.gateway,report24(),400);
+  receive(f.gateway,frame(),1000);receive(f.gateway,frame(),21000);receive(f.gateway,frame(),61000);
+  assert(!fake_deferred);
+ }
+ // A report queued during the durable commit defers submission instead of suspending.
+ clean();{
+  Fixture f(true);f.gateway.set_secondary_polling(true,900000,21600000,true);
+  stable(f.gateway);receive(f.gateway,frame(0x21,1600),60100);complete_poll_tx(f,60200);
+  receive(f.gateway,report24(1600),60300);
+  fake_nvs_commit_hook=[](){fake_nvs_commit_hook=nullptr;auto r=report24(1600);enqueue_fragment(r,0,64);enqueue_fragment(r,64,23);};
+  time_at(80300);f.gateway.loop();assert(!fake_deferred && !f.gateway.suspended());
+  time_at(80400);f.gateway.loop();assert(fake_deferred && f.gateway.session().command().value==1650);
+ }
+ // Durable journal survives a reboot; an already-submitted restore is never replayed.
+ for(bool restore_sent : {false,true}) {
+  clean();{
+   Fixture f(true);f.gateway.set_secondary_polling(true,900000,21600000,true);
+   stable(f.gateway);receive(f.gateway,frame(),60100);complete_poll_tx(f,60200);
+   receive(f.gateway,report24(2200),60300);time_at(80300);f.gateway.loop();
+   if(restore_sent) {
+    complete_poll_tx(f,80400,88);receive(f.gateway,frame(0x21,2150),80500);
+    receive(f.gateway,frame(0x21,2150),100500);receive(f.gateway,frame(0x21,2150),120500);
+    assert(f.gateway.journal()==2);
+   }
+  }
+  fake_deferred=nullptr;fake_transfers.clear();time_at(0);
+  {Fixture f(true);receive(f.gateway,frame(0x21,2150),100);
+   if(restore_sent) {assert(!fake_deferred && f.gateway.suspended());}
+   else {
+    assert(fake_deferred && f.gateway.journal()==2);
+    complete_poll_tx(f,200,88);receive(f.gateway,frame(0x21,2200),300);
+    assert(!f.gateway.journal());
+   }
   }
  }
- for(bool restore : {false,true}) {
-  clean(); {Fixture f(true);receive(f.gateway,rewrite_report24(),100);
-   f.gateway.request_experimental_k6(restore);assert(fake_deferred);
-   f.gateway.request_experimental_k6(!restore);assert(!f.gateway.request_ack(0x23));
-   deferred();const auto expected=experimental_k6_command(restore);
-   assert(std::equal(expected.frame.bytes.begin(),expected.frame.bytes.begin()+88,fake_transfers.back().buffer));
-   auto reply=frame();reply.bytes[23]=expected.value&255;reply.bytes[24]=expected.value>>8;seal(reply.bytes.data(),reply.size);
-   receive(f.gateway,reply,200);assert(f.gateway.session().status==CommandStatus::USB_PENDING);
-   driver->xfer_cb(0,0x81,0,88);time_at(300);f.gateway.loop();
-   assert(f.gateway.session().status==CommandStatus::AWAITING_READBACK);
-   auto mismatch=reply;mismatch.bytes[23]=restore?0x40:0;mismatch.bytes[24]=restore?0x06:0;seal(mismatch.bytes.data(),mismatch.size);
-   receive(f.gateway,mismatch,400);assert(f.gateway.session().pending());
-   receive(f.gateway,reply,500);assert(f.gateway.session().status==CommandStatus::CONFIRMED && in_count()==1);
-  }
+ // Failed journal persistence must prevent the temporary write.
+ clean();{
+  Fixture f(true);f.gateway.set_secondary_polling(true,900000,21600000,true);
+  stable(f.gateway);receive(f.gateway,frame(),60100);complete_poll_tx(f,60200);
+  receive(f.gateway,report24(2200),60300);fake_nvs_commit_ok=false;
+  time_at(80300);f.gateway.loop();assert(!fake_deferred && f.gateway.suspended());
  }
+ // The 20+21 batch must not trigger another ACK20 from the frame callback.
+ clean();{
+  Fixture f(true);f.gateway.set_secondary_polling(true,900000,21600000,true);
+  stable(f.gateway);receive(f.gateway,frame(),60100);complete_poll_tx(f,60200);
+  receive(f.gateway,frame(0x20),60300);time_at(61300);f.gateway.loop();assert(!fake_deferred); // cooldown
+  receive(f.gateway,frame(),61310);assert(!fake_deferred && !f.gateway.acquisition());
+ }
+ // 80 second report20 interval remains available, while writes remain unavailable.
+ clean();{Fixture f;receive(f.gateway,frame(0x20),100);time_at(80100);f.gateway.loop();assert(f.available.state);}
 }
 static void test_indoor_fan_speed() {
  for(bool aqua : {false,true}) {
   clean(); {Fixture f;f.gateway.set_developer_mode(false);f.gateway.set_model_aqua(aqua);
    ObservedSensor fan;f.gateway.set_secondary_sensor(22,&fan);
-   auto report=rewrite_report24();report.bytes[39]=0xf8;report.bytes[40]=0x0c;seal(report.bytes.data(),report.size);
+   auto report=report24();report.bytes[39]=0xf8;report.bytes[40]=0x0c;seal(report.bytes.data(),report.size);
    receive(f.gateway,report,1100);assert(fan.has_state() && std::fabs(fan.state-332.0f)<0.001f);
    report.bytes[39]=0;report.bytes[40]=0;seal(report.bytes.data(),report.size);
    receive(f.gateway,report,2200);assert(fan.has_state() && fan.state==0);
-   report.bytes[39]=100;receive(f.gateway,report,3300);assert(fan.state==0);
+   report.bytes[39]=100;receive(f.gateway,report,3300);assert(std::isnan(fan.state) && !fan.has_state());
   }
  }
 }
@@ -896,7 +1061,7 @@ static void test_air_probe_sensors() {
   clean(); {Fixture f; f.gateway.set_developer_mode(false); f.gateway.set_model_aqua(aqua);
    ObservedSensor th5,th6,th3,thor; ObservedSensor *sensors[]={&th5,&th6,&th3,&thor};
    for(unsigned i=0;i<4;i++) f.gateway.set_secondary_sensor(23+i,sensors[i]);
-   auto report=rewrite_report24(); const unsigned offsets[]={51,53,59,67}; const int16_t values[]={4664,4576,4731,-10};
+   auto report=report24(); const unsigned offsets[]={51,53,59,67}; const int16_t values[]={4664,4576,4731,-10};
    for(unsigned i=0;i<4;i++){report.bytes[offsets[i]]=uint16_t(values[i])&255;report.bytes[offsets[i]+1]=uint16_t(values[i])>>8;}
    seal(report.bytes.data(),report.size);receive(f.gateway,report,1100);
    for(unsigned i=0;i<4;i++) {if(aqua) assert(!sensors[i]->has_state()); else assert(sensors[i]->has_state() && std::fabs(sensors[i]->state-values[i]/100.0f)<0.001f);}
@@ -907,7 +1072,7 @@ static void test_air_probe_sensors() {
 static void test_valve_routing() {
  clean(); {Fixture f(true);f.gateway.set_developer_mode(false);ObservedTextSensor routing;
   f.gateway.set_valve_routing(&routing);
-  const char *expected[]={"Initialization","Domestic Hot Water","Air","Standby","Safety Standby","Switching","Unknown (6)","Unknown (255)"};
+  const char *expected[]={"Initialization","Domestic hot water","Air","Standby","Safety standby","Switching","Unknown (6)","Unknown (255)"};
   const uint8_t values[]={0,1,2,3,4,5,6,255};
   for(unsigned i=0;i<8;i++) {
    auto r=frame();r.bytes[83]=values[i];seal(r.bytes.data(),r.size);receive(f.gateway,r,1100+i*1100);
@@ -933,80 +1098,111 @@ static void test_new_diagnostic_sensors() {
   tariff.bytes[87]=0x10;receive(f.gateway,tariff,5500);assert(std::fabs(peak.state-0.271f)<0.0001f);
  }
 }
-static void test_experimental_k1() {
- auto limits=[](){Frame f{};f.size=sizeof(capture_22);std::copy(capture_22,capture_22+f.size,f.bytes.begin());return f;};
- for (bool from24 : {false,true}) for (bool increase : {false,true}) {
-  clean(); {Fixture f(true);receive(f.gateway,limits(),100);receive(f.gateway,frame(0x21,1800),200);
-   if(from24)receive(f.gateway,rewrite_report24(1800),300);
-   f.gateway.request_experimental_k1(increase);assert(fake_deferred);
-   f.gateway.request_experimental_k1(!increase);assert(!f.gateway.request_ack(0x23));
-   deferred();Command expected;assert(setpoint_command(0,increase?18.5f:17.5f,expected,16,24));
-   assert(std::equal(expected.frame.bytes.begin(),expected.frame.bytes.begin()+88,fake_transfers.back().buffer));
-   auto answer=frame(0x21,increase?1850:1750);receive(f.gateway,answer,400);
-   assert(f.gateway.session().status==CommandStatus::USB_PENDING);
-   driver->xfer_cb(0,0x81,0,88);time_at(500);f.gateway.loop();
-   assert(f.gateway.session().status==CommandStatus::AWAITING_READBACK);
-   receive(f.gateway,frame(0x21,1800),600);assert(f.gateway.session().pending());
-   receive(f.gateway,answer,700);assert(f.gateway.session().status==CommandStatus::CONFIRMED && in_count()==1);
-  }
+static void test_debug_k1() {
+ for (bool from24 : {false,true}) for (bool increase : {false,true}) for (bool cool : {false,true}) {
+  clean();Fixture f(true);
+  auto initial=frame(0x21,cool?2500:1800);initial.bytes[81]=cool?5:1;seal(initial.bytes.data(),initial.size);
+  receive(f.gateway,initial,100);
+  if(from24)receive(f.gateway,report24(cool?2500:1800),200);
+  f.gateway.request_debug_k1(increase);assert(fake_deferred);
+  f.gateway.request_debug_k1(!increase);assert(!f.gateway.request_ack(0x23));
+  const auto value=uint16_t((cool?2500:1800)+(increase?50:-50));
+  deferred();Command expected;assert(setpoint_command(0,value/100.0f,expected,cool?22:16,cool?31:24));
+  assert(fake_transfers.back().size==88 && std::equal(expected.frame.bytes.begin(),expected.frame.bytes.begin()+88,fake_transfers.back().buffer));
+  auto answer=initial;answer.bytes[13]=value&255;answer.bytes[14]=value>>8;seal(answer.bytes.data(),answer.size);
+  receive(f.gateway,answer,300);assert(f.gateway.session().status==CommandStatus::USB_PENDING);
+  driver->xfer_cb(0,0x81,0,88);time_at(400);f.gateway.loop();
+  assert(f.gateway.session().status==CommandStatus::AWAITING_READBACK);
+  receive(f.gateway,answer,500);assert(f.gateway.session().status==CommandStatus::CONFIRMED && in_count()==1);
  }
- for(unsigned guard : {4U}) {
-  clean(); {Fixture f(guard!=0);if(guard==1)f.gateway.set_developer_mode(false);
-   if(guard!=2)receive(f.gateway,limits(),100);
-   if(guard!=3)receive(f.gateway,frame(0x21,guard==4?2400:1800),200);
-   if(guard!=4)receive(f.gateway,rewrite_report24(),300);
-   if(guard==5)time_at(60301);
-   f.gateway.request_experimental_k1(true);assert(!fake_deferred && in_count()==0);
-  }
+ // Permissions, current evidence, active mode, bounds and transport are independent guards.
+ for(unsigned guard=0;guard<10;guard++) {
+  clean();Fixture f(guard!=0,false,guard!=1);
+  auto initial=frame(0x21,guard==4?2400:guard==5?0:guard==6?1801:1800);
+  initial.bytes[81]=guard==7?0:guard==8?0xFF:1;seal(initial.bytes.data(),initial.size);
+  if(guard!=2)receive(f.gateway,initial,100);
+  if(guard==2)receive(f.gateway,report24(1800),200); // fresh setting without a known mode
+  if(guard==3) {time_at(60101);f.gateway.loop();}
+  if(guard==9)fake_nvs_commit_ok=false; // exercise persistence failure via budget save
+  if(guard==9) {time_at(3600000);f.gateway.loop();receive(f.gateway,initial,3600100);}
+  f.gateway.request_debug_k1(true);assert(!fake_deferred && in_count()==0);
  }
- for(uint8_t page : {uint8_t(0x20),uint8_t(0x22),uint8_t(0x23),uint8_t(0x26),uint8_t(0x4a)}) {
-  clean(); {Fixture f(true);receive(f.gateway,rewrite_report24(1800),100);
-   receive(f.gateway,frame(page),120300);f.gateway.request_experimental_k1(true);
-   assert(fake_deferred && f.gateway.session().status==CommandStatus::USB_PENDING);
-  }
+ // A fresh 0x24 K1 is usable even when the last normal 0x21 setting is old.
+ clean();{Fixture f(true);receive(f.gateway,frame(0x21,1800),100);
+  receive(f.gateway,report24(1850),120300);f.gateway.request_debug_k1(true);assert(fake_deferred);
+  deferred();assert(fake_transfers.back().buffer[13]==0x6C && fake_transfers.back().buffer[14]==0x07);
  }
- clean(); {Fixture f(true);receive(f.gateway,frame(0x20),100);
-  f.gateway.request_experimental_k1(true);assert(!fake_deferred && in_count()==0);
+ // A fresh unrelated report must not revive an old K1 observation.
+ for(uint8_t page : {uint8_t(0x20),uint8_t(0x22),uint8_t(0x23),uint8_t(0x26),uint8_t(0x4A)}) {
+  clean();Fixture f(true);receive(f.gateway,frame(),100);receive(f.gateway,report24(1800),200);
+  receive(f.gateway,frame(page),120300);f.gateway.request_debug_k1(true);assert(!fake_deferred);
  }
- clean(); {Fixture f(false);receive(f.gateway,rewrite_report24(1800),100);receive(f.gateway,frame(0x20),200);
-  f.gateway.request_experimental_k1(true);assert(fake_deferred);
+ // Old-generation evidence and a framing fault must not authorize manual writes.
+ for(bool fresh24 : {false,true}) {
+  clean();Fixture f(true);receive(f.gateway,frame(0x21,1800),100);
+  driver->reset(0);open_interfaces();time_at(200);f.gateway.loop();
+  receive(f.gateway,fresh24?report24(1800):frame(0x20),300);
+  f.gateway.request_debug_k1(true);assert(!fake_deferred);
  }
- clean(); {Fixture f(true);receive(f.gateway,frame(0x21,1750),100);
-  receive(f.gateway,rewrite_report24(1800),200);receive(f.gateway,frame(0x20),300);
-  f.gateway.request_experimental_k1(true);assert(fake_deferred);deferred();Command expected;
-  assert(setpoint_command(0,18.5f,expected,16,24));
+ clean();{Fixture f(true);receive(f.gateway,frame(0x21,1800),100);
+  auto bad=frame();bad.bytes[89]^=1;receive(f.gateway,bad,200);
+  f.gateway.request_debug_k1(true);assert(!fake_deferred);
+ }
+ // Effective local limits, including a different cooling range, govern the debug primitive.
+ for(bool cool : {false,true}) for(bool increase : {false,true}) {
+  clean();Fixture f(true);f.gateway.set_fallback_limits(17,23,24,28);assert(f.gateway.reload_limits());
+  auto r=frame(0x21,uint16_t((cool?(increase?28:24):(increase?23:17))*100));
+  r.bytes[81]=cool?5:1;seal(r.bytes.data(),r.size);receive(f.gateway,r,100);
+  f.gateway.request_debug_k1(increase);assert(!fake_deferred);
+ }
+ // A valid PAC 0x22 supersedes the local fallback limits.
+ clean();{Fixture f(true);f.gateway.set_fallback_limits(18,22,24,28);assert(f.gateway.reload_limits());
+  Frame limits{};limits.size=sizeof(capture_22);std::copy(capture_22,capture_22+limits.size,limits.bytes.begin());
+  receive(f.gateway,limits,100);receive(f.gateway,frame(0x21,2200),200);f.gateway.request_debug_k1(true);
+  assert(fake_deferred);
+ }
+ // Millisecond rollover preserves the same 60-second evidence lifetime.
+ clean();{Fixture f(true);receive(f.gateway,frame(0x21,1800),UINT32_MAX-400);
+  time_at(599);f.gateway.request_debug_k1(true);assert(fake_deferred);
+ }
+}
+static void matrix_irq(void *) {}
+static void test_logging_modes() {
+ for(bool developer : {false,true}) for(bool raw : {false,true}) {
+  clean();Fixture f(true,false,developer,raw);
+  intr_handle_t handle{};void *arg=reinterpret_cast<void *>(0x0100);
+  assert(__wrap_esp_intr_alloc(ETS_USB_INTR_SOURCE,ESP_INTR_FLAG_LOWMED,matrix_irq,arg,&handle)==ESP_OK);
+  assert((fake_irq_handler!=matrix_irq)==(developer&&raw));
+  assert(fake_irq_arg==arg && fake_irq_ret==&handle);
+  stable(f.gateway);
+  f.gateway.request_setpoint(0,23);assert(fake_deferred);
+  deferred();assert(fake_transfers.back().size==88);
+  Command expected;assert(setpoint_command(0,23,expected));
   assert(std::equal(expected.frame.bytes.begin(),expected.frame.bytes.begin()+88,fake_transfers.back().buffer));
+  driver->xfer_cb(0,0x81,0,88);time_at(40200);f.gateway.loop();receive(f.gateway,frame(0x21,2300),40300);
+  assert(f.gateway.session().status==CommandStatus::CONFIRMED && in_count()==1);
+  const auto contains=[](const char *prefix){return std::any_of(fake_logs.begin(),fake_logs.end(),[prefix](const std::string &line){return line.find(prefix)==0;});};
+  assert(contains("RAW RX +")== (developer&&raw));
+  assert(contains("Settings TX +")== (developer&&raw));
  }
- for(bool increase : {false,true}) {
-  clean(); {Fixture f(true);receive(f.gateway,rewrite_report24(1800),100);
-   assert(f.gateway.session().report_sequence==0);
-   f.gateway.request_experimental_k1(increase);assert(fake_deferred);
-   deferred();Command expected;assert(setpoint_command(0,increase?18.5f:17.5f,expected,16,24));
-   assert(std::equal(expected.frame.bytes.begin(),expected.frame.bytes.begin()+88,fake_transfers.back().buffer));
-   driver->xfer_cb(0,0x81,0,88);time_at(200);f.gateway.loop();
-   assert(f.gateway.session().status==CommandStatus::AWAITING_READBACK);
-   receive(f.gateway,frame(0x21,increase?1850:1750),300);
-   assert(f.gateway.session().status==CommandStatus::CONFIRMED && in_count()==1);
-  }
- }
- for(bool increase : {false,true}) {
-  clean(); {Fixture f(true);receive(f.gateway,rewrite_report24(increase?2400:1600),100);
-   f.gateway.request_experimental_k1(increase);assert(!fake_deferred && in_count()==0);
-  }
- }
- clean(); {Fixture f(true);receive(f.gateway,limits(),100);receive(f.gateway,frame(0x21,1800),200);
-  receive(f.gateway,rewrite_report24(1800),120300);f.gateway.request_experimental_k1(true);
-  assert(fake_deferred && f.gateway.session().status==CommandStatus::USB_PENDING);
+ // A blocking debug log must not allow a setting to age past the write guard.
+ clean();{Fixture f(true);receive(f.gateway,frame(0x21,1800),100);
+  fake_log_hook=[](){time_at(60101);};f.gateway.request_debug_k1(true);
+  assert(!fake_deferred && !f.gateway.session().pending());
  }
 }
 int main(){
  uint8_t n;driver=usbd_app_driver_get_cb(&n);
- test_startup_and_feedback();test_individual_off();test_individual_mode_compatibility();test_spontaneous_navigation_and_expiry();test_indoor_fan_speed();test_air_probe_sensors();test_valve_routing();test_new_diagnostic_sensors();test_rewrite24();test_experimental_k6();test_experimental_k1();test_developer_write_serialization();test_schedule_entities();test_optimistic_controls();test_optimistic_rollback();
+ test_logging_modes();
+ test_acquisition_admission_messages();
+ test_manual_acquisition_retries();
+ test_acquisition_stabilization_priority();
+ test_monitoring_ten_minute_budget();
+ test_requested_monitoring();test_data_policy_and_limits();test_automatic_secondary();test_startup_and_feedback();test_individual_off();test_individual_mode_compatibility();test_spontaneous_navigation_and_expiry();test_indoor_fan_speed();test_air_probe_sensors();test_valve_routing();test_new_diagnostic_sensors();test_debug_k1();test_developer_write_serialization();test_schedule_entities();test_optimistic_controls();test_optimistic_rollback();
  test_fast_write_partial_timeout();
  test_fast_successive_writes_and_status();
  test_diagnostic_classification_and_age_cadence();
- test_direct_21_to_22_and_recovery_blocked_button();
- test_navigation_to_22();
+
  test_secondary_and_periodic_energy();
  test_write_limits_and_secondary_availability();
  test_ack_event_order_and_cancellation();
@@ -1014,9 +1210,7 @@ int main(){
  test_captured_write_readbacks();
  test_manual_pong();
  test_direct23_and_ack();
- test_page23_manual();
- test_page22_manual();
- test_navigation();
+
  test_rx_clock_races();test_no_fan_modes();test_full_reset();test_report21_entities();test_rejections();
  clean();{
   Fixture f;assert(std::isnan(f.climate.target_temperature) && !f.climate.has_state());stable(f.gateway);

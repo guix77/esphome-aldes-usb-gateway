@@ -1,0 +1,257 @@
+# Aldes USB navigation: observed behavior and open questions
+
+This is a protocol-oriented synthesis for people investigating Aldes USB,
+including future discussion on HACF. It describes observations, not a vendor
+specification. Detailed offsets, original context and fixtures remain in the
+linked source documents; this page does not replace them.
+
+## Scope and evidence
+
+The local hardware observations concern **one T.One AIR, three zones, without
+domestic hot water**, in the tested operating states, on 26–27 November 2026.
+The PAC is the USB host; the attached gateway emulates the expected peripheral.
+They do not establish behavior for AquaAIR, other Aldes families, firmware
+versions, cooling, or every installation. Some field interpretations build on
+community Pico/RD13 work; see [references](references.md).
+
+Evidence labels below are deliberately narrower than “proven protocol”:
+
+- **Capture:** bytes and timing in the linked, reconstructed and sometimes
+  anonymized software logs. A software log is not an electrical USB trace.
+- **Reported:** a hardware observation supplied by the owner, without the
+  complete original log available in the repository for independent replay.
+- **Candidate:** an interpretation supported by correlations or community
+  layouts but not established for every model or condition.
+- **Unknown:** no general mechanism is established. Native tests establish
+  behavior of an implementation or fixture, not the behavior of the PAC.
+
+The [capture index](captures/README.md) explains provenance and anonymization.
+In particular, timestamps can be delayed or grouped and the public JSONL is
+not a complete TX/RX transaction log. [Hardware validation](validation.md)
+contains the chronology; [protocol reference](protocol.md) and the report
+investigations contain the detailed field layouts.
+
+## Reports and command vocabulary
+
+Lengths below are total frame lengths in the examined layouts. Offsets, units
+and model-specific confidence are detailed in the linked references.
+
+| Report | Bytes | Observed or candidate content | Evidence / limits |
+|---|---:|---|---|
+| `0x20` | 41 | System/board version information, including TOP and BOT candidates. | Local AIR versions were compared with the IHM; many bytes remain unknown. [Audit](report20-reverse-engineering.md). |
+| `0x21` | 90 | Normal operating report: K1–K6 settings and zone temperatures, global air mode, vacation dates, clock; ECS fields where applicable. | Local AIR zone and mode observations; ECS behavior is not validated by that AIR installation. [Audit](report21-reverse-engineering.md). |
+| `0x22` | 112 | Heating/cooling temperature limits and peak/off-peak electricity tariffs. | Tariff changes and limits were reported against independent interfaces on AIR; no USB tariff write established. |
+| `0x23` | 119 | Four weekly programs, seven 32-bit day words each; low 24 bits interpreted as hourly slots. | A targeted program-A change was observed; weekday order and remaining interpretations still need independent validation. |
+| `0x24` | 87 | Technical monitoring: K1 and operating measurements. On AIR, outside temperature, indoor fan, compressor frequency candidates and probes TH5, TH6, TH3 and ThoR1 have varying degrees of corroboration. | The four probes were matched to IHM values on AIR; compressor candidates and other offsets need further independent tests. AquaAIR has a different candidate layout. [Audit](report24-reverse-engineering.md). |
+| `0x25`, `0x26` | 175 each | Seven blocks of six little-endian 32-bit values; the final `0x26` block carries cumulative energy and cost candidates. | The `0x26` final block was compared with the AIR IHM; do not assign dates to the other blocks without evidence. `0x25`'s precise role remains open. |
+| `0x27`, `0x28` | 151, 127 | Raw blocks in community layouts, potentially historical energy data. | Layouts are candidates; archive chronology and period labels are unverified. These are not all independently captured on the reference AIR. |
+| `0x4A` | 7 in the exact Ping observed | Ping-like message; `0x13` is the tested Pong. | One observed exchange can remain on `0x4A` despite ACK `0x21`; see below. |
+
+A typical PAC-to-device frame starts `FA FD`, with local `0x21` observed as
+`FF FD`; byte 2 is total length, the penultimate byte is `FE`, and the sum of
+all bytes including checksum is zero modulo 256. Device-to-PAC commands start
+`FD FA`. These describe the examined frames; see the [framing reference](protocol.md#framing).
+
+For report number `p` from `0x20` to `0x28`, the eight-byte control commonly
+called **ACK p** has bytes `FD FA 08 FF (p+0x20) p FE checksum`. For example,
+ACK `0x21` is `FD FA 08 FF 41 21 FE A2`; ACK `0x25` is
+`FD FA 08 FF 45 25 FE 9A`. “ACK” is a convenient label: experiments do **not**
+establish that these are pure acknowledgements or deterministic page selectors.
+USB transfer completion establishes delivery at USB level, not application of
+a setting or a particular next report.
+
+## Observed transitions
+
+The arrow label describes the event preceding the next observed report. It is
+not a promise that the event alone caused the transition. Different outcomes
+in one row are separate observations, not an ordered sequence. Full sources:
+[reported navigation](protocol.md#observations-de-navigation-sur-la-tone-air),
+[passive trial](validation.md#passive-return-from-report-24--27-november-2026),
+[energy capture](captures/README.md#0x26--compteurs-cumulés), and
+[afternoon record](validation.md#acquisitions-automatiques--après-midi-du-27-novembre-2026).
+
+| Starting report and event | Next observed report(s) | Evidence and limitation |
+|---|---|---|
+| `0x21` + ACK `0x21` | `0x20`, `0x22` or `0x23` | Reported separate trials; no deterministic destination established. |
+| `0x21` + ACK `0x22` or ACK `0x23` | `0x21` again | Reported delivered controls with recognized interruptions; not a reliable direct route to the requested page. |
+| `0x20` + ACK `0x20` | `0x20` then `0x21` | Reported, and later an analogous long delivery and close `0x20`/`0x21` pair in an afternoon log. |
+| `0x22` + ACK `0x22` | `0x23`, `0x24`, or `0x20` | Reported in different contexts; the `0x20` case followed an externally changed tariff. |
+| `0x23` + ACK `0x23` | `0x24` or `0x20` | Reported in separate trials. |
+| `0x24` + ACK `0x24` | `0x4A` Ping | Reported; the Ping/Pong exchange was not a reliable route out of `0x24`. |
+| `0x24` + ACK `0x25` | `0x26` | Reported twice, with return to `0x24` after ACK `0x26`. |
+| `0x24` + ACK `0x27` | `0x28` | Reported. |
+| `0x26` + ACK `0x26` | `0x21` or `0x24` | Captured return to `0x21` from an energy excursion starting there; `0x24` return reported after starting from `0x24`. |
+| `0x28` + ACK `0x28` | `0x24` | Reported. |
+| `0x4A` + Pong `0x13` | `0x24`, or `0x21` when a setting had changed | Reported in different contexts. ACK `0x21` from `0x4A` did not produce `0x21` during a >3-minute trial. |
+| `0x24` + effective K1 change | `0x21` | Two USB trials reported; not a neutral navigation command. A Modbus change was also followed by `0x21`. |
+| `0x24` + no observed gateway action | `0x21` | Reported spontaneous returns, including after approximately 2 min 20 s and 13 min 40 s. Trigger unknown. |
+
+The latest owner-reported manual weekly-schedule requests produced two partial
+excursions, `0x21 → 0x20 → 0x21` and `0x21 → 0x22 → 0x21`, without receiving
+`0x23`; normal operation returned in both. The complete raw logs for those
+specific requests are not included here. The later bounded retry logic is
+covered by software tests and still requires its own hardware qualification.
+
+```mermaid
+flowchart LR
+  R21["0x21 operating"] -->|"ACK 0x21"| R20["0x20 information"]
+  R21 -->|"ACK 0x21"| R22["0x22 limits and tariffs"]
+  R21 -->|"ACK 0x21"| R23["0x23 schedules"]
+  R21 -->|"ACK 0x22 or 0x23"| R21
+  R20 -->|"ACK 0x20; 0x20 then 0x21"| R21
+  R20 -->|"external tariff change; reported"| R22
+  R22 -->|"ACK 0x22"| R23
+  R22 -->|"ACK 0x22"| R24["0x24 technical"]
+  R22 -->|"ACK 0x22; another context"| R20
+  R23 -->|"ACK 0x23"| R24
+  R23 -->|"ACK 0x23; another context"| R20
+  R21 -->|"ACK 0x25"| R26["0x26 energy"]
+  R24 -->|"ACK 0x25"| R26
+  R26 -->|"ACK 0x26; from 0x21"| R21
+  R26 -->|"ACK 0x26; from 0x24"| R24
+  R24 -->|"ACK 0x24"| PING["0x4A Ping"]
+  PING -->|"Pong 0x13"| R24
+  PING -->|"Pong 0x13; setting changed"| R21
+  R24 -->|"ACK 0x27"| R28["0x28"]
+  R28 -->|"ACK 0x28"| R24
+  R24 -. "spontaneous, trigger unknown" .-> R21
+  R24 -. "effective K1 change; reported" .-> R21
+```
+
+Dashed arrows do not assert causation. The graph omits unsuccessful or unknown
+paths; an absent arrow is not proof that a transition cannot occur.
+
+## Cadence and latency
+
+| Observation | Evidence and interpretation |
+|---|---|
+| `0x24` cadence | Of 57 successive intervals between 58 captured frames, 52 were 19–21 s; median 20.000 s, minimum 19.905 s, maximum 9,830.125 s across gaps. This is a corpus statistic, not a guaranteed period. [Analysis](report24-reverse-engineering.md). |
+| `0x21` cadence | Roughly 20 s in several observed sequences; for example the captured energy return was followed by two further `0x21` reports over about 40 s. This is not a universal bound. [Capture](captures/writes-2026-11-27.md#collecte-périodique). |
+| `0x20` cadence | Intervals around 80 s were reported during the midday trial; grouped/delayed logs limit accuracy. [Record](validation.md#session-ihm-de-midi--27-novembre-2026). |
+| Slow control delivery | ACK `0x20` delivery after 67.8 s was reported, and another measured software log recorded 78.997 s. These are submission-to-USB-completion times, not proof of PAC processing latency. |
+| Energy example | ACK `0x25` submission to USB completion took 9.774 s and the first valid `0x26` followed 20 ms later; ACK `0x26` completion was 7.748 s after submission and valid `0x21` followed 16 ms later. These are log timestamps from one capture, not bus-level guarantees. [Capture](captures/README.md#0x26--compteurs-cumulés). |
+| Setting readback | Three captured K1/K2/K3 writes produced matching valid `0x21` observations 69, 149 and 139 ms after USB completion. Earlier rejected frames and log ordering matter. [Capture](captures/writes-2026-11-27.md#écritures-individuelles--comparaison-directe-des-octets). |
+
+The implementation's 90 s USB timeout, 60 s freshness and readback limits,
+5 s ACK spacing, and acquisition budgets are protective **client policies**,
+not measured PAC protocol constants. A write can complete on USB yet remain
+unconfirmed at application level.
+
+## The `0x26` energy excursion
+
+**Capture:** starting on `0x21`, ACK `0x25` was followed by `0x26`; ACK `0x26`
+was followed by `0x21`, with the observed setpoints unchanged. A separate
+captured periodic cycle included interrupted report prefixes at both transitions
+and still received valid `0x26` and `0x21`. The owner has since reported another
+successful first energy cycle after flashing; its raw log is not included in
+this synthesis. See [raw frame index](captures/README.md#0x26--compteurs-cumulés)
+and [write/energy capture](captures/writes-2026-11-27.md#collecte-périodique).
+
+**Reported:** entering `0x26` from `0x24` and acknowledging it returned to
+`0x24` twice. The apparent dependency on the starting page is *consistent with*
+remembered context, but does not identify any internal state machine.
+
+The final `0x26` block beginning at offset 149 was matched to AIR cumulative
+energy values and estimated costs. Costs changed retroactively when tariffs
+changed, consistent with recalculation of cumulative amounts; they should not
+be represented as an independently verified historical bill. Other blocks and
+archive dates remain unresolved. [Evidence](captures/README.md#0x26--compteurs-cumulés),
+[cost observations](validation.md#recalcul-des-coûts-après-modification-des-tarifs).
+
+## Leaving `0x24` and the K1 experiments
+
+`0x24` can remain active for many cycles. The owner reported that ACK `0x20`,
+`0x21`, `0x22`, `0x23`, `0x26` and `0x28` from `0x24` did not change the
+active page during those observations. ACK `0x24` led to Ping `0x4A`; an ACK
+`0x21` from there did not restore `0x21` during a trial exceeding three minutes,
+and Pong returned to `0x24`. Logical reconnect, full USB-stack reset and ESP
+restart did not guarantee a return. Rewriting K1 with the same value did not
+produce an observed return. An attempted K6 write was delivered over USB but
+neither an effective K6 change nor readback was established. These failures
+are limited observations, not universal impossibility proofs.
+[Detailed trials](protocol.md#observations-de-navigation-sur-la-tone-air).
+
+**Reported effective changes:** two USB-only K1 changes from `0x24`, 18 →
+18.5 °C and 18 → 17.5 °C, were followed by valid `0x21`; restorations to
+18 °C were reported confirmed. In each case an invalid mixed `0x24`/`0x21`
+frame preceded the valid `0x21`. The full raw logs for these two experiments
+are not in the repository. A separate Modbus K1 change was followed by `0x21`
+after 13.5 s. Since source interface and context varied, causation and a
+portable exit rule remain unproven.
+
+A temporary K1 variation is a **real settings write**, not a harmless page
+selection. One possible client strategy is to observe a fresh setting, choose
+an admissible ±0.5 °C variation, confirm the resulting setting in a new
+`0x21`, and restore only if the current setting and mode still match the
+expected temporary state. External concurrent changes and uncertain delivery
+must not be overwritten or blindly replayed. The repository's durable return
+strategy is described in [automatic acquisition](automatic-acquisition.md#limites-et-retour-transactionnel);
+its automated K1 return was not established as hardware validated in the
+recorded evidence. A matching readback confirms the observed value, not why
+the report changed.
+
+Spontaneous `0x24 → 0x21` returns were also reported with no effective
+setpoint change observed: around 2 min 20 s in one midday sequence and
+13 min 40 s in another. They rule out neither an internal notification nor
+an unobserved event and do not establish a fixed timeout.
+
+**Reported follow-up, 27 November:** manual acquisition retries, technical
+monitoring and the automatic K1 restoration were subsequently validated on
+the same installation. During one monitoring session from 17:10:02 to the
+automatic exit trigger at 17:20:02, K1/K2/K3 measured temperatures changed
+from 19.62/18.50/19.00 °C to 19.25/18.37/17.93 °C without an observed
+spontaneous return to `0x21`. The automatic temporary K1 setpoint change
+16 → 16.5 °C was followed by its confirmed restoration to 16 °C. These are
+owner-reported results; a complete raw capture for this session is not linked.
+The exact moment of the PAC's internal temperature updates is unknown, so this
+observation neither proves nor disproves an event-triggered navigation rule.
+The ten-minute interval is the configured client monitoring duration, not an
+inferred PAC timeout. [Controller details](automatic-acquisition.md).
+
+## Interrupted and hybrid frames
+
+**Recognized interruption:** captured energy navigation contains an incomplete
+`0x21` prefix followed at a USB packet boundary by a complete valid `0x26`,
+and later an incomplete `0x26` prefix followed by a valid `0x21`. These are
+separate from the invalid-checksum case below. Length, framing and checksum
+validation are needed before treating a candidate as a report; arbitrary
+header-like payload bytes are not sufficient. [Capture](captures/writes-2026-11-27.md#collecte-périodique),
+[framing discussion](protocol.md#framing).
+
+**Mixed-page frames:** the two reported USB K1 exit trials produced rejected
+frames containing the first 64 bytes of `0x24` and a portion of `0x21` before
+the valid `0x21`. Their complete raw logs are unavailable for independent
+replay, so the mechanism is not established.
+
+**Mixed-setting frames:** in three captured K1/K2/K3 writes, the rejected 90-byte
+`0x21` contained the old target while its checksum matched the following valid
+new-target report; in each pair only the target bytes differed. The repeatable
+pattern strongly supports a non-atomic update of the PAC transmit buffer across
+64/26-byte USB packets as a **hypothesis**, not an observed internal mechanism.
+Do not repair or accept an invalid checksum on that basis. The anonymized
+fixtures preserve the original checksum syndromes. [Byte comparisons and
+fixtures](captures/writes-2026-11-27.md#écritures-individuelles--comparaison-directe-des-octets).
+
+## Open research
+
+- What PAC state, pending event or host-side scheduling determines the next
+  page after the same ACK? Does an energy excursion remember its entry page?
+- What triggers spontaneous departure from `0x24`, and when, if ever, is a
+  neutral, reliable return available? Repeat controlled no-change, same-value,
+  effective-change, Ping/Pong and independent-interface trials.
+- Are the observed partial/hybrid frames produced by firmware buffer updates,
+  USB transfer boundaries, or another mechanism? Compare timestamped raw USB
+  bus captures with complete application logs and independent readbacks.
+- Identify the remaining `0x20`/`0x21`/`0x24` fields, zone/bouche state,
+  `0x25` purpose and `0x26`–`0x28` archive chronology. Compare controlled IHM,
+  USB and Modbus changes without assuming the buses share a layout.
+- Validate weekly day ordering, tariff units and cost behavior across models,
+  software versions, heating/cooling and actual tariff changes. Compare AIR
+  and AquaAIR probe layouts rather than transferring offsets by name.
+- Replicate observed cadences and long IN delivery delays on other hosts and
+  installations. Capture submission, USB completion and subsequent valid
+  reports separately; avoid inferring application success from USB completion.
+
+For reproducibility, retain model and firmware information, sanitized complete
+RX/TX bytes, event timestamps and IHM observations, change one condition at a
+time, and record whether each result is a raw capture or an owner report.

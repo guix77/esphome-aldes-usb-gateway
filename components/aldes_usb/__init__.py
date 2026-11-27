@@ -15,20 +15,16 @@ ZoneClimate = ns.class_("ZoneClimate", climate.Climate)
 ModeSelect = ns.class_("ModeSelect", select.Select)
 VacationClearButton = ns.class_("VacationClearButton", button.Button)
 ReconnectUSBButton = ns.class_("ReconnectUSBButton", button.Button)
-RewriteSetpointButton = ns.class_("RewriteSetpointButton", button.Button)
-ExperimentalK6Button = ns.class_("ExperimentalK6Button", button.Button)
-ExperimentalK1Button = ns.class_("ExperimentalK1Button", button.Button)
+DebugK1Button = ns.class_("DebugK1Button", button.Button)
 PongButton = ns.class_("PongButton", button.Button)
 AckButton = ns.class_("AckButton", button.Button)
-Page23Button = ns.class_("Page23Button", button.Button)
-Page22Button = ns.class_("Page22Button", button.Button)
-NavigationTestButton = ns.class_("NavigationTestButton", button.Button)
 ResetUSBButton = ns.class_("ResetUSBButton", button.Button)
+AcquisitionButton = ns.class_("AcquisitionButton", button.Button)
 ObservedSensor = ns.class_("ObservedSensor", sensor.Sensor)
 ObservedTextSensor = ns.class_("ObservedTextSensor", text_sensor.TextSensor)
 
-AIR_MODES = ["Off", "Heating Comfort", "Heating Eco", "Heating Program A", "Heating Program B",
-             "Cooling Comfort", "Cooling Boost", "Cooling Program C", "Cooling Program D"]
+AIR_MODES = ["Off", "Heating comfort", "Heating eco", "Heating program A", "Heating program B",
+             "Cooling comfort", "Cooling boost", "Cooling program C", "Cooling program D"]
 ECS_MODES = ["Off", "On", "Boost"]
 
 ZONE_SCHEMA = cv.Schema({
@@ -59,6 +55,8 @@ DIAGNOSTIC_SENSORS = {
     "last_report_age": dict(unit_of_measurement="s", accuracy_decimals=1),
     "recognized_interruptions": dict(accuracy_decimals=0),
     "frame_errors": dict(accuracy_decimals=0),
+    "report24_age": dict(unit_of_measurement="s", accuracy_decimals=1),
+    "report26_age": dict(unit_of_measurement="s", accuracy_decimals=1),
 }
 DIAGNOSTIC_TEXT = ("status", "active_page", "last_command")
 DIAGNOSTIC_BINARY = ("usb_mounted", "data_available", "command_pending", "report21_fresh", "writes_available")
@@ -77,8 +75,21 @@ def validate_zones(config):
     aqua_only = ("dhw_top_temperature", "dhw_bottom_temperature", "gas_temperature", "outside_exchanger_temperature", "compressor_outlet_temperature")
     if any(k in secondary for k in (aqua_only if config.get("model", "AIR") == "AIR" else air_only)):
         raise cv.Invalid("secondary temperature/frequency fields must match the selected model")
+    polling = config.get("secondary_polling", {})
+    if polling.get("enabled") and polling.get("allow_temporary_setpoint_return"):
+        if config.get("model", "AIR") != "AIR" or not config.get("allow_writes"):
+            raise cv.Invalid("Automatic temporary setpoint return requires model AIR and allow_writes: true")
+    limits=config.get("fallback_temperature_limits")
+    if limits:
+        if limits["heating_min"] >= limits["heating_max"] or limits["cooling_min"] >= limits["cooling_max"]:
+            raise cv.Invalid("Temperature limit minimum must be below maximum")
+        if any(abs(v*2-round(v*2)) > 0.001 for v in limits.values()):
+            raise cv.Invalid("Temperature limits must use 0.5 degree steps")
     return config
 
+ACQUISITION_BUTTONS = {"refresh_system_information":0x20,"refresh_tariffs_and_limits":0x22,
+ "refresh_weekly_schedules":0x23,"start_technical_monitoring":0x24,"resume_normal_operation":0x21}
+LIMIT_KEYS=("heating_min","heating_max","cooling_min","cooling_max")
 SECONDARY_SENSORS = {
  "top_version": (0, "", None, None), "bottom_version": (1, "", None, None),
  "heating_minimum": (2,"°C","temperature","measurement"), "heating_maximum": (3,"°C","temperature","measurement"),
@@ -96,12 +107,18 @@ SECONDARY_SENSORS = {
  **{f"{post}_cost": (16+i,"EUR","monetary","total_increasing") for i,post in enumerate(("dhw","cooling","heating","total"))},
 }
 USER_SECONDARY = {"outside_temperature", "dhw_energy", "cooling_energy", "heating_energy", "total_energy"}
-USER_DIAGNOSTIC_SENSORS = {"frame_errors"}
-USER_DIAGNOSTIC_TEXT = {"last_command"}
+CONFIRMED_SECONDARY = {"top_version", "bottom_version", "heating_minimum", "heating_maximum",
+ "cooling_minimum", "cooling_maximum", "peak_energy_tariff", "off_peak_energy_tariff",
+ "air_coil_th5_temperature", "air_coil_th6_temperature", "gas_line_th3_temperature", "outdoor_exchanger_thor1_temperature"}
+USER_DIAGNOSTIC_SENSORS = {"frame_errors", "usb_errors", "queue_overflows", "bus_resets", "recovery_attempts", "report26_age"}
+USER_DIAGNOSTIC_TEXT = {"status", "active_page", "last_command"}
 USER_DIAGNOSTIC_BINARY = {"usb_mounted", "data_available", "writes_available"}
 
 def diagnostic_disabled(schema):
     return schema.extend({cv.Optional("disabled_by_default", default=True): cv.boolean})
+
+def debug_button_schema(cls, **kwargs):
+    return button.button_schema(cls, entity_category="diagnostic", **kwargs)
 
 def secondary_schema(key, v):
     args = {"unit_of_measurement": v[1], "accuracy_decimals": 3 if key in ("peak_energy_tariff", "off_peak_energy_tariff") else 1 if key == "indoor_fan_speed" else 2}
@@ -111,16 +128,51 @@ def secondary_schema(key, v):
     if v[2]: args["device_class"] = v[2]
     if v[3]: args["state_class"] = v[3]
     schema = sensor.sensor_schema(ObservedSensor, **args)
-    return diagnostic_disabled(schema) if key not in USER_SECONDARY else schema
+    return diagnostic_disabled(schema) if key not in USER_SECONDARY and key not in CONFIRMED_SECONDARY else schema
 
-CONFIG_SCHEMA = cv.All(cv.Schema({
+def default_air_confirmed(config):
+    # These mappings were confirmed on AIR; honor explicit overrides.
+    if isinstance(config, dict) and str(config.get("model", "AIR")).upper() == "AIR":
+        secondary = config.get("secondary", {})
+        if isinstance(secondary, dict):
+            confirmed = ("indoor_fan_speed", "heating_cost", "cooling_cost", "total_cost")
+            updated = dict(secondary)
+            changed = False
+            for key in confirmed:
+                entity = secondary.get(key)
+                if isinstance(entity, dict) and "disabled_by_default" not in entity:
+                    updated[key] = {**entity, "disabled_by_default": False}
+                    changed = True
+            if changed:
+                config = dict(config)
+                config["secondary"] = updated
+    return config
+
+CONFIG_SCHEMA = cv.All(default_air_confirmed, cv.Schema({
     cv.GenerateID(): cv.declare_id(AldesUSB),
     cv.Optional("developer_mode", default=False): cv.boolean,
     cv.Optional("allow_writes", default=False): cv.boolean,
     cv.Optional("automatic_recovery", default=False): cv.boolean,
     cv.Optional("model", default="AIR"): cv.one_of("AIR", "AQUAAIR", upper=True),
+    cv.Optional("pac_identity"): cv.All(cv.string_strict, cv.Length(min=1,max=63)),
+    cv.Optional("fallback_temperature_limits"): cv.Schema({
+        cv.Optional("heating_min",default=16): cv.float_range(min=5,max=35),
+        cv.Optional("heating_max",default=24): cv.float_range(min=5,max=35),
+        cv.Optional("cooling_min",default=22): cv.float_range(min=5,max=35),
+        cv.Optional("cooling_max",default=31): cv.float_range(min=5,max=35),
+    }),
+    cv.Optional("technical_monitoring_duration",default="10min"): cv.All(cv.positive_time_period_milliseconds,cv.Range(min=cv.TimePeriod(milliseconds=60000),max=cv.TimePeriod(milliseconds=3600000))),
+    **{cv.Optional(k): button.button_schema(AcquisitionButton, entity_category="diagnostic") for k in ACQUISITION_BUTTONS},
+    **{cv.Optional("effective_"+k): diagnostic_disabled(sensor.sensor_schema(ObservedSensor,unit_of_measurement="°C",device_class="temperature",accuracy_decimals=1,entity_category="diagnostic")) for k in LIMIT_KEYS},
+    cv.Optional("temperature_limits_source"): diagnostic_disabled(text_sensor.text_sensor_schema(ObservedTextSensor,entity_category="diagnostic")),
+    cv.Optional("secondary_polling", default={}): cv.Schema({
+        cv.Optional("enabled", default=False): cv.boolean,
+        cv.Optional("technical_interval", default="15min"): cv.All(cv.positive_time_period_milliseconds, cv.Range(min=cv.TimePeriod(milliseconds=300000))),
+        cv.Optional("configuration_interval", default="6h"): cv.All(cv.positive_time_period_milliseconds, cv.Range(min=cv.TimePeriod(milliseconds=900000))),
+        cv.Optional("allow_temporary_setpoint_return", default=False): cv.boolean,
+    }),
     cv.Optional("energy_poll_interval", default="0s"): cv.positive_time_period_milliseconds,
-    cv.Optional("secondary", default={}): cv.Schema({**{cv.Optional(k): secondary_schema(k, v) for k,v in SECONDARY_SENSORS.items()}, **{cv.Optional("program_"+p): text_sensor.text_sensor_schema(ObservedTextSensor, entity_category="diagnostic") for p in "abcd"}, **{cv.Optional("program_"+p+"_schedule"): diagnostic_disabled(text_sensor.text_sensor_schema(ObservedTextSensor)) for p in "abcd"}}),
+    cv.Optional("secondary", default={}): cv.Schema({**{cv.Optional(k): secondary_schema(k, v) for k,v in SECONDARY_SENSORS.items()}, **{cv.Optional("program_"+p): text_sensor.text_sensor_schema(ObservedTextSensor, entity_category="diagnostic") for p in "abcd"}, **{cv.Optional("program_"+p+"_schedule"): text_sensor.text_sensor_schema(ObservedTextSensor) for p in "abcd"}}),
     cv.Optional("raw_logging", default=False): cv.boolean,
     cv.Optional("last_message", default={"name": "Last message"}): text_sensor.text_sensor_schema(entity_category="diagnostic"),
     cv.Optional("zones", default=[]): cv.ensure_list(ZONE_SCHEMA),
@@ -133,25 +185,19 @@ CONFIG_SCHEMA = cv.All(cv.Schema({
     cv.Optional("pac_clock"): diagnostic_disabled(text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp", entity_category="diagnostic")),
     cv.Optional("vacation_departure"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp"),
     cv.Optional("vacation_return"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp"),
-    **{cv.Optional(f"ack_{p:02x}"): button.button_schema(AckButton, entity_category="diagnostic", icon="mdi:flask") for p in range(0x20, 0x29)},
-    cv.Optional("rewrite_current_setpoint"): button.button_schema(RewriteSetpointButton, entity_category="diagnostic", icon="mdi:flask"),
-    cv.Optional("experimental_k6_16"): button.button_schema(ExperimentalK6Button, entity_category="diagnostic", icon="mdi:flask"),
-    cv.Optional("experimental_k6_zero"): button.button_schema(ExperimentalK6Button, entity_category="diagnostic", icon="mdi:flask"),
-    cv.Optional("experimental_k1_plus"): button.button_schema(ExperimentalK1Button, entity_category="diagnostic", icon="mdi:flask"),
-    cv.Optional("experimental_k1_minus"): button.button_schema(ExperimentalK1Button, entity_category="diagnostic", icon="mdi:flask"),
-    cv.Optional("pong_13"): button.button_schema(PongButton, entity_category="diagnostic", icon="mdi:flask"),
-    cv.Optional("advance_page23"): button.button_schema(Page23Button, entity_category="diagnostic", icon="mdi:arrow-right"),
-    cv.Optional("advance_page22"): button.button_schema(Page22Button, entity_category="diagnostic", icon="mdi:arrow-right"),
-    cv.Optional("navigation_test"): button.button_schema(NavigationTestButton, entity_category="diagnostic", icon="mdi:swap-horizontal"),
+    **{cv.Optional(f"ack_{p:02x}"): debug_button_schema(AckButton, icon="mdi:flask") for p in range(0x20, 0x29)},
+    cv.Optional("experimental_k1_plus"): debug_button_schema(DebugK1Button, icon="mdi:flask"),
+    cv.Optional("experimental_k1_minus"): debug_button_schema(DebugK1Button, icon="mdi:flask"),
+    cv.Optional("pong_13"): debug_button_schema(PongButton, icon="mdi:flask"),
     cv.Optional("clear_vacation"): button.button_schema(VacationClearButton),
-    cv.Optional("reconnect_usb", default={"name": "Reconnect USB"}): button.button_schema(
-        ReconnectUSBButton, entity_category="diagnostic", icon="mdi:usb"),
-    cv.Optional("reset_usb", default={"name": "Reset USB stack"}): button.button_schema(
-        ResetUSBButton, entity_category="diagnostic", icon="mdi:usb"),
+    cv.Optional("reconnect_usb", default={"name": "Debug reconnect USB"}): debug_button_schema(
+        ReconnectUSBButton, icon="mdi:usb"),
+    cv.Optional("reset_usb", default={"name": "Debug reset USB stack"}): debug_button_schema(
+        ResetUSBButton, icon="mdi:usb"),
     cv.Optional("diagnostics", default={}): cv.Schema({
-        **{cv.Optional(k): diagnostic_disabled(sensor.sensor_schema(entity_category="diagnostic", **v)) for k,v in DIAGNOSTIC_SENSORS.items()},
+        **{cv.Optional(k): (diagnostic_disabled(sensor.sensor_schema(entity_category="diagnostic", **v)) if k in USER_DIAGNOSTIC_SENSORS else sensor.sensor_schema(entity_category="diagnostic", **v)) for k,v in DIAGNOSTIC_SENSORS.items()},
         **{cv.Optional(k): diagnostic_disabled(text_sensor.text_sensor_schema(entity_category="diagnostic")) for k in DIAGNOSTIC_TEXT},
-        **{cv.Optional(k): diagnostic_disabled(binary_sensor.binary_sensor_schema(entity_category="diagnostic")) for k in DIAGNOSTIC_BINARY},
+        **{cv.Optional(k): (diagnostic_disabled(binary_sensor.binary_sensor_schema(entity_category="diagnostic")) if k in USER_DIAGNOSTIC_BINARY else binary_sensor.binary_sensor_schema(entity_category="diagnostic")) for k in DIAGNOSTIC_BINARY},
     }),
 }).extend(cv.COMPONENT_SCHEMA), cv.only_on_esp32, cv.only_with_framework("esp-idf"),
     esp32.only_on_variant(supported=[esp32.VARIANT_ESP32S3]), validate_zones)
@@ -204,7 +250,7 @@ async def to_code(config):
     if "clear_vacation" in config:
         ent = await button.new_button(config["clear_vacation"])
         cg.add(ent.set_parent(var))
-    for key in ("reconnect_usb", "reset_usb", "navigation_test", "advance_page22", "advance_page23", "pong_13", "rewrite_current_setpoint"):
+    for key in ("reconnect_usb", "reset_usb", "pong_13"):
         if not config["developer_mode"] or key not in config:
             continue
         ent = await button.new_button(config[key])
@@ -215,17 +261,25 @@ async def to_code(config):
             ent = await button.new_button(config[key])
             cg.add(ent.set_parent(var))
             cg.add(ent.set_page(page))
-    for key in ("experimental_k6_16", "experimental_k6_zero"):
-        if config["developer_mode"] and key in config:
-            ent = await button.new_button(config[key])
-            cg.add(ent.set_parent(var))
-            cg.add(ent.set_restore(key == "experimental_k6_zero"))
     for key in ("experimental_k1_plus", "experimental_k1_minus"):
         if config["developer_mode"] and key in config:
             ent = await button.new_button(config[key])
             cg.add(ent.set_parent(var))
             cg.add(ent.set_increase(key == "experimental_k1_plus"))
+    for key,action in ACQUISITION_BUTTONS.items():
+        if key in config:
+            ent=await button.new_button(config[key]); cg.add(ent.set_parent(var)); cg.add(ent.set_action(action))
+    cg.add(var.set_monitoring_duration(config["technical_monitoring_duration"].total_milliseconds))
+    if "pac_identity" in config: cg.add(var.set_pac_identity(config["pac_identity"]))
+    if "fallback_temperature_limits" in config:
+        cg.add(var.set_fallback_limits(*[config["fallback_temperature_limits"][k] for k in LIMIT_KEYS]))
+    for i,k in enumerate(LIMIT_KEYS):
+        if "effective_"+k in config: cg.add(var.set_effective_limit(i,await sensor.new_sensor(config["effective_"+k])))
+    if "temperature_limits_source" in config: cg.add(var.set_limits_source(await text_sensor.new_text_sensor(config["temperature_limits_source"])))
     cg.add(var.set_model_aqua(config["model"] == "AQUAAIR"))
+    polling = config["secondary_polling"]
+    cg.add(var.set_secondary_polling(polling["enabled"], polling["technical_interval"].total_milliseconds,
+                                    polling["configuration_interval"].total_milliseconds, polling["allow_temporary_setpoint_return"]))
     cg.add(var.set_energy_poll_interval(config["energy_poll_interval"].total_milliseconds))
     for key, spec in SECONDARY_SENSORS.items():
         if key in config["secondary"]:

@@ -1,6 +1,7 @@
 #pragma once
 #include "esp_timer.h"
 #include <cmath>
+#include <cstdio>
 #include <cstdint>
 #include <functional>
 #include <initializer_list>
@@ -12,7 +13,15 @@
 #include <cstring>
 #define USE_CONTROLLER_REGISTRY 1
 #define YESNO(x) ((x) ? "yes" : "no")
-template<typename... T> inline void fake_log(T &&...) {}
+inline std::vector<std::string> fake_logs;
+inline std::function<void()> fake_log_hook;
+template<typename... T> inline void fake_log(const char *, const char *format, T... args) {
+  char line[1024];
+  if constexpr(sizeof...(T)==0) std::snprintf(line,sizeof(line),"%s",format);
+  else std::snprintf(line,sizeof(line),format,args...);
+  fake_logs.emplace_back(line);
+  if(fake_log_hook) {auto hook=std::move(fake_log_hook);fake_log_hook=nullptr;hook();}
+}
 #define ESP_LOGW(...) fake_log(__VA_ARGS__)
 #define ESP_LOGE(...) fake_log(__VA_ARGS__)
 #define ESP_LOGI(...) fake_log(__VA_ARGS__)

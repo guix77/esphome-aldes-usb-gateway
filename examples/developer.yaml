@@ -49,35 +49,44 @@ time:
     # Set timezone here to the PAC local IANA timezone before deploying.
     # If omitted, ESPHome uses the build environment timezone.
 
-button:
-  - platform: restart
-    name: Restart ESPHome
-    entity_category: diagnostic
-
 aldes_usb:
   model: AQUAAIR
   last_message:
     name: Last message
   energy_poll_interval: 0s
+  # On-demand actions (Diagnostic category in Home Assistant).
+  # Technical excursions require AIR and explicit temporary-return authorization.
+  refresh_system_information:
+    name: Refresh system information
+  refresh_tariffs_and_limits:
+    name: Refresh tariffs and limits
+  refresh_weekly_schedules:
+    name: Refresh weekly schedules
+  start_technical_monitoring:
+    name: Start technical monitoring
+  resume_normal_operation:
+    name: Resume normal operation
+  temperature_limits_source:
+    name: Temperature limits source
   secondary:
-    # For model: AIR, rename the fan to Indoor Fan Speed.
+    # For model: AIR, rename the fan to Indoor fan speed.
     # AIR-only probes (enable with model: AIR):
     # air_coil_th5_temperature:
-    #   name: Air Coil Th5 Temperature
+    #   name: Air coil TH5 temperature
     # air_coil_th6_temperature:
-    #   name: Air Coil Th6 Temperature
+    #   name: Air coil TH6 temperature
     # gas_line_th3_temperature:
-    #   name: Gas Line Th3 Temperature
+    #   name: Gas line TH3 temperature
     # outdoor_exchanger_thor1_temperature:
-    #   name: Outdoor Exchanger ThoR1 Temperature
+    #   name: Outdoor exchanger ThoR1 temperature
     # unknown_sensor_55_56:
-    #   name: Unknown Sensor 55-56 (Unconfirmed)
+    #   name: Unknown sensor 55-56 (unconfirmed)
     indoor_fan_speed:
-      name: Indoor Fan Speed (Unconfirmed)
+      name: Indoor fan speed (unconfirmed)
     peak_energy_tariff:
-      name: Peak Energy Tariff
+      name: Peak energy tariff
     off_peak_energy_tariff:
-      name: Off-Peak Energy Tariff
+      name: Off-peak energy tariff
     program_a_schedule:
       name: Program A schedule
     program_b_schedule:
@@ -87,58 +96,58 @@ aldes_usb:
     program_d_schedule:
       name: Program D schedule
     top_version:
-      name: Top Version
+      name: Top version
     bottom_version:
-      name: Bottom Version
+      name: Bottom version
     heating_minimum:
-      name: Heating Minimum
+      name: Heating minimum
     heating_maximum:
-      name: Heating Maximum
+      name: Heating maximum
     cooling_minimum:
-      name: Cooling Minimum
+      name: Cooling minimum
     cooling_maximum:
-      name: Cooling Maximum
+      name: Cooling maximum
     outside_temperature:
-      name: Outside Temperature
+      name: Outside temperature
     dhw_top_temperature:
-      name: Dhw Top Temperature
+      name: DHW top temperature
     dhw_bottom_temperature:
-      name: Dhw Bottom Temperature
+      name: DHW bottom temperature
     gas_temperature:
-      name: Gas Temperature
+      name: Gas temperature
     outside_exchanger_temperature:
-      name: Outside Exchanger Temperature
+      name: Outside exchanger temperature
     compressor_outlet_temperature:
-      name: Compressor Outlet Temperature
+      name: Compressor outlet temperature
     dhw_energy:
-      name: Dhw Energy
+      name: DHW energy
     cooling_energy:
-      name: Cooling Energy
+      name: Cooling energy
     heating_energy:
-      name: Heating Energy
+      name: Heating energy
     total_energy:
-      name: Total Energy
+      name: Total energy
     dhw_cost:
-      name: Dhw Cost
+      name: DHW cost
     cooling_cost:
-      name: Cooling Cost
+      name: Cooling cost
     heating_cost:
-      name: Heating Cost
+      name: Heating cost
     total_cost:
-      name: Total Cost
+      name: Total cost
     program_a:
-      name: Program A
+      name: Debug program A raw schedule
     program_b:
-      name: Program B
+      name: Debug program B raw schedule
     program_c:
-      name: Program C
+      name: Debug program C raw schedule
     program_d:
-      name: Program D
+      name: Debug program D raw schedule
   id: gateway
   active_temperature_setback:
-    name: Active Temperature Setback
+    name: Active temperature setback
   valve_routing:
-    name: Valve Routing (Unconfirmed)
+    name: Valve routing (unconfirmed)
   time_id: pac_time
   pac_clock:
     name: PAC clock
@@ -146,46 +155,34 @@ aldes_usb:
   allow_writes: false
   automatic_recovery: false
   raw_logging: true
-  rewrite_current_setpoint:
-    name: Rewrite current setpoint experimental
-  experimental_k6_16:
-    name: Experimental K6 16 C
-  experimental_k6_zero:
-    name: Experimental K6 restore zero
   experimental_k1_plus:
-    name: Experimental K1 +0.5 C
+    name: Debug K1 +0.5 °C
   experimental_k1_minus:
-    name: Experimental K1 -0.5 C
+    name: Debug K1 -0.5 °C
   pong_13:
-    name: Pong 0x13
+    name: Debug pong 0x13
   ack_20:
-    name: ACK 0x20
+    name: Debug ACK 0x20
   ack_21:
-    name: ACK 0x21
+    name: Debug ACK 0x21
   ack_22:
-    name: ACK 0x22
+    name: Debug ACK 0x22
   ack_23:
-    name: ACK 0x23
+    name: Debug ACK 0x23
   ack_24:
-    name: ACK 0x24 experimental
+    name: Debug ACK 0x24
   ack_25:
-    name: ACK 0x25
+    name: Debug ACK 0x25
   ack_26:
-    name: ACK 0x26
+    name: Debug ACK 0x26
   ack_27:
-    name: ACK 0x27
+    name: Debug ACK 0x27
   ack_28:
-    name: ACK 0x28
-  navigation_test:
-    name: Advance report 21
-  advance_page22:
-    name: Advance report 22
-  advance_page23:
-    name: Advance report 23
+    name: Debug ACK 0x28
   reconnect_usb:
-    name: Reconnect USB
+    name: Debug reconnect USB
   reset_usb:
-    name: Reset USB stack
+    name: Debug reset USB stack
   zones:
     - zone: 1
       climate:
@@ -238,7 +235,7 @@ aldes_usb:
     last_report_age:
       name: Last valid report age
     report21_fresh:
-      name: Report 21 fresh
+      name: Report 0x21 fresh
     writes_available:
       name: Writes available
     usb_mounted:
@@ -254,25 +251,23 @@ aldes_usb:
     last_command:
       name: Last command result
     report_age:
-      name: Report 21 age
+      name: Report 0x21 age
     rx_packets:
       name: USB RX packets
     valid_frames:
       name: Valid frames
-    invalid_frames:
-      name: Invalid frames
     usb_errors:
       name: USB errors
     queue_overflows:
       name: USB queue overflows
     get_line_coding:
-      name: GET LINE CODING
+      name: USB CDC get line coding requests
     set_line_coding:
-      name: SET LINE CODING
+      name: USB CDC set line coding requests
     set_control_line_state:
-      name: SET CONTROL LINE STATE
+      name: USB CDC set control line state requests
     send_break:
-      name: SEND BREAK
+      name: USB CDC send break requests
     recovery_attempts:
       name: Recovery attempts
     device_descriptors:

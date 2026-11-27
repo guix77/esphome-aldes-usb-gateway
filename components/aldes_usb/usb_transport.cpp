@@ -35,6 +35,7 @@ struct EnumerationCounters {
 EnumerationCounters enumeration{};
 portMUX_TYPE trace_mux = portMUX_INITIALIZER_UNLOCKED;
 std::atomic<uint8_t> installed{0}, tx_phase{0};  // idle / deferred / armed
+std::atomic<bool> detailed_tracing{false};
 enum ReconnectPhase : uint8_t { IDLE, DISCONNECT_QUEUED, DISCONNECTED, CONNECT_QUEUED };
 std::atomic<uint8_t> reconnect_phase{IDLE}, require_new_mount{0};
 std::atomic<uint8_t> attached_since_start{0};
@@ -272,6 +273,9 @@ const usbd_class_driver_t driver = {
 };
 }  // namespace
 
+void set_detailed_tracing(bool enabled) {
+  if (!installed.load()) detailed_tracing.store(enabled);
+}
 bool start(bool require_fresh_mount) {
   if (installed.load()) return true;
   if (events == nullptr) events = xQueueCreate(32, sizeof(Event));
@@ -332,7 +336,7 @@ void service_reconnect(uint32_t now) {
     usbd_defer_func(deferred_connect, nullptr, false);
 }
 void service_diagnostics() {
-  if (!installed.load()) return;
+  if (!installed.load() || !detailed_tracing.load()) return;
   uint32_t reset_id = 0, elapsed = 0;
   bool due = false;
   portENTER_CRITICAL(&trace_mux);
@@ -394,7 +398,8 @@ void trace_dcd_event(const dcd_event_t *event, bool in_isr) {
   } else if (event->event_id == DCD_EVENT_UNPLUGGED) {
     entry.kind = TraceKind::UNPLUGGED;
   } else return;
-  trace(entry, in_isr);
+  // Descriptor counts stay available without collecting every SETUP request.
+  if (entry.kind != TraceKind::SETUP || detailed_tracing.load()) trace(entry, in_isr);
 }
 }  // namespace esphome::aldes_usb::usb
 
@@ -417,7 +422,7 @@ extern "C" esp_err_t __real_esp_intr_alloc(int, int, intr_handler_t, void *, int
 extern "C" esp_err_t __wrap_esp_intr_alloc(int source, int flags, intr_handler_t handler, void *arg,
                                           intr_handle_t *ret_handle) {
   using namespace esphome::aldes_usb::usb;
-  if (source != ETS_USB_INTR_SOURCE || flags != ESP_INTR_FLAG_LOWMED ||
+  if (!detailed_tracing.load() || source != ETS_USB_INTR_SOURCE || flags != ESP_INTR_FLAG_LOWMED ||
       reinterpret_cast<uintptr_t>(arg) != 0x0100 || handler == nullptr)
     return __real_esp_intr_alloc(source, flags, handler, arg, ret_handle);
   original_usb_irq = handler; original_usb_irq_arg = arg;

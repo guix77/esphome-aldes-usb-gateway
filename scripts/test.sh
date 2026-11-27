@@ -12,6 +12,7 @@ python3 "$ROOT/tests/test_vectors.py" "$ROOT/build/tests/protocol"
   "$ROOT/components/aldes_usb/usb_transport.cpp" "$ROOT/tests/test_usb_transport.cpp" \
   -o "$ROOT/build/tests/usb_transport"
 "$ROOT/build/tests/usb_transport"
+"$ROOT/build/tests/usb_transport" --no-trace
 "${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror -Wno-missing-field-initializers -g -fsanitize=address,undefined \
   -I "$ROOT/tests/stubs" -I "$ROOT/components/aldes_usb" \
   "$ROOT/components/aldes_usb/protocol.cpp" "$ROOT/components/aldes_usb/usb_transport.cpp" \

@@ -1,3 +1,9 @@
+> **Archived USB investigation.** Current activation and names are documented in
+> [developer tools](development.md). Detailed IRQ/EP0, SETUP and raw frame
+> captures now require both `developer_mode: true` and `raw_logging: true`, plus
+> DEBUG logger level. With tracing disabled, IRQ registration uses the original
+> driver handler directly. Earlier DMA descriptions below are historical.
+
 > **Current experiment:** The installed component is configured for DWC2
 > Slave/IRQ mode (DMA disabled). RXFLVL interrupts include a `FIFO` log with
 > `GRXSTSR`, a non-popping peek of the first queued receive status. The driver
@@ -26,7 +32,7 @@ aldes_usb:
   allow_writes: false
   automatic_recovery: false
   reconnect_usb:
-    name: Reconnect USB
+    name: Debug reconnect USB
 ```
 
 The action is accepted only in developer mode, with the USB stack
@@ -56,7 +62,7 @@ default. Existing device YAML needs no change. Optional customization:
 ```yaml
 aldes_usb:
   reset_usb:
-    name: Reset USB stack
+    name: Debug reset USB stack
 ```
 
 This is the full-reset comparison experiment. The existing Reconnect USB
@@ -194,7 +200,8 @@ that the PAC sent no SETUP on the wire. In this DMA driver, the SETUP event is
 emitted after the EP0 OUT setup-phase-done interrupt. The added instrumentation
 observes the earlier hardware stage without changing DMA mode or EP0 handling.
 
-No additional YAML is needed. INFO logs now include:
+During this investigation no additional YAML was needed. These detailed logs
+now require the two development options above and DEBUG logging:
 
 ```text
 EP0 USB IRQ observer registered

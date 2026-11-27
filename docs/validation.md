@@ -612,3 +612,89 @@ notamment la progression des trois rapports, restent à valider sur matériel.
 Les quatre sondes AIR et la post-ventilation sont confirmées par les [trames et relevés](report24-reverse-engineering.md#validation-ihm-complémentaire--27-novembre-midi). Le rapport 0x24 commence à 11:47:11 et revient spontanément à 0x21 à 11:49:31, après environ 2 min 20 s, sans ACK de sortie ni changement de consigne observable. K3 passe de 15,25 à 15,43 °C entre les rapports 0x21 entourant l'excursion : une actualisation des thermostats pourrait expliquer le retour, sans preuve causale. K1 est remis à 16 °C vers 11:55 alors que 0x21 est déjà actif ; ce n'est pas une preuve de transition. K2 et K3 sont OFF. Les écritures redeviennent disponibles dès le retour observé.
 
 Des intervalles d'environ 80 s entre rapports 0x20, avec refus d'ACK20 faute de fraîcheur et disponibilité PAC temporairement OFF, sont observés. Les réceptions de logs parfois groupées et retardées limitent la précision temporelle. Horloges Aldes, iPhone et Home Assistant concordantes en heure d'hiver ; l'IHM affiche toutefois mardi 27 novembre alors que le 27 novembre 2026 est un vendredi. Versions TOP 0x8134 et BOT 0x03 confirmées.
+
+
+## Acquisitions automatiques — après-midi du 27 novembre 2026
+
+Journal fourni de 14:31 à 14:47 : 47 trames complètes vérifiées en longueur et
+checksum (44 × 0x21, 2 × 0x20, 1 × 0x26). ACK25 automatique à 14:32:24.475,
+0x26 et ACK26 à 14:32:30, puis retour 0x21. ACK21 à 14:33:31.002 mène à 0x20 ;
+ACK20 à 14:33:51.904 est livré après 78 997 ms. À 14:35:10.912, 0x20 précède
+0x21 de 8 ms ; écritures disponibles à 14:35:11.748. Deux interruptions reconnues,
+aucun nouveau rejet protocolaire après ce retour. Les informations réseau et
+identifiants du journal ne sont pas recopiés dans les captures publiques.
+
+La temporisation technique est de quinze minutes depuis le départ, non depuis
+le retour : admissibilité dès 14:48:31, après la fin du journal joint. Le départ
+ultérieur à 14:48:50 est compatible avec une acquisition énergétique prioritaire
+vers 14:47:30–50 suivie du repos d'une minute, mais cette séquence intermédiaire
+n'est pas vérifiée faute de journal correspondant.
+
+Compléments rapportés par l'utilisateur, hors du journal brut disponible :
+parcours 21 → 22 → 23 → 24 à partir de 14:48:50 ; limites PAC 16–24 °C chauffage,
+22–31 °C refroidissement. Premier 24 à 14:49:50, deuxième à 14:50:10 suivi d'une
+suspension sans variation K1 envoyée, troisième à 14:50:30. Retour spontané à 21
+à 14:50:50, écritures et statut ready à 14:50:51 : 60 s sur 24, excursion 120 s.
+K1/K2 restent à 16 °C et K3 OFF. K3 passe de 17,25 à 17,75 °C : compatible avec
+l'hypothèse d'actualisation des thermostats, sans preuve causale.
+
+Tous les rapports utiles ont donc été acquis automatiquement sur cette AIR.
+Le retour transactionnel K1 de cette implémentation reste non validé matériellement.
+Le message de suspension pouvait rester affiché malgré un retour opérationnel.
+La branche de retour regroupait plusieurs refus sous un message unique ; le
+journal manquant ne permet pas d'isoler un prédicat. La réconciliation ultérieure
+est compatible avec un journal enregistré avant refus de soumission. Les
+événements pendant commit NVS sont désormais un report de soumission testé,
+avec raisons distinctes pour les refus permanents et message de retour normal.
+
+Décision v0.1.0 : 21 permanent, 26 automatique ; technique à la demande. Voir
+[acquisition](automatic-acquisition.md) et [inventaire/politique des données](data-policy.md).
+
+
+## Component cleanup — 27 November 2026
+
+This is a software validation, not a new hardware result. The three Advance
+buttons, K6 writes and unchanged-K1 rewrite are removed. K1 ±0.5 °C remain as
+manual debug primitives with explicit write permission, fresh same-generation
+setting/mode evidence and the applicable effective limits. Their YAML keys are
+retained. See [developer tools and HA migration](development.md).
+
+The actual native driver suite runs with detailed tracing both enabled and
+disabled. Disabled mode forwards IRQ registration parameters, callback and
+return code directly, takes no EP0 snapshots, and retains the same descriptor,
+CDC, RX/TX, ZLP, overflow, reset/reconnect and no-replay assertions. Enabled mode
+retains the read-only register, original-callback-once and bounded-trace checks.
+The component suite checks the four developer/raw combinations, raw RX/TX
+visibility, ordinary write bytes/readback and acquisition/return sequences.
+Manual K1 tests cover permission refusal, unknown/off mode, stale evidence,
+invalid steps, current/target bounds, PAC versus fallback limits, busy state,
+reset generations, framing faults, logging delays and timer rollover.
+
+The five acquisition-controller functions were compared with the workspace
+snapshot taken before cleanup: their logic is unchanged after accounting for
+removed Advance-only guards, shared helper/origin renames and log wording.
+The shared K1 session admission is renamed, without changing its implementation.
+Persistent return journals, timing, admission, reconciliation and recovery
+budgets remain covered by the existing tests. No firmware was uploaded and no
+Home Assistant registry/history was changed.
+
+Executed after cleanup: native ASan/UBSan suites passed; 51 YAML validation
+cases passed; six ESP32-S3/ESP-IDF builds passed without compiler warnings:
+user AQUAAIR example (INFO), all four developer/raw combinations (DEBUG), and
+the personal AIR configuration with fictional credentials (DEBUG). The real
+personal YAML also passed schema validation. Compilation used an isolated
+staging directory and never contacted or uploaded to a device.
+
+
+## Reported follow-up — manual acquisitions and technical monitoring
+
+The owner reports successful bounded manual-acquisition retries and automatic
+monitoring exit with confirmed K1 restoration on the reference T.One AIR.
+During monitoring, 17:10:02–17:20:02, K1/K2/K3 temperatures changed from
+19.62/18.50/19.00 °C to 19.25/18.37/17.93 °C without an observed spontaneous
+0x21 return. The automatic exit changed K1 from 16 to 16.5 °C and restoration
+to 16 °C was confirmed. The exact internal update time is unknown; an
+event-triggered temperature navigation hypothesis remains unproven. Full raw
+logs for this particular session have not been independently inspected here.
+The ten-minute client timer starts with the first valid 0x24; it is not a PAC
+timeout. See [navigation findings](usb-navigation-findings.md).

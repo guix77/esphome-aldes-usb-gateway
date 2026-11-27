@@ -320,38 +320,6 @@ static void test_schedule_format() {
   assert(format_schedule(schedule.days[0],false)=="Mon-Fri 07:00-09:00, 17:00-22:00; Sat-Sun 08:00-23:00");
   f.bytes[118]^=1;assert(!decode23(f,schedule));
 }
-static void test_rewrite24_session_guard() {
-  Session session;session.set_options(true,false);session.set_mounted(true);
-  Frame f{};f.size=sizeof(capture_24);std::copy(capture_24,capture_24+f.size,f.bytes.begin());
-  f.bytes[5]=0x3A;f.bytes[6]=0x07;seal(f.bytes.data(),f.size);session.observe(f,100);
-  Command command;assert(setpoint_command(0,18.5f,command));
-  Command forged=command;forged.frame.bytes[81]=0;seal(forged.frame.bytes.data(),forged.frame.size);
-  assert(!session.begin_rewrite24(forged,101));assert(!session.begin(command,101));
-  assert(session.begin_rewrite24(command,101));assert(!session.begin_rewrite24(command,102));
-}
-static void test_experimental_k6() {
-  Command normal; assert(!setpoint_command(5, 0, normal));
-  for (bool restore : {false, true}) {
-    Command c = experimental_k6_command(restore);
-    assert(c.zone == 5 && c.value == (restore ? 0 : 1600));
-    assert(c.frame.bytes[23] == (restore ? 0 : 0x40) && c.frame.bytes[24] == (restore ? 0 : 0x06));
-    unsigned sum=0;for(unsigned i=0;i<c.frame.size;i++)sum+=c.frame.bytes[i];assert((sum & 255)==0);
-    for (unsigned i=13; i<23; i++) assert(c.frame.bytes[i] == 0xff);
-    assert(c.frame.bytes[81] == 0xff && c.frame.bytes[82] == 0xff);
-    Session s; s.set_options(true,false); s.set_mounted(true);
-    Frame f{}; f.size=sizeof(capture_24); std::copy(capture_24,capture_24+f.size,f.bytes.begin());
-    s.observe(f,100); Command forged=c; forged.frame.bytes[81]=0; seal(forged.frame.bytes.data(),forged.frame.size);
-    assert(!s.begin_experimental_k6(forged,101)); assert(!s.begin(c,101));
-    assert(s.begin_experimental_k6(c,101)); assert(!s.begin_experimental_k6(c,102));
-    s.delivered(true,103); assert(s.status==CommandStatus::AWAITING_READBACK);
-    auto readback=make_frame(0x21,90); readback.bytes[0]=0xff;
-    readback.bytes[23]=c.value&255;readback.bytes[24]=c.value>>8;seal(readback.bytes.data(),readback.size);
-    s.observe(readback,104);assert(s.status==CommandStatus::CONFIRMED);
-  }
-  Session stale;stale.set_options(true,false);stale.set_mounted(true);
-  Frame f{};f.size=sizeof(capture_24);std::copy(capture_24,capture_24+f.size,f.bytes.begin());stale.observe(f,100);
-  assert(!stale.begin_experimental_k6(experimental_k6_command(false),60101));
-}
 static void test_experimental() {
   Schedule23 schedule;auto f=make_frame(0x23,119);f.bytes[5]=0x80;f.bytes[6]=1;f.bytes[8]=0xA5;seal(f.bytes.data(),f.size);
   assert(decode23(f,schedule) && schedule.days[0][0]==0xA5000180); // preserve unknown upper bits
@@ -400,7 +368,7 @@ static void test_captured_energy_acquisition() {
 int main(int argc,char **argv) {
  test_initial_enumeration_and_recovery();
  test_navigation_write_readiness();
- test_rewrite24_session_guard();test_experimental_k6();test_schedule_format();
+ test_schedule_format();
  test_captured_energy_acquisition();
  test_real_secondary();
   if(argc==3 && std::string(argv[1])=="capture") {

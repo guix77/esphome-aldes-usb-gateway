@@ -33,21 +33,46 @@ def add_air_probes(c):
         c["aldes_usb"]["secondary"].pop(key, None)
     c["aldes_usb"]["secondary"].update({key: {"name": key} for key in air_probes})
 case("AIR technical probes", True, add_air_probes)
+case("AIR explicit fan disabled override", True, lambda c: (add_air_probes(c), c["aldes_usb"]["secondary"]["indoor_fan_speed"].update(disabled_by_default=True)))
+case("AquaAIR explicit fan enabled override", True, lambda c: c["aldes_usb"]["secondary"]["indoor_fan_speed"].update(disabled_by_default=False))
 def add_unknown(c):
     add_air_probes(c)
     c["aldes_usb"]["secondary"]["unknown_sensor_55_56"] = {"name": "Unknown Sensor 55-56 (Unconfirmed)"}
 case("AIR unknown sensor", True, add_unknown)
 case("AquaAIR rejects unknown AIR sensor", False, lambda c: c["aldes_usb"]["secondary"].update(unknown_sensor_55_56={"name":"unknown"}))
 case("AquaAIR rejects AIR technical probe", False, lambda c: c["aldes_usb"]["secondary"].update(air_coil_th5_temperature={"name":"probe"}))
+def enable_polling(c):
+    add_air_probes(c)
+    c["aldes_usb"].update(allow_writes=True, secondary_polling={"enabled":True, "technical_interval":"15min", "allow_temporary_setpoint_return":True})
+case("automatic AIR acquisition", True, enable_polling)
+case("technical interval too short", False, lambda c: c["aldes_usb"].update(secondary_polling={"technical_interval":"1min"}))
+case("temporary return requires writes", False, lambda c: c["aldes_usb"].update(model="AIR",secondary_polling={"enabled":True,"allow_temporary_setpoint_return":True}))
+case("temporary return rejects AquaAIR", False, lambda c: c["aldes_usb"].update(allow_writes=True,secondary_polling={"enabled":True,"allow_temporary_setpoint_return":True}))
+def user_acquisition(c):
+    c["aldes_usb"]["developer_mode"]=False
+    for key in ("refresh_system_information","refresh_tariffs_and_limits","refresh_weekly_schedules","start_technical_monitoring","resume_normal_operation","temperature_limits_source","effective_heating_min","effective_heating_max","effective_cooling_min","effective_cooling_max"):
+        c["aldes_usb"][key]={"name":key}
+    c["aldes_usb"].update(fallback_temperature_limits={"heating_min":16,"heating_max":24,"cooling_min":22,"cooling_max":31},pac_identity="test-unit")
+case("user acquisition buttons and local limits",True,user_acquisition)
+case("inverted fallback limits",False,lambda c:c["aldes_usb"].update(fallback_temperature_limits={"heating_min":25,"heating_max":24}))
+case("fractional fallback limits",False,lambda c:c["aldes_usb"].update(fallback_temperature_limits={"heating_min":16.1}))
+case("empty PAC identity",False,lambda c:c["aldes_usb"].update(pac_identity=""))
 case("clock requires time source", False, lambda c: c["aldes_usb"].pop("time_id"))
 case("separate setpoint numbers removed", False, lambda c: c["aldes_usb"]["zones"][0].update(setpoint={"name":"obsolete"}))
+for developer in (False, True):
+    for raw in (False, True):
+        case(f"logging developer={developer} raw={raw}", True,
+             lambda c, developer=developer, raw=raw: c["aldes_usb"].update(developer_mode=developer, raw_logging=raw))
+case("user USB diagnostics", True, lambda c: c["aldes_usb"].update(developer_mode=False,
+     diagnostics={key: {"name":key} for key in ("status","active_page","last_command","usb_errors","queue_overflows","bus_resets","recovery_attempts","report26_age")}))
 case("complete six-zone diagnostic", True, lambda c: None)
 case("explicit settings writes", True, lambda c: c["aldes_usb"].update(allow_writes=True))
 case("removed individual off option", False, lambda c: c["aldes_usb"].update(experimental_individual_off=True))
 case("developer tools suppressed while writing", True, lambda c: c["aldes_usb"].update(developer_mode=False, allow_writes=True))
 case("developer tools with writes", True, lambda c: c["aldes_usb"].update(developer_mode=True, allow_writes=True))
 case("passive minimal", True, lambda c: c.update(aldes_usb={}))
-case("diagnostic navigation button", True, lambda c: c["aldes_usb"].update(navigation_test={"name":"Test USB navigation"}))
+for removed in ("navigation_test", "advance_page22", "advance_page23", "rewrite_current_setpoint", "experimental_k6_16", "experimental_k6_zero"):
+    case("removed tool " + removed, False, lambda c, key=removed: c["aldes_usb"].update({key: {"name": "Removed"}}))
 case("custom diagnostic reconnect button", True, lambda c: c["aldes_usb"].update(reconnect_usb={"name":"Reconnect USB manually"}))
 case("custom diagnostic full reset button", True, lambda c: c["aldes_usb"].update(reset_usb={"name":"Reset USB stack manually"}))
 def all_entities(c):
@@ -83,23 +108,44 @@ for name, expected, config in cases:
             assert validated["developer_mode"] == config["aldes_usb"].get("developer_mode", False)
             assert validated["last_message"]["entity_category"] == "diagnostic"
             assert not validated["last_message"].get("disabled_by_default", False)
+            for key in [*(f"ack_{p:02x}" for p in range(0x20, 0x29)), "pong_13", "experimental_k1_plus", "experimental_k1_minus", "reconnect_usb", "reset_usb"]:
+                if key in validated and "disabled_by_default" not in config["aldes_usb"].get(key, {}):
+                    assert not validated[key].get("disabled_by_default", False), key
+            for key in ("rx_packets", "valid_frames", "invalid_frames", "get_line_coding", "set_line_coding", "set_control_line_state", "send_break", "device_descriptors", "configuration_descriptors", "string_descriptors", "trace_drops", "report_age", "last_report_age", "recognized_interruptions", "report24_age", "command_pending", "report21_fresh"):
+                if key in validated.get("diagnostics", {}) and "disabled_by_default" not in config["aldes_usb"].get("diagnostics", {}).get(key, {}):
+                    assert not validated["diagnostics"][key].get("disabled_by_default", False), key
+            for key in ("refresh_system_information", "refresh_tariffs_and_limits", "refresh_weekly_schedules", "start_technical_monitoring", "resume_normal_operation"):
+                if key in validated:
+                    assert validated[key]["entity_category"] == "diagnostic"
+                    assert not validated[key].get("disabled_by_default", False)
             secondary = validated.get("secondary", {})
+            for key in ("program_a", "program_b", "program_c", "program_d"):
+                if key in secondary and "disabled_by_default" not in config["aldes_usb"].get("secondary", {}).get(key, {}):
+                    assert not secondary[key].get("disabled_by_default", False), key
             for key in ("outside_temperature", "heating_energy", "total_energy"):
                 if key in secondary:
                     assert secondary[key].get("entity_category") != "diagnostic"
                     assert not secondary[key].get("disabled_by_default", False)
             for key in ("program_a_schedule", "program_b_schedule", "program_c_schedule", "program_d_schedule"):
                 if key in secondary:
-                    assert secondary[key]["disabled_by_default"] is True
+                    assert secondary[key]["disabled_by_default"] is False
                     assert secondary[key].get("entity_category") != "diagnostic"
-            for key in ("top_version", "heating_minimum", "dhw_top_temperature", "heating_cost", "peak_energy_tariff", "off_peak_energy_tariff", "indoor_fan_speed"):
+            for key in ("dhw_top_temperature", "dhw_cost"):
                 if key in secondary:
                     assert secondary[key]["entity_category"] == "diagnostic"
                     assert secondary[key]["disabled_by_default"] is True
+            for key in ("top_version", "bottom_version", "heating_minimum", "heating_maximum", "cooling_minimum", "cooling_maximum", "peak_energy_tariff", "off_peak_energy_tariff"):
+                if key in secondary:
+                    assert secondary[key]["entity_category"] == "diagnostic" and not secondary[key]["disabled_by_default"]
+            if "indoor_fan_speed" in secondary:
+                assert secondary["indoor_fan_speed"]["disabled_by_default"] == config["aldes_usb"]["secondary"]["indoor_fan_speed"].get("disabled_by_default", validated["model"] == "AQUAAIR")
+            for key in ("heating_cost", "cooling_cost", "total_cost"):
+                if key in secondary:
+                    assert secondary[key]["disabled_by_default"] == config["aldes_usb"]["secondary"][key].get("disabled_by_default", validated["model"] == "AQUAAIR")
             for key in air_probes:
                 if key in secondary:
                     probe = secondary[key]
-                    assert probe["disabled_by_default"] is True and probe["entity_category"] == "diagnostic"
+                    assert probe["disabled_by_default"] is False and probe["entity_category"] == "diagnostic"
                     assert probe["device_class"] == "temperature" and probe["state_class"] == "measurement"
             if "unknown_sensor_55_56" in secondary:
                 unknown = secondary["unknown_sensor_55_56"]

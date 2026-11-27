@@ -17,6 +17,7 @@
 #include <iostream>
 namespace usb = esphome::aldes_usb::usb;
 static const usbd_class_driver_t *driver;
+static bool detailed=true;
 static void open_interfaces() {
  assert(driver->open(0,reinterpret_cast<const tusb_desc_interface_t *>(usb::CONFIG_DESCRIPTOR+9),58)==35);
  assert(driver->open(0,reinterpret_cast<const tusb_desc_interface_t *>(usb::CONFIG_DESCRIPTOR+44),23)==23);
@@ -39,8 +40,9 @@ static void test_enumeration(){
   const auto saved=event;__wrap_dcd_event_handler(&event,true);
   assert(fake_dcd_last_pointer==&event && fake_dcd_last_isr);
   assert(std::memcmp(&event,&saved,sizeof(event))==0);
-  usb::Trace trace;assert(usb::pop_trace(trace));assert(trace.kind==usb::TraceKind::SETUP);
-  assert(trace.value==descriptor && trace.index==0x0409 && trace.length==255 && trace.request_type==0x80);
+  usb::Trace trace;assert(usb::pop_trace(trace)==detailed);
+  if(detailed) {assert(trace.kind==usb::TraceKind::SETUP);
+   assert(trace.value==descriptor && trace.index==0x0409 && trace.length==255 && trace.request_type==0x80);}
  }
  auto stats=usb::stats();assert(stats.device_descriptors==before.device_descriptors+1);
  assert(stats.configuration_descriptors==before.configuration_descriptors+1 && stats.string_descriptors==before.string_descriptors+1);
@@ -64,7 +66,7 @@ static void test_enumeration(){
  const auto overflows=usb::stats().overflows;const auto drops=usb::stats().trace_drops;
  event.event_id=DCD_EVENT_SETUP_RECEIVED;event.setup_received.bmRequestType=0x80;event.setup_received.bRequest=6;event.setup_received.wValue=0x0100;
  for(unsigned i=0;i<70;i++)__wrap_dcd_event_handler(&event,true);
- assert(usb::stats().trace_drops==drops+6 && usb::stats().overflows==overflows && !usb::pending_events());
+ assert(usb::stats().trace_drops==drops+(detailed?6:0) && usb::stats().overflows==overflows && !usb::pending_events());
  drain_traces();
 }
 static unsigned irq_calls=0;
@@ -145,6 +147,21 @@ static void test_ep0(){
  assert(fake_transfers.size()==transfers && !fake_deferred);
  USB_DWC.gintsts_reg.val=0;drain_traces();
 }
+static void test_no_ep0_observer(){
+ intr_handle_t handle{};const auto arg=reinterpret_cast<void *>(0x0100);
+ const auto calls=irq_calls, allocations=fake_irq_allocations;
+ assert(__wrap_esp_intr_alloc(ETS_USB_INTR_SOURCE,ESP_INTR_FLAG_LOWMED,original_irq,arg,&handle)==ESP_OK);
+ assert(fake_irq_handler==original_irq && fake_irq_arg==arg && fake_irq_ret==&handle);
+ assert(fake_irq_source==ETS_USB_INTR_SOURCE && fake_irq_flags==ESP_INTR_FLAG_LOWMED && fake_irq_allocations==allocations+1);
+ USB_DWC.gintsts_reg.val=(1U<<12)|(1U<<19);USB_DWC.gintmsk_reg.val=0xFFFFFFFF;
+ const auto registers=USB_DWC;const auto transfers=fake_transfers.size();
+ fake_irq_handler(arg);assert(irq_calls==calls+1 && std::memcmp(&registers,&USB_DWC,sizeof(registers))==0);
+ for(unsigned elapsed:{10,100,1000}){fake_time=elapsed*1000;usb::service_diagnostics();}
+ usb::Trace trace;assert(!usb::pop_trace(trace) && fake_transfers.size()==transfers && !fake_deferred);
+ fake_irq_result=-1;
+ assert(__wrap_esp_intr_alloc(ETS_USB_INTR_SOURCE,ESP_INTR_FLAG_LOWMED,original_irq,arg,&handle)==-1);
+ assert(fake_irq_handler==original_irq);fake_irq_result=ESP_OK;
+}
 static void test_reconnect(){
  fake_mounted=false;fake_time=5000000;const auto generation=usb::generation();
  const auto ins=fake_installs,unins=fake_uninstalls,disconnects=fake_disconnects,connects=fake_connects;
@@ -169,13 +186,16 @@ static void test_reconnect(){
  fake_connect_ok=false;fake_time=1599000;usb::service_reconnect(1599);deferred();assert(!usb::reconnecting());
  usb::service_reconnect(20000);assert(!fake_deferred);fake_connect_ok=true;lifecycle(TINYUSB_EVENT_ATTACHED);drain_traces();
 }
-int main() {
+int main(int argc, char **) {
+ detailed=argc==1;usb::set_detailed_tracing(detailed);
  uint8_t count;driver=usbd_app_driver_get_cb(&count);assert(count==1);
  assert(usb::start());assert(usb::start() && fake_installs==1);
+ // Live configuration must not replace an already-installed IRQ handler.
+ usb::set_detailed_tracing(!detailed);
  assert(std::memcmp(fake_config.descriptor.device,usb::DEVICE_DESCRIPTOR,18)==0);
  assert(fake_config.descriptor.string_count==4 && std::strcmp(fake_config.descriptor.string[3],"00000000001A")==0);
  assert(fake_config.descriptor.full_speed_config[7]==0xC0 && !fake_config.phy.self_powered);
- test_enumeration();test_ep0();test_reconnect();
+ test_enumeration();if(detailed)test_ep0();else test_no_ep0_observer();test_reconnect();
  open_interfaces();assert(fake_transfers.back().ep==1 && fake_transfers.back().size==64);
  auto *rx=fake_transfers.back().buffer;rx[0]=0xFA;rx[1]=0xFD;fake_time=1234000;
  const auto before=fake_transfers.size();driver->xfer_cb(0,1,XFER_RESULT_SUCCESS,64);
@@ -232,5 +252,5 @@ int main() {
  usb::service_reconnect(100000);assert(!fake_deferred && fake_connects==stopped_connects);
  drain_traces();usb::service_diagnostics();usb::Trace stopped_trace;assert(!usb::pop_trace(stopped_trace));
  usb::stop();
- std::cout<<"PASS: actual USB driver, descriptors, ISR setup tracing/forwarding, read-only EP0 IRQ/reset/polls/limits/forwarding, lifecycle, isolated trace overflow, nonblocking reconnect/rollover/cancellation, zero line coding, transfers, no replay\n";
+ std::cout<<"Detailed tracing="<<detailed<<"; PASS: actual USB driver, descriptors, ISR setup tracing/forwarding, read-only EP0 IRQ/reset/polls/limits/forwarding, lifecycle, isolated trace overflow, nonblocking reconnect/rollover/cancellation, zero line coding, transfers, no replay\n";
 }

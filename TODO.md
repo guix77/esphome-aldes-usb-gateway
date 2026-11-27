@@ -40,8 +40,8 @@
 
 - [ ] Résoudre le retour de `0x24` vers `0x21`, de manière déterministe et sans modifier les réglages de la PAC.
 - [ ] Privilégier une resynchronisation sans changement de réglage ; les deux retours après changement effectif de K1 sont une piste de dernier recours, pas une commande officielle.
-- [ ] Étudier un éventuel changement temporaire et réversible de consigne en dernier recours : modifications concurrentes externes, interruptions, livraison incertaine, absence de rejeu et restauration vérifiable de la consigne initiale. Ne rien automatiser avant conception et validation explicites.
-- [ ] Une fois le retour maîtrisé, automatiser la collecte `0x24` (température extérieure, fréquence compresseur demandée/réelle et champs confirmés selon modèle).
+- [x] Implémenter le retour temporaire K1 avec journal durable et tests ; validation matérielle de l’automatisation encore requise, voir le guide d’acquisition.
+- [x] Implémenter la collecte automatique `0x24`, activable explicitement sur AIR ; qualification matérielle avant publication.
 - [ ] Vérifier la préservation des mesures précédentes et la reprise des écritures après toute navigation secondaire.
 - [ ] Documenter les séquences validées et les échecs, avec captures et fixtures correspondantes.
 
@@ -239,6 +239,7 @@ Image
 - [ ] Distinguer les fonctions validées, les limitations et les appareils à tester ; rappeler que l'I-Bus n'est pas couvert.
 - [ ] Expliquer suffisamment le protocole USB pour que les autres développeurs puissent reprendre les résultats : rôles USB, énumération, rapports, réassemblage des paquets, navigation ACK, confirmations d'écriture, checksum, reprises et limites.
 - [ ] Présenter les découvertes sous trois angles : acquis de la communauté confirmés, nouveaux résultats de notre implémentation, questions encore ouvertes.
+- [ ] Présenter la navigation USB, les transitions variables, délais, cycle énergétique, retours 0x24, variations K1 et trames interrompues ou hybrides ; distinguer captures, observations rapportées et hypothèses, et relier la [synthèse technique en anglais](docs/usb-navigation-findings.md).
 - [ ] Illustrer le cas reproductible des rapports `0x21` incohérents lors des écritures (ancienne consigne, checksum de la nouvelle, puis rapport valide). Présenter l'actualisation non atomique du buffer PAC comme hypothèse fortement étayée, pas comme un fait établi.
 - [ ] Expliquer les rapports décodés (`0x20`, `0x21`, `0x22`, `0x23`, `0x24`, `0x26` selon leur niveau de validation) et les séquences réellement confirmées ; renvoyer vers la documentation détaillée pour les octets et captures complètes.
 - [ ] Faire un appel concret aux testeurs AquaAIR, T.Flow, InspirAIR et autres appareils USB, ainsi qu'aux développeurs intéressés par les bouches et les champs inconnus.
@@ -276,3 +277,30 @@ Image
 ## Protocol reverse engineering
 
 - [ ] Après publication : rapprochement exhaustif USB / Modbus utilisateur / Modbus télécommande.
+
+## Acquisition automatique — implémentation
+
+- [x] Contrôleur partagé énergie/technique, échéances par rapport et nouvelles tentatives initiales temporisées.
+- [x] Éligibilité avant départ, K1 frais de 0x24, journal durable et restauration par readback ; tests natifs.
+- [x] Configuration quotidienne : énergie automatique, technique à la demande ; option périodique expérimentale conservée.
+- [x] Compiler pour ESP32-S3 et valider les configurations YAML.
+- [ ] Qualifier sur matériel AIR selon [le protocole](docs/automatic-acquisition.md#validation-avant-publication), avant d’annoncer la fonction opérationnelle.
+
+## Politique des données et acquisitions à la demande
+
+- [x] Boutons utilisateur indépendants du mode développeur, surveillance bornée et sortie explicite.
+- [x] Limites officielles par mode, secours YAML facultatifs, cache PAC lié à une identité explicite, diagnostics des limites utilisées.
+- [x] Inventaire exhaustif des entités ; conservation RAM distincte de Recorder et NVS.
+- [x] Invalidation immédiate des mesures 24 à la sortie, sur perte de communication et fraîcheur ; aucun cache flash de télémétrie.
+- [x] Paramètres et compteurs conservés entre rapports ; NVS minimale avec justification fonctionnelle.
+- [ ] Qualification matérielle des nouvelles actions, retour K1, messages et états HA unknown/unavailable, sans suppression d'historique.
+
+
+## Revue de cohérence et instrumentation — 27 novembre
+
+- [x] Noms en sentence case, primitives Debug séparées des cinq actions utilisateur.
+- [x] Retirer les trois Advance, les écritures K6 et la réécriture identique K1.
+- [x] Conserver K1 ±0,5 °C avec autorisation, fraîcheur, provenance USB et limites applicables.
+- [x] Rendre les captures IRQ/EP0 et les dumps bruts conditionnels au mode développeur et à raw logging.
+- [x] Préserver le contrôleur d’acquisition et les mécanismes de robustesse ; vérifier les quatre combinaisons de journalisation.
+- [x] Documenter la migration des entités HA et les changements de chaînes des modes dans `docs/development.md`.

@@ -37,6 +37,8 @@ struct Trace {
   EP0Snapshot ep0{};
 };
 bool start(bool require_fresh_mount = false);
+// Configure before start(); never replace a live interrupt handler.
+void set_detailed_tracing(bool enabled);
 bool stop();
 bool submit(const uint8_t *data, size_t size);
 bool pop(Event &out);

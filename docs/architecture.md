@@ -1,5 +1,11 @@
 # Technical analysis and architecture
 
+Current application acquisition: see [automatic acquisition](automatic-acquisition.md).
+Current primitive tools and opt-in USB instrumentation: see [development](development.md).
+The historical research notes below describe the original design; the automatic
+controller now owns secondary/energy excursions and a durable K1 return journal.
+Hardware observations are maintained in [validation](validation.md).
+
 Research and first software validation: 24 November 2026. No ESP32 or PAC was
 connected during development. The target installation is a T.One AIR with
 three outlets; component configuration permits any documented K1–K6 subset.
@@ -44,12 +50,12 @@ No controlled ESP32 A/B capture is available in the reviewed references.
 | Standard descriptors differ | Pico descriptor source and HACF #505: generic macros add an IAD and use a different device class. Identity fidelity is justified; it is not proof that every difference independently prevents enumeration. |
 | A 3-second TX timeout was too short | HACF #587 records USB completion after13.587s; #589 records4.860s/4.250s. An established cause of premature cancellation on the Pico. Retain90s; do not confuse host polling delay with firmware malfunction. |
 | USB receipt is not application success | #594 reports an acknowledged group write without visible change, while individual masked writes worked. A new matching state is required. |
-| `41 21` is not a safe poll | #589 and upstream REPRODUCTION/VALIDATION describe a return to Hello, including truncated page 25. Never send it automatically or acknowledge the stable21 stream. |
+| `41 21` is not a safe poll | #589 and upstream REPRODUCTION/VALIDATION describe a return to Hello, including truncated page 25. Use it only to enter an explicitly enabled, bounded technical excursion; never as a periodic 21 poll. |
 | Framing assumptions were incomplete | Pico firmware's FA-only counter misses local FF-FD21; upstream Python raw reader accepts both. The embedded framer follows the latter. Header-like energy payload bytes are not independent reports. |
 | A guessed CRC was wrong | The CRC8-DARC hypothesis fits one Hello but not the112-byte public22; additive complement fits both. The public22 capture is a regression fixture here. |
 | Host enumeration can depend on PAC boot | Issue #3 reports an AquaAIR that did not enumerate on hotplug but did after a power cycle. This is installation-specific, not a rule for all PACs. |
 | Cable/power problems exist | HACF #612 reports a cable working on PC but not PAC. Supply current and ESP32 Wi-Fi peaks remain a hardware question; firmware cannot prove one-cable reliability. |
-| Other pages are not safe periodic telemetry | RD13 #619 reports startup-only data and page 4A lockups while trying to refresh. No automatic page 23/24/energy traversal is implemented. |
+| Other pages are not safe periodic telemetry | RD13 #619 reports startup-only data and page 4A lockups while trying to refresh. Automatic traversal is now explicitly opt-in; see the acquisition guide for guards and limits. |
 
 An ESP32 standard-CDC attempt can additionally collide with the native console,
 USB host component or pin usage. Those are architectural conflicts verified
@@ -135,7 +141,7 @@ This conservative behavior can require intervention; it prevents reboot loops
 from becoming a blind navigation retry mechanism. NVS failure disables TX.
 
 User settings are intentionally never persisted as a desired state or queue.
-There is no restoration or startup reconciliation of settings. The authenticated
+Ordinary user settings are never reconciled. Only the explicit temporary K1 return has a durable restoration journal. The authenticated
 ESPHome API replaces TCP AUTH/ARM/SEND/STOP: a validated API action authorizes
 one bounded send, and the request is consumed immediately. The Pico's TCP
 arm expiry and monotonically increasing transport IDs are not retained as a
@@ -160,7 +166,7 @@ a successful cancellation cannot undo partial receipt; its result stays
 
 ## Remaining limits
 
-There is no hardware proof for ESP32 enumeration, endpoint timing, power
+At the original design stage there was no hardware proof for ESP32 enumeration, endpoint timing, power
 stability, reconnection, OTA during PAC operation, Home Assistant UI rendering
 or any write. Upstream observations are limited to their reported hardware and
 firmware versions. T.One AIR compatibility, effective temperature ranges,
