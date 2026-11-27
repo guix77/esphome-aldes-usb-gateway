@@ -28,6 +28,9 @@ distinction. A FA-FD21 of unknown shape is not decoded as a known local report.
 
 ## Main report 0x21
 
+For a byte-by-byte inventory, corpus counts, unknown fields and differential
+investigations, see [the report 21 reverse-engineering audit](report21-reverse-engineering.md).
+
 The decoder requires exactly 90 bytes, `FF FD 5A FF 21`, FE at88 and a valid
 checksum. The report's calendar may be unset or wrong without invalidating
 otherwise valid settings. There is no automatic calendar correction.
@@ -38,9 +41,11 @@ otherwise valid settings. There is no automatic calendar correction.
 | 13–24 | Six LE16 /100 | K1–K6 setpoints |
 | 53–64 | Six signed LE16 /100 | Zone temperature values |
 | 73 | U8 | ECS gauge0–100;24/25 is reported as the lowest IHM bar |
+| 75–76 | LE16 /100 | Active temperature setback candidate in °C, published from the report |
 | 77–80 | LE32 FAT date/time | PAC local clock, retained by decoder |
 | 81 | U8 | Global air mode |
 | 82 | U8 | ECS mode |
+| 83 | U8 | Experimental valve routing candidate, unconfirmed |
 
 FAT dates use year 1980+(bits 25–31), month 21–24, day 16–20, hour 11–15,
 minute 5–10, second=(bits0–4)×2. Impossible dates, including leap-day errors,
@@ -169,10 +174,139 @@ ACK 27 a conduit à 28. ACK 26 depuis 26 a ramené 21 ou 24 selon la page
 précédente ; ACK 28 depuis 28 a ramené 24. Depuis 24, ACK 20, 21, 22, 23,
 26 et 28 n'ont pas changé la page active pendant les observations.
 
-La boucle 21 → ACK 25 → 26 → ACK 26 → 21 a été observée une fois sans
-changement de consigne. Il reste à confirmer sa reproductibilité ; le délai de
-retour spontané de six minutes n'est pas établi. Ces résultats ne démontrent
-pas que les contrôles sont des acquittements ou des sélecteurs de page.
+Nouvelle observation rapportée par l'utilisateur : 24 → ACK24 → Ping 4A →
+ACK21 est resté sur 4A pendant plus de trois minutes ; le Pong a ramené
+immédiatement 24. Cette occurrence écarte cette séquence comme retour fiable,
+sans établir le comportement dans tous les contextes. Les horodatages et le
+journal brut complet ne sont pas disponibles dans le dépôt pour vérification
+indépendante.
+
+La boucle 21 → ACK 25 → 26 → ACK 26 → 21 a depuis été validée manuellement
+et automatiquement sans changement de consigne. Lors de l'essai documenté le
+27 novembre, ACK 23 puis ACK 22 envoyés séparément depuis 21 ont été livrés,
+mais chacun a été suivi d'un nouveau 21 ; une interruption reconnue précédait
+chaque réponse. Un ACK 21 a conduit à 20 ; ACK 20, livré après 67,8 s, a été
+suivi de 20 puis de 21. Un nouvel ACK 21 a conduit directement à 23, puis ACK 23
+depuis 23 à 24. La durée entre soumission et livraison ne préjuge pas d'un
+délai de réaction applicative. Ces résultats ne démontrent pas que les
+contrôles sont des acquittements ou des sélecteurs de page.
+
+### Observations récentes : changement de consigne et tarif HP
+
+Résultats rapportés par l'utilisateur ; les journaux bruts correspondants ne
+sont pas joints ici pour vérification indépendante :
+
+- Depuis 24, la réécriture USB de K1 à sa valeur actuelle n'a pas provoqué
+  de retour observé à 21. Une modification effective de K1 par Modbus a été
+  suivie d'un retour à 21 après 13,5 s. Les deux essais diffèrent par la
+  valeur et par l'interface : ni l'une ni l'autre cause n'est isolée.
+- Le tarif HP de 22 aux offsets 87–88, entier LE16 en milli-euros/kWh, a été
+  confirmé par les variations `0E 01` (270) et `0F 01` (271), rapportées lors
+  de la modification du tarif. Cela ne définit aucune commande USB d'écriture.
+- Une modification du tarif HP depuis 20, sans ACK20, a été suivie de 22,
+  et non de 21 ; la transition 22 → ACK22 → 20 a également été observée.
+
+Ces résultats sont compatibles avec une sélection du rapport selon la catégorie
+du paramètre modifié, mais n'établissent ni causalité unique ni règle générale :
+page initiale, interface et contexte interne peuvent aussi intervenir. Un
+retour spontané à 21 a été observé sans changement de consigne détectable.
+
+Deux changements effectifs de K1 **exclusivement par USB depuis 24**, rapportés
+par l'utilisateur, ont aussi été suivis de 21 :
+
+| Demande | Livraison USB | Premier 21 valide | Consigne |
+|---|---|---|---|
+| 03:42:36 | 03:42:51.141 | 03:42:51.293 | 18 → 18,5 °C |
+| 03:47:15 | 03:47:31.124 | 03:47:31.273 | 18 → 17,5 °C |
+
+Dans les deux cas, une trame hybride avec les 64 premiers octets de 24 et une
+partie du suffixe de 21 est rejetée avant le 21 valide. Les restaurations à
+18 °C sont rapportées confirmées par USB, avec autres consignes et mode Air
+préservés. Ce contournement est reproductible sur cette installation dans les
+conditions testées ; il modifie effectivement une consigne et n'est pas un
+mécanisme officiel de navigation. La livraison USB ne remplace pas un readback.
+Les journaux bruts complets de ces essais ne sont pas joints au dépôt.
+
+Les essais rapportés de reconnexion logique, reset complet TinyUSB et redémarrage
+ESP32 ne garantissent pas un retour à 21. La réécriture USB de K1 à sa valeur
+courante et l'écriture K6 à 16 °C depuis 24 n'ont pas provoqué de retour immédiat ;
+pour K6 aucun effet persistant ni readback d'écriture effective ne sont établis.
+ACK21 depuis 4A n'a pas ramené 21 dans l'essai prolongé. Un retour spontané sans
+changement observable de consigne a néanmoins eu lieu après environ 13 min 40 s.
+La modification du tarif HP par Modbus depuis 20 a précédé un 22 sans ACK20.
+
+### Consigne d'une zone non installée : faisabilité non établie
+
+K4–K6 sont rapportées non installées et leurs consignes nulles sur cette PAC.
+Dans 21, K4 occupe les offsets 19–20 ; dans la commande 10, c'est le même
+emplacement LE16 /100, avec les autres consignes masquées. Cela ne démontre
+pas qu'une PAC accepte une écriture vers une zone sans thermostat, ni qu'elle
+ignore une éventuelle demande de cette zone. Les offsets correspondants de 24
+ne sont pas validés localement pour K4–K6.
+
+Sur cette installation, l'utilisateur confirme employer quotidiennement zéro
+en Modbus pour arrêter les zones : les thermostats radio passent sur OFF.
+Cette observation n'établit pas l'effet d'une écriture USB zéro sur K6 absente.
+Les retours communautaires divergent selon les installations.
+
+Deux boutons développeur distincts ciblent désormais K6 : `experimental_k6_16`
+émet 1600 centièmes et `experimental_k6_zero` émet zéro, y compris depuis un
+24 valide et frais ou un 21 valide et frais. Ils exigent `developer_mode`,
+`allow_writes`, une zone K6 non configurée dans le composant et les gardes
+habituelles de transport et de sérialisation. La configuration ne prouve pas
+l'absence physique de thermostat ou de bouche K6. Les boutons ne vérifient pas
+la valeur initiale K6 depuis 24, dont le champ n'est pas validé : vérifier
+indépendamment K6 avant l'essai. Le zéro reste refusé par les écritures
+ordinaires. Les deux actions sont indépendantes, sans restauration automatique
+ni rejeu ; USB livré, retour 21 et readback K6 concordant sont distincts.
+Le readback ne garantit pas l'état physique des bouches. Vérifier la
+restauration par 21 et indépendamment ; un timeout ou une livraison inconnue
+n'établit ni l'échec ni le succès. Les boutons nécessitent une configuration
+explicite ; l'essai matériel disponible n'a pas confirmé l'écriture effective.
+Aucun choix automatique de zone ou variation automatique n'est implémenté.
+
+Essai K6 rapporté par l'utilisateur : demande de 16 °C depuis 24 à
+03:26:18.750, livraison USB confirmée à 03:26:31.446, deux 24 valides à
+03:26:31.452 puis encore 24 à 03:26:51.443. Les champs potentiellement associés
+à K4–K6 restent nuls ; leur mapping dans 24 n'est pas validé. Aucun retour 21
+ni readback K6 n'est confirmé. La livraison ne démontre pas l'application de
+la consigne et l'essai ne démontre pas que la PAC ignore les zones absentes.
+
+### Variation manuelle expérimentale K1
+
+`experimental_k1_plus` et `experimental_k1_minus` demandent +0,5 ou −0,5 °C
+depuis la dernière consigne K1 d'un 21 ou 24 valide reçu depuis le démarrage,
+quel que soit le rapport actif et sans limite d'âge. Sans observation ils sont
+refusés ; provenance et âge sont journalisés. L'opérateur vérifie la valeur
+réelle indépendamment avant chaque essai. Ils exigent transport disponible et
+aucune transaction concurrente. Ces outils exposés en mode développeur ne
+vérifient pas `allow_writes` : ils peuvent donc écrire même si cette option est
+false, contrairement aux commandes ordinaires. La commande 10 ne modifie que K1 selon le masque
+existant ; la préservation des paramètres absents de 24 n'est pas démontrée
+par la livraison. Seul un nouveau 21 valide après livraison confirme la valeur.
+Les boutons sont indépendants ; il n'y a ni restauration automatique ni rejeu.
+
+Les deux actions expérimentales appliquent les bornes fixes de chauffage
+16–24 °C, sans exiger de rapport actif ou frais. L'opérateur doit vérifier le mode Air
+réel indépendamment avant chaque essai. Les bornes fixes et la source sont
+journalisées. Les climates, écritures ordinaires et la collecte automatique ne
+sont pas modifiés.
+
+Pendant l'observation suivante, 41 rapports 24 ont été reçus, puis un 21 sans
+intervention ni transmission de la passerelle. Le premier 24 et le premier 21
+sont espacés de 13 min 39,977 s ; le dernier 24 précède le 21 de 20,010 s.
+Les consignes observées restent 18,5 / 18 / 16 °C et le mode Air avant/après
+Heating Comfort. L'absence de changement effectif observable n'exclut pas une
+notification interne à valeur identique ou un autre événement interne. Un délai
+fixe de six minutes après le premier 24 est contredit par cette occurrence ;
+aucune durée maximale ou cause du retour n'est démontrée. La chronologie et les
+limites figurent dans [validation.md](validation.md#passive-return-from-report-24--27-november-2026).
+
+La dépendance du retour énergie à la page de départ reste compatible avec un
+contexte mémorisé. La réponse variable à ACK 21 et la livraison parfois lente
+soutiennent l'existence d'un état ou d'une phase non identifiés, sans en établir
+le mécanisme. ACK 22/23 depuis 21 ne sont pas des accès directs fiables à 24
+sur ces essais ; ils ne prouvent pas une impossibilité dans tout contexte.
 
 Sur l'installation AIR, le bloc 26 à l'offset 149 a été comparé à l'IHM :
 chauffage 3145 kWh, climatisation 119 kWh, total 3264 kWh ; coûts respectifs
@@ -190,7 +324,7 @@ published before a complete checksum-valid report. Unchanged values are suppress
 | Report | Exposed fields | Evidence / limits |
 |---|---|---|
 |20|TOP/BOT version words, LE16 offsets5/9|Raw version numbers; no invented model or serial number|
-|22|Heat min/max and cool min/max, LE16 offsets9/11/13/15 /100|Community complete22 fixture and local captures; other parameters unnamed|
+|22|Heat min/max and cool min/max, LE16 offsets9/11/13/15 /100; peak/off-peak tariff offsets87/89 /1000|HP confirmed by 0.270 → 0.271 controlled change; HC 0.207 is consistent but not independently varied|
 |23|Program A/B/C/D, seven LE32 day words from5|Text: seven six-digit hexadecimal masks, Monday first, bit0=00h; only low24bits interpreted; upper bits unknown|
 |24 AIR|Outside temperature45 /100; compressor target41 and actual43 /10|IHM photo at20:52 confirms15Hz and34.7Hz versus15/35 in nearby capture; not millisecond-synchronous|
 |24 AquaAIR|Outside45, DHW47/49, gas57, outside exchanger61, compressor outlet75 /100|Community mapping; not transferred to AIR|
@@ -204,9 +338,31 @@ state is derived. No runtime reset of an energy counter is invented.
 AIR offsets39 (/10 fan rpm),51/53 (Th5/Th6),59 (Th3),67 (ThoR1)
 remain probable correlations. Offset75 is not compressor-outlet temperature on
 AIR: the heating capture remains near30C while IHM shows about59C. Offsets25/37,
-pressure, current, EEV and other undocumented values stay unexposed. The22 word
-at87 is270 in the local capture, consistent with0.270EUR/kWh; tariff assignment
-and scale are still candidates, so no tariff business entity is created.
+pressure, current, EEV and other undocumented values stay unexposed. The 22
+word at 87 was 270 in the local capture; the owner subsequently confirmed its
+HP tariff association through a 270 → 271 variation (see above). The read-only
+tariff entities are diagnostic and disabled by default; no USB tariff write is
+implemented. They retain observations across pages and expire after 24 hours.
+
+`active_temperature_setback` exposes 21 offsets 75–76 LE16 /100 °C as a
+read-only diagnostic sensor. It publishes the actual received value, not a
+value derived from Air mode or an adjustment to Climate targets. On T.One AIR,
+0 °C in Comfort and 2 °C in Eco with a one-report delay strongly support the
+interpretation; the scale has not been checked with a third value. Like other
+21-derived observations it becomes unavailable when 21 is not active/fresh.
+
+`valve_routing` is an optional read-only, diagnostic text sensor, disabled by
+default and independent of developer mode. It maps 21 offset 83: 0 Initialization,
+1 Domestic Hot Water, 2 Air, 3 Standby, 4 Safety Standby, 5 Switching; other
+values are shown as `Unknown (N)`. The mapping is **unconfirmed**: on the
+reference T.One AIR, 83 has consistently been 2 while the independent Modbus
+sensor indicates Air. The older gateway's Modbus register 0x0064 and TOUG's
+register 6021 provide semantic clues, not proof that the USB field has the same
+meaning or encoding. No transition has been observed on the AIR without DHW.
+Community validation on an AquaAIR, with simultaneous USB and independent
+observations across routing transitions, is requested. The value does not gate
+writes, Climate availability or any internal decision. As with other 21 data,
+it becomes unavailable when 21 is not active/fresh.
 No historical month/date/period is assigned to25/27/28.
 
 `energy_poll_interval: 0s` disables periodic acquisition. An explicitly enabled
@@ -234,6 +390,61 @@ Dans le rapport `0x21`, aucun changement identifiable associé à la fermeture
 d'une bouche n'a été observé indépendamment des changements de consigne.
 Ces résultats ne permettent pas de déduire un état individuel fiable à partir
 des consignes, du mode air, de la ventilation ou de la demande de chauffage.
+
+Nouvelle comparaison contrôlée rapportée : K1 passe de 18 à 20 °C, K1 et K2
+s'ouvrent (K2 naturellement) ; les champs inconnus de 21 ne changent pas avec
+cette ouverture et l'offset 86 reste `0A` pour zéro puis deux bouches ouvertes.
+Ce n'est pas un masque direct des bouches pour ces cas. Les relevés 24 suivants
+viennent de l'utilisateur ; les offsets sont en LE16, base zéro :
+
+| Heure | Bouches | 25–26 | 37–38 | 39–40 | 41–42 | 43–44 | 83–84 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 03:47:11 | aucune | 0 | 0 | 0 | 0 | 0 | 0 |
+| 04:00:51 | K1 K2 | 3 | 290 | 3320 | 391 | 390 | 134 |
+| 04:01:11 | K1 K2 | 3 | 289 | 3251 | 391 | 387 | 131 |
+| 04:15:11 | K1 K2 K3 | 3 | 296 | 3592 | 545 | 542 | 30 |
+| 04:15:31 | K1 K2 K3 | 3 | 296 | 3592 | 545 | 542 | 30 |
+| 04:16:11 | K1 K2 K3 | 3 | 296 | 3598 | 545 | 542 | 30 |
+| 04:22:51 | K2 K3 | 3 | 284 | 3064 | 195 | 195 | 195 |
+
+25–26 est corrélé ici au fonctionnement du compresseur, sans identité établie ;
+il ne représente ni le nombre ni un masque direct des bouches dans ces cas.
+37–38 pourrait être un débit ou une autre grandeur de ventilation ; 39–40 /10
+pourrait être la vitesse réelle du ventilateur intérieur. La documentation TOUG
+décrit une vitesse réelle au registre 61 (`0x003D`) /10, une consigne de
+ventilateur au registre 7 /10 et un débit cible au registre 64, mais aucune
+égalité USB/Modbus simultanée n'a été mesurée ici. 83–84 reste inconnu ; 41–44
+sont les fréquences cible et réelle du compresseur /10 déjà identifiées.
+
+Le capteur `indoor_fan_speed`, lecture seule, expose 39–40 en uint16 LE /10
+rpm sous le nom « Indoor Fan Speed (Unconfirmed) ». Il est diagnostic,
+désactivé par défaut et indépendant du mode développeur. Son attribution et
+la correspondance avec le registre 61 de TOUG restent hypothétiques ; une
+comparaison synchronisée des deux interfaces est nécessaire. Le capteur ne
+sert à aucune décision interne, et sa publication n'entraîne pas de navigation.
+Comme les autres mesures secondaires, il conserve la dernière observation et
+expire après 24 heures sans nouveau rapport valide.
+
+L'investigation MCP Home Assistant du device Modbus `esphome-aldes-tone` a
+inventorié 12 entités et ne disposait de statistiques cinq minutes que pour la
+température principale ; les états des autres entités et leurs derniers
+changements ne reconstituent pas leur historique complet. Les bouches de cette
+ancienne passerelle sont mesurées par GPIO, pas directement par registre Modbus ;
+la configuration de référence utilise notamment des filtres de temporisation,
+dont l'application à l'installation personnelle doit être vérifiée. Aucun
+capteur de bouche ne doit être déduit approximativement de ces observations.
+Les registres TOUG correspondent à l'interface télécommande et ne sont pas à
+transposer sans vérification à l'interface Modbus utilisateur.
+
+Lors de cette consultation, le dernier changement connu de `bouche_k2` était
+vers `on` à 03:55:17 et celui de `bouche_k3` vers `on` à 04:11:44 ; le dernier
+changement connu de `bouche_k1a` était vers `off` à 04:18:42. La température
+principale était agrégée à 18,18 °C pour 04:00–04:05 ; la tranche 04:10–04:15
+allait de 18,18 à 18,31 °C. Ces états et agrégats ne donnent ni l'historique
+exhaustif ni les valeurs à la seconde, et ne valident aucune égalité numérique
+avec les champs 24. Les valeurs antérieures aux derniers changements, les
+notifications à valeur identique et les changements non enregistrés ne sont
+pas déductibles de ces seuls outils.
 
 Les pistes restantes sont :
 
@@ -271,18 +482,27 @@ are applied for the current heat/cool mode; absent/expired limits use the prior
 waiting; only a newer matching21 can confirm the setting. Consultations and
 writes are serialized; no automatic retry occurs on uncertain delivery.
 
-The diagnostic Rewrite current setpoint button deliberately refuses: the
-three AIR24 setpoints do not validate preservation of every other parameter
-in this phase. No setting is changed temporarily or automatically to escape24.
+The developer `Rewrite current setpoint` button performs one explicit experimental
+K1 rewrite using the latest valid and fresh active 24 (AIR mapping, offsets 5–6).
+It requires developer mode, writes enabled, K1 configured and an idle, healthy
+transport. The unchanged masked 88-byte K1 template is validated byte for byte;
+no report is copied into TX. A report may change between observation and USB
+delivery, so an effective change remains possible. Preserving every unknown field
+from 24 is not proven. This is never sent automatically or replayed. USB delivery,
+a subsequent valid 21 and matching K1 are reported separately; matching an
+already-equal value does not prove command application or causation. Ordinary
+write readiness remains unchanged, and this experiment grants no fast aptitude.
 
 USB mounted, recent valid PAC communication, fresh21, and write readiness
 are separate diagnostics. Report age is now labelled Report21 age; last valid
 report age includes secondary pages. Valid communication never bypasses the
 21 readiness requirement for writing.
 
-The spontaneous six-minute24→21 return is unproven. Later observations were
-confounded by spontaneous setpoint changes also reported before the USB gateway
-was installed. No corrective heuristic is implemented for that phenomenon.
+A spontaneous 24→21 return with unchanged observed setpoints has now been
+reported after about 13 min 40 s (see the hardware validation). Its trigger and
+repeatability remain unknown, including the possibility of a same-value internal
+notification. Earlier spontaneous setpoint changes also predate the USB gateway.
+No automatic navigation or corrective heuristic is justified by this occurrence.
 
 ## Report21 offset86 investigation after first hardware write
 

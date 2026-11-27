@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "protocol.h"
 #include "secondary.h"
+#include "schedule_format.h"
 #include "fixtures/write_readbacks.h"
 #include "fixtures/secondary_captures.h"
 #include "usb_descriptors.h"
@@ -245,6 +246,66 @@ static void test_recovery() {
   cap.observe(make_frame(0x20,41),3640010);assert(cap.next_recovery(c,3640011));
   Session passive;passive.set_mounted(true);passive.observe(make_frame(0x20,41),10);assert(!passive.next_recovery(c,11));
 }
+static void test_schedule_format() {
+  using esphome::aldes_usb::format_schedule;
+  std::array<uint32_t, 7> days{};
+  assert(format_schedule(days, false) == "Mon-Sun Eco");
+  assert(format_schedule(days, true) == "Mon-Sun Off");
+  days.fill(0xFFFFFF); assert(format_schedule(days, false) == "Mon-Sun Comfort");
+  days.fill(0x3E0180); days[5] = days[6] = 0x7FFF00;
+  assert(format_schedule(days, false) == "Mon-Fri 07:00-09:00, 17:00-22:00; Sat-Sun 08:00-23:00");
+  days.fill(0); days[0] = (1UL << 0) | (1UL << 23); days[1] = 1; days[2] = 1;
+  assert(format_schedule(days, false) == "Mon 00:00-01:00, 23:00-24:00; Tue-Wed 00:00-01:00; Thu-Sun Eco");
+  days.fill(0xAA000000); assert(format_schedule(days, false) == "Mon-Sun Eco");
+  for (size_t day=0;day<7;day++) days[day] = 0x555555 ^ (1UL << (2*day));
+  for (bool cooling : {false,true}) {
+    auto state = format_schedule(days,cooling); assert(state.size()<=255);
+    assert(state.rfind(cooling ? "C=Comfort .=Off; " : "C=Comfort .=Eco; ",0)==0);
+    size_t cursor=state.find("; ")+2;
+    for(size_t day=0;day<7;day++) {
+      assert(state[cursor+3]==' ');cursor+=4;
+      for(unsigned hour=0;hour<24;hour++) assert(state[cursor+hour]==((days[day] & (1UL<<hour))?'C':'.'));
+      cursor+=24;if(day<6){assert(state.substr(cursor,2)=="; ");cursor+=2;}
+    }
+    assert(cursor==state.size());
+  }
+  Frame f{};std::copy(capture_23,capture_23+sizeof(capture_23),f.bytes.begin());f.size=sizeof(capture_23);
+  Schedule23 schedule;assert(decode23(f,schedule));
+  assert(format_schedule(schedule.days[0],false)=="Mon-Fri 07:00-09:00, 17:00-22:00; Sat-Sun 08:00-23:00");
+  f.bytes[118]^=1;assert(!decode23(f,schedule));
+}
+static void test_rewrite24_session_guard() {
+  Session session;session.set_options(true,false);session.set_mounted(true);
+  Frame f{};f.size=sizeof(capture_24);std::copy(capture_24,capture_24+f.size,f.bytes.begin());
+  f.bytes[5]=0x3A;f.bytes[6]=0x07;seal(f.bytes.data(),f.size);session.observe(f,100);
+  Command command;assert(setpoint_command(0,18.5f,command));
+  Command forged=command;forged.frame.bytes[81]=0;seal(forged.frame.bytes.data(),forged.frame.size);
+  assert(!session.begin_rewrite24(forged,101));assert(!session.begin(command,101));
+  assert(session.begin_rewrite24(command,101));assert(!session.begin_rewrite24(command,102));
+}
+static void test_experimental_k6() {
+  Command normal; assert(!setpoint_command(5, 0, normal));
+  for (bool restore : {false, true}) {
+    Command c = experimental_k6_command(restore);
+    assert(c.zone == 5 && c.value == (restore ? 0 : 1600));
+    assert(c.frame.bytes[23] == (restore ? 0 : 0x40) && c.frame.bytes[24] == (restore ? 0 : 0x06));
+    unsigned sum=0;for(unsigned i=0;i<c.frame.size;i++)sum+=c.frame.bytes[i];assert((sum & 255)==0);
+    for (unsigned i=13; i<23; i++) assert(c.frame.bytes[i] == 0xff);
+    assert(c.frame.bytes[81] == 0xff && c.frame.bytes[82] == 0xff);
+    Session s; s.set_options(true,false); s.set_mounted(true);
+    Frame f{}; f.size=sizeof(capture_24); std::copy(capture_24,capture_24+f.size,f.bytes.begin());
+    s.observe(f,100); Command forged=c; forged.frame.bytes[81]=0; seal(forged.frame.bytes.data(),forged.frame.size);
+    assert(!s.begin_experimental_k6(forged,101)); assert(!s.begin(c,101));
+    assert(s.begin_experimental_k6(c,101)); assert(!s.begin_experimental_k6(c,102));
+    s.delivered(true,103); assert(s.status==CommandStatus::AWAITING_READBACK);
+    auto readback=make_frame(0x21,90); readback.bytes[0]=0xff;
+    readback.bytes[23]=c.value&255;readback.bytes[24]=c.value>>8;seal(readback.bytes.data(),readback.size);
+    s.observe(readback,104);assert(s.status==CommandStatus::CONFIRMED);
+  }
+  Session stale;stale.set_options(true,false);stale.set_mounted(true);
+  Frame f{};f.size=sizeof(capture_24);std::copy(capture_24,capture_24+f.size,f.bytes.begin());stale.observe(f,100);
+  assert(!stale.begin_experimental_k6(experimental_k6_command(false),60101));
+}
 static void test_experimental() {
   Schedule23 schedule;auto f=make_frame(0x23,119);f.bytes[5]=0x80;f.bytes[6]=1;f.bytes[8]=0xA5;seal(f.bytes.data(),f.size);
   assert(decode23(f,schedule) && schedule.days[0][0]==0xA5000180); // preserve unknown upper bits
@@ -267,8 +328,14 @@ static void test_real_secondary() {
  assert(decode_secondary(f,false,value));assert(value.values[1]==119 && value.values[2]==3145 && value.values[3]==3264);
  assert(std::abs(value.values[5]-32.13)<0.001 && std::abs(value.values[6]-849.15)<0.001);
  f.bytes[174]^=1;assert(!decode_secondary(f,false,value));
- std::copy(capture_24,capture_24+sizeof(capture_24),f.bytes.begin());f.size=sizeof(capture_24);assert(decode_secondary(f,false,value) && value.count==3);
- std::copy(capture_22,capture_22+sizeof(capture_22),f.bytes.begin());f.size=sizeof(capture_22);assert(decode_secondary(f,false,value) && value.count==4);
+ std::copy(capture_24,capture_24+sizeof(capture_24),f.bytes.begin());f.size=sizeof(capture_24);assert(decode_secondary(f,false,value) && value.count==4);
+ f.bytes[39]=0xF8;f.bytes[40]=0x0C;seal(f.bytes.data(),f.size);assert(decode_secondary(f,false,value) && std::fabs(value.values[3]-332.0)<0.000001);
+ assert(decode_secondary(f,true,value) && value.count==7 && std::fabs(value.values[6]-332.0)<0.000001);
+ f.bytes[86]^=1;assert(!decode_secondary(f,false,value));
+ std::copy(capture_22,capture_22+sizeof(capture_22),f.bytes.begin());f.size=sizeof(capture_22);assert(decode_secondary(f,false,value) && value.count==6);
+ assert(std::fabs(value.values[4]-0.270)<0.000001 && std::fabs(value.values[5]-0.207)<0.000001);
+ f.bytes[87]=0x0f;seal(f.bytes.data(),f.size);assert(decode_secondary(f,false,value) && std::fabs(value.values[4]-0.271)<0.000001);
+ f.bytes[111]^=1;assert(!decode_secondary(f,false,value));
  std::copy(capture_20,capture_20+sizeof(capture_20),f.bytes.begin());f.size=sizeof(capture_20);assert(decode_secondary(f,false,value) && value.count==2);
  std::copy(capture_23,capture_23+sizeof(capture_23),f.bytes.begin());f.size=sizeof(capture_23);Schedule23 schedule;assert(decode23(f,schedule));
 }
@@ -283,6 +350,7 @@ static void test_captured_energy_acquisition() {
  assert(frames.size()==2 && frames.back().opcode()==0x21 && parser.resynchronized_frames==2 && parser.invalid==0);
 }
 int main(int argc,char **argv) {
+ test_rewrite24_session_guard();test_experimental_k6();test_schedule_format();
  test_captured_energy_acquisition();
  test_real_secondary();
   if(argc==3 && std::string(argv[1])=="capture") {

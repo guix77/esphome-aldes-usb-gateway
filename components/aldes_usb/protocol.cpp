@@ -112,6 +112,8 @@ bool decode21(const Frame &f, Report21 &out) {
     out.candidate_valid[i] = raw != 0xFFFF && raw != 0;
   }
   out.departure = le32(p + 5); out.return_date = le32(p + 9); out.clock = le32(p + 77);
+  out.active_temperature_setback = le16(p + 75);
+  out.valve_routing = p[83];
   out.air = p[81]; out.ecs = p[82]; out.ecs_level = p[73];
   return true;
 }
@@ -142,6 +144,12 @@ bool setpoint_command(uint8_t zone, float t, Command &out, float minimum, float 
   auto *p = out.frame.bytes.data() + 13 + 2 * zone;
   p[0] = out.value & 0xFF; p[1] = out.value >> 8;
   seal(out.frame.bytes.data(), out.frame.size); return true;
+}
+Command experimental_k6_command(bool restore) {
+  Command out = blank(CommandKind::SETPOINT);
+  out.zone = 5; out.value = restore ? 0 : 1600;
+  out.frame.bytes[23] = out.value & 0xFF; out.frame.bytes[24] = out.value >> 8;
+  seal(out.frame.bytes.data(), out.frame.size); return out;
 }
 bool air_command(uint8_t mode, Command &out) {
   if (mode > 8) return false;
@@ -188,14 +196,14 @@ const char *command_status_name(CommandStatus s) {
 void Session::set_mounted(bool mounted) {
   if (mounted_ != mounted) {
     fast_write_ready_ = restore_write_ready_ = false;
-    have_report_ = false; good_reports_ = 0; active_page = 0;
+    have_report_ = false; report24_valid_ = false; good_reports_ = 0; active_page = 0;
     if (pending()) { status = CommandStatus::DELIVERY_UNKNOWN; recovery_blocked = true; }
   }
   mounted_ = mounted;
 }
 void Session::transport_fault() {
   fast_write_ready_ = restore_write_ready_ = false;
-  have_report_ = false; good_reports_ = 0; active_page = 0;
+  have_report_ = false; report24_valid_ = false; good_reports_ = 0; active_page = 0;
   if (pending()) status = CommandStatus::DELIVERY_UNKNOWN;
   recovery_blocked = true;
 }
@@ -205,7 +213,7 @@ void Session::application_rx_fault(bool single_checksum) {
   // A rejected application frame cannot undo an already confirmed USB delivery.
   // Preserve the original readback deadline and keep the transaction serialized.
   if (status != CommandStatus::AWAITING_READBACK) { transport_fault(); return; }
-  have_report_ = false; good_reports_ = 0; active_page = 0;
+  have_report_ = false; report24_valid_ = false; good_reports_ = 0; active_page = 0;
   recovery_blocked = true;
 }
 bool Session::available(uint32_t now) const {
@@ -215,11 +223,17 @@ void Session::observe(const Frame &f, uint32_t now) {
   if (!mounted_ || !valid_frame(f.bytes.data(), f.size)) return;
   tick(now);
   active_page = f.opcode(); page_at_ = now;
+  report24_valid_ = f.opcode() == 0x24 && f.size == 87 && f.bytes[0] == 0xFA;
+  if (report24_valid_) {
+    report24_k1_ = le16(f.bytes.data() + 5);
+    last_k1_ = report24_k1_; last_k1_source_ = 0x24; last_k1_at_ = now;
+  }
   if (f.opcode() != 0x21) fast_write_ready_ = restore_write_ready_ = false;
   Report21 decoded;
   if (decode21(f, decoded)) {
     if (!available(now)) good_reports_ = 0;
     report = decoded; report_at = now; have_report_ = true; report_sequence++;
+    last_k1_ = decoded.setpoints[0]; last_k1_source_ = 0x21; last_k1_at_ = now;
     if (good_reports_ < 3) good_reports_++;
     if (good_reports_ >= 3) { used_pages = 0; recovery_started_valid_ = false; recovery_blocked = false; }
     // A report received while the IN transfer is pending cannot confirm delivery.
@@ -249,6 +263,50 @@ bool Session::begin(const Command &c, uint32_t now) {
   fast_write_ready_ = false;
   write_checksum_faults_ = 0;
   write_origin_report_at_ = report_at;
+  command_ = c; started_ = now; submitted_sequence_ = report_sequence; status = CommandStatus::USB_PENDING;
+  return true;
+}
+bool Session::report24_k1(uint32_t now, uint16_t &value) const {
+  if (!mounted_ || !report24_valid_ || active_page != 0x24 || now - page_at_ > FRESH_MS) return false;
+  value = report24_k1_; return true;
+}
+bool Session::experimental_k1_value(uint16_t &value, uint8_t &source, uint32_t &observed_at) const {
+  if (last_k1_source_ == 0) return false;
+  value = last_k1_; source = last_k1_source_; observed_at = last_k1_at_; return true;
+}
+bool Session::begin_experimental_k1(const Command &c, uint32_t now, float minimum, float maximum) {
+  tick(now); uint16_t current; uint8_t source; uint32_t observed_at; Command expected;
+  if (!mounted_ || pending() || c.kind != CommandKind::SETPOINT || c.zone != 0 ||
+      !experimental_k1_value(current, source, observed_at) ||
+      !(int(c.value) - int(current) == 50 || int(c.value) - int(current) == -50) ||
+      !setpoint_command(0, c.value / 100.0f, expected, minimum, maximum) || c.frame.size != expected.frame.size ||
+      !std::equal(c.frame.bytes.begin(), c.frame.bytes.begin() + c.frame.size, expected.frame.bytes.begin())) return false;
+  fast_write_ready_ = restore_write_ready_ = false; write_checksum_faults_ = 0;
+  command_ = c; started_ = now; submitted_sequence_ = report_sequence; status = CommandStatus::USB_PENDING;
+  return true;
+}
+bool Session::begin_rewrite24(const Command &c, uint32_t now) {
+  tick(now);
+  uint16_t actual;
+  Command expected;
+  if (!writes_enabled_ || pending() || c.kind != CommandKind::SETPOINT || c.zone != 0 ||
+      !report24_k1(now, actual) || c.value != actual ||
+      !setpoint_command(0, actual / 100.0f, expected) || c.frame.size != expected.frame.size ||
+      !std::equal(c.frame.bytes.begin(), c.frame.bytes.begin() + c.frame.size, expected.frame.bytes.begin())) return false;
+  // No fast write readiness may be inherited from report 24.
+  fast_write_ready_ = restore_write_ready_ = false; write_checksum_faults_ = 0;
+  command_ = c; started_ = now; submitted_sequence_ = report_sequence; status = CommandStatus::USB_PENDING;
+  return true;
+}
+bool Session::begin_experimental_k6(const Command &c, uint32_t now) {
+  tick(now);
+  if (!writes_enabled_ || pending() || c.kind != CommandKind::SETPOINT || c.zone != 5 ||
+      (c.value != 0 && c.value != 1600) ||
+      !(available(now) || (mounted_ && report24_valid_ && active_page == 0x24 && now - page_at_ <= FRESH_MS))) return false;
+  const Command expected = experimental_k6_command(c.value == 0);
+  if (c.frame.size != expected.frame.size ||
+      !std::equal(c.frame.bytes.begin(), c.frame.bytes.begin() + c.frame.size, expected.frame.bytes.begin())) return false;
+  fast_write_ready_ = restore_write_ready_ = false; write_checksum_faults_ = 0;
   command_ = c; started_ = now; submitted_sequence_ = report_sequence; status = CommandStatus::USB_PENDING;
   return true;
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "aldes_usb.h"
 #include "secondary.h"
+#include "schedule_format.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 #ifdef USE_CONTROLLER_REGISTRY
@@ -20,6 +21,32 @@ using namespace protocol;
 static uint32_t now_ms() { return uint32_t(esp_timer_get_time() / 1000); }
 
 static bool same_float(float a, float b) { return a == b || (std::isnan(a) && std::isnan(b)); }
+void AldesUSB::ControlDisplay::observe(const Report21 &report) {
+  for (size_t i = 0; i < setpoints.size(); i++)
+    if (report.setpoints[i] > 0 && report.setpoints[i] <= 3500) setpoints[i] = report.setpoints[i];
+  if (report.air <= 8) air = report.air;
+  if (report.ecs <= 2) ecs = report.ecs;
+}
+void AldesUSB::ControlDisplay::begin(const Command &command) {
+  kind = command.kind; zone = command.zone; requested = command.value;
+  active = kind == CommandKind::SETPOINT || kind == CommandKind::AIR || kind == CommandKind::ECS;
+}
+bool AldesUSB::ControlDisplay::affects_zone(size_t index) const {
+  return active && (kind == CommandKind::AIR || (kind == CommandKind::SETPOINT && zone == index));
+}
+void AldesUSB::ControlDisplay::apply(Report21 &display, bool available, bool pending) const {
+  if (!available) {
+    display.setpoints = setpoints; display.air = air; display.ecs = ecs;
+  }
+  // A target remains visible even when the current report's air mode is invalid.
+  if (display.air > 8) display.air = air;
+  switch (kind) {
+    case CommandKind::SETPOINT: display.setpoints[zone] = pending ? requested : setpoints[zone]; break;
+    case CommandKind::AIR: display.air = pending ? uint8_t(requested) : air; break;
+    case CommandKind::ECS: display.ecs = pending ? uint8_t(requested) : ecs; break;
+    default: break;
+  }
+}
 template<typename T, typename V> static void publish_changed(T *entity, const V &value) {
   if (entity == nullptr) return;
   if (!entity->has_state() || entity->state != value) entity->publish_state(value);
@@ -97,8 +124,10 @@ void ModeSelect::invalidate() {
 }
 void VacationClearButton::press_action() { parent_->request_vacation_clear(); }
 void RewriteSetpointButton::press_action() {
- ESP_LOGW(TAG,"Rewrite current setpoint from24 refused: preservation of all non-target parameters in this protocol phase is not validated; no frame sent");
+ parent_->request_rewrite24();
 }
+void ExperimentalK6Button::press_action() { parent_->request_experimental_k6(restore_); }
+void ExperimentalK1Button::press_action() { parent_->request_experimental_k1(increase_); }
 void PongButton::press_action() { parent_->request_ack(0x4A); }
 void AckButton::press_action() { parent_->request_ack(page_); }
 void Page23Button::press_action() { parent_->request_page23(); }
@@ -141,7 +170,7 @@ bool AldesUSB::save_budget_() {
   saved_used_ = budget.used; saved_attempts_ = budget.attempts; return true;
 }
 void AldesUSB::setup() {
-  session_.set_options(allow_writes_ && !diagnostic_mode_, automatic_recovery_);
+  session_.set_options(allow_writes_, automatic_recovery_);
   persistence_ok_ = load_budget_();
   if (!persistence_ok_) { session_.set_options(false, false); ESP_LOGE(TAG, "Recovery budget unavailable; all transmissions disabled"); }
   framer_.set_callback(frame_callback_, this);
@@ -152,13 +181,14 @@ void AldesUSB::setup() {
 }
 void AldesUSB::on_shutdown() {
   shutting_down_ = true; session_.transport_fault(); last_valid_=false; usb::stop();
+  if (control_display_.active) publish_(now_ms());
 }
 void AldesUSB::dump_config() {
   ESP_LOGCONFIG(TAG, "Aldes USB: ConnectBox 0483:5740, native GPIO19/20, ESP-IDF");
-  ESP_LOGCONFIG(TAG, "  Diagnostic: %s; settings writes: %s; bounded recovery: %s", YESNO(diagnostic_mode_),
-                YESNO(allow_writes_ && !diagnostic_mode_), YESNO(automatic_recovery_));
+  ESP_LOGCONFIG(TAG, "  Developer: %s; settings writes: %s; bounded recovery: %s", YESNO(developer_mode_),
+                YESNO(allow_writes_), YESNO(automatic_recovery_));
   ESP_LOGCONFIG(TAG, "  Zone temperatures use the PAC report unless an external sensor is configured");
-  ESP_LOGCONFIG(TAG, "  Reset USB stack: full esp_tinyusb cycle, 1 s off, shared durable 3/hour budget");
+  ESP_LOGCONFIG(TAG, "  Reset USB stack: full esp_tinyusb cycle, 1 s off, 5 s manual cooldown");
   ESP_LOGCONFIG(TAG, "  USB enumeration tracing enabled; diagnostic Reconnect USB uses a 1 s soft detach");
 }
 void AldesUSB::navigation_fail_(const char *reason) {
@@ -168,11 +198,11 @@ void AldesUSB::navigation_fail_(const char *reason) {
 }
 bool AldesUSB::request_navigation_test() {
   const uint32_t now = now_ms();
-  const bool permitted = diagnostic_mode_ && !allow_writes_ && persistence_ok_ && !shutting_down_ && !restart_waiting_ &&
+  const bool permitted = developer_mode_ && !energy_phase_ && !ack_active_ && persistence_ok_ && !shutting_down_ && !restart_waiting_ &&
       usb_reset_phase_ == USBResetPhase::IDLE && navigation_ == NavigationPhase::IDLE && !manual_tx_pending_ &&
       !session_.pending() && session_.ready(now) && usb::idle() && !usb::pending_events() &&
       usb::generation() == transport_generation_ && !page21_attempted_;
-  if (!permitted) { ESP_LOGW(TAG, "Advance report 21 refused: diagnostic=%u writes=%u persistence=%u shutdown=%u restart=%u reset_idle=%u nav_idle=%u tx_idle=%u session_idle=%u ready21=%u usb_idle=%u events=%u generation=%u repeated=%u", diagnostic_mode_, allow_writes_, persistence_ok_, shutting_down_, restart_waiting_, usb_reset_phase_ == USBResetPhase::IDLE, navigation_ == NavigationPhase::IDLE, !manual_tx_pending_, !session_.pending(), session_.ready(now), usb::idle(), usb::pending_events(), usb::generation() == transport_generation_, page21_attempted_); return false; }
+  if (!permitted) { ESP_LOGW(TAG, "Advance report 21 refused: developer=%u writes=%u persistence=%u shutdown=%u restart=%u reset_idle=%u nav_idle=%u tx_idle=%u session_idle=%u ready21=%u usb_idle=%u events=%u generation=%u repeated=%u", developer_mode_, allow_writes_, persistence_ok_, shutting_down_, restart_waiting_, usb_reset_phase_ == USBResetPhase::IDLE, navigation_ == NavigationPhase::IDLE, !manual_tx_pending_, !session_.pending(), session_.ready(now), usb::idle(), usb::pending_events(), usb::generation() == transport_generation_, page21_attempted_); return false; }
   static const uint8_t command[] = {0xFD,0xFA,0x08,0xFF,0x41,0x21,0xFE,0xA2};
   page21_attempted_ = true; manual_hold_ = true; navigation_ = NavigationPhase::TX21; navigation_at_ = now; navigation_reports_ = 0;
   if (!usb::submit(command, sizeof(command))) { navigation_fail_("submission 41/21 refused"); return false; }
@@ -180,21 +210,21 @@ bool AldesUSB::request_navigation_test() {
 }
 bool AldesUSB::request_page22() {
   const uint32_t now=now_ms();
-  const bool permitted=diagnostic_mode_&&!allow_writes_&&persistence_ok_&&!shutting_down_&&!restart_waiting_&&usb_reset_phase_==USBResetPhase::IDLE&&navigation_==NavigationPhase::IDLE&&!ack_active_&&!page22_attempted_&&!manual_tx_pending_&&!session_.pending()&&page22_valid_&&session_.active_page==0x22&&now-page22_at_<=protocol::FRESH_MS&&usb::idle()&&!usb::pending_events()&&usb::generation()==transport_generation_;
-  if(!permitted){ESP_LOGW(TAG,"Advance report 22 refused: diagnostic=%u writes=%u persistence=%u shutdown=%u restart=%u reset_idle=%u nav_idle=%u repeated=%u pending=%u session_pending=%u valid=%u active=%02X fresh=%u usb_idle=%u events=%u generation=%u recovery_blocked=%u",diagnostic_mode_,allow_writes_,persistence_ok_,shutting_down_,restart_waiting_,usb_reset_phase_==USBResetPhase::IDLE,navigation_==NavigationPhase::IDLE,page22_attempted_,manual_tx_pending_,session_.pending(),page22_valid_,session_.active_page,now-page22_at_<=protocol::FRESH_MS,usb::idle(),usb::pending_events(),usb::generation()==transport_generation_,session_.recovery_blocked);return false;}
+  const bool permitted=developer_mode_&&!energy_phase_&&persistence_ok_&&!shutting_down_&&!restart_waiting_&&usb_reset_phase_==USBResetPhase::IDLE&&navigation_==NavigationPhase::IDLE&&!ack_active_&&!page22_attempted_&&!manual_tx_pending_&&!session_.pending()&&page22_valid_&&session_.active_page==0x22&&now-page22_at_<=protocol::FRESH_MS&&usb::idle()&&!usb::pending_events()&&usb::generation()==transport_generation_;
+  if(!permitted){ESP_LOGW(TAG,"Advance report 22 refused: developer=%u writes=%u persistence=%u shutdown=%u restart=%u reset_idle=%u nav_idle=%u repeated=%u pending=%u session_pending=%u valid=%u active=%02X fresh=%u usb_idle=%u events=%u generation=%u recovery_blocked=%u",developer_mode_,allow_writes_,persistence_ok_,shutting_down_,restart_waiting_,usb_reset_phase_==USBResetPhase::IDLE,navigation_==NavigationPhase::IDLE,page22_attempted_,manual_tx_pending_,session_.pending(),page22_valid_,session_.active_page,now-page22_at_<=protocol::FRESH_MS,usb::idle(),usb::pending_events(),usb::generation()==transport_generation_,session_.recovery_blocked);return false;}
   static const uint8_t command[]={0xFD,0xFA,0x08,0xFF,0x42,0x22,0xFE,0xA0};page22_attempted_=true;manual_hold_=true;manual_tx_pending_=true;manual_tx_at_=now;session_.block_recovery();
   if(!usb::submit(command,sizeof(command))){manual_tx_pending_=false;ESP_LOGE(TAG,"Advance 22 submission failed; no retry");return false;}ESP_LOGI(TAG,"Page22 TX FD FA 08 FF 42 22 FE A0 submitted; no automatic follow-up");return true;
 }
 bool AldesUSB::request_page23() {
- const uint32_t now=now_ms();const bool permitted=diagnostic_mode_&&!allow_writes_&&persistence_ok_&&!shutting_down_&&!restart_waiting_&&usb_reset_phase_==USBResetPhase::IDLE&&navigation_==NavigationPhase::IDLE&&!ack_active_&&!page23_attempted_&&!manual_tx_pending_&&!session_.pending()&&page23_valid_&&session_.active_page==0x23&&now-page23_at_<=protocol::FRESH_MS&&usb::idle()&&!usb::pending_events()&&usb::generation()==transport_generation_;
- if(!permitted){ESP_LOGW(TAG,"Advance report 23 refused: diagnostic=%u writes=%u persistence=%u shutdown=%u restart=%u reset_idle=%u nav_idle=%u repeated=%u pending=%u session_pending=%u valid=%u active=%02X fresh=%u usb_idle=%u events=%u generation=%u recovery_blocked=%u",diagnostic_mode_,allow_writes_,persistence_ok_,shutting_down_,restart_waiting_,usb_reset_phase_==USBResetPhase::IDLE,navigation_==NavigationPhase::IDLE,page23_attempted_,manual_tx_pending_,session_.pending(),page23_valid_,session_.active_page,now-page23_at_<=protocol::FRESH_MS,usb::idle(),usb::pending_events(),usb::generation()==transport_generation_,session_.recovery_blocked);return false;}
+ const uint32_t now=now_ms();const bool permitted=developer_mode_&&!energy_phase_&&persistence_ok_&&!shutting_down_&&!restart_waiting_&&usb_reset_phase_==USBResetPhase::IDLE&&navigation_==NavigationPhase::IDLE&&!ack_active_&&!page23_attempted_&&!manual_tx_pending_&&!session_.pending()&&page23_valid_&&session_.active_page==0x23&&now-page23_at_<=protocol::FRESH_MS&&usb::idle()&&!usb::pending_events()&&usb::generation()==transport_generation_;
+ if(!permitted){ESP_LOGW(TAG,"Advance report 23 refused: developer=%u writes=%u persistence=%u shutdown=%u restart=%u reset_idle=%u nav_idle=%u repeated=%u pending=%u session_pending=%u valid=%u active=%02X fresh=%u usb_idle=%u events=%u generation=%u recovery_blocked=%u",developer_mode_,allow_writes_,persistence_ok_,shutting_down_,restart_waiting_,usb_reset_phase_==USBResetPhase::IDLE,navigation_==NavigationPhase::IDLE,page23_attempted_,manual_tx_pending_,session_.pending(),page23_valid_,session_.active_page,now-page23_at_<=protocol::FRESH_MS,usb::idle(),usb::pending_events(),usb::generation()==transport_generation_,session_.recovery_blocked);return false;}
  static const uint8_t command[]={0xFD,0xFA,0x08,0xFF,0x43,0x23,0xFE,0x9E};page23_attempted_=true;manual_hold_=true;manual_tx_pending_=true;manual_tx_at_=now;session_.block_recovery();if(!usb::submit(command,sizeof(command))){manual_tx_pending_=false;ESP_LOGE(TAG,"Advance 23 submission failed; no retry");return false;}ESP_LOGI(TAG,"Page23 TX FD FA 08 FF 43 23 FE 9E submitted; no automatic follow-up");return true;
 }
 bool AldesUSB::request_ack(uint8_t page, bool periodic) {
  const uint32_t now=now_ms();
- if ((energy_phase_ && !periodic) || ((page<0x20 || page>0x28) && page!=0x4A) || (page==0x4A && (!ping_valid_ || session_.active_page!=0x4A)) || ((!diagnostic_mode_ || allow_writes_) && !periodic) || !persistence_ok_ || shutting_down_ || restart_waiting_ || usb_reset_phase_!=USBResetPhase::IDLE || navigation_!=NavigationPhase::IDLE || ack_active_ || manual_tx_pending_ || session_.pending() || !last_valid_ || session_.active_page==0 || now-last_valid_at_>protocol::FRESH_MS || !usb::idle() || usb::pending_events() || usb::generation()!=transport_generation_ || (ack_used_ && now-ack_last_<5000)) {
+ if ((energy_phase_ && !periodic) || ((page<0x20 || page>0x28) && page!=0x4A) || (page==0x4A && (!ping_valid_ || session_.active_page!=0x4A)) || (!developer_mode_ && !periodic) || !persistence_ok_ || shutting_down_ || restart_waiting_ || usb_reset_phase_!=USBResetPhase::IDLE || navigation_!=NavigationPhase::IDLE || ack_active_ || manual_tx_pending_ || session_.pending() || !last_valid_ || session_.active_page==0 || now-last_valid_at_>protocol::FRESH_MS || !usb::idle() || usb::pending_events() || usb::generation()!=transport_generation_ || (ack_used_ && now-ack_last_<5000)) {
   if (page==0x4A && !ping_valid_) ESP_LOGW(TAG,"Pong refused: active frame is not the exact valid Ping");
-  ESP_LOGW(TAG,"ACK refused page=%02X diagnostic=%u writes=%u persistence=%u shutdown=%u restart=%u reset_idle=%u nav_idle=%u active_tx=%u pending=%u session_pending=%u active_page=%02X fresh=%u usb_idle=%u events=%u generation=%u cooldown=%u",page,diagnostic_mode_,allow_writes_,persistence_ok_,shutting_down_,restart_waiting_,usb_reset_phase_==USBResetPhase::IDLE,navigation_==NavigationPhase::IDLE,ack_active_,manual_tx_pending_,session_.pending(),session_.active_page,last_valid_ && now-last_valid_at_<=protocol::FRESH_MS,usb::idle(),usb::pending_events(),usb::generation()==transport_generation_,ack_used_ && now-ack_last_<5000); return false;
+  ESP_LOGW(TAG,"ACK refused page=%02X developer=%u writes=%u persistence=%u shutdown=%u restart=%u reset_idle=%u nav_idle=%u active_tx=%u pending=%u session_pending=%u active_page=%02X fresh=%u usb_idle=%u events=%u generation=%u cooldown=%u",page,developer_mode_,allow_writes_,persistence_ok_,shutting_down_,restart_waiting_,usb_reset_phase_==USBResetPhase::IDLE,navigation_==NavigationPhase::IDLE,ack_active_,manual_tx_pending_,session_.pending(),session_.active_page,last_valid_ && now-last_valid_at_<=protocol::FRESH_MS,usb::idle(),usb::pending_events(),usb::generation()==transport_generation_,ack_used_ && now-ack_last_<5000); return false;
  }
  uint8_t command[]={0xFD,0xFA,0x08,0xFF,uint8_t(page+0x20),page,0xFE,0};
  const size_t command_size = page==0x4A ? 7 : 8;
@@ -205,10 +235,10 @@ bool AldesUSB::request_ack(uint8_t page, bool periodic) {
  if(!usb::submit(command,command_size)){manual_tx_pending_=false;ack_active_=false;ESP_LOGE(TAG,"ACK submission failed; no retry");return false;} return true;
 }
 bool AldesUSB::request_usb_reconnect() {
-  if (ack_active_ || manual_tx_pending_ || navigation_ != NavigationPhase::IDLE || !diagnostic_mode_ || allow_writes_ || shutting_down_ || restart_waiting_ ||
+  if (ack_active_ || manual_tx_pending_ || navigation_ != NavigationPhase::IDLE || !developer_mode_ || energy_phase_ || shutting_down_ || restart_waiting_ ||
       usb_reset_phase_ != USBResetPhase::IDLE || session_.pending() ||
       !usb::request_reconnect()) {
-    ESP_LOGW(TAG, "Reconnect USB refused: requires diagnostic/read-only mode and an idle, running USB stack");
+    ESP_LOGW(TAG, "Reconnect USB refused: requires developer mode and an idle, running USB stack");
     return false;
   }
   // Invalidate immediately, even if the host never observes the pull-up change.
@@ -218,25 +248,18 @@ bool AldesUSB::request_usb_reconnect() {
   return true;
 }
 bool AldesUSB::request_usb_reset() {
-  if (ack_active_ || manual_tx_pending_ || navigation_ != NavigationPhase::IDLE || !diagnostic_mode_ || allow_writes_ || shutting_down_ || restart_waiting_ ||
+  if (ack_active_ || manual_tx_pending_ || navigation_ != NavigationPhase::IDLE || !developer_mode_ || energy_phase_ || shutting_down_ || restart_waiting_ ||
       usb_reset_phase_ != USBResetPhase::IDLE || session_.pending() || !usb::idle() ||
-      !persistence_ok_ || usb_restarts_ >= 3) {
-    ESP_LOGW(TAG, "Reset USB stack refused: requires diagnostic/read-only, idle stack and available persistent restart budget");
+      !persistence_ok_ || (manual_reset_used_ && now_ms() - manual_reset_at_ < 5000)) {
+    ESP_LOGW(TAG, "Reset USB stack refused: requires developer mode, idle stack, healthy persistence and 5 s manual cooldown");
     return false;
   }
-  // Reserve before touching the driver. This shares the existing restart cap;
-  // failure or reboot must not restore an attempt or replay application data.
-  usb_restarts_++;
-  if (!save_budget_()) {
-    ESP_LOGE(TAG, "Reset USB stack refused: restart reservation could not be persisted");
-    publish_diagnostics_(now_ms());
-    return false;
-  }
+  manual_reset_used_ = true; manual_reset_at_ = now_ms();
   usb_reset_phase_ = USBResetPhase::STOP_QUEUED;
   session_.set_mounted(false); last_valid_=false; framer_.reset();
   publish_(now_ms()); publish_diagnostics_(now_ms());
-  ESP_LOGI(TAG, "FULL USB @%lu requested; reserved restart %u/3; no application frame, no replay",
-           (unsigned long) now_ms(), usb_restarts_);
+  ESP_LOGI(TAG, "FULL USB @%lu manual reset requested; no application frame, no replay",
+           (unsigned long) now_ms());
   return true;
 }
 void AldesUSB::service_usb_reset_() {
@@ -325,7 +348,7 @@ void AldesUSB::log_usb_traces_() {
 }
 void AldesUSB::rejected_callback_(void *context, const uint8_t *data, size_t size, const char *reason) {
   auto *self = static_cast<AldesUSB *>(context);
-  if (!self->diagnostic_mode_ && !self->raw_logging_) return;
+  if (!self->raw_logging_) return;
   ESP_LOGW(TAG, "Rejected RX: %s; captured=%u", reason, unsigned(size));
   for (size_t offset = 0; offset < size; offset += 32) {
     char line[97]{};
@@ -341,10 +364,11 @@ void AldesUSB::on_frame_(const Frame &frame) {
     if(secondary.page==0x22){for(unsigned i=0;i<4;i++)setpoint_limits_[i]=float(secondary.values[i]);limits_seen_=true;limits_at_=frame_at_;}
     const unsigned base=secondary.page==0x20?0:secondary.page==0x22?2:secondary.page==0x24?6:12;
     for(unsigned i=0;i<secondary.count;i++) {
-      secondary_at_[base+i]=frame_at_; secondary_seen_[base+i]=true;
+      const unsigned index = secondary.page==0x22 && i>=4 ? 20+i-4 : secondary.page==0x24 && i==secondary.count-1 ? 22 : base+i;
+      secondary_at_[index]=frame_at_; secondary_seen_[index]=true;
       const double value=secondary.values[i];
-      if((secondary.page==0x24 && value==-40) || !std::isfinite(value)) { if(secondary_sensors_[base+i]) secondary_sensors_[base+i]->invalidate(); }
-      else publish_changed(secondary_sensors_[base+i],float(value));
+      if((secondary.page==0x24 && value==-40) || !std::isfinite(value)) { if(secondary_sensors_[index]) secondary_sensors_[index]->invalidate(); }
+      else publish_changed(secondary_sensors_[index],float(value));
     }
   }
   protocol::Schedule23 schedule;
@@ -352,6 +376,8 @@ void AldesUSB::on_frame_(const Frame &frame) {
     std::string state;
     for(unsigned day=0;day<7;day++){char row[32];std::snprintf(row,sizeof(row),"%s%06lX",day?" ":"",(unsigned long)(schedule.days[program][day]&0xFFFFFF));state+=row;}
     publish_changed(secondary_texts_[program],state);
+    if (program_schedules_[program] != nullptr)
+      publish_changed(program_schedules_[program], format_schedule(schedule.days[program], program >= 2));
   }
   Report21 checked{};
   if (frame.opcode() == 0x21 && !decode21(frame, checked))
@@ -363,7 +389,13 @@ void AldesUSB::on_frame_(const Frame &frame) {
   if (ack_active_ && ack_delivered_ && last_valid_) { ack_rx_page_=frame.opcode(); ESP_LOGI(TAG,"ACK %02X response page=%02X elapsed=%lu ms",ack_page_,ack_rx_page_,(unsigned long)(frame_at_-ack_at_)); ack_active_=false; ESP_LOGI(TAG,"ACK experiment completed on page=%02X",ack_rx_page_); }
   const uint8_t previous_page = session_.active_page;
   const auto before_status=session_.status;
+  const auto before_sequence = session_.report_sequence;
   session_.observe(frame, frame_at_);
+  if (session_.report_sequence != before_sequence) control_display_.observe(session_.report);
+  if (rewrite24_active_ && before_status == CommandStatus::AWAITING_READBACK && session_.report_sequence != before_sequence) {
+    ESP_LOGI(TAG, "Experimental write post-delivery 21: K%u=%u requested=%u; %s", unsigned(session_.command().zone + 1), unsigned(session_.report.setpoints[session_.command().zone]),
+             unsigned(session_.command().value), session_.status == CommandStatus::CONFIRMED ? "matching observation" : session_.pending() ? "mismatch; awaiting readback" : "readback deadline elapsed");
+  }
   if(before_status!=session_.status && session_.status==protocol::CommandStatus::CONFIRMED) ESP_LOGI(TAG,"Settings confirmed by new matching report21 (USB completion alone was not sufficient)");
   if (previous_page != frame.opcode()) {
     page21_attempted_ = false; page22_attempted_ = false; page23_attempted_ = false;
@@ -398,7 +430,7 @@ void AldesUSB::on_frame_(const Frame &frame) {
   }
   ESP_LOGD(TAG, "RX page=0x%02X length=%u valid; reports21=%lu", frame.opcode(), frame.size,
            static_cast<unsigned long>(session_.report_sequence));
-  if (raw_logging_ || manual_hold_) {
+  if (raw_logging_ || rewrite24_active_) {
     // Bounded hex dump on the ESPHome loop only; never required for operation.
     char line[3 * 32 + 1];
     for (size_t offset = 0; offset < frame.size; offset += 32) {
@@ -484,7 +516,7 @@ void AldesUSB::loop() {
         session_.application_rx_fault(single_checksum); last_valid_=false;
         ESP_LOGW(TAG, "Application RX framing rejected: command %s -> %s; RX packet size=%u at=%lu; no replay",
                  command_status_name(before), command_status_name(session_.status), unsigned(event.size), (unsigned long)event.at);
-        if (diagnostic_mode_ || raw_logging_) {
+        if (raw_logging_) {
           for (size_t offset=0; offset<event.size; offset+=32) {
             char line[97]{}; const auto count=std::min(size_t(32),size_t(event.size)-offset);
             for(size_t i=0;i<count;i++) std::snprintf(line+i*3,4,"%02X ",event.data[offset+i]);
@@ -535,7 +567,7 @@ void AldesUSB::loop() {
   }
   const auto before_expiry = framer_.truncated;
   framer_.expire(now);
-  if (framer_.truncated != before_expiry) session_.revoke_write_aptitude();
+  if (framer_.truncated != before_expiry) { session_.revoke_write_aptitude(); session_.invalidate_report24(); }
   session_.tick(now);
   if (manual_tx_pending_ && now - manual_tx_at_ >= protocol::TX_TIMEOUT_MS) {
     manual_tx_pending_ = false; ack_active_=false; ESP_LOGE(TAG, "Manual page-control USB delivery timeout; no retry"); cancel_transport_(now);
@@ -549,7 +581,7 @@ void AldesUSB::loop() {
     if (tx) cancel_transport_(now);
   }
   // Optional bounded consumption acquisition; never enters technical page 24.
-  if(energy_interval_ && !energy_phase_ && now-energy_last_>=energy_interval_ && session_.ready(now) && !ack_active_ && !manual_tx_pending_) {
+  if(energy_interval_ && !energy_phase_ && now-energy_last_>=energy_interval_ && session_.ready(now) && !ack_active_ && !manual_tx_pending_ && !session_.pending() && navigation_ == NavigationPhase::IDLE && !manual_hold_) {
     energy_last_=now;
     if(request_ack(0x25,true)){energy_phase_=1;energy_started_=now;}
   }
@@ -561,9 +593,15 @@ void AldesUSB::loop() {
     else if(session_.active_page!=0x21 && session_.active_page!=0x26){energy_phase_=0;ESP_LOGW(TAG,"Energy cycle stopped on unexpected page");}
   }
   if(energy_phase_ && now-energy_started_>=180000){energy_phase_=0;ESP_LOGW(TAG,"Energy cycle deadline exceeded; no retry");}
-  for(unsigned i=0;i<20;i++) if(secondary_seen_[i] && now-secondary_at_[i]>86400000U && secondary_sensors_[i]) secondary_sensors_[i]->invalidate();
+  for(unsigned i=0;i<secondary_sensors_.size();i++) if(secondary_seen_[i] && now-secondary_at_[i]>86400000U && secondary_sensors_[i]) secondary_sensors_[i]->invalidate();
+  // Publish the terminal readback/rollback before recovery can replace command().
+  if (control_display_.active && !session_.pending()) { publish_(now); last_publish_ = now; }
+  if (rewrite24_active_ && !session_.pending()) {
+    ESP_LOGI(TAG, "Experimental write terminal result: %s; matching readback does not prove causation", command_status_name(session_.status));
+    rewrite24_active_ = false;
+  }
   Command recovery;
-  if (!manual_hold_ && !ack_active_ && navigation_ == NavigationPhase::IDLE && !usb::reconnecting() && persistence_ok_ && session_.next_recovery(recovery, now)) {
+  if (!energy_phase_ && !manual_hold_ && !ack_active_ && navigation_ == NavigationPhase::IDLE && !usb::reconnecting() && persistence_ok_ && session_.next_recovery(recovery, now)) {
     if (!save_budget_()) { session_.delivered(false, now); }
     else if (!session_.recovery_evidence_current(uint8_t(recovery.value), now_ms()) || usb::pending_events() ||
              usb::generation() != transport_generation_) {
@@ -578,6 +616,105 @@ void AldesUSB::loop() {
   now = now_ms();  // Logging/NVS may have blocked since RX processing.
   if (now - last_publish_ >= 1000 || session_.available(now) != published_available_) { publish_(now); last_publish_ = now; }
   if (now - last_diagnostics_ >= 1000) { publish_diagnostics_(now); last_diagnostics_ = now; }
+}
+void AldesUSB::request_rewrite24() {
+  const uint32_t now = now_ms();
+  uint16_t k1 = 0; Command command;
+  if (!developer_mode_ || !allow_writes_ || !zones_[0].enabled || !persistence_ok_ || shutting_down_ ||
+      restart_waiting_ || usb_reset_phase_ != USBResetPhase::IDLE || !usb::mounted() || usb::reconnecting() ||
+      !usb::idle() || usb::pending_events() || usb::generation() != transport_generation_ ||
+      session_.pending() || ack_active_ || manual_tx_pending_ || energy_phase_ || navigation_ != NavigationPhase::IDLE ||
+      !session_.report24_k1(now, k1) || !setpoint_command(0, k1 / 100.0f, command)) {
+    ESP_LOGW(TAG, "Rewrite24 refused: disabled, busy, stale/invalid 24, or K1 outside write limits"); return;
+  }
+  if (!session_.begin_rewrite24(command, now)) { ESP_LOGW(TAG, "Rewrite24 refused by session"); return; }
+  // Recheck transport immediately before submission; never replay on failure.
+  if (!usb::mounted() || !usb::idle() || usb::pending_events() || usb::generation() != transport_generation_) {
+    session_.delivered(false, now_ms()); publish_diagnostics_(now_ms()); return;
+  }
+  ESP_LOGW(TAG, "Rewrite24 K1=%u centidegrees from 24 age=%lu ms; unchanged settings are not fully proven", unsigned(k1), (unsigned long)session_.report24_age(now));
+  for (size_t offset=0; offset<command.frame.size; offset+=32) {
+    char line[97]{};const auto count=std::min(size_t(32),size_t(command.frame.size)-offset);
+    for(size_t i=0;i<count;i++) std::snprintf(line+i*3,4,"%02X ",command.frame.bytes[offset+i]);
+    ESP_LOGI(TAG,"Rewrite24 TX +%03u: %s",unsigned(offset),line);
+  }
+  uint16_t latest = 0;
+  if (!session_.report24_k1(now_ms(), latest) || latest != k1 || !usb::mounted() || !usb::idle() ||
+      usb::pending_events() || usb::generation() != transport_generation_) {
+    ESP_LOGW(TAG, "Rewrite24 refused before submission: evidence or transport changed; no frame sent");
+    session_.delivered(false, now_ms()); publish_diagnostics_(now_ms()); return;
+  }
+  rewrite24_active_ = true;
+  if (!usb::submit(command.frame.bytes.data(), command.frame.size)) {
+    ESP_LOGE(TAG, "Rewrite24 USB submission refused; no retry");
+    session_.delivered(false, now_ms()); rewrite24_active_ = false;
+  } else ESP_LOGI(TAG, "Rewrite24 submitted: awaiting USB delivery");
+  publish_diagnostics_(now_ms());
+}
+void AldesUSB::request_experimental_k6(bool restore) {
+  const uint32_t now = now_ms();
+  const Command command = experimental_k6_command(restore);
+  if (!developer_mode_ || !allow_writes_ || zones_[5].enabled || !persistence_ok_ || shutting_down_ ||
+      restart_waiting_ || usb_reset_phase_ != USBResetPhase::IDLE || !usb::mounted() || usb::reconnecting() ||
+      !usb::idle() || usb::pending_events() || usb::generation() != transport_generation_ ||
+      session_.pending() || ack_active_ || manual_tx_pending_ || energy_phase_ || navigation_ != NavigationPhase::IDLE) {
+    ESP_LOGW(TAG, "Experimental K6 refused: disabled, K6 configured, busy or transport unavailable"); return;
+  }
+  if (!session_.begin_experimental_k6(command, now)) { ESP_LOGW(TAG, "Experimental K6 refused: fresh valid 21 or 24 required"); return; }
+  ESP_LOGW(TAG, "Experimental K6 requested=%u from page=%02X; unused physical zone is not proven", unsigned(command.value), unsigned(session_.active_page));
+  for (size_t offset = 0; offset < command.frame.size; offset += 32) {
+    char line[97]{}; const auto count = std::min(size_t(32), size_t(command.frame.size) - offset);
+    for (size_t i = 0; i < count; i++) std::snprintf(line + i * 3, 4, "%02X ", command.frame.bytes[offset + i]);
+    ESP_LOGI(TAG, "Experimental K6 TX +%03u: %s", unsigned(offset), line);
+  }
+  if (!usb::mounted() || !usb::idle() || usb::pending_events() || usb::generation() != transport_generation_ ||
+      !(session_.available(now_ms()) || (session_.active_page == 0x24 && session_.report24_age(now_ms()) <= FRESH_MS))) {
+    ESP_LOGW(TAG, "Experimental K6 refused before submission: evidence or transport changed; no frame sent");
+    session_.delivered(false, now_ms()); publish_diagnostics_(now_ms()); return;
+  }
+  rewrite24_active_ = true;
+  if (!usb::submit(command.frame.bytes.data(), command.frame.size)) {
+    ESP_LOGE(TAG, "Experimental K6 USB submission refused; no retry");
+    session_.delivered(false, now_ms()); rewrite24_active_ = false;
+  } else ESP_LOGI(TAG, "Experimental K6 submitted: awaiting USB delivery");
+  publish_diagnostics_(now_ms());
+}
+void AldesUSB::request_experimental_k1(bool increase) {
+  const uint32_t now = now_ms(); uint16_t current; uint8_t source; uint32_t observed_at; Command command;
+  if (!session_.experimental_k1_value(current, source, observed_at)) {
+    ESP_LOGW(TAG, "Experimental K1 refused: no valid K1 observation from 21 or 24 since startup"); return;
+  }
+  if (shutting_down_ ||
+      restart_waiting_ || usb_reset_phase_ != USBResetPhase::IDLE || !usb::mounted() || usb::reconnecting() ||
+      !usb::idle() || usb::pending_events() || usb::generation() != transport_generation_ ||
+      session_.pending() || ack_active_ || manual_tx_pending_ || energy_phase_ ||
+      (navigation_ != NavigationPhase::IDLE && navigation_ != NavigationPhase::FAILED)) {
+    ESP_LOGW(TAG, "Experimental K1 refused: transport unavailable or transaction active"); return;
+  }
+  // Experimental heating bounds; the operator verifies the actual Air mode.
+  constexpr float minimum = 16.0f, maximum = 24.0f;
+  const int target = int(current) + (increase ? 50 : -50);
+  if (target < 0 || !setpoint_command(0, target / 100.0f, command, minimum, maximum) ||
+      !session_.begin_experimental_k1(command, now, minimum, maximum)) {
+    ESP_LOGW(TAG, "Experimental K1 refused: invalid value or outside applicable limits"); return;
+  }
+  ESP_LOGW(TAG, "Experimental K1 current=%u source=%02X age_ms=%lu requested=%u active_page=%02X; fixed heating limits=%.1f..%.1f; verify actual mode and setpoint independently", unsigned(current), unsigned(source), (unsigned long)(now-observed_at), unsigned(command.value), unsigned(session_.active_page), minimum, maximum);
+  for (size_t offset=0; offset<command.frame.size; offset+=32) {
+    char line[97]{}; const auto count=std::min(size_t(32),size_t(command.frame.size)-offset);
+    for(size_t n=0;n<count;n++) std::snprintf(line+n*3,4,"%02X ",command.frame.bytes[offset+n]);
+    ESP_LOGI(TAG,"Experimental K1 TX +%03u: %s",unsigned(offset),line);
+  }
+  uint16_t latest=0; uint8_t latest_source=0; uint32_t latest_at=0; const uint32_t submit_at=now_ms();
+  if (!usb::mounted() || !usb::idle() || usb::pending_events() || usb::generation()!=transport_generation_ ||
+      !session_.experimental_k1_value(latest,latest_source,latest_at) || latest!=current || latest_source!=source || latest_at!=observed_at) {
+    ESP_LOGW(TAG,"Experimental K1 refused before submission: evidence or transport changed; no frame sent");
+    session_.delivered(false,submit_at); publish_diagnostics_(submit_at); return;
+  }
+  rewrite24_active_=true;
+  if (!usb::submit(command.frame.bytes.data(),command.frame.size)) {
+    ESP_LOGE(TAG,"Experimental K1 USB submission refused; no retry"); session_.delivered(false,now_ms()); rewrite24_active_=false;
+  } else ESP_LOGI(TAG,"Experimental K1 submitted: awaiting USB delivery");
+  publish_diagnostics_(now_ms());
 }
 void AldesUSB::request_setpoint(uint8_t zone, float temperature) {
   Command command;
@@ -601,7 +738,7 @@ void AldesUSB::request_mode(bool ecs, uint8_t mode) {
 }
 void AldesUSB::request_vacation_clear() { request_(vacation_clear_command()); }
 bool AldesUSB::writes_available_(uint32_t now) const {
-  return allow_writes_ && !diagnostic_mode_ && persistence_ok_ && !shutting_down_ &&
+  return allow_writes_ && persistence_ok_ && !shutting_down_ &&
       !restart_waiting_ && usb_reset_phase_ == USBResetPhase::IDLE && usb::mounted() &&
       !usb::reconnecting() && usb::idle() && !usb::pending_events() &&
       usb::generation() == transport_generation_ && session_.write_ready(now) &&
@@ -612,14 +749,18 @@ void AldesUSB::request_(const Command &command) {
   const uint32_t now = now_ms();
   // Check live transport as well as session state; API requests can arrive between loops.
   if (!writes_available_(now) || !session_.begin(command, now)) {
-    session_.reject(); ESP_LOGW(TAG, "Settings request rejected: diagnostic/read-only, stale, not ready, or busy"); return;
+    session_.reject(); ESP_LOGW(TAG, "Settings request rejected: writes disabled, stale, not ready, or busy"); return;
   }
-  if (raw_logging_ || diagnostic_mode_) for(size_t offset=0;offset<command.frame.size;offset+=32) {
+  if (raw_logging_) for(size_t offset=0;offset<command.frame.size;offset+=32) {
     char line[97]{};const auto count=std::min(size_t(32),size_t(command.frame.size)-offset);
     for(size_t i=0;i<count;i++)std::snprintf(line+i*3,4,"%02X ",command.frame.bytes[offset+i]);
     ESP_LOGI(TAG,"Settings TX +%03u: %s",unsigned(offset),line);
   }
   if (!usb::submit(command.frame.bytes.data(), command.frame.size)) session_.delivered(false, now);
+  else {
+    control_display_.begin(command);
+    if (control_display_.active) { publish_(now); last_publish_ = now; }
+  }
   ESP_LOGI(TAG, "Settings request kind=%u zone=%u value=%u: %s", unsigned(command.kind), command.zone + 1, command.value,
            command_status_name(session_.status));
   publish_diagnostics_(now);
@@ -646,27 +787,46 @@ void AldesUSB::publish_timestamp_(ObservedTextSensor *sensor, uint32_t raw) {
 void AldesUSB::publish_(uint32_t now) {
   const bool available = session_.available(now);
   const Report21 *r = available ? &session_.report : nullptr;
+  Report21 display = session_.report;
+  if (control_display_.active) control_display_.apply(display, available, session_.pending());
   published_available_ = available;
   for (size_t i = 0; i < 6; i++) {
     auto &z = zones_[i];
     float temperature = z.temperature != nullptr
         ? (z.temperature->has_state() ? z.temperature->state : NAN)
         : (r != nullptr && r->candidate_valid[i] ? r->candidates[i] / 100.0f : NAN);
-    if (z.climate != nullptr) z.climate->observed(r, temperature);
+    if (z.climate != nullptr) z.climate->observed(control_display_.affects_zone(i) ? &display : r, temperature);
     if (z.report_temperature != nullptr) {
       if (r != nullptr && r->candidate_valid[i]) publish_changed(z.report_temperature, r->candidates[i] / 100.0f);
       else z.report_temperature->invalidate();
     }
   }
-  if (air_ != nullptr) { if (r != nullptr && r->air <= 8) air_->observed(size_t(r->air)); else air_->invalidate(); }
-  if (ecs_ != nullptr) { if (r != nullptr && r->ecs <= 2) ecs_->observed(size_t(r->ecs)); else ecs_->invalidate(); }
+  const Report21 *air_report = control_display_.active && control_display_.kind == CommandKind::AIR ? &display : r;
+  const Report21 *ecs_report = control_display_.active && control_display_.kind == CommandKind::ECS ? &display : r;
+  if (air_ != nullptr) { if (air_report != nullptr && air_report->air <= 8) air_->observed(size_t(air_report->air)); else air_->invalidate(); }
+  if (ecs_ != nullptr) { if (ecs_report != nullptr && ecs_report->ecs <= 2) ecs_->observed(size_t(ecs_report->ecs)); else ecs_->invalidate(); }
   if (ecs_level_ != nullptr) {
     if (r != nullptr && r->ecs_level <= 100) publish_changed(ecs_level_, float(r->ecs_level));
     else ecs_level_->invalidate();
   }
+  if (active_temperature_setback_ != nullptr) {
+    if (r != nullptr) publish_changed(active_temperature_setback_, r->active_temperature_setback / 100.0f);
+    else active_temperature_setback_->invalidate();
+  }
+  if (valve_routing_ != nullptr) {
+    if (r == nullptr) valve_routing_->invalidate();
+    else {
+      static const char *const names[] = {"Initialization", "Domestic Hot Water", "Air", "Standby", "Safety Standby", "Switching"};
+      if (r->valve_routing < 6) publish_changed(valve_routing_, std::string(names[r->valve_routing]));
+      else publish_changed(valve_routing_, std::string("Unknown (") + std::to_string(r->valve_routing) + ")");
+    }
+  }
   publish_timestamp_(pac_clock_, r != nullptr ? r->clock : 0);
   publish_timestamp_(vacation_departure_, r != nullptr ? r->departure : 0);
   publish_timestamp_(vacation_return_, r != nullptr ? r->return_date : 0);
+  // The last real value is published once on termination, then normal freshness
+  // rules resume. Retained observations do not make the protocol available.
+  if (!session_.pending()) control_display_.active = false;
 }
 void AldesUSB::publish_diagnostics_(uint32_t now) {
   const auto stats = usb::stats();
@@ -695,7 +855,7 @@ void AldesUSB::publish_diagnostics_(uint32_t now) {
       !usb::mounted() ? "usb_not_mounted" :
       writable ? "ready" : session_.pending() ? command_status_name(session_.status) :
       (ack_active_ || manual_tx_pending_ || energy_phase_ || navigation_!=NavigationPhase::IDLE) ? "protocol_transaction" : session_.recovery_blocked ? "recovery_blocked" :
-      session_.ready(now) ? (diagnostic_mode_ || !allow_writes_ ? "ready_read_only" : "writes_unavailable") :
+      session_.ready(now) ? (!allow_writes_ ? "ready_read_only" : "writes_unavailable") :
       session_.available(now) ? "waiting_three_reports" : "waiting_report21";
   if (diagnostic_text_[0] != nullptr) publish_changed(diagnostic_text_[0], std::string(status));
   if (diagnostic_text_[1] != nullptr) {

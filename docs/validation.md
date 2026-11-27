@@ -334,7 +334,7 @@ policy. No command is replayed.
 
 Native adapter tests cover framing before/after TX_DONE, concurrent-write refusal,
 subsequent matching readback, and repeated rejections without deadline extension.
-Rejected bytes are logged with raw_logging even when diagnostic_mode is false;
+Rejected bytes are logged when raw_logging is enabled;
 the triggering RX packet and complete settings TX bytes are also logged. Native
 tests pass; no ESPHome YAML compiled and no hardware command sent by the agent.
 
@@ -392,3 +392,85 @@ The recognized-interruption counter still needs hardware validation during a
 future energy cycle; its classification has native test coverage only.
 These results are the owner's observations; raw logs for this run were not
 provided with the validation report.
+
+## Controlled optimistic display — 27 November 2026
+
+Native host tests cover immediate accepted publication for all six zone targets
+and both mode selects, with Air mode mirrored by climates. Pre-delivery matching
+reports cannot confirm a write; mismatching reports update the real observations
+without overwriting the requested display. Tests exercise concurrent/invalid
+request rejection, malformed frames, report staleness while USB is pending,
+external temperature updates, post-confirmation observations, and rollback after
+both deadlines, suspend, shutdown, checksum faults, failed TX and failed deferred
+endpoint claim. Missing fields cannot replace the last valid rollback values.
+Rollback is immediate even without available observations; the next ordinary
+publication resumes freshness-based invalidation.
+
+`./scripts/test.sh` passes the protocol, capture/vector, USB driver and actual
+adapter suites under AddressSanitizer/UndefinedBehaviorSanitizer. The 192 command
+vectors still match the upstream builders byte for byte. No YAML was compiled,
+no firmware was deployed, and no hardware/Home Assistant UI validation was run
+for this presentation change.
+
+Subsequently, the owner reported successful hardware validation of the
+optimistic behavior. The scope of that report does not independently validate
+every model or every Air/ECS mode.
+
+## Passive return from report 24 — 27 November 2026
+
+Owner-reported observations on the T.One AIR: diagnostic mode enabled, settings
+writes and automatic energy polling disabled. The complete raw log has not been
+provided for independent replay; timestamps, counts and comparisons below are
+the owner's report. No component change or new test was performed for this record.
+
+| Trial | Observed result |
+|---|---|
+| ACK23 from stable 21 | USB delivered; recognized interruption; new 21 |
+| ACK22 from stable 21 | USB delivered; recognized interruption; new 21 |
+| ACK21 from 21 | 20 |
+| ACK20 from 20 | USB delivered after 67.8 s; 20 immediately followed by 21 |
+| Subsequent ACK21 from 21 | Directly to 23 |
+| ACK23 from 23 | 24 |
+
+| Time | Observed report / state |
+|---|---|
+| 01:35:30.551 | Last 21 before navigation |
+| 01:35:30.560 | 23 |
+| 01:36:10.554 | First 24 |
+| 01:49:30.521 | 41st and last 24 |
+| 01:49:50.531 | Spontaneous return to 21 |
+| 01:50:30.757 | `ready_read_only` |
+
+The interval from first 24 to return 21 is 819.977 s (approximately 13 min
+40 s), and the last 24 precedes the return by 20.010 s. No intervention,
+outgoing command, USB reconnect, hardware recovery or new invalid frame was
+logged during the waiting period. Setpoints in all 24 reports and the 21
+reports before and after remained K1 18.5 °C, K2 18 °C, K3 16 °C
+(`3A 07 08 07 40 06`); Air was Heating Comfort before and after. Only K1/K3
+measured temperatures, clock and checksum differed between those 21 reports.
+
+The owner reports four recognized interruptions and four invalid frames in
+total, with no new frame error during the wait. This validates the recognized
+interruption counter in this navigation test. The independent periodic energy
+cycle check of the counter has not been reported. The return establishes one
+passive occurrence without an observable effective setpoint change or gateway
+intervention; a same-value internal notification remains possible. Its timing
+does not establish a fixed timeout or a reproducible maximum.
+
+## Independent developer and write controls
+
+Native regression tests cover all combinations of developer and write settings,
+manual ACK/write mutual exclusion through USB and readback, and exclusion of
+manual navigation, resets and writes throughout a periodic energy cycle. An
+awaiting-readback write prevents the periodic cycle from starting. Existing USB
+budgets, readback confirmation and no-replay tests are retained. Hardware
+validation of this change remains outstanding.
+
+## Manual and automatic USB restart budgets
+
+Native tests verify a five-second manual cooldown, including timer rollover,
+manual resets with an exhausted automatic budget, unchanged NVS reservation
+and refusal while automatic recovery is pending. A separate scenario exhausts
+the three automatic restarts, observes an idle stopped stack until the hourly
+release, and verifies the next loop restarts USB with one new durable reservation
+and no settings replay. This separation has not yet been validated on hardware.

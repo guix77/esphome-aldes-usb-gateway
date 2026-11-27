@@ -13,9 +13,11 @@ secret_values = {
 class Loader(yaml.SafeLoader):
     pass
 Loader.add_constructor("!secret", lambda loader, node: secret_values[loader.construct_scalar(node)])
-base = yaml.load((root / "examples/full.yaml").read_text(), Loader=Loader)
+Loader.add_constructor("!lambda", lambda loader, node: loader.construct_scalar(node))
+base = yaml.load((root / "examples/developer.yaml").read_text(), Loader=Loader)
 
-cases = []
+user_example = yaml.load((root / "examples/full.yaml").read_text(), Loader=Loader)
+cases = [("user example", True, user_example)]
 def case(name, expected, change):
     config = copy.deepcopy(base)
     change(config)
@@ -27,7 +29,9 @@ case("three-zone AIR", True, lambda c: (c["aldes_usb"].update(zones=c["aldes_usb
 case("clock requires time source", False, lambda c: c["aldes_usb"].pop("time_id"))
 case("separate setpoint numbers removed", False, lambda c: c["aldes_usb"]["zones"][0].update(setpoint={"name":"obsolete"}))
 case("complete six-zone diagnostic", True, lambda c: None)
-case("explicit settings writes", True, lambda c: c["aldes_usb"].update(diagnostic_mode=False, allow_writes=True))
+case("explicit settings writes", True, lambda c: c["aldes_usb"].update(allow_writes=True))
+case("developer tools suppressed while writing", True, lambda c: c["aldes_usb"].update(developer_mode=False, allow_writes=True))
+case("developer tools with writes", True, lambda c: c["aldes_usb"].update(developer_mode=True, allow_writes=True))
 case("passive minimal", True, lambda c: c.update(aldes_usb={}))
 case("diagnostic navigation button", True, lambda c: c["aldes_usb"].update(navigation_test={"name":"Test USB navigation"}))
 case("custom diagnostic reconnect button", True, lambda c: c["aldes_usb"].update(reconnect_usb={"name":"Reconnect USB manually"}))
@@ -43,7 +47,7 @@ case("six zones with AquaAIR and external temperatures", True, all_entities)
 case("duplicate zone", False, lambda c: c["aldes_usb"]["zones"].append({"zone": 1}))
 case("zone K7 unsupported", False, lambda c: c["aldes_usb"]["zones"].append({"zone": 7}))
 case("zero zone", False, lambda c: c["aldes_usb"]["zones"].append({"zone": 0}))
-case("diagnostic settings conflict", False, lambda c: c["aldes_usb"].update(allow_writes=True))
+case("removed diagnostic mode", False, lambda c: c["aldes_usb"].update(diagnostic_mode=True))
 case("native tinyusb conflict", False, lambda c: c.update(tinyusb={}))
 case("native CDC conflict", False, lambda c: c.update(usb_cdc_acm={}))
 case("USB host conflict", False, lambda c: c.update(usb_host={}))
@@ -61,6 +65,41 @@ for name, expected, config in cases:
     try:
         result = subprocess.run(["esphome", "config", str(path)], capture_output=True, text=True)
         if expected and result.returncode == 0:
+            validated = yaml.load(result.stdout, Loader=Loader)["aldes_usb"]
+            assert validated["developer_mode"] == config["aldes_usb"].get("developer_mode", False)
+            secondary = validated.get("secondary", {})
+            for key in ("outside_temperature", "heating_energy", "total_energy"):
+                if key in secondary:
+                    assert secondary[key].get("entity_category") != "diagnostic"
+                    assert not secondary[key].get("disabled_by_default", False)
+            for key in ("program_a_schedule", "program_b_schedule", "program_c_schedule", "program_d_schedule"):
+                if key in secondary:
+                    assert secondary[key]["disabled_by_default"] is True
+                    assert secondary[key].get("entity_category") != "diagnostic"
+            for key in ("top_version", "heating_minimum", "dhw_top_temperature", "heating_cost", "peak_energy_tariff", "off_peak_energy_tariff", "indoor_fan_speed"):
+                if key in secondary:
+                    assert secondary[key]["entity_category"] == "diagnostic"
+                    assert secondary[key]["disabled_by_default"] is True
+            if "indoor_fan_speed" in secondary:
+                fan = secondary["indoor_fan_speed"]
+                assert fan["accuracy_decimals"] == 1 and fan["unit_of_measurement"] == "rpm"
+                assert fan["state_class"] == "measurement" and fan["icon"] == "mdi:fan"
+            for key in ("peak_energy_tariff", "off_peak_energy_tariff"):
+                if key in secondary:
+                    assert secondary[key]["accuracy_decimals"] == 3 and secondary[key]["unit_of_measurement"] == "€/kWh"
+            if "active_temperature_setback" in validated:
+                entity = validated["active_temperature_setback"]
+                assert entity["entity_category"] == "diagnostic" and entity["disabled_by_default"] is True
+                assert entity["accuracy_decimals"] == 1 and entity["device_class"] == "temperature" and entity["state_class"] == "measurement"
+            if "valve_routing" in validated:
+                assert validated["valve_routing"]["entity_category"] == "diagnostic"
+                assert validated["valve_routing"]["disabled_by_default"] is True
+            for key in ("usb_mounted", "data_available", "writes_available", "last_command", "frame_errors"):
+                if key in validated.get("diagnostics", {}):
+                    entity = validated["diagnostics"][key]
+                    assert entity["entity_category"] == "diagnostic" and entity["disabled_by_default"] is True
+            if "pac_clock" in validated:
+                assert validated["pac_clock"]["disabled_by_default"] is True
             if any("temperature" in z for z in config["aldes_usb"].get("zones", [])):
                 assert "state_class: measurement" in result.stdout
             if any(k in config["aldes_usb"] for k in ("pac_clock", "vacation_departure", "vacation_return")):
@@ -71,9 +110,4 @@ for name, expected, config in cases:
         path.unlink()
     print(f"PASS YAML: {name}")
 
-# Compile the all-features configuration separately through the normal toolchain.
-full = copy.deepcopy(base)
-all_entities(full)
-full["esphome"]["name"] = "aldes-gateway-all-features"
-(root / "examples/all-features-test.yaml").write_text(yaml.safe_dump(full, allow_unicode=True))
-print(f"PASS: {len(cases)} YAML validation cases; all-features-test.yaml prepared")
+print(f"PASS: {len(cases)} YAML validation cases")

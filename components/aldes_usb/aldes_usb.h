@@ -64,6 +64,24 @@ class RewriteSetpointButton : public button::Button {
   void press_action() override;
   AldesUSB *parent_{nullptr};
 };
+class ExperimentalK6Button : public button::Button {
+ public:
+  void set_parent(AldesUSB *p) { parent_ = p; }
+  void set_restore(bool restore) { restore_ = restore; }
+ protected:
+  void press_action() override;
+  AldesUSB *parent_{nullptr};
+  bool restore_{false};
+};
+class ExperimentalK1Button : public button::Button {
+ public:
+  void set_parent(AldesUSB *p) { parent_ = p; }
+  void set_increase(bool increase) { increase_ = increase; }
+ protected:
+  void press_action() override;
+  AldesUSB *parent_{nullptr};
+  bool increase_{false};
+};
 
 class PongButton : public button::Button {
  public:
@@ -122,13 +140,14 @@ class AldesUSB : public Component {
   void dump_config() override;
   void on_shutdown() override;
   float get_setup_priority() const override { return setup_priority::BUS; }
-  void set_diagnostic_mode(bool value) { diagnostic_mode_ = value; }
+  void set_developer_mode(bool value) { developer_mode_ = value; }
   void set_allow_writes(bool value) { allow_writes_ = value; }
   void set_automatic_recovery(bool value) { automatic_recovery_ = value; }
   void set_model_aqua(bool v) { model_aqua_ = v; }
   void set_energy_poll_interval(uint32_t v) { energy_interval_ = v; }
   void set_secondary_sensor(uint8_t i, ObservedSensor *v) { secondary_sensors_[i]=v; }
   void set_secondary_text(uint8_t i, ObservedTextSensor *v) { secondary_texts_[i]=v; }
+  void set_program_schedule(uint8_t i, ObservedTextSensor *v) { program_schedules_[i]=v; }
   void set_raw_logging(bool value) { raw_logging_ = value; }
   void enable_zone(uint8_t i) { zones_[i].enabled = true; }
   void set_zone_climate(uint8_t i, ZoneClimate *ent) { zones_[i].climate = ent; }
@@ -139,12 +158,17 @@ class AldesUSB : public Component {
   void set_ecs_level(ObservedSensor *ent) { ecs_level_ = ent; }
   void set_time_source(time::RealTimeClock *source) { time_source_ = source; }
   void set_pac_clock(ObservedTextSensor *sensor) { pac_clock_ = sensor; }
+  void set_active_temperature_setback(ObservedSensor *sensor) { active_temperature_setback_ = sensor; }
+  void set_valve_routing(ObservedTextSensor *sensor) { valve_routing_ = sensor; }
   void set_vacation_departure(ObservedTextSensor *ent) { vacation_departure_ = ent; }
   void set_vacation_return(ObservedTextSensor *ent) { vacation_return_ = ent; }
   void set_diagnostic_sensor(uint8_t i, sensor::Sensor *ent) { diagnostic_sensors_[i] = ent; }
   void set_diagnostic_text(uint8_t i, text_sensor::TextSensor *ent) { diagnostic_text_[i] = ent; }
   void set_diagnostic_binary(uint8_t i, binary_sensor::BinarySensor *ent) { diagnostic_binary_[i] = ent; }
   void request_setpoint(uint8_t zone, float temperature);
+  void request_rewrite24();
+  void request_experimental_k6(bool restore);
+  void request_experimental_k1(bool increase);
   void request_mode(bool ecs, uint8_t mode);
   void request_vacation_clear();
   bool request_usb_reconnect();
@@ -167,6 +191,19 @@ class AldesUSB : public Component {
   void cancel_transport_(uint32_t now);
   void log_usb_traces_();
   void service_usb_reset_();
+  // Presentation only: never supplied to Session or command validation.
+  struct ControlDisplay {
+    std::array<uint16_t, 6> setpoints{};
+    uint8_t air{0xFF}, ecs{0xFF};
+    protocol::CommandKind kind{protocol::CommandKind::RECOVERY};
+    uint8_t zone{0};
+    uint16_t requested{0};
+    bool active{false};
+    void observe(const protocol::Report21 &report);
+    void begin(const protocol::Command &command);
+    bool affects_zone(size_t index) const;
+    void apply(protocol::Report21 &display, bool available, bool pending) const;
+  } control_display_{};
   struct Zone {
     bool enabled{false};
     ZoneClimate *climate{nullptr};
@@ -179,11 +216,14 @@ class AldesUSB : public Component {
   std::array<binary_sensor::BinarySensor *, 5> diagnostic_binary_{};
   ModeSelect *air_{nullptr}, *ecs_{nullptr};
   ObservedSensor *ecs_level_{nullptr};
+  ObservedSensor *active_temperature_setback_{nullptr};
+  ObservedTextSensor *valve_routing_{nullptr};
   ObservedTextSensor *vacation_departure_{nullptr}, *vacation_return_{nullptr}, *pac_clock_{nullptr};
   time::RealTimeClock *time_source_{nullptr};
   protocol::Framer framer_{};
   protocol::Session session_{};
-  bool diagnostic_mode_{true}, allow_writes_{false}, automatic_recovery_{false}, raw_logging_{false};
+  bool rewrite24_active_{false};
+  bool developer_mode_{false}, allow_writes_{false}, automatic_recovery_{false}, raw_logging_{false};
   bool published_available_{false}, persistence_ok_{false}, shutting_down_{false};
   bool ages_published_{false};
   uint32_t last_age_publish_{0};
@@ -194,7 +234,8 @@ class AldesUSB : public Component {
   bool restart_waiting_{false};
   enum class USBResetPhase : uint8_t { IDLE, STOP_QUEUED, OFF, FAILED };
   USBResetPhase usb_reset_phase_{USBResetPhase::IDLE};
-  uint32_t usb_reset_stopped_at_{0};
+  uint32_t usb_reset_stopped_at_{0}, manual_reset_at_{0};
+  bool manual_reset_used_{false};
   enum class NavigationPhase : uint8_t { IDLE, TX21, HELLO, TX20, REPORTS, FAILED };
   NavigationPhase navigation_{NavigationPhase::IDLE};
   uint32_t navigation_at_{0};
@@ -212,10 +253,11 @@ class AldesUSB : public Component {
   std::array<float,4> setpoint_limits_{};
   bool limits_seen_{false};
   uint32_t limits_at_{0};
-  std::array<ObservedSensor *, 20> secondary_sensors_{};
+  std::array<ObservedSensor *, 23> secondary_sensors_{};
   std::array<ObservedTextSensor *, 4> secondary_texts_{};
-  std::array<uint32_t,20> secondary_at_{};
-  std::array<bool,20> secondary_seen_{};
+  std::array<ObservedTextSensor *, 4> program_schedules_{};
+  std::array<uint32_t,23> secondary_at_{};
+  std::array<bool,23> secondary_seen_{};
   uint32_t energy_interval_{0}, energy_last_{0}, energy_started_{0};
   uint8_t energy_phase_{0};
   bool last_valid_{false}, ping_valid_{false};

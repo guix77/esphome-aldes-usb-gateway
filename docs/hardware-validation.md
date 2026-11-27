@@ -15,7 +15,7 @@ Fill `examples/secrets.yaml` and build with
 `./scripts/compile.sh --secrets examples/secrets.yaml`. Keep:
 
 ```yaml
-diagnostic_mode: true
+developer_mode: true
 allow_writes: false
 automatic_recovery: false
 raw_logging: true
@@ -78,7 +78,7 @@ One-cable reliability, brownouts and cable voltage drop must be measured.
 ## 4. Enable bounded report recovery, still without settings
 
 If only known startup pages repeat, enable `automatic_recovery: true` while
-keeping diagnostic mode and writes disabled. Rebuild/OTA. The only permitted
+keeping writes disabled. Rebuild/OTA. The only permitted
 automatic IN frames are the five controls in [protocol](protocol.md).
 
 Check an actual fresh complete page precedes each control, only one attempt
@@ -103,7 +103,6 @@ resuming a test.
 Only after passive readings are stable, set:
 
 ```yaml
-diagnostic_mode: false
 allow_writes: true
 automatic_recovery: true
 ```
@@ -111,14 +110,18 @@ automatic_recovery: true
 Choose one reversible setpoint change inside the IHM's valid range. Record the
 original value. Make **one** HA request and watch:
 
-1. `usb_pending`: no optimistic change to the displayed PAC setting.
-2. `awaiting_readback`: receipt completed; this is not application confirmation.
+1. `usb_pending`: the accepted value appears immediately in HA; actual PAC
+   observations and protocol diagnostics remain independent.
+2. `awaiting_readback`: the requested value remains displayed; receipt completed,
+   but this is not application confirmation.
 3. A later complete21 with the exact requested value: `confirmed_by_readback`.
 4. Verify the IHM/physical thermostat independently; then restore the original
    setting with a separate request and verify its own readback.
 
-If the value rounds or differs, keep the actual observed value and record the
-command as unconfirmed. A 90 s USB timeout uninstalls the stack, leaves delivery
+If the value rounds or differs, retain the actual observation separately and
+leave the command awaiting readback until its deadline. On failure or expiry,
+verify rollback to the latest real value, followed by normal freshness handling.
+A 90 s USB timeout uninstalls the stack, leaves delivery
 unknown and schedules a bounded restart after30s. A 60 s readback timeout ends
 as `unconfirmed_no_retry`. Neither automatically repeats the setting. Confirm
 the real IHM state before making a new explicit request after uncertainty.

@@ -53,30 +53,22 @@ aldes_usb:
   model: AQUAAIR
   energy_poll_interval: 0s
   secondary:
-    top_version:
-      name: Top Version
-    bottom_version:
-      name: Bottom Version
-    heating_minimum:
-      name: Heating Minimum
-    heating_maximum:
-      name: Heating Maximum
-    cooling_minimum:
-      name: Cooling Minimum
-    cooling_maximum:
-      name: Cooling Maximum
+    indoor_fan_speed:
+      name: Indoor Fan Speed (Unconfirmed)
+    peak_energy_tariff:
+      name: Peak Energy Tariff
+    off_peak_energy_tariff:
+      name: Off-Peak Energy Tariff
+    program_a_schedule:
+      name: Program A schedule
+    program_b_schedule:
+      name: Program B schedule
+    program_c_schedule:
+      name: Program C schedule
+    program_d_schedule:
+      name: Program D schedule
     outside_temperature:
       name: Outside Temperature
-    dhw_top_temperature:
-      name: Dhw Top Temperature
-    dhw_bottom_temperature:
-      name: Dhw Bottom Temperature
-    gas_temperature:
-      name: Gas Temperature
-    outside_exchanger_temperature:
-      name: Outside Exchanger Temperature
-    compressor_outlet_temperature:
-      name: Compressor Outlet Temperature
     dhw_energy:
       name: Dhw Energy
     cooling_energy:
@@ -85,58 +77,18 @@ aldes_usb:
       name: Heating Energy
     total_energy:
       name: Total Energy
-    dhw_cost:
-      name: Dhw Cost
-    cooling_cost:
-      name: Cooling Cost
-    heating_cost:
-      name: Heating Cost
-    total_cost:
-      name: Total Cost
-    program_a:
-      name: Program A
-    program_b:
-      name: Program B
-    program_c:
-      name: Program C
-    program_d:
-      name: Program D
   id: gateway
+  active_temperature_setback:
+    name: Active Temperature Setback
+  valve_routing:
+    name: Valve Routing (Unconfirmed)
   time_id: pac_time
   pac_clock:
     name: PAC clock
-  diagnostic_mode: true
+  developer_mode: false
   allow_writes: false
   automatic_recovery: false
-  raw_logging: true
-  rewrite_current_setpoint:
-    name: Rewrite current setpoint experimental
-  pong_13:
-    name: Pong 0x13
-  ack_20:
-    name: ACK 0x20
-  ack_21:
-    name: ACK 0x21
-  ack_22:
-    name: ACK 0x22
-  ack_23:
-    name: ACK 0x23
-  ack_24:
-    name: ACK 0x24 experimental
-  ack_25:
-    name: ACK 0x25
-  ack_26:
-    name: ACK 0x26
-  ack_27:
-    name: ACK 0x27
-  ack_28:
-    name: ACK 0x28
-  navigation_test:
-    name: Advance report 21
-  reconnect_usb:
-    name: Reconnect USB
-  reset_usb:
-    name: Reset USB stack
+  raw_logging: false
   zones:
     - zone: 1
       climate:
@@ -182,57 +134,13 @@ aldes_usb:
   ecs_level:
     name: DHW level
   diagnostics:
-    recognized_interruptions:
-      name: Recognized report interruptions
     frame_errors:
       name: Frame errors
-    last_report_age:
-      name: Last valid report age
-    report21_fresh:
-      name: Report 21 fresh
     writes_available:
       name: Writes available
     usb_mounted:
       name: USB mounted
     data_available:
       name: PAC data available
-    command_pending:
-      name: PAC command pending
-    status:
-      name: Protocol status
-    active_page:
-      name: Active report
     last_command:
       name: Last command result
-    report_age:
-      name: Report 21 age
-    rx_packets:
-      name: USB RX packets
-    valid_frames:
-      name: Valid frames
-    invalid_frames:
-      name: Invalid frames
-    usb_errors:
-      name: USB errors
-    queue_overflows:
-      name: USB queue overflows
-    get_line_coding:
-      name: GET LINE CODING
-    set_line_coding:
-      name: SET LINE CODING
-    set_control_line_state:
-      name: SET CONTROL LINE STATE
-    send_break:
-      name: SEND BREAK
-    recovery_attempts:
-      name: Recovery attempts
-    device_descriptors:
-      name: USB device descriptor requests
-    configuration_descriptors:
-      name: USB configuration descriptor requests
-    string_descriptors:
-      name: USB string descriptor requests
-    trace_drops:
-      name: Dropped USB diagnostic traces
-    bus_resets:
-      name: USB bus resets

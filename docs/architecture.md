@@ -141,6 +141,16 @@ one bounded send, and the request is consumed immediately. The Pico's TCP
 arm expiry and monotonically increasing transport IDs are not retained as a
 second remote protocol because there is no companion connection to police.
 
+The adapter maintains a presentation-only cache of the last valid observed
+setpoints and Air/ECS modes. One shared control-display projection overlays the
+accepted command during USB_PENDING and AWAITING_READBACK. It is applied only to
+the affected native climate/select publications, never to Session::report or any
+protocol input. Measurements and diagnostics retain their actual availability.
+Terminal transactions publish their real readback or cached rollback immediately,
+before recovery can start another transaction. Subsequent publications resume the
+normal freshness rules, including unavailability when no current report exists.
+The cache and requested display are volatile and never authorize transmission.
+
 On timeout or a transfer error, the component uninstalls TinyUSB. The wrapper
 stops its task, calls `tusb_deinit()` and destroys the PHY, removing pending
 controller data. Clearing a software busy flag alone would be unsafe. A failed
@@ -162,3 +172,8 @@ Protocol timing in the adapter uses esp_timer_get_time()/1000, matching the RX
 event clock rather than assuming ESPHome millis() has the same origin. Expiry
 and publication sample after RX draining; no pre-drain snapshot may age newly
 received records. All intervals retain uint32 modulo subtraction for rollover.
+
+Manual developer USB stack resets do not consume the persisted automatic USB
+restart budget. They require an idle component, healthy persistence and no
+automatic restart waiting, and have a five-second volatile cooldown between
+accepted requests. Application-page recovery reservations remain unchanged.

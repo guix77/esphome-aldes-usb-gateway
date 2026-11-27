@@ -1,5 +1,7 @@
 # ESPHome Aldes USB Gateway
 
+[Français](README.fr.md) · **[Help validate hardware and USB protocol](docs/community-validation.md)**
+
 An autonomous local replacement for the AldesConnect Box on Aldes equipment
 with a native USB host interface, implemented as the `aldes_usb` ESPHome external
 component on ESP32-S3 with ESP-IDF. Home Assistant uses ESPHome's encrypted native
@@ -22,7 +24,7 @@ The example configuration keeps settings writes disabled by default.
 - Optional AquaAIR ECS (DHW) Off/On/Boost and gauge; vacation dates and clear.
 - Zone temperatures from report21, exposed as sensors and climate current temperatures.
   A climate can instead use an independent sensor.
-- Single commands, masked fields, real report21 readback, no optimistic state,
+- Single commands, masked fields, real report21 readback, controlled optimistic display,
   no automatic settings retry, bounded recovery with durable reservations.
 - Network logs, OTA, USB/protocol diagnostics, and passive decoder functions
   for pages `0x23`–`0x28`. These pages are never polled for extra telemetry.
@@ -79,12 +81,12 @@ the YAML lives in the repository's `examples/` directory.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `diagnostic_mode` | `true` | Refuse all settings commands (`0x10`) |
-| `allow_writes` | `false` | Additional explicit settings enable; incompatible with diagnostic mode |
+| `developer_mode` | `false` | Create configured developer entities; independent of write protection |
+| `allow_writes` | `false` | Enables settings commands independently of developer tools |
 | `automatic_recovery` | `false` | Permit only the five bounded, observed recovery controls |
 | `raw_logging` | `false` | Optional validated frame hex dumps on the network logger |
-| `reconnect_usb` | `name: Reconnect USB` | Diagnostic HA button; one-second nonblocking soft detach/attach, only when diagnostic/read-only and idle |
-| `reset_usb` | `name: Reset USB stack` | Diagnostic HA button; full esp_tinyusb uninstall/install with at least one second off, sharing the persistent three-per-hour restart budget |
+| `reconnect_usb` | `name: Reconnect USB` | Diagnostic HA button; one-second nonblocking soft detach/attach, only in developer mode and idle |
+| `reset_usb` | `name: Reset USB stack` | Diagnostic HA button; full esp_tinyusb uninstall/install with at least one second off and a five-second manual cooldown; independent of the automatic restart budget |
 | `zones` | `[]` | Unique `zone: 1` through `zone: 6`, independently configured |
 | `air_mode` | absent | Global select; affects every zone |
 | `ecs_mode`, `ecs_level` | absent | Optional AquaAIR entities |
@@ -124,14 +126,31 @@ can be submitted. Reconnection never restores old measurements or requests.
 A setting is sent once. `usb_pending` means the host has not completed receipt;
 `awaiting_readback` means USB receipt only. A **new**, matching report21 after
 USB completion produces `confirmed_by_readback`. This is a matching observed
-state, not proof that our command caused it. A nonmatching state remains the
-displayed state. There is no fixed 45-second cooldown: commands remain blocked
+state, not proof that our command caused it. Accepted zone setpoints and Air/ECS
+mode changes are published immediately after USB submission is accepted. Their
+requested values remain displayed during both pending phases, including when
+observations become temporarily unavailable. Air mode changes are also reflected
+in the climates' global heat/cool/off display. Other fields keep following actual
+observations; temperatures and diagnostics are never optimistic.
+
+Real report21 values are retained separately and exclusively drive protocol
+checks, limits, write readiness and readback confirmation. Nonmatching reports
+update those real values without replacing the requested display or confirming
+the write. Rejected requests do not change the display of an active transaction.
+On failure, cancellation or expiry, the affected controls immediately return to
+their latest valid real values, even if a transport fault invalidated availability.
+Normal observation/freshness publication resumes afterwards: without a valid
+report, the next publication marks those controls unavailable again. No optimistic
+value is persisted or replayed. Vacation clear and diagnostic buttons have no
+optimistic state.
+
+There is no fixed 45-second cooldown: commands remain blocked
 until confirmation or the bounded transaction ends. USB waits up to 90 seconds,
 then readback waits up to 60 seconds. Expiry never retries a setting.
 
 In the example, `automatic_recovery: false` means **no application-level TX at
 all**, even if Home Assistant sends a setting request. For the next diagnostic
-stage, keep `diagnostic_mode: true`, `allow_writes: false`, and enable only
+stage, keep `allow_writes: false` and enable only
 `automatic_recovery`. This can advance fresh pages20/25/26/27/28, never changes
 settings, and stops on page21 or an unsupported page. It never acknowledges21,
 polls23/24, sends a speculative pong, or navigates away from21.
@@ -171,15 +190,16 @@ unavailable; a fall-back ambiguous hour follows ESPHome's standard-time choice.
 No clock correction or clock-offset entity is implemented. Experimental Advance, ACK and Pong buttons remain available for supervised protocol exploration; bounded periodic energy acquisition is optional and disabled by default.
 
 State publications are suppressed when unchanged, including invalidations.
-In diagnostic mode rejected assembled frames are logged with a rejection reason
-and bounded hex content, independently of valid-frame `raw_logging`. Partial
+With `raw_logging: true`, rejected assembled frames are logged with a rejection reason
+and bounded hex content. Partial
 frames are logged with the bytes actually captured. Garbage before a recognized
 frame header is still discarded for resynchronization. Logging does not change
 frame acceptance, recovery reservations or settings-write guards.
 
 The published example is [examples/full.yaml](examples/full.yaml): six zone
-climates, six room temperature sensors, all optional ECS entities, air mode,
-PAC clock, separate vacation timestamps, clear button and every diagnostic.
+climates, six room temperature sensors, optional ECS entities, air mode,
+PAC clock, vacation timestamps and selected diagnostics. The complete developer
+configuration is [examples/developer.yaml](examples/developer.yaml).
 For fewer zones, delete entire unused `- zone: N` blocks (not just the names).
 For T.One AIR, delete `ecs_mode` and `ecs_level`. No code change is needed.
 The personal AIR configuration keeps only K1–K3 and omits both ECS entries.
@@ -212,3 +232,62 @@ history. `Recognized report interruptions` and `Frame errors` separate benign
 packet-boundary transitions from receive errors. Both age sensors publish at
 most every10 seconds; internal freshness and other diagnostics keep their
 existing cadence. The reference YAML includes the two new optional counters.
+
+### Entity visibility and developer tools
+
+Configured zone climates, zone temperatures, Air/ECS modes, ECS level, outside
+temperature, energy and vacation entities are user entities. ECS level is a
+gauge, not a temperature; vacation exposes dates and a clear action, not a
+vacation-mode selector. Technical temperatures, compressor frequencies, costs,
+limits, versions, PAC clock and selected operational diagnostics are diagnostic
+entities disabled by default. Data availability still depends on receiving the
+corresponding report; no automatic report 24 acquisition is added.
+
+`developer_mode: true` creates configured experimental buttons, raw program
+masks and developer counters. It does not change `allow_writes`, writes,
+recovery or command guards. Keep the developer definitions in the YAML to
+restore them later. `developer_mode: false` prevents their creation.
+
+Home Assistant applies disabled-by-default only to newly registered entities;
+already enabled diagnostics must be disabled manually. ESPHome entities removed
+from firmware can be removed from Home Assistant's entity registry, depending
+on the Home Assistant version: names, settings and automations referencing them
+may need attention when re-enabled. Historical recorder data is separate from
+registry entries but retention is governed by Home Assistant. Keep the same
+device name and entity names to preserve stable identities where possible.
+
+### Weekly schedules
+
+Optional `secondary.program_a_schedule` through `program_d_schedule` expose
+read-only weekly Comfort periods as native text sensors, disabled by default.
+For example: `Mon-Fri 07:00-09:00, 17:00-22:00; Sat-Sun 08:00-23:00`.
+Consecutive identical days are grouped; all-day non-Comfort is Eco for A/B
+and Off for C/D. Day names use English abbreviations and times use 24-hour
+notation. If the range display exceeds 255 characters it switches to a complete
+24-character timeline per day: C is Comfort, . is Eco or Off as indicated in
+the state; the first character is 00:00-01:00. No hourly data is truncated.
+
+Program words use the low 24 bits, LSB first; the high byte is unknown. Monday
+first follows community interpretation and should be checked against a distinct
+day on the local IHM. Values appear only after a valid report 23 and retain the
+last observation; there is no automatic 23 acquisition or schedule writing.
+The existing `program_a` through `program_d` hex-mask entities remain available
+with `developer_mode: true` and keep their existing identities.
+
+### Migration from diagnostic_mode
+
+Remove `diagnostic_mode` from existing configurations. Set `developer_mode: true`
+to expose and permit developer tools; use `allow_writes` independently to allow
+settings writes. Manual navigation, automatic energy collection and settings
+writes remain serialized. `raw_logging` controls raw frame logging independently.
+
+### Experimental K1 rewrite from report 24
+
+The developer button `Rewrite current setpoint experimental` sends one masked
+K1 write using the latest active, valid 24, only with writes enabled and the
+normal transport/concurrency guards. It logs the exact TX, USB completion and
+subsequent reports; only a newer matching 21 confirms the observation. A match
+does not prove the command was applied or caused a page transition. Unknown
+fields are not proven preserved and a setpoint can change before delivery. The
+experiment is manual, never automatically retried, and does not relax normal
+write readiness. Verify other settings independently on the installation.

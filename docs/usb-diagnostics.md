@@ -17,20 +17,19 @@ establish that the PAC can be made to enumerate without a power cycle.
 
 ## Reconnect USB
 
-The component creates a diagnostic **Reconnect USB** Home Assistant button by
-default. No device YAML changes are required for that button. Its label and
-visibility can optionally be configured:
+With `developer_mode: true`, the component creates a diagnostic **Reconnect USB** Home Assistant button by
+default. Its label can optionally be configured:
 
 ```yaml
 aldes_usb:
-  diagnostic_mode: true
+  developer_mode: true
   allow_writes: false
   automatic_recovery: false
   reconnect_usb:
     name: Reconnect USB
 ```
 
-The action is accepted only in diagnostic/read-only mode, with the USB stack
+The action is accepted only in developer mode, with the USB stack
 running, no transaction awaiting USB completion or readback, and no automatic
 stack restart pending. A press during an existing reconnect is refused without
 extending the interval. It does not bypass an exhausted USB restart budget.
@@ -64,13 +63,13 @@ This is the full-reset comparison experiment. The existing Reconnect USB
 button retains its lightweight disconnect/connect behavior. DMA mode, USB
 descriptors, EP0 handling, startup priority and application protocol are unchanged.
 
-The full reset requires diagnostic/read-only mode, a running idle transport,
+The full reset requires developer mode, a running idle transport,
 no pending application transaction, soft reconnect or automatic restart, and
-a healthy persistent restart budget. It reserves one of the existing three
-USB restarts per hour in NVS **before touching the driver**. Manual and automatic
-restarts share this cap; repeated presses during a reset are refused without
-another reservation or extension. A failed reservation prevents teardown.
-The cap survives a device restart and retains the existing hourly-release rule.
+healthy persistence. Manual resets do not consume the persistent automatic USB
+restart budget and remain available when it is exhausted, provided no automatic
+restart is pending. A five-second cooldown between accepted manual resets applies;
+rejected presses do not extend it. This cooldown is volatile and restarts with
+the ESP32. Automatic recovery keeps its separate persistent three-per-hour cap.
 
 The button immediately invalidates measurements and queues the operation for
 the ESPHome loop. That loop calls `tinyusb_driver_uninstall()`, which owns
@@ -81,7 +80,7 @@ measured from **successful completion of uninstall**, the main loop calls
 themselves are synchronous, and install can wait for its task to initialize.
 Shutdown cancels a queued or waiting reset. Failure of either API marks the
 component failed, logs the stage, and prevents automatic retry/reinstall.
-The reserved attempt remains consumed after failure or interruption.
+Manual resets do not reserve an automatic recovery attempt.
 
 No application frame is sent or replayed by this cycle. On success, a fresh
 mount callback is required; a cached configured flag is insufficient. The
@@ -90,7 +89,7 @@ cumulative so compare increments. The `status` entity reports `usb_resetting`
 during the cycle and `usb_reset_failed` on driver failure (a persistence error
 retains its existing status).
 
-INFO messages prefixed `FULL USB @...` mark the request/reservation, uninstall
+INFO messages prefixed `FULL USB @...` mark the request, uninstall
 begin/completion, install begin/completion and any failure. Keep them with the
 existing `EP0`, `BUS`, `CTRL`, `ENUM` traces and `trace_drops` counter.
 
@@ -297,3 +296,14 @@ session. Inspect `trace_drops` if the textual sequence seems incomplete. No
 software trace can prove what the PAC electrically attempted but the ESP32
 never received. This procedure does not automatically power-cycle the PAC or
 send any recovery/setting frame.
+
+## Restart ESPHome
+
+The developer example also configures the native ESPHome `restart` button,
+`Restart ESPHome`, as a diagnostic entity. It restarts the entire ESP32 and
+ESPHome runtime. `Reconnect USB` performs a logical USB detach and reattach;
+`Reset USB stack` uninstalls and reinstalls TinyUSB with a five-second manual
+cooldown, independently of the persistent automatic restart budget. A full ESPHome restart can be used to observe whether the PAC
+retains its active report; no particular report after restart is guaranteed.
+Use these controls only while the gateway is idle. The native restart button is
+not governed by the component's USB transaction guards or restart budget.
