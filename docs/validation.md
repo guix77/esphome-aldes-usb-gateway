@@ -606,3 +606,9 @@ Les messages suivants ont été observés dans `Last message` :
 
 La récupération après une véritable déconnexion et les messages associés,
 notamment la progression des trois rapports, restent à valider sur matériel.
+
+## Session IHM de midi — 27 novembre 2026
+
+Les quatre sondes AIR et la post-ventilation sont confirmées par les [trames et relevés](report24-reverse-engineering.md#validation-ihm-complémentaire--27-novembre-midi). Le rapport 0x24 commence à 11:47:11 et revient spontanément à 0x21 à 11:49:31, après environ 2 min 20 s, sans ACK de sortie ni changement de consigne observable. K3 passe de 15,25 à 15,43 °C entre les rapports 0x21 entourant l'excursion : une actualisation des thermostats pourrait expliquer le retour, sans preuve causale. K1 est remis à 16 °C vers 11:55 alors que 0x21 est déjà actif ; ce n'est pas une preuve de transition. K2 et K3 sont OFF. Les écritures redeviennent disponibles dès le retour observé.
+
+Des intervalles d'environ 80 s entre rapports 0x20, avec refus d'ACK20 faute de fraîcheur et disponibilité PAC temporairement OFF, sont observés. Les réceptions de logs parfois groupées et retardées limitent la précision temporelle. Horloges Aldes, iPhone et Home Assistant concordantes en heure d'hiver ; l'IHM affiche toutefois mardi 27 novembre alors que le 27 novembre 2026 est un vendredi. Versions TOP 0x8134 et BOT 0x03 confirmées.

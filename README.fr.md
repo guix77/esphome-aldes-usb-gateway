@@ -23,3 +23,7 @@ de réessayer. Les commandes ne sont ni mises en attente ni rejouées.
 
 Le [README en anglais](README.md) présente la configuration et l'installation.
 Pour préparer un essai matériel, consultez aussi le [guide de validation](docs/hardware-validation.md).
+
+## Soutien
+
+Si ce projet vous est utile, vous pouvez, si vous le souhaitez, [soutenir son développement](https://buymeacoffee.com/guix77).

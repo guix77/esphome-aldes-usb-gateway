@@ -310,3 +310,7 @@ does not prove the command was applied or caused a page transition. Unknown
 fields are not proven preserved and a setpoint can change before delivery. The
 experiment is manual, never automatically retried, and does not relax normal
 write readiness. Verify other settings independently on the installation.
+
+## Support
+
+If this project is useful to you, you can optionally [support its development](https://buymeacoffee.com/guix77).

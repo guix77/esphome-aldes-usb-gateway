@@ -87,7 +87,8 @@
 
 ### Prochaines validations IHM regroupées
 
-- [ ] Organiser des relevés IHM horodatés avec trames USB correspondantes pour les quatre sondes AIR Th5, Th6, Th3 et ThoR1, la consigne et la vitesse de ventilation, la sortie compresseur, le courant et l'EEV1.
+- [x] Confirmer sur AIR Th5, Th6, Th3 et ThoR1 avec les relevés IHM de midi et les trames USB.
+- [ ] Poursuivre les rapprochements de la consigne ventilateur, de la sortie compresseur, du courant et de l’EEV1 ; AquaAIR reste à valider.
 - [ ] Relever les durées compresseur ON/OFF et leurs unités, les informations système et le jour de semaine incohérent ; privilégier les variations naturelles et conserver les lectures inchangées ou contradictoires.
 - [ ] Valider sur matériel le cycle énergétique automatique ; le cycle manuel et la disponibilité rapide au retour ont été observés, voir [validation.md](docs/validation.md#retour-de-0x24-et-disponibilité-des-écritures--27-novembre-2026).
 
@@ -189,14 +190,16 @@
 
 ## 5. P0 — Soutien financier et liens matériels
 
-- [ ] Créer ou configurer mon compte/page Buy Me a Coffee.
-- [ ] Ajouter un lien de soutien discret dans les deux README et configurer `.github/FUNDING.yml` pour le bouton Sponsor GitHub si adapté.
-- [ ] Rédiger une invitation courte et facultative au soutien du projet, sans paywall ni pression.
+Objectif : publication v0.1.0 le 27 novembre 2026.
+
+- [x] Buy Me a Coffee configuré : https://buymeacoffee.com/guix77.
+- [x] Ajouter un lien de soutien discret dans les deux README et configurer `.github/FUNDING.yml`.
+- [x] Rédiger une invitation courte et facultative au soutien du projet, sans paywall ni pression.
 - [ ] Décider si des liens Amazon affiliés valent la peine : environ 7 € pour un ESP32-S3, environ 10 € pour le montage complet (ordre de grandeur à confirmer). Comparer les commissions réelles, le coût de maintenance des liens, la disponibilité des cartes et la friction pour les utilisateurs.
 - [ ] Si affiliation retenue : utiliser uniquement des références réellement adaptées, signaler clairement les liens affiliés, proposer également un lien non affilié ou les caractéristiques exactes permettant d'acheter ailleurs, vérifier les règles Amazon et celles du forum HACF avant d'y publier des liens.
 - [ ] Si affiliation écartée : conserver une liste de matériel neutre et Buy Me a Coffee comme seul appel au soutien.
 
-**Proposition de départ (à décider) :** Buy Me a Coffee seul pour le lancement. L'affiliation matériel est facultative et pourra être ajoutée si le volume ou le nombre de références le justifie. Ne pas retarder la publication pour ce sujet.
+**Décision de lancement :** Buy Me a Coffee seul pour le lancement ; affiliation Amazon envisagée sous réserve d’admissibilité GitHub, non bloquante. L'affiliation matériel est facultative et pourra être ajoutée si le volume ou le nombre de références le justifie. Ne pas retarder la publication pour ce sujet.
 
 ## 6. P0/P1 — Préparation de la publication sur le forum HACF
 
@@ -240,11 +243,12 @@ Image
 - [ ] Expliquer les rapports décodés (`0x20`, `0x21`, `0x22`, `0x23`, `0x24`, `0x26` selon leur niveau de validation) et les séquences réellement confirmées ; renvoyer vers la documentation détaillée pour les octets et captures complètes.
 - [ ] Faire un appel concret aux testeurs AquaAIR, T.Flow, InspirAIR et autres appareils USB, ainsi qu'aux développeurs intéressés par les bouches et les champs inconnus.
 - [ ] Relire la publication, vérifier les liens et les règles HACF (notamment auto-promotion, liens de soutien ou affiliation). Publier d'abord dans le contexte du fil existant ou ouvrir un sujet dédié si pertinent selon les usages du forum.
+- [ ] Diffuser en deux vagues : annonce complète dans le sujet historique HACF, puis messages adaptés aux fils connexes dans les 24 à 48 heures.
 - [ ] Centraliser les retours dans les issues GitHub pour ne pas perdre les captures, résultats et pistes techniques.
 
 ## 7. P2 — Améliorations non bloquantes
 
-- [ ] Concevoir/valider un boîtier imprimable en 3D adapté à la carte retenue et au câble ; publier le STL si utile.
+- [ ] Référencer un modèle de boîtier existant compatible et éventuellement un boîtier commercial ; aucun modèle 3D spécifique à développer.
 - [ ] Préparer éventuellement une courte démonstration vidéo de l'installation et du pilotage Home Assistant.
 - [ ] Étudier une distribution facilitée du firmware et les autres cartes ESP32-S3 après retours utilisateurs.
 - [ ] Enrichir les rapports et fonctionnalités à mesure que les nouvelles captures les justifient.
@@ -268,3 +272,7 @@ Image
 - [ ] Vérifier les attributions sur d'autres installations.
 - [x] Renommer le ventilateur AIR dans la configuration personnelle ; l'historique HA n'est pas requis.
 - [ ] Réconcilier les constats du matin avec les anciennes lignes de ce TODO.
+
+## Protocol reverse engineering
+
+- [ ] Après publication : rapprochement exhaustif USB / Modbus utilisateur / Modbus télécommande.

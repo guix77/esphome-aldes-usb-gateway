@@ -340,10 +340,12 @@ costs use EUR/monetary/total_increasing. AIR omits all DHW entities. Zero energy
 is valid. -40C in technical fields is treated as unavailable. No damper/action
 state is derived. No runtime reset of an energy counter is invented.
 
-AIR offsets39 (/10 fan rpm),51/53 (Th5/Th6),59 (Th3),67 (ThoR1)
-remain probable correlations. Offset75 is not compressor-outlet temperature on
+On AIR, offsets39 (/10 fan rpm),51/53 (Th5/Th6),59 (Th3),67 (ThoR1)
+are confirmed against the IHM; this validation does not extend to AquaAIR. Offset75 is not compressor-outlet temperature on
 AIR: the heating capture remains near30C while IHM shows about59C. Offsets25/37,
-pressure, current, EEV and other undocumented values stay unexposed. The 22
+pressure, current, EEV and other undocumented values stay unexposed, except
+AIR offsets55–56: `unknown_sensor_55_56` exposes signed LE16 /100 with
+provisional scaling, no unit or device class, as a diagnostic entity. The 22
 word at 87 was 270 in the local capture; the owner subsequently confirmed its
 HP tariff association through a 270 → 271 variation (see above). The read-only
 tariff entities are diagnostic and disabled by default; no USB tariff write is
@@ -589,3 +591,6 @@ the two error counters and 10-second age publication on the T.One AIR. See the
 [hardware results](validation.md#hardware-validation-of-successive-writes-and-diagnostics).
 Hardware validation of the recognized-interruption counter remains pending a
 future energy cycle.
+
+
+La session de midi du 27 novembre confirme quatre sondes AIR et documente un retour spontané 0x24 → 0x21, sans cause établie, ainsi que des intervalles 0x20 d'environ 80 s : voir [validation](validation.md#session-ihm-de-midi--27-novembre-2026). Les horodatages de logs groupés ne garantissent pas l'instant de réception réel.

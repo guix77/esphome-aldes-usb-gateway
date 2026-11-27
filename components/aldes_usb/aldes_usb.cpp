@@ -430,7 +430,7 @@ void AldesUSB::on_frame_(const Frame &frame) {
       const unsigned index = secondary.page==0x22 && i>=4 ? 20+i-4 : secondary.page==0x24 && i==secondary.count-1 ? 22 : secondary.page==0x24 && !model_aqua_ && i>=3 ? 23+i-3 : base+i;
       secondary_at_[index]=frame_at_; secondary_seen_[index]=true;
       const double value=secondary.values[i];
-      if((secondary.page==0x24 && value==-40) || !std::isfinite(value)) { if(secondary_sensors_[index]) secondary_sensors_[index]->invalidate(); }
+      if((secondary.page==0x24 && index!=27 && value==-40) || !std::isfinite(value)) { if(secondary_sensors_[index]) secondary_sensors_[index]->invalidate(); }
       else publish_changed(secondary_sensors_[index],float(value));
     }
   }

@@ -30,10 +30,10 @@ Les valeurs IHM sont relevées dans la même période, pas synchronisées à la 
 | 41 | int16 LE / 10 | 0 | 15 | fréquence cible compresseur Hz, forte concordance |
 | 43 | int16 LE / 10 | 0 | 35 | fréquence réelle compresseur Hz, forte concordance |
 | 45 | int16 LE / 100 | 11 | 8.3 | ThoA °C |
-| 51 | int16 LE / 100 | 22.18 | 56 | Th5 °C, probable |
-| 53 | int16 LE / 100 | 23.04 | 55.52 | Th6 °C, probable |
-| 59 | int16 LE / 100 | 22.49 | 56.84 | Th3 °C, probable |
-| 67 | int16 LE / 100 | 10.6 | 6.3 | ThoR1 °C, probable |
+| 51 | int16 LE / 100 | 22.18 | 56 | Th5 °C, confirmé sur AIR par la session de midi |
+| 53 | int16 LE / 100 | 23.04 | 55.52 | Th6 °C, confirmé sur AIR par la session de midi |
+| 59 | int16 LE / 100 | 22.49 | 56.84 | Th3 °C, confirmé sur AIR par la session de midi |
+| 67 | int16 LE / 100 | 10.6 | 6.3 | ThoR1 °C, confirmé sur AIR par la session de midi |
 | 75 | int16 LE / 100 | 31.62 | 30.18 | inconnu, ne pas nommer sortie compresseur sur AIR |
 
 Les offsets 5,7,9 donnent les consignes des trois zones en uint16 LE /100. Ne pas transposer les offsets AquaAIR sans validation AIR. Les champs 47/49/57/65 valent notamment -40 dans ces trames; traiter les sentinelles selon le champ, ne pas en déduire une température exploitable. L'état individuel des bouches reste inconnu; aucune entité hvac_action ne doit en être dérivée.
@@ -58,3 +58,7 @@ Les noms de fichiers source ont été retirés ; les heures des trames sont cons
 pour permettre leur rapprochement avec les photos et chronologies. Ces captures
 ne permettent pas d'exclure un identifiant dans des champs encore inconnus.
 Les originaux sont conservés localement dans `captures/`, exclu de Git.
+
+## Session IHM de midi, 27 novembre
+
+`report24-ihm-2026-11-27.jsonl` contient 27 trames 0x24 complètes, vérifiées en longueur et checksum, extraites du journal fourni. Seuls les rapports 0x24 sont reproduits : aucun nom, chemin local, adresse réseau, secret ou identifiant connu. Les rapports 0x20 et 0x21 contenant des champs potentiellement sensibles sont exclus. Les heures sont celles des logs, parfois retardés ou groupés ; les champs inconnus peuvent néanmoins contenir des données non identifiées. Voir le [rapprochement IHM](../report24-reverse-engineering.md#validation-ihm-complémentaire--27-novembre-midi).

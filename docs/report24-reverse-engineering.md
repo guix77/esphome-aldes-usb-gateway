@@ -7,11 +7,36 @@ implémentés et la configuration personnelle actualisée, sans compilation.
 
 Les résultats les plus solides sont la vitesse réelle du ventilateur à 39–40,
 les fréquences compresseur à 41–44 et la température extérieure à 45–46.
-Les températures Th5/Th6/Th3/ThoR1 à 51/53/59/67 sont suffisamment étayées pour
-proposer des capteurs AIR diagnostiques, avec une qualification encore provisoire.
+Les températures Th5/Th6/Th3/ThoR1 à 51/53/59/67 sont confirmées sur AIR par le relevé complémentaire ci-dessous ; cette validation ne concerne pas AquaAIR.
 **83–84 n'est pas une seconde fréquence complète : 83 = 43 et 84 = 0 dans les
 70 trames.** La consigne ventilateur, l'EEV1, le courant et la sortie compresseur
 ne sont pas identifiés. L'ancienne passerelle Modbus n'expose pas ces mesures.
+
+## Validation IHM complémentaire — 27 novembre, midi
+
+Les [27 trames 0x24 complètes](captures/report24-ihm-2026-11-27.jsonl) sont conservées séparément du corpus historique de 70 trames. À 12:00:31, les octets `9A 08`, `D8 09`, `90 0B`, `70 03` donnent respectivement 22,02 ; 25,20 ; 29,60 ; 8,80 °C pour Th5 crosse, Th6 capillaire, Th3 ligne gaz et ThoR1 échangeur extérieur. L'IHM vers 12:00 indiquait 22, 25, 29–30 et 9 °C. L'affichage est moins précis et les photos ne sont pas parfaitement synchronisées. Validation limitée à AIR.
+
+Les relevés IHM complets fournis sont ci-dessous. Les colonnes 11:50–11:54 ne sont pas corrélées à une trame 0x24 contemporaine ; les autres heures restent approximatives.
+
+| Paramètre IHM | 11:48 | 11:50–51 | 11:54 | 11:58–59 | 12:00 |
+|---|---:|---:|---:|---:|---:|
+| Compresseur cible / réel (Hz) | 28,5 / 28,5 | 28,5 / 28,2 | 28,5 / 28,5 | 0 / 0 | 0 / 0 |
+| Ventilateur intérieur cible / réel (rpm) | 290 / 294 | 290 / 290 | 290 / 294 | 0 / 277 | 0 / 0 |
+| Ventilateur extérieur, niveau | 4 | 4 | 4 | 0 | 0 |
+| Th5 / Th6 / Th3 (°C) | 46 / 46 / 46 | 45 / 46 / 48 | 47 / 45 / 47 | 24 / 26 / 32 | 22 / 25 / 29–30 |
+| Sortie compresseur / ThoR1 (°C) | 47 / 4 | 50 / 5 | 47 / 5 | 37 / 9 | 36 / 9 |
+| EEV1 (impulsions) | 102 | 101 | 96 | 250 | — |
+| Temps compresseur ON / OFF | 4:32 / 0 | 6:53 / 0 | 10:50 / 0 | 0 / 3:32 | 0 / 4:52 |
+| Courant (A) | 2,4 | 2,4 | 2,4 | 0 | 0 |
+| Vitesse d'air cible (m/s) | 4 | 4 | 4 | 0 | 0 |
+| Pression statique cible (Pa) | 12 | 12 | 12 | 10 | — |
+| Débit cible (m³/h) | 230 | 230 | 230 | 0 | 0 |
+
+Le champ 55–56, S16 LE /100 provisoire, vaut 22,40 avant chauffage, 11,92–12,37 en chauffage, puis 17,03 à 11:58:51, 18,46 à 12:00:31 et 19,68 à 12:02:51. Température ? Pression ? Aucune hypothèse privilégiée ; unité et identité inconnues. Le diagnostic `unknown_sensor_55_56` expose ce nombre sans unité ni classe d'appareil.
+
+À 11:48, l'IHM indiquait compresseur cible/réel 28,5/28,5 Hz, ventilation cible/réelle 290/294 rpm, niveau extérieur 4, Th5/Th6/Th3 46/46/46 °C, sortie 47 °C, ThoR1 4 °C, EEV1 102, courant 2,4 A, vitesse/pression/débit cibles 4 m/s, 12 Pa et 230 m³/h. À 11:50–11:54 les valeurs IHM rapportées ne disposent **pas** de trames 0x24 contemporaines. À 11:58–11:59, l'IHM indiquait compresseur 0 Hz, ventilateur réel 277 rpm, Th5/Th6/Th3 24/26/32 °C, sortie 37 °C et ThoR1 9 °C ; à 12:00, ventilateur 0 et sortie 36 °C. Les durées ON/OFF rapportées évoluent de 4:32/0 à 11:48 à 0/4:52 à 12:00 ; leur format reste à confirmer.
+
+37–38 vaut 281 en chauffage, 277 en post-ventilation puis 0 : ce n'est pas exactement la consigne IHM 290 rpm. 83–84 vaut 26–29 en chauffage puis 0 ; courant possible, mais /10 ne correspond pas exactement aux 2,4 A affichés. De plus, les trames examinées reproduisent l'octet bas de 43 : cette corrélation empêche de conclure à une mesure indépendante. Post-ventilation : fréquence compresseur 0 et ventilateur 276,8 rpm à 11:58:51, 135,8 à 11:59:11, puis 0 à 11:59:31.
 
 ## Complément du 27 novembre : 12 rapports supplémentaires
 
@@ -66,8 +91,7 @@ FD 60 F0 C2 01 13 09 25 09 E4 04 02 0C 91 13 31 35 D1 66 D7 00 FE 69
 
 Longueur annoncée et reçue 87 ; checksum valide. L'heure est supposée être
 l'heure civile Europe/Paris comme les autres logs fournis, donc UTC+01:00.
-Le 27 novembre, 09:29:01.199 CET = 08:29:01.199 UTC. Il n'y a pas de mesure
-indépendante du décalage des horloges ESPHome, IHM et HA.
+Le 27 novembre, 09:29:01.199 CET = 08:29:01.199 UTC. Lors de la session ultérieure, les horloges Aldes, iPhone et Home Assistant concordaient en heure d’hiver.
 
 Relevé A2 fourni par l'utilisateur, entre 09:28 et 09:29 :
 
@@ -217,17 +241,15 @@ des écarts modestes, sans autoriser l'ajustement arbitraire d'une échelle.
 | 41 /10, compresseur cible | 0 / 0 Hz | 15 / 15 Hz | 21,9 / 21,9 Hz | Forte. |
 | 43 /10, compresseur réel | 0 / 0 Hz | 35 / 34,7 Hz | 21,5 / 21,5 Hz | Forte, variation de 0,3 Hz entre publications plausible en A1. |
 | 45 /100, extérieur | 11 / 11 °C | 8,3 / 8 °C | 7 / 7 °C | Forte. |
-| 51 /100, Th5 | 22,18 / 22 °C | 56 / 56 °C | 46,64 / 47 °C | Probable, trois périodes. |
-| 53 /100, Th6 | 23,04 / 23 °C | 55,52 / 56 °C | 45,76 / 46 °C | Probable, trois périodes. |
-| 59 /100, Th3 | 22,49 / 22 °C | 56,84 / 57 °C | 47,31 / 47 °C | Probable ; plus cohérent que sortie compresseur. |
-| 67 /100, ThoR1 | 10,6 / 11 °C | 6,3 / 6 °C | 4,5 / 5 °C | Probable ; point A2 à la frontière d'arrondi. |
+| 51 /100, Th5 | 22,18 / 22 °C | 56 / 56 °C | 46,64 / 47 °C | Confirmé sur AIR par le relevé complémentaire. |
+| 53 /100, Th6 | 23,04 / 23 °C | 55,52 / 56 °C | 45,76 / 46 °C | Confirmé sur AIR par le relevé complémentaire. |
+| 59 /100, Th3 | 22,49 / 22 °C | 56,84 / 57 °C | 47,31 / 47 °C | Confirmé sur AIR par le relevé complémentaire. |
+| 67 /100, ThoR1 | 10,6 / 11 °C | 6,3 / 6 °C | 4,5 / 5 °C | Confirmé sur AIR par le relevé complémentaire. |
 | 75 /100, sortie compresseur ? | **31,62 / 30** °C | **30,18 / 59** °C | **30,74 / 48** °C | Attribution contredite sur AIR. |
 
 Le couple 51/53 se sépare en A0 et A2 : il ne faut pas compter les deux « 56 °C »
 d'A1 comme deux preuves discriminantes. Th3/sortie compresseur sont voisins en
-A2, mais leur différence nette en A0/A1 favorise Th3 pour 59. Il manque encore
-une série IHM horodatée de ces sondes pendant une variation pour fixer leurs noms
-avec une confiance équivalente aux fréquences.
+A2, mais leur différence nette en A0/A1 favorise Th3 pour 59. Le relevé complémentaire de 12 h en tête de document confirme désormais ces noms sur AIR.
 
 Pour 37, les écarts aux consignes IHM ne soutiennent pas l'identité directe ;
 la désynchronisation ne permet cependant pas d'exclure une cible instantanée
@@ -296,15 +318,15 @@ brutes observées dans les 70 trames L et du matin, pas des bornes constructeur.
 | 45–46 | BC 02 | S16 LE /100 ; 700–1100 | Extérieur ThoA, 7 °C, **forte**, A0/A1/A2/C ; signe négatif physique non observé. |
 | 47–48 | 60 F0 | S16 LE /100 = −40 | Sentinelle probable de sonde ECS haute absente, **probable** (C + AIR sans ECS), 70/70 ; pas une température physique. |
 | 49–50 | 60 F0 | S16 LE /100 = −40 | Sentinelle probable ECS basse absente, même réserve, 70/70. |
-| 51–52 | 38 12 | S16 LE /100 ; 2191–5608 | Th5 air crosse = 46,64 °C, **probable**, A0/A1/A2 discriminants. |
-| 53–54 | E0 11 | S16 LE /100 ; 2302–5556 | Th6 air capillaire = 45,76 °C, **probable**, A0/A1/A2. |
-| 55–56 | 97 04 | S16 LE ? ; 901–2164 | **Inconnu** ; /100 donnerait 11,75 °C. Ni courant ni EEV1/outlet étayé ; Th4 non démontré. |
+| 51–52 | 38 12 | S16 LE /100 ; 2191–5608 | Th5 air crosse = 46,64 °C, **confirmé sur AIR**, voir complément. |
+| 53–54 | E0 11 | S16 LE /100 ; 2302–5556 | Th6 air capillaire = 45,76 °C, **confirmé sur AIR**, voir complément. |
+| 55–56 | 97 04 | S16 LE ? ; 901–2164 | **Inconnu** ; /100 provisoire donne 11,75 sans unité. Température ou pression possibles, identité non démontrée. |
 | 57–58 | 60 F0 | S16 LE /100 = −40 | Sentinelle probable, **probable** sur AIR ; C y place Th3 sur une autre installation. L'IHM AIR affiche 47 °C : attribution Th3 ici contredite. |
-| 59–60 | 7B 12 | S16 LE /100 ; 2240–5688 | Ligne gaz Th3 = 47,31 °C, **probable** ; A0/A1/A2 favorisent Th3 face à la sortie compresseur. |
+| 59–60 | 7B 12 | S16 LE /100 ; 2240–5688 | Ligne gaz Th3 = 47,31 °C, **confirmé sur AIR** ; voir complément. |
 | 61–62 | 87 C6 | S16 LE ? ; −14736 à −14690 | **Inconnu**, −147,13 avec /100 n'est pas ThoR1 à 5 °C ; C non transférable. Dépendance exacte avec 63–64, voir ci-dessous. |
 | 63–64 | 4B FD | S16 LE ? ; {−694,−693,−692} | **Inconnu**, ni pression ECS ni température validée sur AIR ; couplé à 61–62. |
 | 65–66 | 60 F0 | S16 LE /100 = −40 | Sentinelle probable de canal absent, **probable** pour le marqueur ; identité de sonde **inconnue**, C et 70/70. |
-| 67–68 | C2 01 | S16 LE /100 ; −10–1060 | ThoR1 = 4,5 °C, **probable**, A0/A1/A2 ; ne pas le déplacer à 61 par analogie AquaAIR. |
+| 67–68 | C2 01 | S16 LE /100 ; −10–1060 | ThoR1 = 4,5 °C, **confirmé sur AIR** ; ne pas le déplacer à 61 par analogie AquaAIR. |
 | 69–70 | 13 09 | U/S16 LE ? ; 2267–2388 | **Inconnu** ; /100 = 23,23. Aucun match débit/vitesse air/pression cible ou température principale. |
 | 71–72 | 25 09 | U/S16 LE ? ; 2286–2402 | **Inconnu** ; /100 = 23,41. Fortement lié à 69, pas preuve d'une seconde sonde indépendante. |
 | 73–74 | E4 04 | U/S16 LE ? ; 1218–1287 | **Inconnu** ; /100 = 12,52 mais pression cible IHM 12 Pa ne suffit pas ; A0/A1 contredisent ce mapping direct. |
@@ -355,7 +377,7 @@ défaut/désurchauffe/temps OFF parmi les nombreux zéros. Le relevé « 6:21 »
 temps ON ne précise pas ici son format h:min ou min:s ; on ne le convertit pas
 arbitrairement pour attribuer un mot ou un uint32.
 
-### 83 : duplication de l'octet faible, pas seconde mesure
+### 83 : duplication observée de l'octet faible
 
 Les 30 trames avec fréquence brute >255 donnent **toutes** un mot différent à
 83, exactement égal au reste modulo 256. Dans les 40 autres, les deux mots
@@ -438,21 +460,20 @@ a donc pas de registre indépendant inventé pour la valider. Les compteurs
 cumulés supplémentaires et diagnostics filtre de T ne doivent pas être
 confondus avec une mesure instantanée ou la durée du cycle affichée par l'IHM.
 
-## Capteurs proposés, sans implémentation
+## Capteurs diagnostiques
 
 | Proposition AIR en lecture seule | État de la proposition |
 |---|---|
 | `indoor_fan_speed`, 39 U16 LE /10 rpm | Renommé « Indoor Fan Speed » dans la configuration AIR personnelle ; l’entité garde le qualificatif sur AquaAIR. Pas de justification pour retirer ce qualificatif sur toutes les variantes. |
-| `air_coil_th5_temperature`, 51 S16 LE /100 °C | Nouveau diagnostic proposé ; confiance probable, trois périodes ; désactivé par défaut tant qu'une série discriminante n'a pas confirmé le nom. |
-| `air_coil_th6_temperature`, 53 S16 LE /100 °C | Même statut ; distinct de Th5 par A0/A2. |
-| `gas_line_th3_temperature`, 59 S16 LE /100 °C | Même statut, explicitement **AIR**, sans reprendre Th3 à 57 du mapping communautaire. |
-| `outdoor_exchanger_thor1_temperature`, 67 S16 LE /100 °C | Même statut, sans déplacer le mapping AquaAIR existant. |
+| `air_coil_th5_temperature`, 51 S16 LE /100 °C | Confirmé sur AIR ; diagnostic désactivé par défaut. |
+| `air_coil_th6_temperature`, 53 S16 LE /100 °C | Confirmé sur AIR ; diagnostic désactivé par défaut. |
+| `gas_line_th3_temperature`, 59 S16 LE /100 °C | Confirmé sur **AIR**, sans reprendre Th3 à 57 du mapping communautaire. |
+| `outdoor_exchanger_thor1_temperature`, 67 S16 LE /100 °C | Confirmé sur AIR, sans déplacer le mapping AquaAIR existant. |
 
 Pour ces propositions, conserver la date réelle d'observation USB et rendre
 visible sa fraîcheur ; une nouvelle statistique HA n'est pas une nouvelle
 mesure. Prévoir une indisponibilité adaptée aux sentinelles documentées par
-champ, pas une règle universelle sur tous les mots. Aucun capteur physique
-proposé pour 37/55/61/63/69–82, 25 ou 83 ; au besoin, les conserver comme
+champ, pas une règle universelle sur tous les mots. Aucune identité physique n’est attribuée à 37/55/61/63/69–82, 25 ou 83 ; au besoin, les conserver comme
 valeurs brutes de recherche, sans unités ni usage dans une régulation.
 Les capteurs existants extérieur/fréquences ne sont pas des nouveautés.
 

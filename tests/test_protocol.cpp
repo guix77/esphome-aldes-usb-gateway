@@ -374,8 +374,10 @@ static void test_real_secondary() {
  assert(decode_secondary(f,false,value));assert(value.values[1]==119 && value.values[2]==3145 && value.values[3]==3264);
  assert(std::abs(value.values[5]-32.13)<0.001 && std::abs(value.values[6]-849.15)<0.001);
  f.bytes[174]^=1;assert(!decode_secondary(f,false,value));
- std::copy(capture_24,capture_24+sizeof(capture_24),f.bytes.begin());f.size=sizeof(capture_24);assert(decode_secondary(f,false,value) && value.count==8);
- f.bytes[39]=0xF8;f.bytes[40]=0x0C;seal(f.bytes.data(),f.size);assert(decode_secondary(f,false,value) && std::fabs(value.values[7]-332.0)<0.000001);
+ std::copy(capture_24,capture_24+sizeof(capture_24),f.bytes.begin());f.size=sizeof(capture_24);assert(decode_secondary(f,false,value) && value.count==9);
+ assert(std::fabs(value.values[7]-11.29)<0.000001);
+ f.bytes[55]=0x2e;f.bytes[56]=0xfb;seal(f.bytes.data(),f.size);assert(decode_secondary(f,false,value) && std::fabs(value.values[7]+12.34)<0.000001);
+ f.bytes[39]=0xF8;f.bytes[40]=0x0C;seal(f.bytes.data(),f.size);assert(decode_secondary(f,false,value) && std::fabs(value.values[8]-332.0)<0.000001);
  assert(decode_secondary(f,true,value) && value.count==7 && std::fabs(value.values[6]-332.0)<0.000001);
  f.bytes[86]^=1;assert(!decode_secondary(f,false,value));
  std::copy(capture_22,capture_22+sizeof(capture_22),f.bytes.begin());f.size=sizeof(capture_22);assert(decode_secondary(f,false,value) && value.count==6);

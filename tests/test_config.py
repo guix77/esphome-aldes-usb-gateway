@@ -33,6 +33,11 @@ def add_air_probes(c):
         c["aldes_usb"]["secondary"].pop(key, None)
     c["aldes_usb"]["secondary"].update({key: {"name": key} for key in air_probes})
 case("AIR technical probes", True, add_air_probes)
+def add_unknown(c):
+    add_air_probes(c)
+    c["aldes_usb"]["secondary"]["unknown_sensor_55_56"] = {"name": "Unknown Sensor 55-56 (Unconfirmed)"}
+case("AIR unknown sensor", True, add_unknown)
+case("AquaAIR rejects unknown AIR sensor", False, lambda c: c["aldes_usb"]["secondary"].update(unknown_sensor_55_56={"name":"unknown"}))
 case("AquaAIR rejects AIR technical probe", False, lambda c: c["aldes_usb"]["secondary"].update(air_coil_th5_temperature={"name":"probe"}))
 case("clock requires time source", False, lambda c: c["aldes_usb"].pop("time_id"))
 case("separate setpoint numbers removed", False, lambda c: c["aldes_usb"]["zones"][0].update(setpoint={"name":"obsolete"}))
@@ -96,6 +101,10 @@ for name, expected, config in cases:
                     probe = secondary[key]
                     assert probe["disabled_by_default"] is True and probe["entity_category"] == "diagnostic"
                     assert probe["device_class"] == "temperature" and probe["state_class"] == "measurement"
+            if "unknown_sensor_55_56" in secondary:
+                unknown = secondary["unknown_sensor_55_56"]
+                assert unknown["entity_category"] == "diagnostic" and unknown["disabled_by_default"] is True
+                assert unknown["accuracy_decimals"] == 2 and not unknown.get("unit_of_measurement") and not unknown.get("device_class")
             if "indoor_fan_speed" in secondary:
                 fan = secondary["indoor_fan_speed"]
                 assert fan["accuracy_decimals"] == 1 and fan["unit_of_measurement"] == "rpm"
