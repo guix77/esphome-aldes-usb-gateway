@@ -355,8 +355,13 @@ writes, each with an isolated checksum rejection and matching readback, plus
 successor writes without rejection. They verify concurrent refusal, no replay,
 Protocol status/ Writes available agreement, mismatching readback, pre-TX_DONE
 errors, repeated/non-checksum faults, secondary transitions, transport loss,
-disconnect, stale origin, original deadline and millis rollover. Recovery and
-energy retain their separate three-report rule.
+disconnect, stale origin, original deadline and millis rollover. Recovery
+retains its separate three-report rule. Normal navigation and the
+energy cycle now restore write availability on the first fresh21 after a
+previously stabilized transport. Native regression tests cover recognized
+interruptions, spontaneous return and true partial-frame expiry. The manual
+hardware validation is documented below; the automatic energy cycle
+remains to be validated on hardware.
 
 Captured rejected setpoint frames and the two recognized energy interruptions
 produce Invalid frames=5, Recognized report interruptions=2, Frame errors=3.
@@ -497,3 +502,107 @@ relecture brute détaillée reste à compléter depuis le journal original.
   pas un délai fixe.
 - L’IHM affiche mardi 27 novembre alors que le 27 novembre 2026 est un vendredi.
   Cause inconnue ; ne pas attribuer le décalage à une conversion particulière.
+
+## Retour de 0x24 et disponibilité des écritures — 27 novembre 2026
+
+Observations matérielles communiquées par l'utilisateur, heures locales
+Europe/Paris (UTC+01:00). Elles sont rapportées ici sans prétendre avoir
+réanalysé des trames brutes ou les logs de cette séquence.
+
+- Au démarrage sur `0x24`, une modification effective de K1 de 18 à 17,5 °C
+  a été suivie du retour à `0x21`. La relecture à **10:11:41.311** a confirmé
+  la consigne malgré une trame hybride intermédiaire. La livraison et la
+  relecture restent deux événements distincts.
+- La stabilisation initiale a été conservée : troisième rapport `0x21` à
+  **10:12:21.166**, puis statut `ready` à **10:12:22.140**. Cette mesure ne
+  démontrait pas à elle seule que le démarrage pouvait se passer de trois
+  rapports ; l'essai ultérieur ci-dessous valide le nouveau comportement.
+- Cycle énergétique **manuel** `0x21 → 0x26 → 0x21` validé : premier rapport
+  de retour à **10:13:21.168**, `Writes available` ON et `ready` à
+  **10:13:21.700**, soit **532 ms** après réception. L'interruption reconnue
+  observée pendant cette séquence n'a pas révoqué la stabilisation.
+- Le cycle énergétique **automatique** reste à valider sur matériel. Ne pas
+  généraliser une occurrence manuelle à toutes les séquences ou variantes.
+
+## Recalcul des coûts après modification des tarifs
+
+Après modification des tarifs, le coût chauffage rapporté est passé de
+**849,69 € pour 3147 kWh** à **673,67 € pour 3148 kWh** ; le coût climatisation
+est passé de **32,13 €** à **25,47 € pour 119 kWh**. Ces valeurs concordent
+avec l'application des tarifs 0,270 puis 0,214 €/kWh aux cumuls :
+3147 × 0,270 = 849,69 ; 3148 × 0,214 = 673,672 ;
+119 × 0,270 = 32,13 ; 119 × 0,214 = 25,466, affichés au centime.
+
+Ces observations indiquent un **recalcul rétroactif des coûts cumulés** sur
+cette installation, et non une conservation des dépenses au tarif historique.
+Elles ne démontrent pas la formule générale HP/HC, le traitement de tous les
+registres ni le comportement des autres variantes. Les kWh et les coûts affichés
+restent des estimations de l'équipement ; ne pas assimiler ces derniers à une
+facture historique réelle.
+
+## Mode OFF individuel — vérifications logicielles initiales
+
+Lors de ces tests initiaux, l'option expérimentale était désactivée par défaut. Les tests
+natifs vérifient le masque de commande zéro des six zones, les modes et la
+restauration, l'absence de modification du mode global, les valeurs observées
+de l'extérieur, la persistance par entité, une mémoire corrompue et un échec
+d'écriture suivi d'une nouvelle tentative. Ils couvrent également une relecture
+différente suivie d'un timeout, le rollback vers la dernière valeur réelle et
+l'absence de rejeu. Les tests utilisent des doubles de préférences ESPHome :
+ils ne prouvent pas la durabilité flash après coupure de courant.
+
+Ces tests ne constituaient pas une validation matérielle ; les observations
+ultérieures sont indiquées ci-dessous.
+
+## Mode OFF individuel — validation matérielle en chauffage
+
+Relevés communiqués par l'utilisateur le 27 novembre 2026, sur K1 installée,
+en chauffage ; heures locales Europe/Paris. Ces observations sont rapportées
+sans prétendre avoir réanalysé les trames brutes de cette séquence.
+
+| Événement | Observation |
+|---|---|
+| Arrêt USB | K1 passe de 17,5 à 0 °C, confirmé à 10:39:31.333 et indépendamment par Modbus. |
+| Réactivation | Restauration à 17,5 °C, confirmée à 10:41:51.334 et par Modbus. |
+| Nouvel arrêt | Confirmé à 10:43:11.333. |
+| Redémarrage ESP32 | À 10:43:42.694 ; premier `0x21` à 10:43:51.236 avec K1 à zéro. Le Climate est OFF et affiche la consigne mémorisée 17,5 °C. |
+| Réactivation après redémarrage | Confirmée à 10:45:31.342. |
+| Sens inverse Modbus → USB | Arrêt et réactivation correctement reflétés par le Climate, selon l'utilisateur. |
+
+Le mode global et les autres zones sont restés inchangés. La publication
+optimiste et la récupération après checksum intermédiaire ont fonctionné.
+La persistance est validée après **redémarrage logiciel** ; une coupure
+d'alimentation, le refroidissement, les autres zones et installations restent
+à valider. L'option expérimentale est supprimée après cette validation ;
+l'autorisation d'écriture `allow_writes` reste indépendante.
+
+## Démarrage rapide et feedback utilisateur — validation matérielle
+
+Observations communiquées par l'utilisateur le 27 novembre 2026, sur
+l'installation T.One AIR de référence ; heures locales Europe/Paris. Les
+trames brutes de cette séquence n'ont pas été réanalysées ici.
+
+| Événement | Observation |
+|---|---|
+| Premier rapport `0x21` valide | 11:12:31.125. |
+| Écritures disponibles | `Writes available` ON et `ready` à 11:12:32.059, soit 934 ms après le premier rapport. |
+| Première écriture | K1 de 16 à 16,5 °C, acceptée à 11:12:47.850 et confirmée à 11:12:51.253. |
+| Troisième rapport | Reçu à 11:13:11.122, après la confirmation de la première écriture. |
+| Restauration | K1 à 16 °C, confirmée à 11:14:11.265. |
+
+Le démarrage rapide est ainsi validé sur cette installation : l'écriture a été
+acceptée et confirmée avant le troisième rapport. Une demande COOL incompatible
+a été refusée sans transmission USB ni modification du mode global. La
+publication optimiste, la sérialisation et la récupération après checksum
+intermédiaire ont continué à fonctionner ; aucune régression n'a été observée.
+
+Les messages suivants ont été observés dans `Last message` :
+
+- `Connected. Ready.`
+- `Thermostat K1: Request accepted. Waiting for delivery.`
+- `Thermostat K1: Sent. Waiting for confirmation.`
+- `Thermostat K1: Change confirmed.`
+- `Thermostat K1: Not sent. Use Global air mode to select heating or cooling.`
+
+La récupération après une véritable déconnexion et les messages associés,
+notamment la progression des trois rapports, restent à valider sur matériel.

@@ -79,8 +79,9 @@ report21 and not a fully FF-filled frame with an arbitrary changed byte.
 - ECS: only 82 changes, air remainsFF.
 - Clear vacation:5–12 become eight zeros, all setpoints and modes remain masked.
 
-The encoder rejects nonfinite/out-of-range/off-grid temperatures, unknown
-zones/modes and zone OFF. Range16–30°C, step0.5°C follows upstream's supported
+The normal temperature encoder rejects nonfinite/out-of-range/off-grid values
+and unknown zones. Individual OFF uses a separate zero-setpoint command.
+Range16–30°C, step0.5°C follows upstream's supported
 guard, not a claim that the IHM accepts every value in every air mode. Reported
 IHM bounds16–24 heating and22–31 cooling from RD13 are installation-specific;
 they are not silently substituted for the upstream validated write range.
@@ -102,7 +103,9 @@ fresh complete report of the corresponding page:
 This is an evidence-driven response to the page actually received, never a
 timer-based five-command list. The next page need not be the numerically next
 one. Each control is reserved durably once per episode. A fresh 21 stops all
-recovery transmission; three 21 frames establish readiness. An unsupported
+recovery transmission; three 21 frames clear the recovery episode and restore
+recovery readiness. Write readiness after clean startup follows the rule below.
+An unsupported
 page, stale evidence, an exceeded budget or transport failure blocks recovery.
 There is no speculative ping/pong, Modbus initialization, `41 21`,43/23 or44/24.
 
@@ -151,8 +154,9 @@ three-hour expiry is not permission to present startup data as current.
 
 Verified against Alexandre's `report21.py` and `report_clock.py`: byte offsets,
 little-endian order, signed centidegree zone temperatures, mode ordering and FAT
-calendar fields agree. Existing zero/FFFF temperature and zero setpoint
-suppression is preserved for this validated installation. Unsupported mode and
+calendar fields agree. Zero/FFFF measured temperatures remain unavailable;
+a zero setpoint now represents individual Climate OFF on the reference AIR.
+Unsupported mode and
 gauge values are unavailable, not clamped or inferred. Invalid FAT clock dates
 do not discard otherwise valid report21 data. Clock conversion uses ESPTime's
 standard configured timezone and emits UTC; spring DST gaps are rejected by
@@ -256,8 +260,9 @@ Deux boutons développeur distincts ciblent désormais K6 : `experimental_k6_16`
 habituelles de transport et de sérialisation. La configuration ne prouve pas
 l'absence physique de thermostat ou de bouche K6. Les boutons ne vérifient pas
 la valeur initiale K6 depuis 24, dont le champ n'est pas validé : vérifier
-indépendamment K6 avant l'essai. Le zéro reste refusé par les écritures
-ordinaires. Les deux actions sont indépendantes, sans restauration automatique
+indépendamment K6 avant l'essai. Le zéro n'est pas une température ordinaire ;
+le Climate utilise maintenant une commande OFF distincte pour une zone configurée.
+Les deux actions développeur restent indépendantes, sans restauration automatique
 ni rejeu ; USB livré, retour 21 et readback K6 concordant sont distincts.
 Le readback ne garantit pas l'état physique des bouches. Vérifier la
 restauration par 21 et indépendamment ; un timeout ou une livraison inconnue
@@ -368,7 +373,10 @@ No historical month/date/period is assigned to25/27/28.
 `energy_poll_interval: 0s` disables periodic acquisition. An explicitly enabled
 interval must be at least15min. The diagnostic read-only acquisition starts only
 from three fresh21 reports, submits ACK25 once, waits for26 and USB delivery,
-submits ACK26 once after the shared5s minimum, then waits for three fresh21.
+submits ACK26 once after the shared5s minimum, then ends on a valid fresh21.
+The owner observed fast write availability after a manual `21 → 26 → 21`
+cycle; automatic-cycle hardware validation is still pending. See the
+[hardware record](validation.md#retour-de-0x24-et-disponibilité-des-écritures--27-novembre-2026).
 One cycle lasts at most180s; unexpected pages/refusals stop it without retries.
 No24 navigation is automated. Manual ACK requests are refused while a periodic
 cycle is active. The loop has one complete real-world validation; keep it off
@@ -520,21 +528,31 @@ any interpretation. No entity or control behaviour is derived from this byte.
 
 ## Write readiness and diagnostic refinements after the 27 November trials
 
-A separate, session-local write aptitude now permits the next explicit write
-immediately after a matching readback. A write must begin with either three
-fresh21 reports or an aptitude earned by a previous confirmed write. Admission
-is snapshotted, so successive writes can each regain this aptitude even when
-each causes one checksum rejection. The rejected frame is never accepted or
-repaired: TX_DONE and a newer, valid, matching21 are still required.
+A clean initial connection earns session-local transport stabilization on its
+first valid fresh21 report. A genuine transport fault, disconnect or subsequent
+USB reset revokes it and requires three fresh21 reports.
+After normal navigation, it survives valid secondary reports and recognized
+interruptions: the first new valid, fresh21 restores write availability. A
+secondary page never itself authorizes a write. The separate recovery readiness and its budgets retain
+their three-report rule. Admission is also snapshotted across a settings write,
+so a matching readback can restore aptitude after an isolated checksum rejection.
+The rejected frame is never accepted or repaired: TX_DONE and a newer, valid,
+matching21 are still required.
+
+The initial enumeration reset is distinguished from later USB resets. Native
+tests exercise this distinction. Fast startup and a confirmed write before the
+third report were validated on the reference hardware; recovery after an actual
+disconnect remains to be validated. See the [hardware record](validation.md#démarrage-rapide-et-feedback-utilisateur--validation-matérielle).
+No configuration option changes these rules.
 
 Only one checksum rejection after TX_DONE qualifies for fast restoration. A
 second rejection, another framing fault, stale origin report, timeout, transport
-fault, reset or disconnect revokes eligibility. Every valid secondary report
-(including Ping4A) revokes both the aptitude and pending restoration eligibility;
-returning to21 does not restore them. Boot and secondary acquisitions retain
-the normal three-report stabilization rule. No retry or command replay is added.
-The energy loop still requires three fresh21 reports before completion; this
-write-specific aptitude neither resets recovery budgets nor clears their block.
+fault, reset or disconnect revokes eligibility. A secondary report during a
+pending write revokes pending restoration eligibility; it cannot confirm a
+write. A recognized interruption is not treated as a transport fault. The
+energy loop finishes on the first fresh21 after its return command, while the
+normal transaction and USB-idle guards continue to apply. No retry or command
+replay is added, and write aptitude does not reset recovery budgets or blocks.
 
 Writes available, actual settings admission, and Protocol status use a shared
 readiness predicate covering write enable, persistence, live USB/generation,

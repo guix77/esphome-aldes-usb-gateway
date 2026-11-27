@@ -56,6 +56,8 @@
 
 ### Stabilité et expérience utilisateur
 
+- [x] Valider sur matériel le démarrage rapide, une écriture confirmée avant le troisième rapport et les messages utilisateur associés.
+- [ ] Valider sur matériel la récupération après une véritable déconnexion, les trois rapports de stabilisation et les messages associés.
 - [ ] Laisser fonctionner plusieurs jours et vérifier : continuité USB, retours de rapports, compteurs, fraîcheur, mémoire disponible, collecte énergie et absence de redémarrages anormaux.
 - [ ] Vérifier le démarrage à froid, redémarrage ESP32, reconnexion USB, OTA et récupération après indisponibilité de la PAC, sans action involontaire sur ses réglages.
 - [ ] Vérifier la disponibilité des entités et la cohérence des états `ready`, `usb_pending`, `awaiting_readback`, `recovery_blocked`.
@@ -71,9 +73,23 @@
 
 ### Arrêt individuel des thermostats
 
-- [ ] Valider d'abord sur une zone réellement installée l'écriture USB de la consigne zéro ; l'arrêt par zéro est déjà utilisé quotidiennement sur cette installation via Modbus, pas encore validé via USB.
-- [ ] Étudier ensuite le support du zéro pour toutes les zones et un mode OFF Climate individuel sans modifier le mode Air global.
-- [ ] Prévoir la réactivation avec la dernière consigne non nulle, mémorisée durablement par zone et séparément pour chauffage/rafraîchissement si nécessaire ; traiter aussi les changements externes par thermostat ou Modbus.
+- [x] Valider sur K1 installée l'écriture USB de zéro et la restauration en chauffage, avec relecture et témoin Modbus.
+- [x] Proposer un [plan pour le mode OFF individuel](docs/individual-zone-off-plan.md), ses limites et les tests de persistance et de relecture.
+- [x] Intégrer le mode OFF Climate individuel, avec consignes confirmées persistantes par zone ; validation locale du redémarrage logiciel et de la synchronisation Modbus.
+- [ ] Valider les autres zones, le refroidissement, la coupure d'alimentation et les autres installations ; l'API native ne met pas à jour dynamiquement la liste de modes affichée par HA.
+- [ ] Trancher la sémantique des appels mode + température en l'absence de consigne restaurable et étudier une mémoire chaud/froid distincte sur la base d'observations.
+
+### Commandes pendant l'indisponibilité des écritures
+
+- [ ] Étudier l'acceptation et la mise en attente des commandes Home Assistant au démarrage et pendant l'acquisition de rapports secondaires ou d'autres indisponibilités temporaires.
+- [ ] Définir coalescence par zone et type, ordre, durée de validité et expiration des commandes différées, ainsi que leur publication optimiste, leur annulation et leur rollback.
+- [ ] Préserver la confirmation par relecture et la sérialisation ; distinguer une commande en attente non transmise d'une commande déjà livrée ou de résultat incertain, sans rejeu automatique de cette dernière.
+
+### Prochaines validations IHM regroupées
+
+- [ ] Organiser des relevés IHM horodatés avec trames USB correspondantes pour les quatre sondes AIR Th5, Th6, Th3 et ThoR1, la consigne et la vitesse de ventilation, la sortie compresseur, le courant et l'EEV1.
+- [ ] Relever les durées compresseur ON/OFF et leurs unités, les informations système et le jour de semaine incohérent ; privilégier les variations naturelles et conserver les lectures inchangées ou contradictoires.
+- [ ] Valider sur matériel le cycle énergétique automatique ; le cycle manuel et la disponibilité rapide au retour ont été observés, voir [validation.md](docs/validation.md#retour-de-0x24-et-disponibilité-des-écritures--27-novembre-2026).
 
 ### Abaissement Éco
 

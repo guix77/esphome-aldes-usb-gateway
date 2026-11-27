@@ -101,27 +101,46 @@ report value by default. An explicitly configured external sensor takes priority
 Zero and FFFF are unavailable; K1/K2 were compared with local Aqara sensors,
 while the meaning and availability of other zones still require validation.
 
-The zone climates accept target temperature only. Their reported heat/cool/off
-state mirrors the **global** air mode; they advertise no selectable HVAC modes,
-presets, heating action or louver state. Use the global select for mode changes.
-This avoids offering individual zone OFF without evidence. A reported zero
-setpoint is treated as missing, not as proof that a zone is physically off.
-The target-only climate design was checked against the current Home Assistant
-ESPHome integration source; UI and service behavior still need a live test.
+Zone climates offer individual OFF and reflect the global heating/cooling mode.
+OFF writes the special zero setpoint for that zone, without changing global Air
+mode or other zones. A reported zero is reflected as OFF, not as proof of the
+physical damper position. Use the global select to change the PAC's Air mode.
+
+Each thermostat can be turned off and on independently, restoring its last
+temperature setpoint. Heating or cooling is controlled exclusively through
+Global air mode, even though both modes appear in the thermostat interface.
 
 Setpoints accept 16–30 °C in exact 0.5 °C steps, following the upstream guard.
 The IHM may impose narrower mode-dependent limits and round half degrees.
 Out-of-range or mismatched readback is never shown as successful. K7–K9,
-individual OFF, vacation creation, clock setting and schedule writing are not
-implemented. Programs A–D use the upstream documented table; their actual
+vacation creation, clock setting and schedule writing are not implemented.
+Programs A–D use the upstream documented table; their actual
 operation requires installation-specific validation.
+
+ESPHome preferences retain one confirmed target per Climate; a missing, invalid or
+out-of-range target prevents restoration. The normal temperature bounds remain
+in force, and changing temperature while individually OFF is refused. Preferences
+may be flushed later by ESPHome, so an abrupt power loss can lose recent changes.
+An incompatible mode request is refused, even if HA displays it. An individually
+OFF zone remains OFF when the global mode changes. Individual USB OFF and restore
+were validated locally in heating, including a software restart; other zones,
+cooling, abrupt power loss and other devices still require validation. See
+[the individual OFF design](docs/individual-zone-off-plan.md).
 
 ## Readiness and commands
 
 Valid report21 data stays available for at most 60 seconds and only while
 page21 is active, the bus is mounted, and no observed transport/framing fault
-has invalidated it. Three complete fresh reports are required before a setting
-can be submitted. Reconnection never restores old measurements or requests.
+has invalidated it. After a clean startup, the first valid fresh report enables
+writes. After a genuine transport fault, three fresh reports are required;
+after normal navigation on a stabilized connection, one fresh report restores
+write readiness. Reconnection never restores old measurements or requests.
+
+The diagnostic **Last message** entity provides user-facing feedback about
+connection, recovery and commands. A request reported as not sent can be tried
+again when the stated condition is resolved. If delivery is uncertain or a sent
+request is not confirmed, check the current settings before trying again. No
+request is queued or automatically replayed.
 
 A setting is sent once. `usb_pending` means the host has not completed receipt;
 `awaiting_readback` means USB receipt only. A **new**, matching report21 after
@@ -223,8 +242,8 @@ is inferred.
 
 After a confirmed write, a separate aptitude can restore write availability
 without waiting for two extra reports following one isolated checksum rejection.
-Successive explicit writes are supported; secondary reports and faults revoke
-the aptitude. Recovery/energy stabilization and no-replay protections remain.
+Successive explicit writes are supported. Normal navigation preserves transport
+stabilization; genuine faults revoke it. Recovery budgets and no-replay protections remain.
 See [readiness and diagnostic rules](docs/protocol.md#write-readiness-and-diagnostic-refinements-after-the-27-november-trials).
 
 `Invalid frames` retains its existing identity and aggregate meaning for HA

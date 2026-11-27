@@ -38,6 +38,7 @@ case("clock requires time source", False, lambda c: c["aldes_usb"].pop("time_id"
 case("separate setpoint numbers removed", False, lambda c: c["aldes_usb"]["zones"][0].update(setpoint={"name":"obsolete"}))
 case("complete six-zone diagnostic", True, lambda c: None)
 case("explicit settings writes", True, lambda c: c["aldes_usb"].update(allow_writes=True))
+case("removed individual off option", False, lambda c: c["aldes_usb"].update(experimental_individual_off=True))
 case("developer tools suppressed while writing", True, lambda c: c["aldes_usb"].update(developer_mode=False, allow_writes=True))
 case("developer tools with writes", True, lambda c: c["aldes_usb"].update(developer_mode=True, allow_writes=True))
 case("passive minimal", True, lambda c: c.update(aldes_usb={}))
@@ -75,6 +76,8 @@ for name, expected, config in cases:
         if expected and result.returncode == 0:
             validated = yaml.load(result.stdout, Loader=Loader)["aldes_usb"]
             assert validated["developer_mode"] == config["aldes_usb"].get("developer_mode", False)
+            assert validated["last_message"]["entity_category"] == "diagnostic"
+            assert not validated["last_message"].get("disabled_by_default", False)
             secondary = validated.get("secondary", {})
             for key in ("outside_temperature", "heating_energy", "total_energy"):
                 if key in secondary:

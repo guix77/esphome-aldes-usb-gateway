@@ -10,6 +10,7 @@ struct Event {
   uint32_t at{0};
   uint32_t generation{0};
   uint8_t size{0};
+  bool initial_reset{false};
   uint8_t data[64]{};
 };
 struct Stats {

@@ -69,6 +69,7 @@ struct Command {
   Frame frame{};
 };
 bool setpoint_command(uint8_t zone, float temperature, Command &out, float minimum = 16, float maximum = 30);
+bool zone_off_command(uint8_t zone, Command &out);
 Command experimental_k6_command(bool restore);
 bool air_command(uint8_t mode, Command &out);
 bool ecs_command(uint8_t mode, Command &out);
@@ -85,15 +86,18 @@ class Session {
  public:
   void set_options(bool writes, bool recovery) { writes_enabled_ = writes; recovery_enabled_ = recovery; }
   void set_mounted(bool mounted);
+  void initial_bus_reset();
   void transport_fault();
   void application_rx_fault(bool single_checksum = false);
-  void revoke_write_aptitude() { fast_write_ready_ = restore_write_ready_ = false; }
+  void revoke_write_aptitude() { fast_write_ready_ = restore_write_ready_ = transport_stable_ = false; good_reports_ = 0; }
   void observe(const Frame &frame, uint32_t now);
   void tick(uint32_t now);
   bool available(uint32_t now) const;
   bool ready(uint32_t now) const { return available(now) && good_reports_ >= 3; }
   // Readback-based write aptitude is independent of recovery stabilization.
-  bool write_ready(uint32_t now) const { return available(now) && (good_reports_ >= 3 || fast_write_ready_); }
+  bool write_ready(uint32_t now) const { return available(now) && !pending() && (transport_stable_ || fast_write_ready_); }
+  bool recovery_stabilizing() const { return !startup_clean_ && !transport_stable_; }
+  uint8_t good_reports() const { return good_reports_; }
   bool begin(const Command &command, uint32_t now);
   bool report24_k1(uint32_t now, uint16_t &value) const;
   bool experimental_k1_value(uint16_t &value, uint8_t &source, uint32_t &observed_at) const;
@@ -139,6 +143,8 @@ class Session {
   bool report24_valid_{false};
   bool recovery_started_valid_{false};
   bool fast_write_ready_{false}, restore_write_ready_{false};
+  bool transport_stable_{false};
+  bool startup_clean_{true};
   uint8_t write_checksum_faults_{0};
   uint32_t write_origin_report_at_{0};
   Command command_{};

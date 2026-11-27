@@ -21,9 +21,46 @@ using namespace protocol;
 static uint32_t now_ms() { return uint32_t(esp_timer_get_time() / 1000); }
 
 static bool same_float(float a, float b) { return a == b || (std::isnan(a) && std::isnan(b)); }
+void AldesUSB::user_message(const std::string &message) {
+  startup_message_ = false;
+  if (last_message_ != nullptr && (!last_message_->has_state() || last_message_->state != message))
+    last_message_->publish_state(message);
+}
+void AldesUSB::command_message_(const Command &command, const char *message) {
+  char label[32];
+  if (command.kind == CommandKind::SETPOINT) std::snprintf(label,sizeof(label),"Thermostat K%u",unsigned(command.zone+1));
+  else if (command.kind == CommandKind::AIR) std::snprintf(label,sizeof(label),"Air mode");
+  else if (command.kind == CommandKind::ECS) std::snprintf(label,sizeof(label),"Hot water mode");
+  else if (command.kind == CommandKind::VACATION_CLEAR) std::snprintf(label,sizeof(label),"Vacation");
+  else std::snprintf(label,sizeof(label),"Request");
+  recovering_message_ = false;
+  user_message(std::string(label) + ": " + message);
+}
+void AldesUSB::unavailable_message_(const Command &command) {
+  if (session_.pending() || ack_active_ || manual_tx_pending_ || energy_phase_ || navigation_ != NavigationPhase::IDLE)
+    command_message_(command, "Not sent. Another operation is in progress; try again.");
+  else if (!allow_writes_) command_message_(command, "Not sent. Writes are disabled.");
+  else if (!persistence_ok_) command_message_(command, "Not sent. Storage error; check the gateway.");
+  else if (!usb::mounted() || restart_waiting_ || usb::reconnecting()) command_message_(command, "Not sent. Check the connection and try again.");
+  else command_message_(command, "Not sent. Waiting for current system data; try again.");
+}
+void AldesUSB::update_transaction_message_(CommandStatus previous) {
+  if (session_.status == previous) return;
+  if (session_.status == CommandStatus::CONFIRMED) command_message_(session_.command(), "Change confirmed.");
+  else if (session_.status == CommandStatus::UNCONFIRMED) command_message_(session_.command(), "Sent but not confirmed. Check settings before retrying.");
+  else if (session_.status == CommandStatus::DELIVERY_UNKNOWN) command_message_(session_.command(), "Delivery uncertain. Check settings before retrying.");
+}
+void AldesUSB::recovery_message_() {
+  if (!recovering_message_) return;
+  char message[96];
+  if (session_.recovery_stabilizing())
+    std::snprintf(message,sizeof(message),"Connection recovering: %u of 3 checks complete.",unsigned(session_.good_reports()));
+  else { std::snprintf(message,sizeof(message),session_.pending()?"Connection restored. Waiting for confirmation.":"Connection restored. Ready to try again."); recovering_message_ = false; }
+  user_message(message);
+}
 void AldesUSB::ControlDisplay::observe(const Report21 &report) {
   for (size_t i = 0; i < setpoints.size(); i++)
-    if (report.setpoints[i] > 0 && report.setpoints[i] <= 3500) setpoints[i] = report.setpoints[i];
+    if (report.setpoints[i] <= 3500) setpoints[i] = report.setpoints[i];
   if (report.air <= 8) air = report.air;
   if (report.ecs <= 2) ecs = report.ecs;
 }
@@ -73,9 +110,9 @@ void ObservedTextSensor::invalidate() {
 
 climate::ClimateTraits ZoneClimate::traits() {
   climate::ClimateTraits t{};
-  // Target-only control. The current global air mode is reflected in state;
-  // no selectable HVAC modes (especially no individual OFF) are advertised.
-  t.set_supported_modes({});
+  // The native API sends supported modes as static entity info. Mode requests
+  // incompatible with the current global Air mode are rejected separately.
+  t.set_supported_modes({climate::CLIMATE_MODE_OFF, climate::CLIMATE_MODE_HEAT, climate::CLIMATE_MODE_COOL});
   // No fan mode is decoded by the Aldes protocol implementation.
   t.set_supported_fan_modes({});
   t.add_feature_flags(climate::CLIMATE_SUPPORTS_CURRENT_TEMPERATURE);
@@ -83,16 +120,38 @@ climate::ClimateTraits ZoneClimate::traits() {
   return t;
 }
 void ZoneClimate::control(const climate::ClimateCall &call) {
-  if (call.get_mode().has_value() || call.get_preset().has_value() || !call.get_custom_preset().empty()) {
-    ESP_LOGW(TAG, "Zone HVAC modes are read-only; use the global air mode select"); return;
+  if (call.get_preset().has_value() || !call.get_custom_preset().empty()) {
+    parent_->zone_message(zone_, "Not sent. This setting is not supported."); ESP_LOGW(TAG, "Zone preset unsupported"); return;
+  }
+  if (call.get_mode().has_value()) {
+    if (call.get_target_temperature().has_value()) { parent_->zone_message(zone_, "Not sent. Change mode and temperature separately."); ESP_LOGW(TAG, "Combined zone mode and target refused"); return; }
+    parent_->request_zone_mode(zone_, *call.get_mode()); return;
   }
   if (call.get_target_temperature().has_value()) parent_->request_setpoint(zone_, *call.get_target_temperature());
+}
+void ZoneClimate::init_memory() {
+  preference_ = this->make_entity_preference<uint32_t>(0xA1248F31U);
+  uint32_t stored=0;
+  if (preference_.load(&stored) && (stored >> 16) == 0xA124 && (stored & 0xFFFF) >= 500 && (stored & 0xFFFF) <= 3500)
+    remembered_ = persisted_ = uint16_t(stored);
+}
+void ZoneClimate::remember(uint16_t value) {
+  if (value < 500 || value > 3500) return;
+  remembered_ = value;
+  if (value == persisted_) return;
+  const uint32_t stored = 0xA1240000U | value;
+  if (preference_.save(&stored)) { persisted_ = value; preference_failure_reported_ = false; }
+  else {
+    if (!preference_failure_reported_ && parent_ != nullptr) parent_->zone_message(zone_, "Temperature could not be saved. Check gateway storage.");
+    preference_failure_reported_ = true; ESP_LOGW(TAG, "Could not save confirmed zone target");
+  }
 }
 void ZoneClimate::observed(const Report21 *r, float temperature) {
   const bool had_fan = fan_mode.has_value() || has_custom_fan_mode();
   fan_mode.reset();
   clear_custom_fan_mode_();
-  if (r == nullptr || r->air > 8) {
+  if (r == nullptr || r->air > 8 ||
+      (r->setpoints[zone_] != 0 && (r->setpoints[zone_] < 500 || r->setpoints[zone_] > 3500))) {
     if (!has_state()) return;
     current_temperature = target_temperature = NAN;
     set_has_state(false);
@@ -102,18 +161,20 @@ void ZoneClimate::observed(const Report21 *r, float temperature) {
 #endif
     return;
   }
-  const float target = r->setpoints[zone_] > 0 && r->setpoints[zone_] <= 3500 ? r->setpoints[zone_] / 100.0f : NAN;
-  const auto next_mode = r->air == 0 ? climate::CLIMATE_MODE_OFF : r->air < 5 ? climate::CLIMATE_MODE_HEAT : climate::CLIMATE_MODE_COOL;
+  const bool individual_off = r->setpoints[zone_] == 0;
+  const float target = individual_off ? (remembered_ ? remembered_ / 100.0f : NAN) : r->setpoints[zone_] > 0 && r->setpoints[zone_] <= 3500 ? r->setpoints[zone_] / 100.0f : NAN;
+  const auto next_mode = (r->air == 0 || individual_off) ? climate::CLIMATE_MODE_OFF : r->air < 5 ? climate::CLIMATE_MODE_HEAT : climate::CLIMATE_MODE_COOL;
   if (!had_fan && has_state() && same_float(current_temperature, temperature) && same_float(target_temperature, target) && mode == next_mode) return;
   current_temperature = temperature;
-  target_temperature = r->setpoints[zone_] > 0 && r->setpoints[zone_] <= 3500 ? r->setpoints[zone_] / 100.0f : NAN;
-  mode = r->air == 0 ? climate::CLIMATE_MODE_OFF : r->air < 5 ? climate::CLIMATE_MODE_HEAT : climate::CLIMATE_MODE_COOL;
+  target_temperature = target;
+  mode = next_mode;
   // No action / louver position is inferred from mode or temperature.
   publish_state();
 }
 void ModeSelect::control(const std::string &value) {
   const auto index = index_of(value);
   if (index.has_value()) parent_->request_mode(ecs_, uint8_t(*index));
+  else parent_->user_message(ecs_ ? "Hot water mode: Not sent. Select a valid mode." : "Air mode: Not sent. Select a valid mode.");
 }
 void ModeSelect::invalidate() {
   if (!has_state()) return;
@@ -128,13 +189,13 @@ void RewriteSetpointButton::press_action() {
 }
 void ExperimentalK6Button::press_action() { parent_->request_experimental_k6(restore_); }
 void ExperimentalK1Button::press_action() { parent_->request_experimental_k1(increase_); }
-void PongButton::press_action() { parent_->request_ack(0x4A); }
-void AckButton::press_action() { parent_->request_ack(page_); }
-void Page23Button::press_action() { parent_->request_page23(); }
-void Page22Button::press_action() { parent_->request_page22(); }
-void NavigationTestButton::press_action() { parent_->request_navigation_test(); }
-void ReconnectUSBButton::press_action() { parent_->request_usb_reconnect(); }
-void ResetUSBButton::press_action() { parent_->request_usb_reset(); }
+void PongButton::press_action() { parent_->user_message(parent_->request_ack(0x4A) ? "Connection check requested." : "Connection check: Not sent. Wait and try again."); }
+void AckButton::press_action() { parent_->user_message(parent_->request_ack(page_) ? "Diagnostic request accepted." : "Diagnostic request: Not sent. Wait and try again."); }
+void Page23Button::press_action() { parent_->user_message(parent_->request_page23() ? "Diagnostic request accepted." : "Diagnostic request: Not sent. Wait and try again."); }
+void Page22Button::press_action() { parent_->user_message(parent_->request_page22() ? "Diagnostic request accepted." : "Diagnostic request: Not sent. Wait and try again."); }
+void NavigationTestButton::press_action() { parent_->user_message(parent_->request_navigation_test() ? "Diagnostic request accepted." : "Diagnostic request: Not sent. Wait and try again."); }
+void ReconnectUSBButton::press_action() { parent_->user_message(parent_->request_usb_reconnect() ? "Reconnection started. Please wait." : "Reconnect: Not started. Wait and try again."); }
+void ResetUSBButton::press_action() { parent_->user_message(parent_->request_usb_reset() ? "Connection reset started. Please wait." : "Connection reset: Not started. Wait and try again."); }
 
 // NVS atomically commits the reservation before any recovery or USB restart.
 // Counters survive reboot; with no trusted wall clock, a restored hourly
@@ -161,21 +222,23 @@ bool AldesUSB::load_budget_() {
 bool AldesUSB::save_budget_() {
   if (!persistence_ok_) return false;
   nvs_handle_t handle;
-  if (nvs_open("aldes_usb", NVS_READWRITE, &handle) != ESP_OK) { persistence_ok_ = false; return false; }
+  if (nvs_open("aldes_usb", NVS_READWRITE, &handle) != ESP_OK) { persistence_ok_ = false; user_message("Storage error. Writes are disabled; check the gateway."); return false; }
   Budget budget{}; budget.used = session_.used_pages; budget.attempts = session_.recovery_attempts; budget.restarts = usb_restarts_;
   esp_err_t result = nvs_set_blob(handle, "budget", &budget, sizeof(budget));
   if (result == ESP_OK) result = nvs_commit(handle);
   nvs_close(handle);
-  if (result != ESP_OK) { persistence_ok_ = false; session_.block_recovery(); return false; }
+  if (result != ESP_OK) { persistence_ok_ = false; session_.block_recovery(); user_message("Storage error. Writes are disabled; check the gateway."); return false; }
   saved_used_ = budget.used; saved_attempts_ = budget.attempts; return true;
 }
 void AldesUSB::setup() {
+  user_message("Starting. Waiting for connection."); startup_message_ = true;
   session_.set_options(allow_writes_, automatic_recovery_);
+  for (auto &zone : zones_) if (zone.enabled && zone.climate) zone.climate->init_memory();
   persistence_ok_ = load_budget_();
-  if (!persistence_ok_) { session_.set_options(false, false); ESP_LOGE(TAG, "Recovery budget unavailable; all transmissions disabled"); }
+  if (!persistence_ok_) { session_.set_options(false, false); user_message("Storage error. Writes are disabled; check the gateway."); ESP_LOGE(TAG, "Recovery budget unavailable; all transmissions disabled"); }
   framer_.set_callback(frame_callback_, this);
   framer_.set_rejected_callback(rejected_callback_);
-  if (!usb::start()) { ESP_LOGE(TAG, "TinyUSB driver installation failed"); mark_failed(); return; }
+  if (!usb::start()) { user_message("Connection failed. Check the gateway and cable."); ESP_LOGE(TAG, "TinyUSB driver installation failed"); mark_failed(); return; }
   transport_generation_ = usb::generation();
   publish_(now_ms()); publish_diagnostics_(now_ms());
 }
@@ -391,7 +454,22 @@ void AldesUSB::on_frame_(const Frame &frame) {
   const auto before_status=session_.status;
   const auto before_sequence = session_.report_sequence;
   session_.observe(frame, frame_at_);
-  if (session_.report_sequence != before_sequence) control_display_.observe(session_.report);
+  if (frame.opcode() == 0x21 && !last_valid_) {
+    recovering_message_ = true; user_message("Connection problem. Waiting for recovery checks.");
+  }
+  if (session_.report_sequence != before_sequence) {
+    if (recovering_message_) recovery_message_();
+    else if (startup_message_ && session_.write_ready(frame_at_)) user_message(allow_writes_ ? "Connected. Ready." : "Connected. Read-only mode.");
+  }
+  update_transaction_message_(before_status);
+  if (session_.report_sequence != before_sequence) {
+    control_display_.observe(session_.report);
+    if (session_.report.air <= 8) for (size_t i=0;i<zones_.size();i++) {
+      if (zones_[i].enabled && zones_[i].climate &&
+          !(session_.pending() && session_.command().kind == CommandKind::SETPOINT && session_.command().zone == i))
+        zones_[i].climate->remember(session_.report.setpoints[i]);
+    }
+  }
   if (rewrite24_active_ && before_status == CommandStatus::AWAITING_READBACK && session_.report_sequence != before_sequence) {
     ESP_LOGI(TAG, "Experimental write post-delivery 21: K%u=%u requested=%u; %s", unsigned(session_.command().zone + 1), unsigned(session_.report.setpoints[session_.command().zone]),
              unsigned(session_.command().value), session_.status == CommandStatus::CONFIRMED ? "matching observation" : session_.pending() ? "mismatch; awaiting readback" : "readback deadline elapsed");
@@ -418,7 +496,7 @@ void AldesUSB::on_frame_(const Frame &frame) {
       navigation_ = NavigationPhase::IDLE; session_.block_recovery();
       ESP_LOGI(TAG, "Navigation succeeded: valid 22 received; automatic recovery suspended");
     } else if (navigation_ == NavigationPhase::REPORTS && frame.opcode() == 0x21 && decode21(frame, checked)) {
-      if (++navigation_reports_ >= 3) { navigation_ = NavigationPhase::IDLE; manual_hold_ = false; ESP_LOGI(TAG, "Navigation test succeeded: three valid 21 reports"); }
+      navigation_ = NavigationPhase::IDLE; manual_hold_ = false; ESP_LOGI(TAG, "Navigation test succeeded: valid 21 received");
     } else if (navigation_ == NavigationPhase::REPORTS && frame.opcode() == 0x20) {
       navigation_reports_ = 0;
     } else if ((navigation_ == NavigationPhase::HELLO || navigation_ == NavigationPhase::REPORTS) &&
@@ -442,7 +520,11 @@ void AldesUSB::on_frame_(const Frame &frame) {
   }
 }
 void AldesUSB::cancel_transport_(uint32_t now) {
+  const auto before = session_.status;
   session_.transport_fault(); last_valid_=false; session_.set_mounted(false); last_valid_=false; framer_.reset();
+  recovering_message_ = true;
+  if (before == CommandStatus::USB_PENDING || before == CommandStatus::AWAITING_READBACK) update_transaction_message_(before);
+  else user_message("Connection interrupted. Check the gateway and cable.");
   if (!usb::stop()) {
     ESP_LOGE(TAG, "USB controller shutdown failed; restart disabled"); mark_failed(); return;
   }
@@ -461,16 +543,22 @@ void AldesUSB::loop() {
     usb_restarts_++;
     if (!save_budget_()) return;
     restart_waiting_ = false;
-    if (!usb::start()) { ESP_LOGE(TAG, "USB restart failed"); mark_failed(); return; }
+    if (!usb::start()) { user_message("Connection failed. Check the gateway and cable."); ESP_LOGE(TAG, "USB restart failed"); mark_failed(); return; }
     ESP_LOGI(TAG, "USB restarted without replaying a command");
   }
   const bool was_pending = session_.pending();
+  const auto status_at_start = session_.status;
   const uint32_t generation = usb::generation();
   if (transport_generation_ != generation) {
     transport_generation_ = generation;
     session_.set_mounted(false); last_valid_=false; framer_.reset();
   }
   session_.set_mounted(usb::mounted());
+  if (connection_seen_ && !usb::mounted()) {
+    recovering_message_ = true;
+    if (!was_pending) user_message("Connection lost. Check the gateway and cable.");
+    connection_seen_ = false;
+  } else if (usb::mounted()) connection_seen_ = true;
   if (!usb::mounted()) { last_valid_=false; if (ack_active_) { ack_active_=false; ESP_LOGE(TAG,"ACK experiment interrupted by USB disconnect; no retry"); } }
   if (manual_tx_pending_ && !usb::mounted()) {
     manual_tx_pending_ = false; ESP_LOGE(TAG, "Manual page-control USB disconnected; delivery unknown, no retry");
@@ -489,6 +577,7 @@ void AldesUSB::loop() {
   const auto stats = usb::stats();
   const uint32_t errors = stats.rx_errors + stats.rearm_errors;
   if (stats.overflows != seen_overflows_ || errors != seen_errors_) {
+    recovering_message_ = true; if (!session_.pending()) user_message("Connection problem. Waiting for recovery checks.");
     seen_overflows_ = stats.overflows; seen_errors_ = errors;
     if (manual_tx_pending_) { manual_tx_pending_ = false; ESP_LOGE(TAG, "Manual page-control receive gap; delivery unknown, no retry"); cancel_transport_(now); }
     if (navigation_ != NavigationPhase::IDLE) navigation_fail_("USB receive gap");
@@ -508,6 +597,7 @@ void AldesUSB::loop() {
       const auto old_checksums = framer_.checksum_errors;
       framer_.feed_packet(event.data, event.size, event.at);
       if (framer_.invalid + framer_.truncated - failures != framer_.resynchronized_frames - expected_interruptions) {
+        recovering_message_ = true; if (!session_.pending()) user_message("Connection problem. Waiting for recovery checks.");
         if (manual_tx_pending_) { manual_tx_pending_ = false; ESP_LOGE(TAG, "Manual page-control invalid frame; delivery unknown, no retry"); cancel_transport_(now); }
         if (navigation_ != NavigationPhase::IDLE) navigation_fail_("invalid or incomplete frame");
         const auto before = session_.status;
@@ -529,7 +619,12 @@ void AldesUSB::loop() {
       if (manual_tx_pending_) { manual_tx_pending_ = false; ack_active_=false; ESP_LOGE(TAG, "Manual page-control USB reset; delivery unknown, no retry"); }
       if (navigation_ != NavigationPhase::IDLE) navigation_fail_("USB reset");
       const bool pending_before_reset = session_.pending();
-      framer_.reset(); session_.set_mounted(false); session_.set_mounted(usb::mounted());
+      framer_.reset();
+      if (event.initial_reset) {
+        session_.initial_bus_reset();
+        if (session_.recovery_stabilizing()) { recovering_message_ = true; if (!session_.pending()) user_message("Connection restarted. Waiting for recovery checks."); }
+      }
+      else { recovering_message_ = true; if (!session_.pending()) user_message("Connection restarted. Waiting for recovery checks."); session_.transport_fault(); session_.set_mounted(false); session_.set_mounted(usb::mounted()); }
       if (pending_before_reset && session_.status == CommandStatus::DELIVERY_UNKNOWN) { cancel_transport_(now); break; }
     } else if (event.kind == usb::EventKind::TX_DONE) {
       if (manual_tx_pending_) {
@@ -547,7 +642,10 @@ void AldesUSB::loop() {
         navigation_ = navigation_ == NavigationPhase::TX21 ? NavigationPhase::HELLO : NavigationPhase::REPORTS;
         navigation_at_ = event.at;
       } else {
+        const auto previous = session_.status;
         session_.delivered(true, event.at);
+        if (previous == CommandStatus::USB_PENDING && session_.status == CommandStatus::AWAITING_READBACK)
+          command_message_(session_.command(), "Sent. Waiting for confirmation.");
         ESP_LOGI(TAG, "Session USB delivery complete; result: %s", command_status_name(session_.status));
       }
     } else if (event.kind == usb::EventKind::TX_FAILED || event.kind == usb::EventKind::RX_ERROR) {
@@ -567,8 +665,13 @@ void AldesUSB::loop() {
   }
   const auto before_expiry = framer_.truncated;
   framer_.expire(now);
-  if (framer_.truncated != before_expiry) { session_.revoke_write_aptitude(); session_.invalidate_report24(); }
+  if (framer_.truncated != before_expiry) {
+    recovering_message_ = true; if (!session_.pending()) user_message("Connection problem. Waiting for recovery checks.");
+    session_.application_rx_fault(false); last_valid_ = false;
+    if (session_.status == CommandStatus::DELIVERY_UNKNOWN) cancel_transport_(now);
+  }
   session_.tick(now);
+  update_transaction_message_(status_at_start);
   if (manual_tx_pending_ && now - manual_tx_at_ >= protocol::TX_TIMEOUT_MS) {
     manual_tx_pending_ = false; ack_active_=false; ESP_LOGE(TAG, "Manual page-control USB delivery timeout; no retry"); cancel_transport_(now);
   }
@@ -589,13 +692,18 @@ void AldesUSB::loop() {
     if(energy_phase_==1 && session_.active_page==0x26 && now-ack_last_>=5000) {
       if(request_ack(0x26,true)) energy_phase_=2;
       else {energy_phase_=0;ESP_LOGW(TAG,"Energy cycle stopped: return command refused");}
-    } else if(energy_phase_==2 && session_.ready(now)){energy_phase_=0;ESP_LOGI(TAG,"Energy cycle returned to three fresh 21 reports");}
+    } else if(energy_phase_==2 && session_.available(now)){energy_phase_=0;ESP_LOGI(TAG,"Energy cycle returned to a fresh 21 report");}
     else if(session_.active_page!=0x21 && session_.active_page!=0x26){energy_phase_=0;ESP_LOGW(TAG,"Energy cycle stopped on unexpected page");}
   }
   if(energy_phase_ && now-energy_started_>=180000){energy_phase_=0;ESP_LOGW(TAG,"Energy cycle deadline exceeded; no retry");}
   for(unsigned i=0;i<secondary_sensors_.size();i++) if(secondary_seen_[i] && now-secondary_at_[i]>86400000U && secondary_sensors_[i]) secondary_sensors_[i]->invalidate();
   // Publish the terminal readback/rollback before recovery can replace command().
-  if (control_display_.active && !session_.pending()) { publish_(now); last_publish_ = now; }
+  if (control_display_.active && !session_.pending()) {
+    if (session_.available(now) && session_.report.air <= 8 && control_display_.kind == CommandKind::SETPOINT &&
+        control_display_.zone < zones_.size() && zones_[control_display_.zone].climate != nullptr)
+      zones_[control_display_.zone].climate->remember(session_.report.setpoints[control_display_.zone]);
+    publish_(now); last_publish_ = now;
+  }
   if (rewrite24_active_ && !session_.pending()) {
     ESP_LOGI(TAG, "Experimental write terminal result: %s; matching readback does not prove causation", command_status_name(session_.status));
     rewrite24_active_ = false;
@@ -625,12 +733,12 @@ void AldesUSB::request_rewrite24() {
       !usb::idle() || usb::pending_events() || usb::generation() != transport_generation_ ||
       session_.pending() || ack_active_ || manual_tx_pending_ || energy_phase_ || navigation_ != NavigationPhase::IDLE ||
       !session_.report24_k1(now, k1) || !setpoint_command(0, k1 / 100.0f, command)) {
-    ESP_LOGW(TAG, "Rewrite24 refused: disabled, busy, stale/invalid 24, or K1 outside write limits"); return;
+    zone_message(0, "Not sent. Check connection and current settings."); ESP_LOGW(TAG, "Rewrite24 refused: disabled, busy, stale/invalid 24, or K1 outside write limits"); return;
   }
-  if (!session_.begin_rewrite24(command, now)) { ESP_LOGW(TAG, "Rewrite24 refused by session"); return; }
+  if (!session_.begin_rewrite24(command, now)) { zone_message(0, "Not sent. Wait and try again."); ESP_LOGW(TAG, "Rewrite24 refused by session"); return; }
   // Recheck transport immediately before submission; never replay on failure.
   if (!usb::mounted() || !usb::idle() || usb::pending_events() || usb::generation() != transport_generation_) {
-    session_.delivered(false, now_ms()); publish_diagnostics_(now_ms()); return;
+    session_.delivered(false, now_ms()); command_message_(command, "Not sent. Check the connection and try again."); publish_diagnostics_(now_ms()); return;
   }
   ESP_LOGW(TAG, "Rewrite24 K1=%u centidegrees from 24 age=%lu ms; unchanged settings are not fully proven", unsigned(k1), (unsigned long)session_.report24_age(now));
   for (size_t offset=0; offset<command.frame.size; offset+=32) {
@@ -642,13 +750,13 @@ void AldesUSB::request_rewrite24() {
   if (!session_.report24_k1(now_ms(), latest) || latest != k1 || !usb::mounted() || !usb::idle() ||
       usb::pending_events() || usb::generation() != transport_generation_) {
     ESP_LOGW(TAG, "Rewrite24 refused before submission: evidence or transport changed; no frame sent");
-    session_.delivered(false, now_ms()); publish_diagnostics_(now_ms()); return;
+    session_.delivered(false, now_ms()); command_message_(command, "Not sent. Check the connection and try again."); publish_diagnostics_(now_ms()); return;
   }
   rewrite24_active_ = true;
   if (!usb::submit(command.frame.bytes.data(), command.frame.size)) {
     ESP_LOGE(TAG, "Rewrite24 USB submission refused; no retry");
-    session_.delivered(false, now_ms()); rewrite24_active_ = false;
-  } else ESP_LOGI(TAG, "Rewrite24 submitted: awaiting USB delivery");
+    session_.delivered(false, now_ms()); command_message_(command, "Not sent. Check the connection and try again."); rewrite24_active_ = false;
+  } else { command_message_(command, "Request accepted. Waiting for delivery."); ESP_LOGI(TAG, "Rewrite24 submitted: awaiting USB delivery"); }
   publish_diagnostics_(now_ms());
 }
 void AldesUSB::request_experimental_k6(bool restore) {
@@ -658,9 +766,9 @@ void AldesUSB::request_experimental_k6(bool restore) {
       restart_waiting_ || usb_reset_phase_ != USBResetPhase::IDLE || !usb::mounted() || usb::reconnecting() ||
       !usb::idle() || usb::pending_events() || usb::generation() != transport_generation_ ||
       session_.pending() || ack_active_ || manual_tx_pending_ || energy_phase_ || navigation_ != NavigationPhase::IDLE) {
-    ESP_LOGW(TAG, "Experimental K6 refused: disabled, K6 configured, busy or transport unavailable"); return;
+    zone_message(5, "Not sent. Check connection and configuration."); ESP_LOGW(TAG, "Experimental K6 refused: disabled, K6 configured, busy or transport unavailable"); return;
   }
-  if (!session_.begin_experimental_k6(command, now)) { ESP_LOGW(TAG, "Experimental K6 refused: fresh valid 21 or 24 required"); return; }
+  if (!session_.begin_experimental_k6(command, now)) { zone_message(5, "Not sent. Waiting for current system data."); ESP_LOGW(TAG, "Experimental K6 refused: fresh valid 21 or 24 required"); return; }
   ESP_LOGW(TAG, "Experimental K6 requested=%u from page=%02X; unused physical zone is not proven", unsigned(command.value), unsigned(session_.active_page));
   for (size_t offset = 0; offset < command.frame.size; offset += 32) {
     char line[97]{}; const auto count = std::min(size_t(32), size_t(command.frame.size) - offset);
@@ -670,33 +778,33 @@ void AldesUSB::request_experimental_k6(bool restore) {
   if (!usb::mounted() || !usb::idle() || usb::pending_events() || usb::generation() != transport_generation_ ||
       !(session_.available(now_ms()) || (session_.active_page == 0x24 && session_.report24_age(now_ms()) <= FRESH_MS))) {
     ESP_LOGW(TAG, "Experimental K6 refused before submission: evidence or transport changed; no frame sent");
-    session_.delivered(false, now_ms()); publish_diagnostics_(now_ms()); return;
+    session_.delivered(false, now_ms()); command_message_(command, "Not sent. Check the connection and try again."); publish_diagnostics_(now_ms()); return;
   }
   rewrite24_active_ = true;
   if (!usb::submit(command.frame.bytes.data(), command.frame.size)) {
     ESP_LOGE(TAG, "Experimental K6 USB submission refused; no retry");
-    session_.delivered(false, now_ms()); rewrite24_active_ = false;
-  } else ESP_LOGI(TAG, "Experimental K6 submitted: awaiting USB delivery");
+    session_.delivered(false, now_ms()); command_message_(command, "Not sent. Check the connection and try again."); rewrite24_active_ = false;
+  } else { command_message_(command, "Request accepted. Waiting for delivery."); ESP_LOGI(TAG, "Experimental K6 submitted: awaiting USB delivery"); }
   publish_diagnostics_(now_ms());
 }
 void AldesUSB::request_experimental_k1(bool increase) {
   const uint32_t now = now_ms(); uint16_t current; uint8_t source; uint32_t observed_at; Command command;
   if (!session_.experimental_k1_value(current, source, observed_at)) {
-    ESP_LOGW(TAG, "Experimental K1 refused: no valid K1 observation from 21 or 24 since startup"); return;
+    zone_message(0, "Not sent. Waiting for a temperature setting."); ESP_LOGW(TAG, "Experimental K1 refused: no valid K1 observation from 21 or 24 since startup"); return;
   }
   if (shutting_down_ ||
       restart_waiting_ || usb_reset_phase_ != USBResetPhase::IDLE || !usb::mounted() || usb::reconnecting() ||
       !usb::idle() || usb::pending_events() || usb::generation() != transport_generation_ ||
       session_.pending() || ack_active_ || manual_tx_pending_ || energy_phase_ ||
       (navigation_ != NavigationPhase::IDLE && navigation_ != NavigationPhase::FAILED)) {
-    ESP_LOGW(TAG, "Experimental K1 refused: transport unavailable or transaction active"); return;
+    zone_message(0, "Not sent. Check connection or wait for the current operation."); ESP_LOGW(TAG, "Experimental K1 refused: transport unavailable or transaction active"); return;
   }
   // Experimental heating bounds; the operator verifies the actual Air mode.
   constexpr float minimum = 16.0f, maximum = 24.0f;
   const int target = int(current) + (increase ? 50 : -50);
   if (target < 0 || !setpoint_command(0, target / 100.0f, command, minimum, maximum) ||
       !session_.begin_experimental_k1(command, now, minimum, maximum)) {
-    ESP_LOGW(TAG, "Experimental K1 refused: invalid value or outside applicable limits"); return;
+    zone_message(0, "Not sent. Choose a valid temperature."); ESP_LOGW(TAG, "Experimental K1 refused: invalid value or outside applicable limits"); return;
   }
   ESP_LOGW(TAG, "Experimental K1 current=%u source=%02X age_ms=%lu requested=%u active_page=%02X; fixed heating limits=%.1f..%.1f; verify actual mode and setpoint independently", unsigned(current), unsigned(source), (unsigned long)(now-observed_at), unsigned(command.value), unsigned(session_.active_page), minimum, maximum);
   for (size_t offset=0; offset<command.frame.size; offset+=32) {
@@ -708,31 +816,67 @@ void AldesUSB::request_experimental_k1(bool increase) {
   if (!usb::mounted() || !usb::idle() || usb::pending_events() || usb::generation()!=transport_generation_ ||
       !session_.experimental_k1_value(latest,latest_source,latest_at) || latest!=current || latest_source!=source || latest_at!=observed_at) {
     ESP_LOGW(TAG,"Experimental K1 refused before submission: evidence or transport changed; no frame sent");
-    session_.delivered(false,submit_at); publish_diagnostics_(submit_at); return;
+    session_.delivered(false,submit_at); command_message_(command, "Not sent. Check the connection and try again."); publish_diagnostics_(submit_at); return;
   }
   rewrite24_active_=true;
   if (!usb::submit(command.frame.bytes.data(),command.frame.size)) {
-    ESP_LOGE(TAG,"Experimental K1 USB submission refused; no retry"); session_.delivered(false,now_ms()); rewrite24_active_=false;
-  } else ESP_LOGI(TAG,"Experimental K1 submitted: awaiting USB delivery");
+    ESP_LOGE(TAG,"Experimental K1 USB submission refused; no retry"); session_.delivered(false,now_ms()); command_message_(command, "Not sent. Check the connection and try again."); rewrite24_active_=false;
+  } else { command_message_(command, "Request accepted. Waiting for delivery."); ESP_LOGI(TAG,"Experimental K1 submitted: awaiting USB delivery"); }
   publish_diagnostics_(now_ms());
 }
 void AldesUSB::request_setpoint(uint8_t zone, float temperature) {
-  Command command;
+  Command command; command.kind=CommandKind::SETPOINT; command.zone=zone;
   float minimum=16, maximum=30;
   const auto now=now_ms();
+  if (session_.pending() || ack_active_ || manual_tx_pending_ || energy_phase_ || navigation_ != NavigationPhase::IDLE) {
+    unavailable_message_(command); session_.reject(); return;
+  }
+  if (zone < zones_.size() && session_.available(now) && session_.report.setpoints[zone] == 0) {
+    session_.reject(); command_message_(command, "Not sent. Turn this thermostat on first."); ESP_LOGW(TAG, "Zone is individually off; restore it before changing the target"); return;
+  }
   if(limits_seen_ && now-limits_at_<=86400000U && session_.available(now)) {
     const auto mode=session_.report.air;
     if(mode>=1 && mode<=8){const unsigned i=mode>=5?2:0; minimum=setpoint_limits_[i];maximum=setpoint_limits_[i+1];}
   }
   if (zone >= 6 || !zones_[zone].enabled || !setpoint_command(zone, temperature, command, minimum, maximum)) {
-    session_.reject(); ESP_LOGW(TAG, "Invalid setpoint request (K1-K6, 16-30 C, 0.5 C step only)"); return;
+    session_.reject(); command_message_(command, "Not sent. Choose a valid temperature."); ESP_LOGW(TAG, "Invalid setpoint request (K1-K6, 16-30 C, 0.5 C step only)"); return;
+  }
+  request_(command);
+}
+void AldesUSB::request_zone_mode(uint8_t zone, climate::ClimateMode mode) {
+  const auto now=now_ms();
+  Command feedback; feedback.kind=CommandKind::SETPOINT; feedback.zone=zone;
+  if (zone >= zones_.size() || !zones_[zone].enabled ||
+      zones_[zone].climate == nullptr || !session_.available(now) || session_.pending()) {
+    session_.reject(); unavailable_message_(feedback); ESP_LOGW(TAG, "Individual zone mode unavailable"); return;
+  }
+  const auto &report=session_.report; const uint16_t current=report.setpoints[zone];
+  if (current != 0 && (current < 500 || current > 3500)) { session_.reject(); command_message_(feedback, "Not sent. Current temperature setting is unavailable."); return; }
+  if (mode == climate::CLIMATE_MODE_OFF) {
+    if (current == 0) { command_message_(feedback, "Already off. No change needed."); return; }
+    Command command; if (zone_off_command(zone, command)) request_(command);
+    return;
+  }
+  const bool heat=report.air>=1 && report.air<=4, cool=report.air>=5 && report.air<=8;
+  if (!((mode == climate::CLIMATE_MODE_HEAT && heat) || (mode == climate::CLIMATE_MODE_COOL && cool))) {
+    session_.reject(); command_message_(feedback, "Not sent. Use Global air mode to select heating or cooling."); ESP_LOGW(TAG, "Zone mode differs from global air mode"); return;
+  }
+  if (current != 0) { command_message_(feedback, "Already on. No change needed."); return; }
+  const uint16_t remembered=zones_[zone].climate->remembered();
+  if (!remembered) { session_.reject(); command_message_(feedback, "Not sent. No saved temperature; set one on the thermostat."); ESP_LOGW(TAG, "No confirmed zone target to restore"); return; }
+  // request_setpoint applies normal current mode limits and the half-degree grid.
+  float minimum=16, maximum=30;
+  if (limits_seen_ && now-limits_at_<=86400000U) { const unsigned i=cool?2:0; minimum=setpoint_limits_[i];maximum=setpoint_limits_[i+1]; }
+  Command command;
+  if (!setpoint_command(zone, remembered/100.0f, command, minimum, maximum)) {
+    session_.reject(); command_message_(feedback, "Not sent. Saved temperature is outside current limits."); ESP_LOGW(TAG, "Confirmed zone target cannot be restored within current limits"); return;
   }
   request_(command);
 }
 void AldesUSB::request_mode(bool ecs, uint8_t mode) {
-  Command command;
+  Command command; command.kind=ecs?CommandKind::ECS:CommandKind::AIR;
   if ((ecs && (!model_aqua_ || ecs_ == nullptr)) || !(ecs ? ecs_command(mode, command) : air_command(mode, command))) {
-    session_.reject(); return;
+    session_.reject(); command_message_(command, "Not sent. This mode is not available."); return;
   }
   request_(command);
 }
@@ -749,15 +893,16 @@ void AldesUSB::request_(const Command &command) {
   const uint32_t now = now_ms();
   // Check live transport as well as session state; API requests can arrive between loops.
   if (!writes_available_(now) || !session_.begin(command, now)) {
-    session_.reject(); ESP_LOGW(TAG, "Settings request rejected: writes disabled, stale, not ready, or busy"); return;
+    unavailable_message_(command); session_.reject(); ESP_LOGW(TAG, "Settings request rejected: writes disabled, stale, not ready, or busy"); return;
   }
   if (raw_logging_) for(size_t offset=0;offset<command.frame.size;offset+=32) {
     char line[97]{};const auto count=std::min(size_t(32),size_t(command.frame.size)-offset);
     for(size_t i=0;i<count;i++)std::snprintf(line+i*3,4,"%02X ",command.frame.bytes[offset+i]);
     ESP_LOGI(TAG,"Settings TX +%03u: %s",unsigned(offset),line);
   }
-  if (!usb::submit(command.frame.bytes.data(), command.frame.size)) session_.delivered(false, now);
+  if (!usb::submit(command.frame.bytes.data(), command.frame.size)) { session_.delivered(false, now); command_message_(command, "Not sent. Check the connection and try again."); }
   else {
+    command_message_(command, "Request accepted. Waiting for delivery.");
     control_display_.begin(command);
     if (control_display_.active) { publish_(now); last_publish_ = now; }
   }

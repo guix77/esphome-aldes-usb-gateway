@@ -129,6 +129,8 @@ static void test_commands() {
   }
   for (float t : {NAN, INFINITY, -INFINITY, 0.0f, 15.5f, 30.5f, 22.25f}) assert(!setpoint_command(0,t,c));
   assert(!setpoint_command(6,22,c));
+  for (uint8_t z=0;z<6;z++) { assert(zone_off_command(z,c)); check_mask(c); assert(le16(c.frame.bytes.data()+13+z*2)==0); }
+  assert(!zone_off_command(6,c));
   for (uint8_t m=0;m<=8;m++) { assert(air_command(m,c)); check_mask(c); assert(c.frame.bytes[81]==m); }
   assert(!air_command(9,c));
   for (uint8_t m=0;m<=2;m++) { assert(ecs_command(m,c)); check_mask(c); assert(c.frame.bytes[82]==m); }
@@ -174,7 +176,7 @@ static void test_fast_write_readiness() {
   assert(s.begin(c,42500));s.delivered(true,42600);s.observe(report(1,2400),42601);
   assert(s.write_ready(42601) && !s.ready(42601)); // successor without rejection
   s.observe(make_frame(0x24,87),43000);s.observe(report(1,2400),43001);
-  assert(!s.write_ready(43001)); // secondary transition revokes aptitude
+  assert(s.write_ready(43001)); // stable transport survives normal navigation
   for (int fault : {0,1,2,3,4,5,6}) {
     Session t;ready(t);assert(t.begin(c,40200));
     if(fault==0) {t.application_rx_fault(true);assert(t.status==CommandStatus::DELIVERY_UNKNOWN);continue;}
@@ -197,6 +199,50 @@ static void test_fast_write_readiness() {
   Session wrap;ready(wrap,UINT32_MAX-40100);assert(wrap.begin(c,UINT32_MAX-50));
   wrap.delivered(true,UINT32_MAX-20);wrap.application_rx_fault(true);wrap.observe(report(1,2400),10);
   assert(wrap.write_ready(10));wrap.tick(60011);assert(!wrap.write_ready(60011));
+}
+static void test_navigation_write_readiness() {
+  Command c; assert(setpoint_command(0,24,c));
+  Session s; s.set_options(true,true); s.set_mounted(true);
+  s.observe(report(),100); assert(s.write_ready(100) && !s.ready(100));
+  s.observe(report(),20100); assert(s.write_ready(20100) && !s.ready(20100));
+  s.observe(report(),40100); assert(s.write_ready(40100));
+  uint32_t at=40200;
+  for (uint8_t page : {0x20,0x22,0x23,0x24,0x25,0x26,0x4A}) {
+    s.observe(make_frame(page,87),at); assert(!s.write_ready(at));
+    s.observe(report(),at+1); assert(s.write_ready(at+1) && !s.ready(at+1)); at+=10;
+  }
+  s.observe(make_frame(0x24,87),40300); s.tick(1000000);
+  s.observe(report(),1000001); assert(s.write_ready(1000001));
+  s.tick(1060002); assert(!s.write_ready(1060002));
+  s.observe(report(),1060003); assert(!s.write_ready(1060003));
+  s.observe(report(),1061003); s.observe(report(),1062003); assert(s.write_ready(1062003));
+  for (int fault=0;fault<4;fault++) {
+    Session t; ready(t); t.observe(make_frame(0x24,87),40200);
+    if (fault==0) t.transport_fault();
+    if (fault==1) t.application_rx_fault(true);
+    if (fault==2) {t.set_mounted(false);t.set_mounted(true);}
+    if (fault==3) {auto invalid=make_frame(0x21,87);t.observe(invalid,40201);}
+    t.observe(report(),40300); assert(!t.write_ready(40300));
+    t.observe(report(),40400); assert(!t.write_ready(40400));
+    t.observe(report(),40500); assert(t.write_ready(40500));
+  }
+  Session unfinished; unfinished.set_options(true,true); unfinished.set_mounted(true);
+  unfinished.observe(report(),100); unfinished.observe(make_frame(0x24,87),200);
+  unfinished.observe(report(),300); assert(unfinished.write_ready(300));
+}
+static void test_initial_enumeration_and_recovery() {
+  Session s;s.set_options(true,true);s.initial_bus_reset();s.set_mounted(true);s.observe(report(),100);
+  assert(s.write_ready(100) && !s.ready(100));
+  s.set_mounted(false);s.set_mounted(true);s.observe(report(),200);assert(!s.write_ready(200));
+  s.observe(report(),300);assert(!s.write_ready(300));s.observe(report(),400);assert(s.write_ready(400));
+  Session fault;fault.set_options(true,true);fault.set_mounted(true);fault.transport_fault();fault.initial_bus_reset();
+  fault.observe(report(),100);assert(!fault.write_ready(100));fault.observe(report(),200);assert(!fault.write_ready(200));
+  fault.observe(report(),300);assert(fault.write_ready(300));
+  Session early;early.set_options(true,true);early.set_mounted(true);early.initial_bus_reset();early.observe(report(),100);assert(early.write_ready(100));
+  early.initial_bus_reset();early.observe(report(),200);assert(!early.write_ready(200));
+  Session blocked;blocked.set_options(true,true);blocked.restore_recovery(1,1);blocked.set_mounted(true);
+  blocked.observe(report(),100);assert(blocked.write_ready(100) && blocked.recovery_blocked && blocked.used_pages==1);
+  blocked.observe(report(),200);blocked.observe(report(),300);assert(!blocked.recovery_blocked && blocked.used_pages==0);
 }
 static void test_timeouts_wrap() {
   // Full and split reports straddle millis rollover without a false timeout.
@@ -350,6 +396,8 @@ static void test_captured_energy_acquisition() {
  assert(frames.size()==2 && frames.back().opcode()==0x21 && parser.resynchronized_frames==2 && parser.invalid==0);
 }
 int main(int argc,char **argv) {
+ test_initial_enumeration_and_recovery();
+ test_navigation_write_readiness();
  test_rewrite24_session_guard();test_experimental_k6();test_schedule_format();
  test_captured_energy_acquisition();
  test_real_secondary();

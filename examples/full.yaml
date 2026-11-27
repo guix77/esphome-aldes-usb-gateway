@@ -51,6 +51,8 @@ time:
 
 aldes_usb:
   model: AQUAAIR
+  last_message:
+    name: Last message
   energy_poll_interval: 0s
   secondary:
     # For model: AIR, rename the fan to Indoor Fan Speed.

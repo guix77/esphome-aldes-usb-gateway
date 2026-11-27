@@ -8,6 +8,8 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <map>
+#include <cstring>
 #define USE_CONTROLLER_REGISTRY 1
 #define YESNO(x) ((x) ? "yes" : "no")
 template<typename... T> inline void fake_log(T &&...) {}
@@ -17,6 +19,21 @@ template<typename... T> inline void fake_log(T &&...) {}
 #define ESP_LOGD(...) fake_log(__VA_ARGS__)
 #define ESP_LOGCONFIG(...) fake_log(__VA_ARGS__)
 namespace esphome {
+inline std::map<uint32_t,std::vector<uint8_t>> fake_preferences;
+inline bool fake_preference_save_ok=true;
+class ESPPreferenceObject {
+ public:
+  explicit ESPPreferenceObject(uint32_t key=0): key_(key) {}
+  template<typename T> bool save(const T *value) {
+    if (!fake_preference_save_ok) return false;
+    const auto *p=reinterpret_cast<const uint8_t *>(value);fake_preferences[key_]={p,p+sizeof(T)};return true;
+  }
+  template<typename T> bool load(T *value) {
+    const auto it=fake_preferences.find(key_);if(it==fake_preferences.end()||it->second.size()!=sizeof(T))return false;
+    std::memcpy(value,it->second.data(),sizeof(T));return true;
+  }
+ private:uint32_t key_;
+};
 inline uint32_t millis() { return uint32_t(esp_timer_get_time()/1000)+uint32_t(fake_millis_bias); }
 namespace setup_priority { constexpr float BUS=1000; }
 class Component {
@@ -35,7 +52,10 @@ template<typename... T> class LazyCallbackManager<void(T...)> {
 };
 class EntityBase {
  public: unsigned publications{0}; bool has_state()const{return has_;}void set_has_state(bool b){has_=b;}
+  void set_fake_id(uint32_t id){fake_id_=id;}
+  template<typename T> ESPPreferenceObject make_entity_preference(uint32_t version) {return ESPPreferenceObject(fake_id_^version);}
  protected: bool has_{false};
+  uint32_t fake_id_{0};
 };
 class ControllerRegistry {
  public:
@@ -50,10 +70,11 @@ enum ClimateFanMode {CLIMATE_FAN_ON};
 constexpr unsigned CLIMATE_SUPPORTS_CURRENT_TEMPERATURE=1;
 class ClimateTraits {
  public:
-  void set_supported_modes(std::initializer_list<ClimateMode>){}
+  void set_supported_modes(std::initializer_list<ClimateMode> modes){modes_=modes;}
+  bool supports_mode(ClimateMode mode) const {for(auto m:modes_)if(m==mode)return true;return false;}
   void set_supported_fan_modes(std::initializer_list<ClimateFanMode> modes){supports_fan_=modes.size()!=0;}
   bool get_supports_fan_modes()const{return supports_fan_;}
- private: bool supports_fan_{false};
+ private: bool supports_fan_{false};std::vector<ClimateMode> modes_;
  public:
   void add_feature_flags(unsigned){};void set_visual_min_temperature(float){};void set_visual_max_temperature(float){};void set_visual_temperature_step(float){}
 };

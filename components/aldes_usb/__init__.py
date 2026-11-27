@@ -121,6 +121,7 @@ CONFIG_SCHEMA = cv.All(cv.Schema({
     cv.Optional("energy_poll_interval", default="0s"): cv.positive_time_period_milliseconds,
     cv.Optional("secondary", default={}): cv.Schema({**{cv.Optional(k): secondary_schema(k, v) for k,v in SECONDARY_SENSORS.items()}, **{cv.Optional("program_"+p): text_sensor.text_sensor_schema(ObservedTextSensor, entity_category="diagnostic") for p in "abcd"}, **{cv.Optional("program_"+p+"_schedule"): diagnostic_disabled(text_sensor.text_sensor_schema(ObservedTextSensor)) for p in "abcd"}}),
     cv.Optional("raw_logging", default=False): cv.boolean,
+    cv.Optional("last_message", default={"name": "Last message"}): text_sensor.text_sensor_schema(entity_category="diagnostic"),
     cv.Optional("zones", default=[]): cv.ensure_list(ZONE_SCHEMA),
     cv.Optional("air_mode"): select.select_schema(ModeSelect),
     cv.Optional("ecs_mode"): select.select_schema(ModeSelect),
@@ -169,6 +170,7 @@ async def to_code(config):
     await cg.register_component(var, config)
     for key in ("developer_mode", "allow_writes", "automatic_recovery", "raw_logging"):
         cg.add(getattr(var, "set_" + key)(config[key]))
+    cg.add(var.set_last_message(await text_sensor.new_text_sensor(config["last_message"])))
     for z in config["zones"]:
         i = z["zone"] - 1
         cg.add(var.enable_zone(i))

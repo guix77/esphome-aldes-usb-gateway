@@ -4,6 +4,7 @@
 #include "esphome/components/time/real_time_clock.h"
 #include "usb_transport.h"
 #include "esphome/core/component.h"
+#include "esphome/core/preferences.h"
 #include "esphome/components/climate/climate.h"
 #include "esphome/components/select/select.h"
 #include "esphome/components/sensor/sensor.h"
@@ -26,11 +27,18 @@ class ZoneClimate : public climate::Climate {
   ZoneClimate() { fan_mode.reset(); }
   void set_parent(AldesUSB *parent, uint8_t zone) { parent_ = parent; zone_ = zone; }
   void observed(const protocol::Report21 *report, float temperature);
+  void init_memory();
+  void remember(uint16_t value);
+  uint16_t remembered() const { return remembered_; }
  protected:
   climate::ClimateTraits traits() override;
   void control(const climate::ClimateCall &call) override;
   AldesUSB *parent_{nullptr};
   uint8_t zone_{0};
+  ESPPreferenceObject preference_{};
+  uint16_t remembered_{0};
+  uint16_t persisted_{0};
+  bool preference_failure_reported_{false};
 };
 class ModeSelect : public select::Select {
  public:
@@ -142,6 +150,9 @@ class AldesUSB : public Component {
   float get_setup_priority() const override { return setup_priority::BUS; }
   void set_developer_mode(bool value) { developer_mode_ = value; }
   void set_allow_writes(bool value) { allow_writes_ = value; }
+  void set_last_message(text_sensor::TextSensor *value) { last_message_ = value; }
+  void user_message(const std::string &message);
+  void zone_message(uint8_t zone, const char *message) { protocol::Command c{}; c.kind = protocol::CommandKind::SETPOINT; c.zone = zone; command_message_(c, message); }
   void set_automatic_recovery(bool value) { automatic_recovery_ = value; }
   void set_model_aqua(bool v) { model_aqua_ = v; }
   void set_energy_poll_interval(uint32_t v) { energy_interval_ = v; }
@@ -166,6 +177,7 @@ class AldesUSB : public Component {
   void set_diagnostic_text(uint8_t i, text_sensor::TextSensor *ent) { diagnostic_text_[i] = ent; }
   void set_diagnostic_binary(uint8_t i, binary_sensor::BinarySensor *ent) { diagnostic_binary_[i] = ent; }
   void request_setpoint(uint8_t zone, float temperature);
+  void request_zone_mode(uint8_t zone, climate::ClimateMode mode);
   void request_rewrite24();
   void request_experimental_k6(bool restore);
   void request_experimental_k1(bool increase);
@@ -179,6 +191,10 @@ class AldesUSB : public Component {
   bool request_page23();
  protected:
   void request_(const protocol::Command &command);
+  void command_message_(const protocol::Command &command, const char *message);
+  void unavailable_message_(const protocol::Command &command);
+  void update_transaction_message_(protocol::CommandStatus previous);
+  void recovery_message_();
   bool writes_available_(uint32_t now) const;
   void on_frame_(const protocol::Frame &frame);
   static void rejected_callback_(void *context, const uint8_t *data, size_t size, const char *reason);
@@ -215,6 +231,8 @@ class AldesUSB : public Component {
   std::array<text_sensor::TextSensor *, 3> diagnostic_text_{};
   std::array<binary_sensor::BinarySensor *, 5> diagnostic_binary_{};
   ModeSelect *air_{nullptr}, *ecs_{nullptr};
+  text_sensor::TextSensor *last_message_{nullptr};
+  bool recovering_message_{false}, startup_message_{true}, connection_seen_{false};
   ObservedSensor *ecs_level_{nullptr};
   ObservedSensor *active_temperature_setback_{nullptr};
   ObservedTextSensor *valve_routing_{nullptr};

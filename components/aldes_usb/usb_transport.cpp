@@ -37,6 +37,7 @@ portMUX_TYPE trace_mux = portMUX_INITIALIZER_UNLOCKED;
 std::atomic<uint8_t> installed{0}, tx_phase{0};  // idle / deferred / armed
 enum ReconnectPhase : uint8_t { IDLE, DISCONNECT_QUEUED, DISCONNECTED, CONNECT_QUEUED };
 std::atomic<uint8_t> reconnect_phase{IDLE}, require_new_mount{0};
+std::atomic<uint8_t> attached_since_start{0};
 std::atomic<uint32_t> disconnected_at{0};
 uint8_t ep_out{0}, ep_in{0};  // USB task only
 alignas(4) uint8_t out_buf[64]{};
@@ -142,6 +143,7 @@ void device_event(tinyusb_event_t *event, void *) {
   Trace entry{};
   switch (event->id) {
     case TINYUSB_EVENT_ATTACHED:
+      attached_since_start.store(1);
       if (reconnect_phase.load() == IDLE) require_new_mount.store(0);
       entry.kind = TraceKind::MOUNT; break;
     case TINYUSB_EVENT_DETACHED: entry.kind = TraceKind::UNMOUNT; break;
@@ -153,8 +155,9 @@ void device_event(tinyusb_event_t *event, void *) {
   trace(entry);
 }
 
-void push(EventKind kind, const uint8_t *p = nullptr, uint8_t n = 0) {
+void push(EventKind kind, const uint8_t *p = nullptr, uint8_t n = 0, bool initial_reset = false) {
   Event event{}; event.kind = kind; event.at = now_ms(); event.generation = bus_generation.load(); event.size = n;
+  event.initial_reset = initial_reset;
   if (p != nullptr && n) std::memcpy(event.data, p, n);
   if (events == nullptr || xQueueSend(events, &event, 0) != pdTRUE) overflows.fetch_add(1);
 }
@@ -163,7 +166,7 @@ void reset(uint8_t) {
   bus_generation.fetch_add(1);
   // A deferred request still owns tx_buf until its callback rejects the old generation.
   if (tx_phase.load() == 2) tx_phase.store(0);
-  push(EventKind::RESET);
+  push(EventKind::RESET, nullptr, 0, !attached_since_start.load());
   trace({TraceKind::CLASS_RESET});
 }
 void init() { ep_in = ep_out = 0; }
@@ -274,7 +277,7 @@ bool start(bool require_fresh_mount) {
   if (events == nullptr) events = xQueueCreate(32, sizeof(Event));
   if (traces == nullptr) traces = xQueueCreate(64, sizeof(Trace));
   if (events == nullptr || traces == nullptr) return false;
-  reconnect_phase.store(IDLE); require_new_mount.store(require_fresh_mount);
+  reconnect_phase.store(IDLE); require_new_mount.store(require_fresh_mount); attached_since_start.store(0);
   xQueueReset(events); tx_phase.store(0); bus_generation.fetch_add(1);
   static const char lang[] = {0x09, 0x04};
   static const char *strings[] = {lang, MANUFACTURER, PRODUCT, SERIAL};
