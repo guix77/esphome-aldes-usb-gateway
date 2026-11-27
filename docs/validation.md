@@ -474,3 +474,26 @@ and refusal while automatic recovery is pending. A separate scenario exhausts
 the three automatic restarts, observes an idle stopped stack until the hourly
 release, and verifies the next loop restarts USB with one new durable reservation
 and no settings replay. This separation has not yet been validated on hardware.
+
+## Relevés matériels communiqués le 27 novembre 2026 au matin
+
+Observations fournies par l’utilisateur ; heures locales Europe/Paris. Leur
+relecture brute détaillée reste à compléter depuis le journal original.
+
+- Vacances du 26 au 29 décembre à 09:00 : décodage FAT32 et UTC hivernal validés.
+- Clear Vacation : relecture valide à 09:05:01.354, 60 ms après livraison USB,
+  malgré une trame intermédiaire invalide. Le code invalide les deux entités
+  lorsque le champ FAT est nul ; le test natif existant vérifie ces invalidations.
+- Programme A lundi 12:00–14:00 : premier mot `003E0180` → `003E3180` ;
+  les autres jours et programmes restent inchangés.
+- Tarif HC 0,207 → 0,208 par Modbus suivi d’une transition spontanée 21 → 22 ;
+  HP 0,214 et HC 0,159 ensuite publiés correctement.
+- Abaissement actif 0 → 2 → 0 °C, avec retard d’un cycle dans chaque sens.
+- Versions TOP 8134 et BOT 03 confirmées à l’IHM ; version IHM 195. Les
+  identifiants IHM et Modbus diffèrent sur quatre bits de poids faible ;
+  leurs valeurs ne sont pas reproduites.
+- ACK 23 suivi de 20 ; retour spontané 24 → 21 à 09:29:21 après quatre
+  minutes, sans changement observable des consignes. Une occurrence ne prouve
+  pas un délai fixe.
+- L’IHM affiche mardi 27 novembre alors que le 27 novembre 2026 est un vendredi.
+  Cause inconnue ; ne pas attribuer le décalage à une conversion particulière.

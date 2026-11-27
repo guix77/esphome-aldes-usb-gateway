@@ -26,6 +26,14 @@ def case(name, expected, change):
 case("vacation timestamp requires time source", False, lambda c: (c["aldes_usb"].pop("time_id"), c["aldes_usb"].pop("pac_clock")))
 case("old combined vacation removed", False, lambda c: c["aldes_usb"].update(vacation={"name":"obsolete"}))
 case("three-zone AIR", True, lambda c: (c["aldes_usb"].update(zones=c["aldes_usb"]["zones"][:3]), c["aldes_usb"].pop("ecs_mode"), c["aldes_usb"].pop("ecs_level")))
+air_probes = ("air_coil_th5_temperature", "air_coil_th6_temperature", "gas_line_th3_temperature", "outdoor_exchanger_thor1_temperature")
+def add_air_probes(c):
+    c["aldes_usb"]["model"] = "AIR"
+    for key in ("dhw_top_temperature", "dhw_bottom_temperature", "gas_temperature", "outside_exchanger_temperature", "compressor_outlet_temperature"):
+        c["aldes_usb"]["secondary"].pop(key, None)
+    c["aldes_usb"]["secondary"].update({key: {"name": key} for key in air_probes})
+case("AIR technical probes", True, add_air_probes)
+case("AquaAIR rejects AIR technical probe", False, lambda c: c["aldes_usb"]["secondary"].update(air_coil_th5_temperature={"name":"probe"}))
 case("clock requires time source", False, lambda c: c["aldes_usb"].pop("time_id"))
 case("separate setpoint numbers removed", False, lambda c: c["aldes_usb"]["zones"][0].update(setpoint={"name":"obsolete"}))
 case("complete six-zone diagnostic", True, lambda c: None)
@@ -80,6 +88,11 @@ for name, expected, config in cases:
                 if key in secondary:
                     assert secondary[key]["entity_category"] == "diagnostic"
                     assert secondary[key]["disabled_by_default"] is True
+            for key in air_probes:
+                if key in secondary:
+                    probe = secondary[key]
+                    assert probe["disabled_by_default"] is True and probe["entity_category"] == "diagnostic"
+                    assert probe["device_class"] == "temperature" and probe["state_class"] == "measurement"
             if "indoor_fan_speed" in secondary:
                 fan = secondary["indoor_fan_speed"]
                 assert fan["accuracy_decimals"] == 1 and fan["unit_of_measurement"] == "rpm"

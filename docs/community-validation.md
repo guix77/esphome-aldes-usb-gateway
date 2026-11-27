@@ -20,7 +20,8 @@ Before connecting or testing, see [hardware validation](hardware-validation.md).
 Offsets below are zero-based within complete frames, including the header.
 Detailed evidence, protocol limitations and already attempted sequences are in
 [protocol.md](protocol.md), the [report 0x21 audit](report21-reverse-engineering.md),
-and [capture notes](captures/README.md). Do not infer a successful setting change
+the [report 0x24 audit](report24-reverse-engineering.md), and
+[capture notes](captures/README.md). Do not infer a successful setting change
 from USB delivery alone: record an independent observation and valid readback.
 
 ## Decoded fields: what needs validation
@@ -28,7 +29,8 @@ from USB delivery alone: record an independent observation and valid readback.
 | Priority / difficulty | Equipment and current evidence | Hypothesis and proposed validation | Useful evidence |
 |---|---|---|---|
 | **P1 / moderate** | **AquaAIR with DHW and Air.** `0x21` byte 83 is always `02` on our AIR while its independent Modbus sensor says Air; no routing transition was observed. | Candidate `valve_routing` may reflect the routing/state described by the old Modbus gateway and TOUG. Observe normal DHW production and heating, preferably including transition and standby. Do not assume the USB and Modbus registers are identical. | Valid raw `0x21` before/during/after, independently observed routing or IHM state, times and firmware; report unchanged bytes as well. |
-| **P1 / easy–advanced** | **T.One AIR; AquaAIR for cross-model comparison.** `0x24` bytes 39–40 /10 track a plausible indoor-fan speed; not independently confirmed. | Candidate `indoor_fan_speed` may match actual indoor-fan rpm and TOUG register 61 (`0x003D`, /10). Record natural off and multiple operating speeds; compare simultaneous IHM or independently available measurements. | Valid `0x24`, observed rpm and target if available, timestamps, units and polling delays. Do not assume numeric equality across unsynchronized samples. |
+| **P2 / easy–advanced** | **T.One AIR; AquaAIR for cross-model comparison.** `0x24` bytes 39–40 /10 are now corroborated by IHM at off and two active operating points: 0, about 290 and 293 rpm (USB 293.7). | Extend the actual indoor-fan rpm mapping to more natural speeds and other models. TOUG register 61 (`0x003D`, /10) is a possible independent reference only on the appropriate interface. The existing HA USB sensor reads these same bytes and is not independent Modbus evidence. | Valid `0x24`, IHM actual and target rpm, timestamps, units, polling delays and source of each HA entity. |
+| **P1 / easy–advanced** | **T.One AIR.** Three IHM periods support Th5 at 51–52, Th6 at 53–54, Th3 at 59–60 and ThoR1 at 67–68, signed LE16 /100 °C. Identical or close readings still leave identity ambiguity. | Record a passive sequence during natural temperature changes, with individual IHM screen timestamps. Distinguish Th5/Th6 and Th3/compressor outlet when their values diverge. Do not transfer the AquaAIR mappings at 57/61/75 to AIR. | Consecutive full `0x24` frames, labeled IHM probes, model/versions, timestamps and display precision; include off and at least two active operating points. |
 | **P1 / moderate** | **T.One AIR or AquaAIR with heating programs A/B.** `0x21` bytes 75–76 /100 yielded 0 in Comfort and 2 in Eco on one AIR, about one publication cycle after transitions. | Candidate active temperature setback may vary in scheduled modes. Observe normal Comfort/Eco transitions and, if configurable and appropriate, a third setback value. Record configured and actual setpoints separately. | Consecutive valid `0x21` before/after each transition, actual mode/program, IHM setback and setpoints, wall-clock times. Confirm the scale; do not infer the field from the mode alone. |
 | **P2 / moderate** | **A device with peak/off-peak tariffs.** `0x22` bytes 87–88 /1000 were confirmed for peak tariff by a 0.270→0.271 change; bytes 89–90 read 0.207, consistent with off-peak but not independently varied. | When an off-peak tariff change is genuinely appropriate, compare one controlled change and verified restoration. Do not assume an unknown USB write command. | Valid `0x22` before/change/after restoration, independently read tariffs, time and method; note any cost-display effect. |
 | **P1 / moderate** | **T.One with installed K4–K6.** K1–K3 settings were validated locally; K5/K6 operation has been reported by the upstream community on another installation. Physical temperature identity and all variants remain to be checked. | Compare each installed zone's setpoint and measured temperature with IHM/thermostat; if a change is desired, change one zone, verify the others, and restore it. | Zone-to-physical-room mapping without personal names, complete valid `0x21` before/after, IHM and thermostat readings, versions and timings. |
@@ -44,8 +46,46 @@ from USB delivery alone: record an independent observation and valid readback.
 | **P1 / easy** | **T.One with independently observable dampers.** `0x21` offset 86 was `09` in earlier captures and `0A` in a later session; `0A` persisted with zero and two dampers open. | A direct damper mask is contradicted for those configurations. Record natural individual openings/closings and independent states to test other encodings or state/session correlations. | Complete `0x21` and independently timestamped damper states; include firmware and session/reconnect events. |
 | **P2 / easy–advanced** | **AIR and AquaAIR, preferably with different installed options.** `0x21` blocks 25–52, 65–72, 74, 76 and 84–85/87 were constant on the reference AIR; constant does not mean reserved. | Compare normal operation and optional features; correlate one independently observed change at a time. The known candidate at 75–76 needs the separate Eco test above. | Complete checksum-valid `0x21` with settings, modes, probe/zone configuration, versions and timestamps; describe what did **not** change too. |
 | **P1 / advanced** | **Any T.One with physical damper observations or independent GPIO/Modbus data.** No reliable per-damper USB mapping is known. | Compare combinations including all closed and individual/paired openings, without equating setpoints or heat demand to physical position. `0x24` 25–26 is not a direct count or mask in tested combinations. | Synchronized complete reports and physical/GPIO observations; identify debounce/polling delays. The reference old gateway measures its damper signals via GPIO, not directly as Modbus registers. |
-| **P2 / advanced** | **AIR/AquaAIR with IHM technical readouts.** Several `0x24` fields, including 25–26, 37–38 and 83–84, remain unidentified. Compressor target/actual 41–44 are already mapped on the reference AIR. | Compare naturally varying airflow, fan target/actual, static pressure, compressor and valve values. A numerical match in one sample is only a candidate. | Contemporaneous full `0x24` frames, independently observed values and units, multiple different operating points and timestamps. Avoid assuming AIR and AquaAIR share every offset. |
+| **P1 / advanced** | **AIR/AquaAIR with IHM technical readouts.** `0x24` 37–38 does not directly equal IHM fan target (275 vs 290, then 282 vs 290). Fields 69–76 are strongly related but lack a validated physical meaning; 75–76 does not track compressor outlet on AIR. | Compare natural changes in actual/target fan speed, airflow, static pressure, compressor outlet, current and EEV1. Seek independent variation to distinguish correlated fields. No additional numeric sensor is justified by a single equality. | Contemporaneous full `0x24`, separately labeled IHM targets/measurements, units, polling intervals and multiple operating points. Include failed matches and unchanged fields. |
+| **P2 / advanced** | **AIR and AquaAIR with known probes/options.** 47/49/57/65 contain `60 F0` (signed −4000) in all 70 local complete frames. 61/63 take three coupled values satisfying `S16LE(61) = 23 × S16LE(63) + 1226`. | Compare probe-equipped variants and naturally varying data to distinguish absent-probe markers from actual measurements and related representations. Do not interpret 61/63 as physical negative temperatures or add a universal −40 filter to unknown fields. | Model/options, probe presence, complete valid frames and independent IHM readings. For linked fields, retain all bytes and test both grouped and separate encodings. |
+| **P2 / easy–advanced** | **T.One with IHM duration/defrost readouts.** Compressor ON/OFF time, defrost, protection and outdoor-unit fault are not mapped in `0x24`. Numerous zero fields do not identify any one of them. | Observe natural start/stop or defrost and record the displayed duration format and units. Do not provoke a protection or fault for validation. | Timestamped IHM sequence, complete reports, exact state encoding and duration units, before/during/after a natural transition. |
 | **P3 / advanced** | **Any variant exposing `0x20`, `0x22`, `0x25`, `0x27` or `0x28`.** Fields and historical-period interpretations remain incomplete. | Compare known IHM settings, versions and energy data with passive or already validated captures; investigate one change at a time. | Full frames, checksums, source report, IHM values, timing and provenance; see [protocol layouts](protocol.md). |
+
+## Local 0x24 findings and Home Assistant evidence limits
+
+The [0x24 audit](report24-reverse-engineering.md) covers 58 complete reports
+from 26 November 2026 and 12 reports on 27 November, including the 09:29 reference. It includes
+an exhaustive byte map and an inventory of all **14** entities accessible for
+the old `esphome-aldes-tone` device, including software version and IHM ID
+(the ID value is redacted). Only its main temperature sensor has numeric
+statistics; no technical fan, refrigerant-probe, compressor or airflow sensors
+are exposed by that old device. Its damper inputs are GPIO signals in the
+reference design, and climate helpers may combine existing entities or external
+room sensors. Do not count derived climates or the USB gateway's own HA sensors
+as additional Modbus measurements.
+
+The current MCP history tool returns numeric statistics in periods of at least
+five minutes, not raw state changes or binary history. A response saying no
+statistics exist does not mean Home Assistant Recorder has no history. Current
+states and `last_changed`/`last_updated`/`last_reported` cannot reconstruct past
+states or establish acquisition times. The USB gateway retains secondary values
+between reports, so flat statistics can contain old observations. The
+[snapshot](captures/report24-home-assistant-snapshot.json) and
+[statistics](captures/report24-home-assistant-statistics.csv) preserve the
+accessible evidence and its timestamps. No Modbus gateway changes were made.
+
+Bytes **83–84** no longer need a dedicated experiment to establish whether they
+are another full compressor-frequency measurement: in all 70 complete frames,
+83 equals byte 43 and 84 is zero. Thirty frames exceed 255 at 43–44 and
+demonstrate the loss of the high byte; partial user readings also show 542
+becoming 30. Treat this as a low-byte copy/modulo-256 relationship with unknown
+internal purpose, not a second frequency sensor. Generalization to other
+equipment can accompany normal passive captures.
+
+TOUG documents additional technical registers on the **remote-control bus**;
+the audit lists them as future independent-reference leads. Their addresses
+must not be copied into the user Modbus gateway: the address spaces differ.
+No polling additions, register writes or test modes are requested by this audit.
 
 ## Hardware compatibility
 

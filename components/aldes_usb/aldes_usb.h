@@ -253,11 +253,11 @@ class AldesUSB : public Component {
   std::array<float,4> setpoint_limits_{};
   bool limits_seen_{false};
   uint32_t limits_at_{0};
-  std::array<ObservedSensor *, 23> secondary_sensors_{};
+  std::array<ObservedSensor *, 27> secondary_sensors_{};
   std::array<ObservedTextSensor *, 4> secondary_texts_{};
   std::array<ObservedTextSensor *, 4> program_schedules_{};
-  std::array<uint32_t,23> secondary_at_{};
-  std::array<bool,23> secondary_seen_{};
+  std::array<uint32_t,27> secondary_at_{};
+  std::array<bool,27> secondary_seen_{};
   uint32_t energy_interval_{0}, energy_last_{0}, energy_started_{0};
   uint8_t energy_phase_{0};
   bool last_valid_{false}, ping_valid_{false};

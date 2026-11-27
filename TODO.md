@@ -91,7 +91,8 @@
 - [ ] Identifier l'ouverture/fermeture réelle de chaque bouche, sans confondre consigne, demande de chauffage et position physique.
 - [ ] Exploiter les captures existantes : toutes fermées, K1 seule, K3 seule, combinaisons de bouches lorsque leurs états physiques sont attestés.
 - [ ] Reprendre les offsets 25–26 de `0x24` (0/3, ni nombre ni masque direct des bouches dans les cas testés ; corrélation compresseur non identifiée), le registre TOUG `5029` / `0x13A5` et les éléments historiques du forum (.hst, piste AndroidDRE).
-- [ ] Valider le capteur diagnostic `indoor_fan_speed` (39–40 de `0x24` /10) par comparaison synchronisée à la vitesse réelle du ventilateur et au registre TOUG 61 ; le mapping reste hypothétique.
+- [x] Corroborer `indoor_fan_speed` (39–40 de `0x24` /10) avec la vitesse IHM sur AIR.
+- [ ] Étendre la validation aux autres variantes et à une lecture indépendante du registre TOUG 61.
 - [ ] Si nécessaire, réaliser des captures synchronisées avec l'observation physique des bouches et comparer les rapports disponibles.
 - [ ] Exposer des entités d'état individuelles uniquement après validation de leur sémantique.
 
@@ -242,3 +243,12 @@ Image
 6. Exploiter les retours matériels, étendre la matrice de compatibilité et poursuivre les recherches non bloquantes.
 
 **Règle de finalisation :** ne pas attendre la connaissance exhaustive du protocole ou la validation de toutes les gammes pour partager une première version utile. En revanche, ne publier comme opérationnelles que les fonctions effectivement validées et documenter clairement les limites.
+
+### Relevés du 27 novembre
+
+- [x] Consigner les validations matérielles de vacances, programmes, tarifs,
+  abaissement et versions dans `docs/validation.md`.
+- [x] Recalculer les statistiques du rapport 24 sur les 70 trames.
+- [ ] Vérifier les attributions sur d'autres installations.
+- [x] Renommer le ventilateur AIR dans la configuration personnelle ; l'historique HA n'est pas requis.
+- [ ] Réconcilier les constats du matin avec les anciennes lignes de ce TODO.

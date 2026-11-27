@@ -1,0 +1,285 @@
+{
+  "old_gateway": {
+    "now": "2026-11-27T09:36:36.323201+01:00",
+    "entities": [
+      {
+        "id": "sensor.esphome_aldes_tone_aiguillage_vanne",
+        "state": "Air",
+        "attributes": {
+          "icon": "mdi:valve",
+          "friendly_name": "esphome-aldes-tone Aiguillage vanne"
+        },
+        "changed": "2026-11-27T03:42:33.618103+00:00",
+        "updated": "2026-11-27T03:42:33.618103+00:00",
+        "reported": "2026-11-27T03:42:33.618103+00:00"
+      },
+      {
+        "id": "select.esphome_aldes_tone_mode_air",
+        "state": "heat",
+        "attributes": {
+          "options": [
+            "off",
+            "heat",
+            "Chauffage économique",
+            "Programme chauffage A",
+            "Programme chauffage B",
+            "cool",
+            "Climatisation boost",
+            "Programme climatisation C",
+            "Programme climatisation D"
+          ],
+          "icon": "mdi:hvac",
+          "friendly_name": "esphome-aldes-tone Mode air"
+        },
+        "changed": "2026-11-27T08:21:29.863672+00:00",
+        "updated": "2026-11-27T08:21:29.863672+00:00",
+        "reported": "2026-11-27T08:21:29.863672+00:00"
+      },
+      {
+        "id": "number.esphome_aldes_tone_thermostat_1",
+        "state": "16.0",
+        "attributes": {
+          "min": 0,
+          "max": 31,
+          "step": 1,
+          "mode": "auto",
+          "unit_of_measurement": "°C",
+          "icon": "mdi:thermostat",
+          "friendly_name": "esphome-aldes-tone Thermostat 1"
+        },
+        "changed": "2026-11-27T08:34:30.178663+00:00",
+        "updated": "2026-11-27T08:34:30.178663+00:00",
+        "reported": "2026-11-27T08:34:30.178663+00:00"
+      },
+      {
+        "id": "number.esphome_aldes_tone_thermostat_3",
+        "state": "0.0",
+        "attributes": {
+          "min": 0,
+          "max": 31,
+          "step": 1,
+          "mode": "auto",
+          "unit_of_measurement": "°C",
+          "icon": "mdi:thermostat",
+          "friendly_name": "esphome-aldes-tone Thermostat 3"
+        },
+        "changed": "2026-11-27T06:20:16.057795+00:00",
+        "updated": "2026-11-27T06:20:16.057795+00:00",
+        "reported": "2026-11-27T06:20:16.057795+00:00"
+      },
+      {
+        "id": "number.esphome_aldes_tone_thermostat_4",
+        "state": "0.0",
+        "attributes": {
+          "min": 0,
+          "max": 31,
+          "step": 1,
+          "mode": "auto",
+          "unit_of_measurement": "°C",
+          "icon": "mdi:thermostat",
+          "friendly_name": "esphome-aldes-tone Thermostat 4"
+        },
+        "changed": "2026-11-27T03:42:33.643677+00:00",
+        "updated": "2026-11-27T03:42:33.643677+00:00",
+        "reported": "2026-11-27T03:42:33.643677+00:00"
+      },
+      {
+        "id": "number.esphome_aldes_tone_tarif_hp",
+        "state": "0.214",
+        "attributes": {
+          "min": 0.05,
+          "max": 1,
+          "step": 0.001,
+          "mode": "box",
+          "unit_of_measurement": "€",
+          "icon": "mdi:currency-eur",
+          "friendly_name": "esphome-aldes-tone Tarif HP"
+        },
+        "changed": "2026-11-27T08:16:04.899319+00:00",
+        "updated": "2026-11-27T08:16:04.899319+00:00",
+        "reported": "2026-11-27T08:16:04.899319+00:00"
+      },
+      {
+        "id": "number.esphome_aldes_tone_tarif_hc",
+        "state": "0.159",
+        "attributes": {
+          "min": 0.05,
+          "max": 1,
+          "step": 0.001,
+          "mode": "box",
+          "unit_of_measurement": "€",
+          "icon": "mdi:currency-eur",
+          "friendly_name": "esphome-aldes-tone Tarif HC"
+        },
+        "changed": "2026-11-27T08:16:19.837564+00:00",
+        "updated": "2026-11-27T08:16:19.837564+00:00",
+        "reported": "2026-11-27T08:16:19.837564+00:00"
+      },
+      {
+        "id": "binary_sensor.esphome_aldes_tone_changer_filtre",
+        "state": "off",
+        "attributes": {
+          "device_class": "problem",
+          "icon": "mdi:air-filter",
+          "friendly_name": "esphome-aldes-tone Changer filtre"
+        },
+        "changed": "2026-11-27T03:42:33.614797+00:00",
+        "updated": "2026-11-27T03:42:33.614797+00:00",
+        "reported": "2026-11-27T03:42:33.614797+00:00"
+      },
+      {
+        "id": "sensor.esphome_aldes_tone_temperature_principale",
+        "state": "17.0599994659424",
+        "attributes": {
+          "state_class": "measurement",
+          "unit_of_measurement": "°C",
+          "device_class": "temperature",
+          "friendly_name": "esphome-aldes-tone Temperature principale"
+        },
+        "changed": "2026-11-27T08:23:29.725613+00:00",
+        "updated": "2026-11-27T08:23:29.725613+00:00",
+        "reported": "2026-11-27T08:23:29.725613+00:00"
+      },
+      {
+        "id": "binary_sensor.esphome_aldes_tone_bouche_k1a",
+        "state": "on",
+        "attributes": {
+          "device_class": "opening",
+          "icon": "mdi:hvac",
+          "friendly_name": "esphome-aldes-tone Bouche K1a"
+        },
+        "changed": "2026-11-27T08:21:42.460438+00:00",
+        "updated": "2026-11-27T08:21:42.460438+00:00",
+        "reported": "2026-11-27T08:21:42.460438+00:00"
+      },
+      {
+        "id": "binary_sensor.esphome_aldes_tone_bouche_k2",
+        "state": "off",
+        "attributes": {
+          "device_class": "opening",
+          "icon": "mdi:hvac",
+          "friendly_name": "esphome-aldes-tone Bouche K2"
+        },
+        "changed": "2026-11-27T05:57:15.677508+00:00",
+        "updated": "2026-11-27T05:57:15.677508+00:00",
+        "reported": "2026-11-27T05:57:15.677508+00:00"
+      },
+      {
+        "id": "binary_sensor.esphome_aldes_tone_bouche_k3",
+        "state": "off",
+        "attributes": {
+          "device_class": "opening",
+          "icon": "mdi:hvac",
+          "friendly_name": "esphome-aldes-tone Bouche K3"
+        },
+        "changed": "2026-11-27T08:28:45.358593+00:00",
+        "updated": "2026-11-27T08:28:45.358593+00:00",
+        "reported": "2026-11-27T08:28:45.358593+00:00"
+      },
+      {
+        "id": "sensor.esphome_aldes_tone_version_logiciel",
+        "state": "33076.0",
+        "attributes": {
+          "icon": "mdi:package",
+          "friendly_name": "esphome-aldes-tone Version logiciel"
+        },
+        "changed": "2026-11-27T03:42:33.616940+00:00",
+        "updated": "2026-11-27T03:42:33.616940+00:00",
+        "reported": "2026-11-27T03:42:33.616940+00:00"
+      },
+      {
+        "id": "sensor.esphome_aldes_tone_identifiant_ihm",
+        "state": "REDACTED",
+        "attributes": {
+          "icon": "mdi:identifier",
+          "friendly_name": "esphome-aldes-tone Identifiant IHM"
+        },
+        "changed": "2026-11-27T03:42:33.617367+00:00",
+        "updated": "2026-11-27T03:42:33.617367+00:00",
+        "reported": "2026-11-27T03:42:33.617367+00:00"
+      }
+    ]
+  },
+  "usb_gateway": {
+    "now": "2026-11-27T09:38:53.789202+01:00",
+    "entities": [
+      {
+        "id": "sensor.local_technique_esphome_aldes_usb_gateway_indoor_fan_speed_unconfirmed",
+        "state": "293.700012207031",
+        "attributes": {
+          "state_class": "measurement",
+          "unit_of_measurement": "rpm",
+          "icon": "mdi:fan",
+          "friendly_name": "ESPHome Aldes USB gateway Indoor Fan Speed (Unconfirmed)"
+        },
+        "changed": "2026-11-27T08:29:01.260022+00:00",
+        "updated": "2026-11-27T08:29:01.260022+00:00",
+        "reported": "2026-11-27T08:29:01.260022+00:00"
+      },
+      {
+        "id": "sensor.local_technique_aldes_gateway_compressor_target_frequency",
+        "state": "21.8999996185303",
+        "attributes": {
+          "state_class": "measurement",
+          "unit_of_measurement": "Hz",
+          "device_class": "frequency",
+          "friendly_name": "ESPHome Aldes USB gateway Compressor Target Frequency"
+        },
+        "changed": "2026-11-27T08:26:01.265010+00:00",
+        "updated": "2026-11-27T08:26:01.265010+00:00",
+        "reported": "2026-11-27T08:26:01.265010+00:00"
+      },
+      {
+        "id": "sensor.local_technique_aldes_gateway_compressor_frequency",
+        "state": "21.5",
+        "attributes": {
+          "state_class": "measurement",
+          "unit_of_measurement": "Hz",
+          "device_class": "frequency",
+          "friendly_name": "ESPHome Aldes USB gateway Compressor Frequency"
+        },
+        "changed": "2026-11-27T08:29:01.259462+00:00",
+        "updated": "2026-11-27T08:29:01.259462+00:00",
+        "reported": "2026-11-27T08:29:01.259462+00:00"
+      },
+      {
+        "id": "sensor.local_technique_aldes_gateway_outside_temperature",
+        "state": "7.0",
+        "attributes": {
+          "state_class": "measurement",
+          "unit_of_measurement": "°C",
+          "device_class": "temperature",
+          "friendly_name": "ESPHome Aldes USB gateway Outside Temperature"
+        },
+        "changed": "2026-11-27T08:27:21.262865+00:00",
+        "updated": "2026-11-27T08:27:21.262865+00:00",
+        "reported": "2026-11-27T08:27:21.262865+00:00"
+      }
+    ]
+  },
+  "history_query": {
+    "start_time": "2026-11-26T11:00:00+01:00",
+    "end_time": "2026-11-27T09:35:00+01:00",
+    "period": "5minute"
+  },
+  "history_errors": {
+    "sensor.esphome_aldes_tone_aiguillage_vanne": "No statistics are recorded for this entity.",
+    "select.esphome_aldes_tone_mode_air": "No statistics are recorded for this entity.",
+    "number.esphome_aldes_tone_thermostat_1": "No statistics are recorded for this entity.",
+    "number.esphome_aldes_tone_thermostat_3": "No statistics are recorded for this entity.",
+    "number.esphome_aldes_tone_thermostat_4": "No statistics are recorded for this entity.",
+    "number.esphome_aldes_tone_tarif_hp": "No statistics are recorded for this entity.",
+    "number.esphome_aldes_tone_tarif_hc": "No statistics are recorded for this entity.",
+    "binary_sensor.esphome_aldes_tone_changer_filtre": "No statistics are recorded for this entity.",
+    "binary_sensor.esphome_aldes_tone_bouche_k1a": "No statistics are recorded for this entity.",
+    "binary_sensor.esphome_aldes_tone_bouche_k2": "No statistics are recorded for this entity.",
+    "binary_sensor.esphome_aldes_tone_bouche_k3": "No statistics are recorded for this entity.",
+    "sensor.esphome_aldes_tone_version_logiciel": "No statistics are recorded for this entity.",
+    "sensor.esphome_aldes_tone_identifiant_ihm": "No statistics are recorded for this entity."
+  },
+  "additional_history_probes": {
+    "template_climates_examined": 3,
+    "result": "No statistics are recorded for this entity.",
+    "entity_ids": "Omitted to avoid publishing personal room names"
+  }
+}

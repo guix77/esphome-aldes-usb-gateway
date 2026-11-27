@@ -73,7 +73,7 @@ def validate_zones(config):
     if interval is not None and 0 < interval.total_milliseconds < 900000:
         raise cv.Invalid("energy_poll_interval must be disabled (0s) or at least 15min")
     secondary = config.get("secondary", {})
-    air_only = ("compressor_target_frequency", "compressor_frequency")
+    air_only = ("compressor_target_frequency", "compressor_frequency", "air_coil_th5_temperature", "air_coil_th6_temperature", "gas_line_th3_temperature", "outdoor_exchanger_thor1_temperature")
     aqua_only = ("dhw_top_temperature", "dhw_bottom_temperature", "gas_temperature", "outside_exchanger_temperature", "compressor_outlet_temperature")
     if any(k in secondary for k in (aqua_only if config.get("model", "AIR") == "AIR" else air_only)):
         raise cv.Invalid("secondary temperature/frequency fields must match the selected model")
@@ -86,6 +86,8 @@ SECONDARY_SENSORS = {
  "peak_energy_tariff": (20,"€/kWh",None,None), "off_peak_energy_tariff": (21,"€/kWh",None,None),
  "outside_temperature": (6,"°C","temperature","measurement"),
  "indoor_fan_speed": (22,"rpm",None,"measurement"),
+ "air_coil_th5_temperature": (23,"°C","temperature","measurement"), "air_coil_th6_temperature": (24,"°C","temperature","measurement"),
+ "gas_line_th3_temperature": (25,"°C","temperature","measurement"), "outdoor_exchanger_thor1_temperature": (26,"°C","temperature","measurement"),
  "compressor_target_frequency": (7,"Hz","frequency","measurement"), "compressor_frequency": (8,"Hz","frequency","measurement"),
  "dhw_top_temperature": (7,"°C","temperature","measurement"), "dhw_bottom_temperature": (8,"°C","temperature","measurement"),
  "gas_temperature": (9,"°C","temperature","measurement"), "outside_exchanger_temperature": (10,"°C","temperature","measurement"), "compressor_outlet_temperature": (11,"°C","temperature","measurement"),

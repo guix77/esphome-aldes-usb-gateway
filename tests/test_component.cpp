@@ -742,6 +742,19 @@ static void test_indoor_fan_speed() {
   }
  }
 }
+static void test_air_probe_sensors() {
+ for(bool aqua : {false,true}) {
+  clean(); {Fixture f; f.gateway.set_developer_mode(false); f.gateway.set_model_aqua(aqua);
+   ObservedSensor th5,th6,th3,thor; ObservedSensor *sensors[]={&th5,&th6,&th3,&thor};
+   for(unsigned i=0;i<4;i++) f.gateway.set_secondary_sensor(23+i,sensors[i]);
+   auto report=rewrite_report24(); const unsigned offsets[]={51,53,59,67}; const int16_t values[]={4664,4576,4731,-10};
+   for(unsigned i=0;i<4;i++){report.bytes[offsets[i]]=uint16_t(values[i])&255;report.bytes[offsets[i]+1]=uint16_t(values[i])>>8;}
+   seal(report.bytes.data(),report.size);receive(f.gateway,report,1100);
+   for(unsigned i=0;i<4;i++) {if(aqua) assert(!sensors[i]->has_state()); else assert(sensors[i]->has_state() && std::fabs(sensors[i]->state-values[i]/100.0f)<0.001f);}
+   if(!aqua){report.bytes[51]=0x60;report.bytes[52]=0xf0;seal(report.bytes.data(),report.size);receive(f.gateway,report,2200);assert(!th5.has_state());}
+  }
+ }
+}
 static void test_valve_routing() {
  clean(); {Fixture f(true);f.gateway.set_developer_mode(false);ObservedTextSensor routing;
   f.gateway.set_valve_routing(&routing);
@@ -839,7 +852,7 @@ static void test_experimental_k1() {
 }
 int main(){
  uint8_t n;driver=usbd_app_driver_get_cb(&n);
- test_indoor_fan_speed();test_valve_routing();test_new_diagnostic_sensors();test_rewrite24();test_experimental_k6();test_experimental_k1();test_developer_write_serialization();test_schedule_entities();test_optimistic_controls();test_optimistic_rollback();
+ test_indoor_fan_speed();test_air_probe_sensors();test_valve_routing();test_new_diagnostic_sensors();test_rewrite24();test_experimental_k6();test_experimental_k1();test_developer_write_serialization();test_schedule_entities();test_optimistic_controls();test_optimistic_rollback();
  test_fast_write_partial_timeout();
  test_fast_successive_writes_and_status();
  test_diagnostic_classification_and_age_cadence();

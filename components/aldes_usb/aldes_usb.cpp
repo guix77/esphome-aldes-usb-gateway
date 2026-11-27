@@ -364,7 +364,7 @@ void AldesUSB::on_frame_(const Frame &frame) {
     if(secondary.page==0x22){for(unsigned i=0;i<4;i++)setpoint_limits_[i]=float(secondary.values[i]);limits_seen_=true;limits_at_=frame_at_;}
     const unsigned base=secondary.page==0x20?0:secondary.page==0x22?2:secondary.page==0x24?6:12;
     for(unsigned i=0;i<secondary.count;i++) {
-      const unsigned index = secondary.page==0x22 && i>=4 ? 20+i-4 : secondary.page==0x24 && i==secondary.count-1 ? 22 : base+i;
+      const unsigned index = secondary.page==0x22 && i>=4 ? 20+i-4 : secondary.page==0x24 && i==secondary.count-1 ? 22 : secondary.page==0x24 && !model_aqua_ && i>=3 ? 23+i-3 : base+i;
       secondary_at_[index]=frame_at_; secondary_seen_[index]=true;
       const double value=secondary.values[i];
       if((secondary.page==0x24 && value==-40) || !std::isfinite(value)) { if(secondary_sensors_[index]) secondary_sensors_[index]->invalidate(); }
