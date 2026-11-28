@@ -742,12 +742,12 @@ static void test_data_policy_and_limits() {
  auto captured_limits=[](){Frame f{};f.size=sizeof(capture_22);std::copy(capture_22,capture_22+f.size,f.bytes.begin());return f;};
  for(bool aqua : {false,true}) {
   clean();Fixture f;f.gateway.set_model_aqua(aqua);
-  std::array<ObservedSensor,28> sensors;
-  for(unsigned i=0;i<28;i++)f.gateway.set_secondary_sensor(i,&sensors[i]);
+  std::array<ObservedSensor,27> sensors;
+  for(unsigned i=0;i<sensors.size();i++)f.gateway.set_secondary_sensor(i,&sensors[i]);
   auto r=report24(1600);receive(f.gateway,r,100);
   assert(sensors[6].has_state() && sensors[22].has_state());
   receive(f.gateway,frame(),200);
-  for(unsigned i=6;i<28;i++)if(i<=11 || i>=22)assert(!sensors[i].has_state() && std::isnan(sensors[i].state));
+  for(unsigned i=6;i<sensors.size();i++)if(i<=11 || i>=22)assert(!sensors[i].has_state() && std::isnan(sensors[i].state));
   receive(f.gateway,r,300);assert(sensors[6].has_state());
   time_at(60301);f.gateway.loop();assert(!sensors[6].has_state());
   receive(f.gateway,r,60400);assert(sensors[6].has_state());
