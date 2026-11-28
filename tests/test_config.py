@@ -1,4 +1,4 @@
-"""Run against installed ESPHome in the existing Docker container; no device I/O."""
+"""Validate against ESPHome 2026.11.0; CLI or container, no device I/O."""
 import copy
 from pathlib import Path
 import subprocess
@@ -18,6 +18,8 @@ base = yaml.load((root / "examples/developer.yaml").read_text(), Loader=Loader)
 
 user_example = yaml.load((root / "examples/full.yaml").read_text(), Loader=Loader)
 cases = [("user example", True, user_example)]
+for filename in ("full-air.yaml", "developer-air.yaml"):
+    cases.append((f"expanded {filename}", True, yaml.load((root / "examples" / filename).read_text(), Loader=Loader)))
 def case(name, expected, change):
     config = copy.deepcopy(base)
     change(config)
@@ -25,7 +27,7 @@ def case(name, expected, change):
 
 case("vacation timestamp requires time source", False, lambda c: (c["aldes_usb"].pop("time_id"), c["aldes_usb"].pop("pac_clock")))
 case("old combined vacation removed", False, lambda c: c["aldes_usb"].update(vacation={"name":"obsolete"}))
-case("three-zone AIR", True, lambda c: (c["aldes_usb"].update(zones=c["aldes_usb"]["zones"][:3]), c["aldes_usb"].pop("ecs_mode"), c["aldes_usb"].pop("ecs_level")))
+case("three-zone AIR", True, lambda c: (c["aldes_usb"].update(model="AIR", zones=c["aldes_usb"]["zones"][:3]), [c["aldes_usb"]["secondary"].pop(k, None) for k in ("dhw_top_temperature", "dhw_bottom_temperature", "gas_temperature", "outside_exchanger_temperature", "compressor_outlet_temperature")], c["aldes_usb"].pop("ecs_mode"), c["aldes_usb"].pop("ecs_level")))
 air_probes = ("air_coil_th5_temperature", "air_coil_th6_temperature", "gas_line_th3_temperature", "outdoor_exchanger_thor1_temperature")
 def add_air_probes(c):
     c["aldes_usb"]["model"] = "AIR"
@@ -38,7 +40,7 @@ case("AquaAIR explicit fan enabled override", True, lambda c: c["aldes_usb"]["se
 def add_unknown(c):
     add_air_probes(c)
     c["aldes_usb"]["secondary"]["unknown_sensor_55_56"] = {"name": "Unknown Sensor 55-56 (Unconfirmed)"}
-case("AIR unknown sensor", True, add_unknown)
+case("removed AIR unknown sensor", False, add_unknown)
 case("AquaAIR rejects unknown AIR sensor", False, lambda c: c["aldes_usb"]["secondary"].update(unknown_sensor_55_56={"name":"unknown"}))
 case("AquaAIR rejects AIR technical probe", False, lambda c: c["aldes_usb"]["secondary"].update(air_coil_th5_temperature={"name":"probe"}))
 def enable_polling(c):
@@ -84,6 +86,8 @@ def all_entities(c):
         c["aldes_usb"]["diagnostics"][key] = {"name": key.replace("_", " ")}
 case("six zones with AquaAIR and external temperatures", True, all_entities)
 case("duplicate zone", False, lambda c: c["aldes_usb"]["zones"].append({"zone": 1}))
+case("zone K10 unsupported", False, lambda c: c["aldes_usb"]["zones"].append({"zone": 10}))
+case("removed extra-slot entities", False, lambda c: c["aldes_usb"].update(experimental_report21={"k7_setpoint":{"name":"Removed"}}))
 case("zone K7 unsupported", False, lambda c: c["aldes_usb"]["zones"].append({"zone": 7}))
 case("zero zone", False, lambda c: c["aldes_usb"]["zones"].append({"zone": 0}))
 case("removed diagnostic mode", False, lambda c: c["aldes_usb"].update(diagnostic_mode=True))
@@ -119,6 +123,9 @@ for name, expected, config in cases:
                     assert validated[key]["entity_category"] == "diagnostic"
                     assert not validated[key].get("disabled_by_default", False)
             secondary = validated.get("secondary", {})
+            for key, entity in secondary.items():
+                if key.endswith("_cost"): assert entity["state_class"] == "total"
+                if key.endswith("_energy"): assert entity["state_class"] == "total_increasing"
             for key in ("program_a", "program_b", "program_c", "program_d"):
                 if key in secondary and "disabled_by_default" not in config["aldes_usb"].get("secondary", {}).get(key, {}):
                     assert not secondary[key].get("disabled_by_default", False), key
@@ -147,10 +154,6 @@ for name, expected, config in cases:
                     probe = secondary[key]
                     assert probe["disabled_by_default"] is False and probe["entity_category"] == "diagnostic"
                     assert probe["device_class"] == "temperature" and probe["state_class"] == "measurement"
-            if "unknown_sensor_55_56" in secondary:
-                unknown = secondary["unknown_sensor_55_56"]
-                assert unknown["entity_category"] == "diagnostic" and unknown["disabled_by_default"] is True
-                assert unknown["accuracy_decimals"] == 2 and not unknown.get("unit_of_measurement") and not unknown.get("device_class")
             if "indoor_fan_speed" in secondary:
                 fan = secondary["indoor_fan_speed"]
                 assert fan["accuracy_decimals"] == 1 and fan["unit_of_measurement"] == "rpm"

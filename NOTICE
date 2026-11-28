@@ -19,7 +19,9 @@ saniho / aldes-bridge. Passive page observations #619: RD13.
 These acknowledgements do not imply their endorsement of this port.
 
 Third-party components retain their own copyrights and licenses.
-See LICENSE, licenses/ and docs/references.md.
+Original independent work: Copyright (c) 2026 Guillaume Duveau, MIT License.
+Upstream-derived files and vectors retain Apache-2.0; see
+licenses/Apache-2.0.txt, file-level notices, LICENSE and docs/references.md.
 
 Independent community project; not affiliated with or endorsed by Aldes.
 Product names identify the equipment studied and remain their owners' property.

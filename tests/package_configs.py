@@ -1,0 +1,134 @@
+"""Isolated package fixtures using the checkout, never a future release tag."""
+from pathlib import Path
+import hashlib
+import json
+import shutil
+import subprocess
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+OUTPUT = ROOT / 'build/package-validation'
+
+class Loader(yaml.SafeLoader):
+    pass
+
+Loader.add_constructor('!secret', lambda loader, node: {
+    'wifi_ssid': 'ALDES_BUILD_ONLY', 'wifi_password': 'not-a-real-wifi-password',
+    'api_encryption_key': 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=',
+    'ota_password': 'not-a-real-ota-password',
+}[loader.construct_scalar(node)])
+Loader.add_constructor('!lambda', lambda loader, node: loader.construct_scalar(node))
+
+def source_hashes():
+    paths = [p for p in (ROOT / 'components/aldes_usb').glob('*') if p.is_file()]
+    paths += list((ROOT / 'packages').glob('*.yaml'))
+    paths += list((ROOT / 'examples').glob('*.yaml'))
+    paths = [p for p in paths if p.name != 'secrets.yaml' and not p.name.startswith('validation-')]
+    paths += [ROOT / 'VERSION']
+    return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted(paths)}
+
+def prepare():
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    target = OUTPUT / 'packages'
+    shutil.copytree(ROOT / 'packages', target, dirs_exist_ok=True)
+    path = target / 'base.yaml'
+    common = yaml.safe_load(path.read_text())
+    common['external_components'] = [{'source': {'type': 'local', 'path': str(ROOT / 'components')}, 'components': ['aldes_usb']}]
+    path.write_text(yaml.safe_dump(common, sort_keys=False))
+    return OUTPUT
+
+def config(model, developer=False, zones=3):
+    data = yaml.load((ROOT / f'examples/{model}.yaml').read_text(), Loader=Loader)
+    data['packages'] = {'gateway': f'__INCLUDE__packages/{model}.yaml'}
+    if model != 'discovery':
+        data['substitutions']['zone_count'] = str(zones)
+    if developer:
+        data['packages']['developer'] = '__INCLUDE__packages/developer.yaml'
+    return data
+
+def write(label, data):
+    path = OUTPUT / f'{label}.yaml'
+    text = yaml.safe_dump(data, allow_unicode=True, sort_keys=False)
+    text = text.replace('__INCLUDE__', '!include ')
+    path.write_text(text)
+    return path
+
+def validate(label, data, expected=True):
+    path = write(label, data)
+    result = subprocess.run(['esphome', 'config', str(path)], capture_output=True, text=True)
+    if (result.returncode == 0) != expected:
+        raise AssertionError(f'{label}: expected valid={expected}\n{result.stdout}\n{result.stderr}')
+    print(f'PASS package: {label}', flush=True)
+    return yaml.load(result.stdout, Loader=Loader) if expected else None
+
+if __name__ == '__main__':
+    prepare()
+    count = 0
+    for model in ('air', 'aquaair'):
+        for developer in (False, True):
+            for zones in (0, 1, 3, 6):
+                result = validate(f'{model}-dev{int(developer)}-zones{zones}', config(model, developer, zones))
+                a = result['aldes_usb']
+                assert a['model'] == model.upper() and len(a['zones']) == zones
+                assert a['allow_writes'] is False and a['automatic_recovery'] is False
+                assert a['secondary_polling']['enabled'] is False
+                assert a['secondary_polling']['allow_temporary_setpoint_return'] is False
+                assert a['energy_poll_interval'] == '15min'
+                assert a['developer_mode'] == developer
+                assert ('ecs_mode' in a) == (model == 'aquaair')
+                for key, entity in a['secondary'].items():
+                    if key.endswith('_cost'): assert entity['state_class'] == 'total'
+                    if key.endswith('_energy'): assert entity['state_class'] == 'total_increasing'
+                count += 1
+    for bad in (-1, 7):
+        validate(f'invalid-zone-count-{bad}', config('air', zones=bad), False); count += 1
+    data = config('air')
+    data['substitutions'].update(zone_1_name='Living room')
+    data['aldes_usb'].update(allow_writes=True, secondary_polling={'allow_temporary_setpoint_return': True})
+    data['aldes_usb']['secondary'] = {'indoor_fan_speed': {'disabled_by_default': True}}
+    result = validate('entity-and-permission-overrides', data)
+    assert result['aldes_usb']['zones'][0]['climate']['name'] == 'Living room'
+    assert result['aldes_usb']['secondary']['indoor_fan_speed']['disabled_by_default'] is True
+    assert result['aldes_usb']['allow_writes'] is True
+    count += 1
+    data = config('air')
+    data['sensor'] = [{'platform': 'template', 'id': 'external_room', 'name': 'External room', 'lambda': 'return 20.0f;'}]
+    data['substitutions']['configured_zones'] = [
+        {'zone': 1, 'climate': {'name': 'K1'}, 'temperature_sensor': 'external_room'},
+        {'zone': 3, 'climate': {'name': 'K3'}}, {'zone': 6, 'temperature': {'name': 'K6 temperature'}}]
+    result = validate('sparse-zones-and-external-temperature', data)
+    assert [z['zone'] for z in result['aldes_usb']['zones']] == [1, 3, 6]
+    count += 1
+    data['aldes_usb']['zones'] = [{'zone': 1}]
+    validate('unsafe-list-concatenation-rejected', data, False); count += 1
+    data = config('discovery')
+    result = validate('discovery-passive', data)
+    assert result['aldes_usb']['profile'] == 'DISCOVERY'
+    assert result['logger']['level'] == 'DEBUG'
+    count += 1
+    import copy
+    forbidden = {'allow_writes': False, 'automatic_recovery': False, 'model': 'AIR',
+                 'zones': [], 'secondary_polling': {}, 'energy_poll_interval': '0s',
+                 'ack_21': {'name': 'Forbidden ACK'}, 'pong_13': {'name': 'Forbidden Pong'},
+                 'experimental_k1_plus': {'name': 'Forbidden write'},
+                 'refresh_system_information': {'name': 'Forbidden acquisition'},
+                 'air_mode': {'name': 'Forbidden mode'}, 'developer_mode': False,
+                 'raw_logging': False}
+    for key, value in forbidden.items():
+        invalid = copy.deepcopy(data)
+        invalid.setdefault('aldes_usb', {})[key] = value
+        validate('discovery-reject-'+key, invalid, False); count += 1
+    invalid = copy.deepcopy(data); invalid['logger'] = {'level': 'INFO'}
+    validate('discovery-reject-quiet-logger', invalid, False); count += 1
+    invalid = copy.deepcopy(data); invalid['logger'] = {'hardware_uart': 'USB_SERIAL_JTAG'}
+    validate('discovery-reject-native-console', invalid, False); count += 1
+    # Adding a developer package must not silently introduce T.One actions.
+    invalid = config('discovery', True)
+    validate('discovery-reject-developer-package', invalid, False); count += 1
+    full = yaml.load((ROOT/'examples/discovery-full.yaml').read_text(), Loader=Loader)
+    # Local path was relative to examples; the validation file is in build/package-validation.
+    full['external_components'][0]['source']['path'] = str(ROOT/'components')
+    validate('discovery-expanded-checkout', full); count += 1
+    (OUTPUT / 'source-sha256.json').write_text(json.dumps(source_hashes(), indent=2)+'\n')
+    print(f'PASS: {count} package cases; source is the current checkout')

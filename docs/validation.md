@@ -1,8 +1,10 @@
 # Software validation record
 
-Date: 24 November 2026. **No ESP32, PAC or physical USB link was tested.**
-All statements below describe host simulation, source inspection or actual
-cross-compilation. None establishes hardware compatibility.
+Chronological record beginning 24 November 2026. The initial sections describe
+software-only work; later sections record AIR hardware trials and owner reports.
+Old counts, artifact paths and procedures are historical, **not** final-release
+evidence. Current reproducible commands are in [development](development.md),
+and the current support statement is [compatibility](compatibility.md).
 
 ## Standalone tests
 
@@ -18,11 +20,11 @@ is extracted into a separate test-only copy.
 | Main report | Six LE16 setpoints, signed candidates, zero/FFFF handling, gauge, wrong signature/length/checksum rejection, FAT dates and leap-year errors |
 | Commands | All six zones at every half degree 16–30, all nine air values, three ECS values, vacation clear, complete unchanged-field masks, twenty preserved zeros, rejection of invalid/NaN/infinite/off-grid/zero inputs |
 | Golden comparison | **192 complete commands** byte-for-byte against checked-in output of the pinned Pico Python builders; reference checkout not needed |
-| Public capture | Complete112-byte22 from HACF #505,64+48 framing and checksum; never promoted to report21 |
+| Public capture | Complete112-byte 22 from HACF #505,64+48 framing and checksum; never promoted to report 21 |
 | Session | Three-report readiness, stale/page-change invalidation, one pending operation, USB completion distinct from application readback, only post-delivery reports confirming, mismatch/late readback, no automatic settings retry,32-bit timer rollover |
 | Recovery | Fresh-page allowlist, per-page reservation, no 21/23/24/4A controls, three 21 readiness, deadline, hourly cap, persisted attempts, interrupted-episode block, no replay after restoration |
 | Actual USB driver | Descriptors/string pointers, both interface opens, zero GET_LINE_CODING after SET, line-state/break requests, independent receive copy, immediate rearm, claim/submit/completion errors, exact lengths/ZLP, old-generation deferred rejection, suspend refusal, bounded queue overflow, uninstall/restart without resubmission |
-| Actual adapter | Passive startup with no application IN, missing/stale native entity states, independent current temperature absent by default, settings guarded in read-only mode, actual readback publication, suspend during IN cancels the stack, durable reservation before TX, NVS commit failure/corruption blocking TX, checksum fault abort,90s timeout and three per hour USB restart cap |
+| Actual adapter | Passive startup with no application IN, missing/stale native entity states, independent current temperature absent by default, settings guarded in read-only mode, actual readback publication, suspend during IN cancels the stack, durable reservation before TX, NVS commit failure/corruption blocking TX, checksum fault abort,90 s timeout and three per hour USB restart cap |
 
 These tests do not simulate DWC2 electrical behavior, FreeRTOS scheduling,
 flash power loss at the hardware level, RF power demand or an actual PAC's
@@ -53,7 +55,7 @@ PYTHONDONTWRITEBYTECODE=1 sh firmware/tests/run.sh
 ```
 
 **49 selected Python tests passed.** The C/client suite also passed its protocol
-gate, authentication, TCP/main interaction, USB TX/ZLP/90s cancellation,
+gate, authentication, TCP/main interaction, USB TX/ZLP/90 s cancellation,
 single-send client,20 s/89.5 s completion, disconnect/no-retry and provisioning
 storage scenarios. This reuses upstream regression evidence; those TCP and
 provisioning services are not included in the new firmware. Neither suite
@@ -61,7 +63,7 @@ accessed a PAC. Both clone working trees remained clean afterwards.
 
 The checked-in vectors let the new tests run after deleting or omitting
 `.references/`. No test claims that a synthetic report is a private or complete
-captured live report21.
+captured live report 21.
 
 ## Real firmware builds
 
@@ -110,11 +112,11 @@ evidence**. Recompile with local secrets before initial flashing. A separate
 existing ESPHome secrets automatically. A later source change requires another
 compile; the source manifest can detect an outdated artifact.
 
-Remaining acceptance work is the complete sequence in
+At that original software-only stage, remaining acceptance work was the sequence in
 [hardware-validation.md](hardware-validation.md): PC enumeration, PAC bus and
 power, passive readback, bounded recovery, one reversible command with IHM
 confirmation, all zones, optional AquaAIR functions, interruption behavior,
-native Home Assistant UI/services and endurance. Every one remains pending.
+native Home Assistant UI/services and endurance. Later entries below supersede that initial pending status.
 
 ## USB diagnostic update — 26 November 2026
 
@@ -213,9 +215,9 @@ diagnostic button or access the physical PAC. The new cycle still requires
 comparison on macOS and Aldes hardware; it is an experiment, not a demonstrated
 fix for the lack of SETUP reception on the PAC.
 
-## Complete report21 exposure — 26 November 2026
+## Complete report 21 exposure — 26 November 2026
 
-Compared Alexandre's report21.py and report_clock.py with all exposed fields.
+Compared Alexandre's report 21.py and report_clock.py with all exposed fields.
 ECS select/gauge and vacation text were already optional native entities; added
 an optional diagnostic timestamp text_sensor for PAC clock (time_id required).
 Standard ESPTime conversion reads the timezone owned by an ESPHome time
@@ -234,7 +236,7 @@ readback, recovery budgets and USB driver tests pass. Twenty-one schema cases pa
 including missing clock time_id and obsolete standalone setpoint rejection. Rejected hex logs are diagnostic-only
 and bounded by the existing 255-byte frame size; pre-header noise is discarded.
 
-Firmware compilation evidence is retained in build/validation/report21-*.log.
+Firmware compilation evidence is retained in build/validation/report 21-*.log.
 No hardware upload or PAC setting change is performed by this task. The invalid
 frame reportedly seen at 15:58:12 cannot be diagnosed retroactively without its
 raw bytes; the new logs record future rejection reasons and captured content.
@@ -243,7 +245,7 @@ Following the user's final scope correction, standalone setpoint number support
 was removed from the schema, C++ entities, examples and test HAL. Only climate
 entities expose setpoints. The schema suite rejects the old setpoint key.
 
-## Final report21 configuration — 26 November 2026
+## Final report 21 configuration — 26 November 2026
 
 Replaced combined Vacation dates with independent vacation_departure and
 vacation_return timestamp text sensors (normal category). They share the PAC
@@ -315,13 +317,13 @@ Native framing, transport and adapter tests pass. No ESPHome YAML compiled.
 ## First AIR hardware settings write — 26 November 2026, 23:43
 
 Owner confirmed on USB and Modbus gateways: K1 changed20→20.5C (D0 07→02 08),
-K2 remained19C, K3 remained18C, global Heating Comfort unchanged. Nine valid21
+K2 remained 19C, K3 remained 18C, global Heating Comfort unchanged. Nine valid21
 reports after reconnect retained the setting; USB recovery completed without
 replaying the command. This validates that hardware write, not its initial
-software readback confirmation: after TX_DONE at23:43:20.613, the adapter stopped
-USB at23:43:20.624 and recorded delivery_unknown_no_retry. No rejected bytes
+software readback confirmation: after TX_DONE at 23:43:20.613, the adapter stopped
+USB at 23:43:20.624 and recorded delivery_unknown_no_retry. No rejected bytes
 were available, so report interruption/corruption remains an unproven cause.
-The corrected first post-reconnect90-byte21 has a valid checksum; K1 measured
+The corrected first post-reconnect90-byte 21 has a valid checksum; K1 measured
 19.37C, K2 measured19.37C, K3 measured17.87C. Those temperatures are not setpoints.
 
 The framing-error path previously used transport_fault(), which classified
@@ -388,7 +390,7 @@ Readback followed TX_DONE by 147 ms for K2 and 159 ms for K3; readiness
 was reported 547 ms and 741 ms after the respective readbacks. The successive
 write was accepted using restored readiness. The owner observed no USB restart
 or replay, and confirmed the other setpoints and Air mode remained unchanged.
-Offset 86 of report21 remained 0A throughout these trials; its meaning remains
+Offset 86 of report 21 remained 0A throughout these trials; its meaning remains
 unknown.
 
 Invalid frames and Frame errors both reached 2, corresponding to the two
@@ -480,176 +482,115 @@ the three automatic restarts, observes an idle stopped stack until the hourly
 release, and verifies the next loop restarts USB with one new durable reservation
 and no settings replay. This separation has not yet been validated on hardware.
 
-## Relevés matériels communiqués le 27 novembre 2026 au matin
+## Owner-reported morning observations,27 November2026
 
-Observations fournies par l’utilisateur ; heures locales Europe/Paris. Leur
-relecture brute détaillée reste à compléter depuis le journal original.
+Europe/Paris times; supplied observations, not a fresh independent reanalysis of
+full raw logs. Vacation26–29 December09:00 decoded FAT/winterUTC correctly.
+Clear vacation got valid readback09:05:01.354,60 ms after delivery despite an
+intermediate invalid frame; zero-field invalidation is also covered natively.
+Monday programA12:00–14:00 changed first word 003E0180→003E3180, other days/programs
+unchanged. Off-peak0.207→0.208 by Modbus preceded spontaneous21→22; later HP0.214
+and HC0.159 published. Active setback0→2→0°C lagged one report. IHM confirmed
+TOP8134/BOT03/IHM195; identifying values are withheld. IHM/Modbus identifiers
+differed in four low bits, without a generalized format claim.
+ACK23 preceded20; spontaneous24→21 at 09:29:21 after 4 min with unchanged observed
+targets is one occurrence, not a fixed timeout. IHM displayed Tuesday27 November
+although27 November2026 is Friday; cause unknown, no conversion blamed without evidence.
 
-- Vacances du 26 au 29 décembre à 09:00 : décodage FAT32 et UTC hivernal validés.
-- Clear Vacation : relecture valide à 09:05:01.354, 60 ms après livraison USB,
-  malgré une trame intermédiaire invalide. Le code invalide les deux entités
-  lorsque le champ FAT est nul ; le test natif existant vérifie ces invalidations.
-- Programme A lundi 12:00–14:00 : premier mot `003E0180` → `003E3180` ;
-  les autres jours et programmes restent inchangés.
-- Tarif HC 0,207 → 0,208 par Modbus suivi d’une transition spontanée 21 → 22 ;
-  HP 0,214 et HC 0,159 ensuite publiés correctement.
-- Abaissement actif 0 → 2 → 0 °C, avec retard d’un cycle dans chaque sens.
-- Versions TOP 8134 et BOT 03 confirmées à l’IHM ; version IHM 195. Les
-  identifiants IHM et Modbus diffèrent sur quatre bits de poids faible ;
-  leurs valeurs ne sont pas reproduites.
-- ACK 23 suivi de 20 ; retour spontané 24 → 21 à 09:29:21 après quatre
-  minutes, sans changement observable des consignes. Une occurrence ne prouve
-  pas un délai fixe.
-- L’IHM affiche mardi 27 novembre alors que le 27 novembre 2026 est un vendredi.
-  Cause inconnue ; ne pas attribuer le décalage à une conversion particulière.
+## Return from 24 and write readiness,27 November
 
-## Retour de 0x24 et disponibilité des écritures — 27 novembre 2026
+Owner report, no full raw reanalysis here. On startup24, actual K1 18→17.5°C
+preceded21; readback10:11:41.311 confirmed despite an intermediate hybrid.
+Third21 at 10:12:21.166 then ready10:12:22.140 reflected the then-current initial
+stabilization. This alone did not establish fast-start readiness.
+A **manual** energy cycle21→26→21 returned10:13:21.168; writes ON/ready10:13:21.700,
+532 ms later. Recognized interruption did not revoke stabilization. At that stage
+automatic cycles still needed further observation; later entries provide it.
 
-Observations matérielles communiquées par l'utilisateur, heures locales
-Europe/Paris (UTC+01:00). Elles sont rapportées ici sans prétendre avoir
-réanalysé des trames brutes ou les logs de cette séquence.
+## Cost recalculation after tariff change
 
-- Au démarrage sur `0x24`, une modification effective de K1 de 18 à 17,5 °C
-  a été suivie du retour à `0x21`. La relecture à **10:11:41.311** a confirmé
-  la consigne malgré une trame hybride intermédiaire. La livraison et la
-  relecture restent deux événements distincts.
-- La stabilisation initiale a été conservée : troisième rapport `0x21` à
-  **10:12:21.166**, puis statut `ready` à **10:12:22.140**. Cette mesure ne
-  démontrait pas à elle seule que le démarrage pouvait se passer de trois
-  rapports ; l'essai ultérieur ci-dessous valide le nouveau comportement.
-- Cycle énergétique **manuel** `0x21 → 0x26 → 0x21` validé : premier rapport
-  de retour à **10:13:21.168**, `Writes available` ON et `ready` à
-  **10:13:21.700**, soit **532 ms** après réception. L'interruption reconnue
-  observée pendant cette séquence n'a pas révoqué la stabilisation.
-- Le cycle énergétique **automatique** reste à valider sur matériel. Ne pas
-  généraliser une occurrence manuelle à toutes les séquences ou variantes.
+Heating changed849.69 EUR for 3147 kWh to 673.67 EUR for 3148 kWh; cooling32.13 EUR
+to 25.47 EUR for 119 kWh. Calculations agree with 3147×0.270=849.69,
+3148×0.214=673.672,119×0.270=32.13,119×0.214=25.466 rounded to cents.
+This supports retroactive cumulative-cost recalculation on this installation,
+not a historical bill or a general HP/HC formula for all variants. It motivates
+v0.1.0 cost state class `total`; energy remains `total_increasing`.
 
-## Recalcul des coûts après modification des tarifs
+## Individual OFF: native checks and heating hardware trial
 
-Après modification des tarifs, le coût chauffage rapporté est passé de
-**849,69 € pour 3147 kWh** à **673,67 € pour 3148 kWh** ; le coût climatisation
-est passé de **32,13 €** à **25,47 € pour 119 kWh**. Ces valeurs concordent
-avec l'application des tarifs 0,270 puis 0,214 €/kWh aux cumuls :
-3147 × 0,270 = 849,69 ; 3148 × 0,214 = 673,672 ;
-119 × 0,270 = 32,13 ; 119 × 0,214 = 25,466, affichés au centime.
+Initial optional implementation was software-tested first: zero masks across all
+six zones, mode/restore, untouched global mode, external observations, per-entity
+preferences/corruption, failed write then explicit request, mismatch/timeout,
+rollback and no replay. Preference doubles do not establish flash power-loss durability.
 
-Ces observations indiquent un **recalcul rétroactif des coûts cumulés** sur
-cette installation, et non une conservation des dépenses au tarif historique.
-Elles ne démontrent pas la formule générale HP/HC, le traitement de tous les
-registres ni le comportement des autres variantes. Les kWh et les coûts affichés
-restent des estimations de l'équipement ; ne pas assimiler ces derniers à une
-facture historique réelle.
+Owner-reported AIR K1 heating trial,27 November, Europe/Paris:
 
-## Mode OFF individuel — vérifications logicielles initiales
-
-Lors de ces tests initiaux, l'option expérimentale était désactivée par défaut. Les tests
-natifs vérifient le masque de commande zéro des six zones, les modes et la
-restauration, l'absence de modification du mode global, les valeurs observées
-de l'extérieur, la persistance par entité, une mémoire corrompue et un échec
-d'écriture suivi d'une nouvelle tentative. Ils couvrent également une relecture
-différente suivie d'un timeout, le rollback vers la dernière valeur réelle et
-l'absence de rejeu. Les tests utilisent des doubles de préférences ESPHome :
-ils ne prouvent pas la durabilité flash après coupure de courant.
-
-Ces tests ne constituaient pas une validation matérielle ; les observations
-ultérieures sont indiquées ci-dessous.
-
-## Mode OFF individuel — validation matérielle en chauffage
-
-Relevés communiqués par l'utilisateur le 27 novembre 2026, sur K1 installée,
-en chauffage ; heures locales Europe/Paris. Ces observations sont rapportées
-sans prétendre avoir réanalysé les trames brutes de cette séquence.
-
-| Événement | Observation |
+| Event | Observation |
 |---|---|
-| Arrêt USB | K1 passe de 17,5 à 0 °C, confirmé à 10:39:31.333 et indépendamment par Modbus. |
-| Réactivation | Restauration à 17,5 °C, confirmée à 10:41:51.334 et par Modbus. |
-| Nouvel arrêt | Confirmé à 10:43:11.333. |
-| Redémarrage ESP32 | À 10:43:42.694 ; premier `0x21` à 10:43:51.236 avec K1 à zéro. Le Climate est OFF et affiche la consigne mémorisée 17,5 °C. |
-| Réactivation après redémarrage | Confirmée à 10:45:31.342. |
-| Sens inverse Modbus → USB | Arrêt et réactivation correctement reflétés par le Climate, selon l'utilisateur. |
+| USB OFF | 17.5→0°C at 10:39:31.333, independently Modbus confirmed |
+| Reactivation | 17.5°C at 10:41:51.334, Modbus confirmed |
+| OFF again | Confirmed10:43:11.333 |
+| Software restart |10:43:42.694; first 21 at 10:43:51.236 K1 zero, climateOFF with remembered17.5°C |
+| Reactivate after restart | Confirmed10:45:31.342 |
+| External Modbus→USB | OFF/reactivation correctly reflected, owner report |
 
-Le mode global et les autres zones sont restés inchangés. La publication
-optimiste et la récupération après checksum intermédiaire ont fonctionné.
-La persistance est validée après **redémarrage logiciel** ; une coupure
-d'alimentation, le refroidissement, les autres zones et installations restent
-à valider. L'option expérimentale est supprimée après cette validation ;
-l'autorisation d'écriture `allow_writes` reste indépendante.
+Other zones/global mode unchanged; optimistic display and intermediate-checksum
+recovery worked. The old experimental option was removed after this check;
+`allow_writes` remains required. Abrupt power loss, cooling and other zones/devices
+remain unqualified, unlike the demonstrated software restart.
 
-## Démarrage rapide et feedback utilisateur — validation matérielle
+## Fast startup and feedback hardware check
 
-Observations communiquées par l'utilisateur le 27 novembre 2026, sur
-l'installation T.One AIR de référence ; heures locales Europe/Paris. Les
-trames brutes de cette séquence n'ont pas été réanalysées ici.
+Owner-reported AIR trial, full raw sequence not independently reanalysed:
+first valid21 at 11:12:31.125, writesON/ready11:12:32.059 (934 ms later).
+K1 16→16.5 accepted11:12:47.850, confirmed11:12:51.253, **before** third21
+at 11:13:11.122. Restore16 confirmed11:14:11.265. Incompatible COOL request was
+refused with noUSB TX/global-mode change. Optimistic display, serialization and
+checksum recovery continued; no regression observed in this scenario.
 
-| Événement | Observation |
-|---|---|
-| Premier rapport `0x21` valide | 11:12:31.125. |
-| Écritures disponibles | `Writes available` ON et `ready` à 11:12:32.059, soit 934 ms après le premier rapport. |
-| Première écriture | K1 de 16 à 16,5 °C, acceptée à 11:12:47.850 et confirmée à 11:12:51.253. |
-| Troisième rapport | Reçu à 11:13:11.122, après la confirmation de la première écriture. |
-| Restauration | K1 à 16 °C, confirmée à 11:14:11.265. |
+Observed Last message values: `Connected. Ready.`,
+`Thermostat K1: Request accepted. Waiting for delivery.`,
+`Thermostat K1: Sent. Waiting for confirmation.`,
+`Thermostat K1: Change confirmed.`,
+`Thermostat K1: Not sent. Use Global air mode to select heating or cooling.`
+This does not qualify genuine-disconnect three-report recovery/feedback on hardware.
 
-Le démarrage rapide est ainsi validé sur cette installation : l'écriture a été
-acceptée et confirmée avant le troisième rapport. Une demande COOL incompatible
-a été refusée sans transmission USB ni modification du mode global. La
-publication optimiste, la sérialisation et la récupération après checksum
-intermédiaire ont continué à fonctionner ; aucune régression n'a été observée.
+## Noon IHM session,27 November
 
-Les messages suivants ont été observés dans `Last message` :
+Four AIR probes and post-ventilation were corroborated against the
+[noon corpus](report24-reverse-engineering.md#validation-ihm-complémentaire--27-novembre-midi).
+24 began11:47:11 and spontaneously returned21 at 11:49:31 (2min20 s), no exitACK
+or observed target change. K3 measured temperature15.25→15.43°C across surrounding21
+could fit an update-trigger hypothesis but does not establish causation. K1 reset16
+around 11:55 when21 already active is not transition evidence; K2/K3OFF. Writes
+became available on observed return. Slow20 intervals around 80 s caused staleACK20
+refusals and temporary availability loss; grouped/delayed logs limit exact timings.
+Winter clocks agreed; IHM weekday mismatch persisted. TOP0x8134/BOT0x03 confirmed.
 
-- `Connected. Ready.`
-- `Thermostat K1: Request accepted. Waiting for delivery.`
-- `Thermostat K1: Sent. Waiting for confirmation.`
-- `Thermostat K1: Change confirmed.`
-- `Thermostat K1: Not sent. Use Global air mode to select heating or cooling.`
+## Afternoon automatic acquisitions,27 November
 
-La récupération après une véritable déconnexion et les messages associés,
-notamment la progression des trois rapports, restent à valider sur matériel.
+Supplied14:31–14:47 log yielded 47 complete valid frames:44×21,2×20,1×26.
+AutomaticACK25 at 14:32:24.475,26/ACK26 at 14:32:30, then21. ACK21 at 14:33:31.002
+led20; ACK20 at 14:33:51.904 delivered after 78997 ms. At 14:35:10.912,20 preceded21
+by8 ms; writes available14:35:11.748. Two recognized interruptions, no new protocol
+rejection after return. Network/identifiers were not copied to public captures.
+Technical interval measured15 min from departure, not return; eligible14:48:31,
+after supplied log. Later departure14:48:50 could fit priority energy14:47:30–50
+then1 min rest, but missing intermediate logs do not verify that sequence.
 
-## Session IHM de midi — 27 novembre 2026
+Owner follow-up outside raw corpus:21→22→23→24 from 14:48:50; limits16–24 heating,
+22–31 cooling. First 24 at 14:49:50, second14:50:10 followed by suspension without
+K1 TX, third14:50:30. Spontaneous21 at 14:50:50, ready14:50:51:60 s on 24,
+120 s excursion. K1/K2=16,K3OFF; K3 measured17.25→17.75°C is compatible with an
+update trigger but not proof. Useful reports were acquired automatically on this AIR.
+At that historical stage journaled K1 return remained unqualified, later follow-up
+below supersedes it. Missing logs prevented isolating the refusal predicate.
 
-Les quatre sondes AIR et la post-ventilation sont confirmées par les [trames et relevés](report24-reverse-engineering.md#validation-ihm-complémentaire--27-novembre-midi). Le rapport 0x24 commence à 11:47:11 et revient spontanément à 0x21 à 11:49:31, après environ 2 min 20 s, sans ACK de sortie ni changement de consigne observable. K3 passe de 15,25 à 15,43 °C entre les rapports 0x21 entourant l'excursion : une actualisation des thermostats pourrait expliquer le retour, sans preuve causale. K1 est remis à 16 °C vers 11:55 alors que 0x21 est déjà actif ; ce n'est pas une preuve de transition. K2 et K3 sont OFF. Les écritures redeviennent disponibles dès le retour observé.
-
-Des intervalles d'environ 80 s entre rapports 0x20, avec refus d'ACK20 faute de fraîcheur et disponibilité PAC temporairement OFF, sont observés. Les réceptions de logs parfois groupées et retardées limitent la précision temporelle. Horloges Aldes, iPhone et Home Assistant concordantes en heure d'hiver ; l'IHM affiche toutefois mardi 27 novembre alors que le 27 novembre 2026 est un vendredi. Versions TOP 0x8134 et BOT 0x03 confirmées.
-
-
-## Acquisitions automatiques — après-midi du 27 novembre 2026
-
-Journal fourni de 14:31 à 14:47 : 47 trames complètes vérifiées en longueur et
-checksum (44 × 0x21, 2 × 0x20, 1 × 0x26). ACK25 automatique à 14:32:24.475,
-0x26 et ACK26 à 14:32:30, puis retour 0x21. ACK21 à 14:33:31.002 mène à 0x20 ;
-ACK20 à 14:33:51.904 est livré après 78 997 ms. À 14:35:10.912, 0x20 précède
-0x21 de 8 ms ; écritures disponibles à 14:35:11.748. Deux interruptions reconnues,
-aucun nouveau rejet protocolaire après ce retour. Les informations réseau et
-identifiants du journal ne sont pas recopiés dans les captures publiques.
-
-La temporisation technique est de quinze minutes depuis le départ, non depuis
-le retour : admissibilité dès 14:48:31, après la fin du journal joint. Le départ
-ultérieur à 14:48:50 est compatible avec une acquisition énergétique prioritaire
-vers 14:47:30–50 suivie du repos d'une minute, mais cette séquence intermédiaire
-n'est pas vérifiée faute de journal correspondant.
-
-Compléments rapportés par l'utilisateur, hors du journal brut disponible :
-parcours 21 → 22 → 23 → 24 à partir de 14:48:50 ; limites PAC 16–24 °C chauffage,
-22–31 °C refroidissement. Premier 24 à 14:49:50, deuxième à 14:50:10 suivi d'une
-suspension sans variation K1 envoyée, troisième à 14:50:30. Retour spontané à 21
-à 14:50:50, écritures et statut ready à 14:50:51 : 60 s sur 24, excursion 120 s.
-K1/K2 restent à 16 °C et K3 OFF. K3 passe de 17,25 à 17,75 °C : compatible avec
-l'hypothèse d'actualisation des thermostats, sans preuve causale.
-
-Tous les rapports utiles ont donc été acquis automatiquement sur cette AIR.
-Le retour transactionnel K1 de cette implémentation reste non validé matériellement.
-Le message de suspension pouvait rester affiché malgré un retour opérationnel.
-La branche de retour regroupait plusieurs refus sous un message unique ; le
-journal manquant ne permet pas d'isoler un prédicat. La réconciliation ultérieure
-est compatible avec un journal enregistré avant refus de soumission. Les
-événements pendant commit NVS sont désormais un report de soumission testé,
-avec raisons distinctes pour les refus permanents et message de retour normal.
-
-Décision v0.1.0 : 21 permanent, 26 automatique ; technique à la demande. Voir
-[acquisition](automatic-acquisition.md) et [inventaire/politique des données](data-policy.md).
-
+A stale suspension message could remain after normal return. USB events during
+NVS commit now defer submission with rechecking; permanent refusals have distinct
+reasons and normal return clears suspension feedback. These changes are native-tested.
+Daily v0.1.0 policy is 21 normal,26 automatic, technical on demand; see
+[acquisition](automatic-acquisition.md) and [data policy](data-policy.md).
 
 ## Component cleanup — 27 November 2026
 
@@ -698,3 +639,54 @@ event-triggered temperature navigation hypothesis remains unproven. Full raw
 logs for this particular session have not been independently inspected here.
 The ten-minute client timer starts with the first valid 0x24; it is not a PAC
 timeout. See [navigation findings](usb-navigation-findings.md).
+
+## Historical checkpoint before Discovery integration
+
+Release preparation preserves the existing C++ transport/controller behaviour.
+Only Python entity metadata changes functionally: cumulative costs are `total`,
+energies remain `total_increasing`. The native ASan/UBSan suites passed, including
+192 golden commands, 50,000 noisy packets, actual driver with tracing on/off and
+adapter safety/acquisition/restoration cases. 55 schema cases and 21 package cases
+passed on ESPHome 2026.11.0. All four current-checkout ESP32-S3 builds passed:
+AIR/AquaAIR with/without developer tools, including six/sparse zones and external
+sensors. The isolated build hashes associate these checks with component sources,
+not an older artifact. No device was contacted or uploaded during these checks.
+
+The release checker also verifies 400 complete public capture entries, internal
+Markdown links/anchors, 103 entity-key markers, version coherence and private-note
+exclusion. These software checks do not create new hardware qualifications.
+GitHub workflow execution and **real public-tag resolution** remain gates after
+the reviewed sources/tag are published; they are not claimed as already successful.
+
+## Discovery integration and final local checks
+
+The current checkout passed the native ASan/UBSan suites, including the existing
+T.One driver/controller tests and independent Discovery tests. Discovery tests
+exercise arbitrary payloads, complete 64-byte packets, zero-length packets,
+old-generation events, overflow reporting, reset/reconnect and journal isolation.
+Application TX is refused both without an authorization define and with conflicting
+T.One/Discovery defines. Standard USB control responses remain exercised. JSONL
+export tests cover replay duplicates, timestamp rollover, loss records, network-log
+exclusion and rejection of truncated payloads.
+
+On ESPHome 2026.11.0, 57 schema cases and 39 package cases passed. Five
+current-checkout ESP32-S3/ESP-IDF firmware configurations compiled successfully:
+AIR and AquaAIR with and without developer tools, plus passive Discovery. Generated
+code checks confirm the intended adapter and compile-time TX policy. These builds
+use fictional credentials and record SHA-256 hashes of the validated public sources.
+
+The shared USB trace formatter was compared with its previous implementation:
+its body is unchanged. Ten T.One acquisition, write admission, ACK and durable
+return methods were also compared with HEAD and are unchanged. This source review
+supplements the regression tests; it does not establish hardware equivalence.
+
+The release checker validates 400 complete public capture entries, 32 Markdown
+files, 116 entity-key markers, versions, README structure and private-note exclusion.
+K7–K10 and report24 bytes 55–56 are documented hypotheses, not HA entities.
+
+No device was contacted, flashed or otherwise written during these checks. Existing
+AIR hardware results are retained; Discovery has **not** been qualified on hardware
+or on T.Flow. A targeted check of enumeration, raw capture/export, reconnect and
+capture-loss reporting remains necessary before claiming that qualification.
+GitHub Actions execution and resolution of the real public release tag also remain
+publication checks; local compilation does not satisfy those external checks.

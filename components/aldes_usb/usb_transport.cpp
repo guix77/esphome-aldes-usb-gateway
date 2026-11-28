@@ -230,6 +230,9 @@ bool transfer(uint8_t rhport, uint8_t endpoint, xfer_result_t result, uint32_t s
 }
 
 void deferred_submit(void *) {
+#if !defined(USE_ALDES_USB_APPLICATION_TX) || defined(USE_ALDES_USB_DISCOVERY)
+  tx_phase.store(0); push(EventKind::TX_FAILED); return;
+#endif
   if (!installed.load() || tx_generation != bus_generation.load() || !tud_mounted() || tud_suspended() || ep_in == 0 ||
       !usbd_edpt_claim(0, ep_in)) {
     tx_phase.store(0); push(EventKind::TX_FAILED); return;
@@ -310,6 +313,10 @@ bool stop() {
   tx_phase.store(0); bus_generation.fetch_add(1); xQueueReset(events); return true;
 }
 bool submit(const uint8_t *data, size_t size) {
+#if !defined(USE_ALDES_USB_APPLICATION_TX) || defined(USE_ALDES_USB_DISCOVERY)
+  (void)data; (void)size;
+  return false;
+#endif
   if (!mounted() || size == 0 || size > sizeof(tx_buf)) return false;
   uint8_t idle = 0;
   if (!tx_phase.compare_exchange_strong(idle, 1)) return false;

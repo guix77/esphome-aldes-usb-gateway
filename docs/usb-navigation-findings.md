@@ -1,7 +1,7 @@
 # Aldes USB navigation: observed behavior and open questions
 
 This is a protocol-oriented synthesis for people investigating Aldes USB,
-including future discussion on HACF. It describes observations, not a vendor
+as an implementation-independent reference. It describes observations, not a vendor
 specification. Detailed offsets, original context and fixtures remain in the
 linked source documents; this page does not replace them.
 
@@ -68,7 +68,7 @@ in one row are separate observations, not an ordered sequence. Full sources:
 [reported navigation](protocol.md#observations-de-navigation-sur-la-tone-air),
 [passive trial](validation.md#passive-return-from-report-24--27-november-2026),
 [energy capture](captures/README.md#0x26--compteurs-cumulés), and
-[afternoon record](validation.md#acquisitions-automatiques--après-midi-du-27-novembre-2026).
+[afternoon record](validation.md#afternoon-automatic-acquisitions27-november).
 
 | Starting report and event | Next observed report(s) | Evidence and limitation |
 |---|---|---|
@@ -126,11 +126,11 @@ paths; an absent arrow is not proof that a transition cannot occur.
 | Observation | Evidence and interpretation |
 |---|---|
 | `0x24` cadence | Of 57 successive intervals between 58 captured frames, 52 were 19–21 s; median 20.000 s, minimum 19.905 s, maximum 9,830.125 s across gaps. This is a corpus statistic, not a guaranteed period. [Analysis](report24-reverse-engineering.md). |
-| `0x21` cadence | Roughly 20 s in several observed sequences; for example the captured energy return was followed by two further `0x21` reports over about 40 s. This is not a universal bound. [Capture](captures/writes-2026-11-27.md#collecte-périodique). |
-| `0x20` cadence | Intervals around 80 s were reported during the midday trial; grouped/delayed logs limit accuracy. [Record](validation.md#session-ihm-de-midi--27-novembre-2026). |
+| `0x21` cadence | Roughly 20 s in several observed sequences; for example the captured energy return was followed by two further `0x21` reports over about 40 s. This is not a universal bound. [Capture](captures/writes-2026-11-27.md#periodic-acquisition). |
+| `0x20` cadence | Intervals around 80 s were reported during the midday trial; grouped/delayed logs limit accuracy. [Record](validation.md#noon-ihm-session27-november). |
 | Slow control delivery | ACK `0x20` delivery after 67.8 s was reported, and another measured software log recorded 78.997 s. These are submission-to-USB-completion times, not proof of PAC processing latency. |
 | Energy example | ACK `0x25` submission to USB completion took 9.774 s and the first valid `0x26` followed 20 ms later; ACK `0x26` completion was 7.748 s after submission and valid `0x21` followed 16 ms later. These are log timestamps from one capture, not bus-level guarantees. [Capture](captures/README.md#0x26--compteurs-cumulés). |
-| Setting readback | Three captured K1/K2/K3 writes produced matching valid `0x21` observations 69, 149 and 139 ms after USB completion. Earlier rejected frames and log ordering matter. [Capture](captures/writes-2026-11-27.md#écritures-individuelles--comparaison-directe-des-octets). |
+| Setting readback | Three captured K1/K2/K3 writes produced matching valid `0x21` observations 69, 149 and 139 ms after USB completion. Earlier rejected frames and log ordering matter. [Capture](captures/writes-2026-11-27.md#direct-byte-comparison-of-individual-writes). |
 
 The implementation's 90 s USB timeout, 60 s freshness and readback limits,
 5 s ACK spacing, and acquisition budgets are protective **client policies**,
@@ -145,7 +145,7 @@ captured periodic cycle included interrupted report prefixes at both transitions
 and still received valid `0x26` and `0x21`. The owner has since reported another
 successful first energy cycle after flashing; its raw log is not included in
 this synthesis. See [raw frame index](captures/README.md#0x26--compteurs-cumulés)
-and [write/energy capture](captures/writes-2026-11-27.md#collecte-périodique).
+and [write/energy capture](captures/writes-2026-11-27.md#periodic-acquisition).
 
 **Reported:** entering `0x26` from `0x24` and acknowledging it returned to
 `0x24` twice. The apparent dependency on the starting page is *consistent with*
@@ -156,7 +156,7 @@ energy values and estimated costs. Costs changed retroactively when tariffs
 changed, consistent with recalculation of cumulative amounts; they should not
 be represented as an independently verified historical bill. Other blocks and
 archive dates remain unresolved. [Evidence](captures/README.md#0x26--compteurs-cumulés),
-[cost observations](validation.md#recalcul-des-coûts-après-modification-des-tarifs).
+[cost observations](validation.md#cost-recalculation-after-tariff-change).
 
 ## Leaving `0x24` and the K1 experiments
 
@@ -185,7 +185,7 @@ an admissible ±0.5 °C variation, confirm the resulting setting in a new
 `0x21`, and restore only if the current setting and mode still match the
 expected temporary state. External concurrent changes and uncertain delivery
 must not be overwritten or blindly replayed. The repository's durable return
-strategy is described in [automatic acquisition](automatic-acquisition.md#limites-et-retour-transactionnel);
+strategy is described in [automatic acquisition](automatic-acquisition.md#limits-and-transactional-k1-return);
 its automated K1 return was not established as hardware validated in the
 recorded evidence. A matching readback confirms the observed value, not why
 the report changed.
@@ -215,7 +215,7 @@ inferred PAC timeout. [Controller details](automatic-acquisition.md).
 and later an incomplete `0x26` prefix followed by a valid `0x21`. These are
 separate from the invalid-checksum case below. Length, framing and checksum
 validation are needed before treating a candidate as a report; arbitrary
-header-like payload bytes are not sufficient. [Capture](captures/writes-2026-11-27.md#collecte-périodique),
+header-like payload bytes are not sufficient. [Capture](captures/writes-2026-11-27.md#periodic-acquisition),
 [framing discussion](protocol.md#framing).
 
 **Mixed-page frames:** the two reported USB K1 exit trials produced rejected
@@ -230,7 +230,7 @@ pattern strongly supports a non-atomic update of the PAC transmit buffer across
 64/26-byte USB packets as a **hypothesis**, not an observed internal mechanism.
 Do not repair or accept an invalid checksum on that basis. The anonymized
 fixtures preserve the original checksum syndromes. [Byte comparisons and
-fixtures](captures/writes-2026-11-27.md#écritures-individuelles--comparaison-directe-des-octets).
+fixtures](captures/writes-2026-11-27.md#direct-byte-comparison-of-individual-writes).
 
 ## Open research
 

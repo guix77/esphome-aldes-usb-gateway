@@ -1,0 +1,43 @@
+substitutions:
+  zone_count: '3'
+  zone_1_name: K1
+  zone_2_name: K2
+  zone_3_name: K3
+  zone_4_name: K4
+  zone_5_name: K5
+  zone_6_name: K6
+  default_zones:
+  - zone: 1
+    climate:
+      name: ${zone_1_name}
+    temperature:
+      name: ${zone_1_name} temperature
+  - zone: 2
+    climate:
+      name: ${zone_2_name}
+    temperature:
+      name: ${zone_2_name} temperature
+  - zone: 3
+    climate:
+      name: ${zone_3_name}
+    temperature:
+      name: ${zone_3_name} temperature
+  - zone: 4
+    climate:
+      name: ${zone_4_name}
+    temperature:
+      name: ${zone_4_name} temperature
+  - zone: 5
+    climate:
+      name: ${zone_5_name}
+    temperature:
+      name: ${zone_5_name} temperature
+  - zone: 6
+    climate:
+      name: ${zone_6_name}
+    temperature:
+      name: ${zone_6_name} temperature
+  configured_zones: ${default_zones[:(zone_count | int)] if 0 <= (zone_count | int) <= 6 else "zone_count must be
+    0..6"}
+aldes_usb:
+  zones: ${configured_zones}

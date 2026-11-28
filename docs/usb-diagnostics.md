@@ -4,14 +4,15 @@
 > DEBUG logger level. With tracing disabled, IRQ registration uses the original
 > driver handler directly. Earlier DMA descriptions below are historical.
 
-> **Current experiment:** The installed component is configured for DWC2
+> **Historical investigation context:** The component is configured for DWC2
 > Slave/IRQ mode (DMA disabled). RXFLVL interrupts include a `FIFO` log with
 > `GRXSTSR`, a non-popping peek of the first queued receive status. The driver
 > alone reads GRXSTSP and FIFO data. This snapshot is bounded by the existing
 > 32-event per-reset IRQ trace cap, can observe only the first status at each
 > IRQ entry and does not prove what happened electrically. The earlier DMA
 > descriptions below document the preceding experiment; DMA register contents
-> have no meaning as active transfers in this build. Test on the PAC first.
+> have no meaning as active transfers in this build. Later AIR results are in
+> [validation](validation.md); this is not a new request to repeat the trial.
 
 # USB enumeration diagnostics — 26 November 2026
 
@@ -128,7 +129,7 @@ BUS @... resume
 This is an illustrative sequence, not a hardware capture or a mandatory request
 order. SET_ADDRESS and SET_CONFIGURATION appear as control SETUP requests
 (`bRequest=05` and `09`). A mount means TinyUSB accepted a nonzero configuration;
-it does not prove report21 communication. A suspend is not by itself proof of a
+it does not prove report 21 communication. A suspend is not by itself proof of a
 cable removal. Timestamps are receive-time milliseconds since ESP boot, not the
 later time when the main loop prints the queued message.
 
@@ -296,7 +297,7 @@ not change registers or disable DMA based solely on one snapshot.
 | Bus reset, but no descriptor requests | The host reacted at bus level; standard enumeration did not advance to the observed descriptor stage. |
 | Descriptor requests/control SETUPs, no mount | Enumeration started and stopped before TinyUSB accepted a nonzero configuration. Preserve request lengths, repeats and the last stage. |
 | Mount, no application RX | Configuration succeeded; the next question concerns application exchange rather than USB enumeration. |
-| Fresh report21 | Reading has resumed; existing freshness/readiness rules still apply. |
+| Fresh report 21 | Reading has resumed; existing freshness/readiness rules still apply. |
 
 Compare counter increments, not just cumulative totals from a prior macOS
 session. Inspect `trace_drops` if the textual sequence seems incomplete. No

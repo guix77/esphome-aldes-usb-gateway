@@ -60,7 +60,7 @@ struct Fixture {
   gateway.set_developer_mode(developer);gateway.set_raw_logging(raw);gateway.set_allow_writes(writes);gateway.set_automatic_recovery(recovery);
   gateway.setup();assert(!gateway.failed);open_interfaces();
  }
- ~Fixture(){for(unsigned i=0;i<28;i++)gateway.set_secondary_sensor(i,nullptr);gateway.on_shutdown();}
+ ~Fixture(){for(unsigned i=0;i<27;i++)gateway.set_secondary_sensor(i,nullptr);gateway.on_shutdown();}
 };
 static void test_startup_and_feedback() {
  clean(); {

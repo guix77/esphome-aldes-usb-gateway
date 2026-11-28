@@ -1,0 +1,37 @@
+packages:
+  common: !include common.yaml
+  zones: !include zones.yaml
+
+aldes_usb:
+  model: AQUAAIR
+  secondary:
+    indoor_fan_speed:
+      name: Indoor fan speed (unconfirmed)
+    peak_energy_tariff:
+      name: Peak energy tariff
+    off_peak_energy_tariff:
+      name: Off-peak energy tariff
+    program_a_schedule:
+      name: Program A schedule
+    program_b_schedule:
+      name: Program B schedule
+    program_c_schedule:
+      name: Program C schedule
+    program_d_schedule:
+      name: Program D schedule
+    outside_temperature:
+      name: Outside temperature
+    dhw_cost:
+      name: DHW cost
+    dhw_energy:
+      name: DHW energy
+    cooling_energy:
+      name: Cooling energy
+    heating_energy:
+      name: Heating energy
+    total_energy:
+      name: Total energy
+  ecs_mode:
+    name: DHW mode
+  ecs_level:
+    name: DHW level

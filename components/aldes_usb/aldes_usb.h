@@ -250,7 +250,7 @@ class AldesUSB : public Component {
   void observe_limits_(const std::array<float,4> &values);
   static bool valid_limits_(const std::array<float,4> &values);
   bool limits_seen_{false};
-  std::array<ObservedSensor *, 28> secondary_sensors_{};
+  std::array<ObservedSensor *, 27> secondary_sensors_{};
   std::array<ObservedTextSensor *, 4> secondary_texts_{};
   std::array<ObservedTextSensor *, 4> program_schedules_{};
   bool energy_attempted_{false};

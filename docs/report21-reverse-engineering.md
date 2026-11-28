@@ -1,227 +1,203 @@
-# Rapport 0x21 : inventaire des octets et analyse différentielle
+# Report 0x21: complete byte inventory and differential analysis
 
-Analyse du 27 novembre 2026 ; offsets zéro-indexés sur la trame complète, pas
-sur la charge utile. Les constantes sont des **observations**, pas des octets
-réservés. Aucun test actif n'a été effectué pour cette analyse.
+Analysis of 27 November 2026; offsets in the complete frame, zero-based.
+Constants are observations, not reserved bytes. This audit itself was passive;
+subsequent owner experiments are identified separately.
 
-## Corpus et méthode
+## Corpus and method
 
-- H : `captures/frames.jsonl`, 245 trames `FF FD 5A FF 21` de 90 octets,
-  complètes et à checksum valide, du 26 novembre. Réassemblées et dédupliquées
-  auparavant à partir des journaux ; les sources comportent des lacunes et des
-  séquences séparées. La version publique `docs/captures/frames.jsonl` est le
-  même corpus après anonymisation des dates et recalcul du checksum : ne pas
-  l'ajouter une deuxième fois.
-- W : `captures/writes-2026-11-27-original.log`, 56 entrées RAW RX complètes
-  valides entre 23:53:10.590 et 00:11:10.593. Plusieurs entrées proches peuvent
-  correspondre à un même rapport ; les fréquences sont des nombres d'entrées,
-  pas de cycles physiques indépendants. Les trames rejetées, fragments et TX
-  sont exclus. `docs/captures/writes-2026-11-27.json` est un extrait anonymisé
-  de W, non un corpus supplémentaire ; ses paires invalides illustrent le risque
-  de mélanger deux versions d'un buffer PAC.
-- Les fixtures de commande, `write_readbacks.h` et les vecteurs de tests sont
-  utiles pour vérifier offsets et masques, mais ne constituent pas de nouvelles
-  observations indépendantes. Les images IHM et les validations matérielles
-  sont utilisées uniquement avec leur contexte documenté, pas comme données
-  synchronisées à la milliseconde. Les récents essais de navigation rapportés
-  oralement ne possèdent pas ici de journal brut exploitable complet.
+**H:**245 complete checksum-valid90-byte `FF FD 5A FF 21` frames from 26 November.
+[Public frames](captures/frames.jsonl) are the same reconstructed/deduplicated
+corpus with calendar redaction and recomputed checksum, not extra evidence.
+Logs have gaps and separated sequences. **W:**56 complete valid RAW RX entries
+23:53:10.590–00:11:10.593 in the private write log; nearby entries can represent
+the same physical report. Fragments, invalid frames and TX are excluded.
+[Published write pairs](captures/writes-2026-11-27.json) are an anonymized subset,
+not56 more independent reports. Fixtures, synthetic readbacks and golden commands
+check implementation but add no hardware observations. IHM photographs are not
+millisecond-synchronized with USB. Later reported trials lack a complete raw corpus.
 
-Pour chaque corpus, `n` compte les entrées et `Δ` les changements entre deux
-entrées successives de ce corpus ; les trous et répétitions empêchent d'en
-faire une fréquence temporelle ou un nombre exact d'événements PAC. Aucun Δ
-n'est calculé à la jonction H/W. Les interprétations multi-octets sont LE sauf
-mention contraire. Un `00` peut être une valeur, une sentinelle, un champ non
-applicable ou une partie d'un mot plus large.
+`n` counts entries, Δ adjacent-entry changes **within** each corpus, never a
+physical-event rate; no Δ is calculated across the H/W join. LE by default;
+zero can be a value, sentinel, inapplicable field or part of a wider word.
 
-## Cartographie complète des 90 octets
+## Complete 90-byte map
 
-| Offsets | Interprétation et niveau de preuve | Observations / limites |
+| Offsets | Meaning / encoding | Evidence / limitations |
 |---|---|---|
-| 0–1 | Confirmé : signature `FF FD` de ce format local | Ne pas généraliser à un autre 21 `FA FD` de forme inconnue. |
-| 2 | Confirmé : longueur `5A` = 90 | Constante H/W. |
-| 3 | Constant `FF`, rôle exact inconnu | Peut être un champ d'en-tête ; pas déclaré réservé. |
-| 4 | Confirmé : type `21` | Constant par sélection du corpus. |
-| 5–8 | Date départ vacances FAT LE32, mapping communautaire | Zéro en H et W sur cette installation ; écriture d'annulation séparément documentée. |
-| 9–12 | Date retour vacances FAT LE32, mapping communautaire | Idem ; zéro lu ne démontre pas tous les états vacances. |
-| 13–14 | Consigne K1 LE16 /100, confirmée localement | Valeurs et readback comparés lors d'écritures. Zéro est un état de zone, pas 0 °C ambiant. |
-| 15–16 | Consigne K2 LE16 /100, confirmée localement | Idem. |
-| 17–18 | Consigne K3 LE16 /100, confirmée localement | Idem. |
-| 19–20 | Consigne K4 LE16 /100, mapping communautaire | Toujours zéro ici ; zone non installée selon l'utilisateur. |
-| 21–22 | Consigne K5 LE16 /100, mapping communautaire | Toujours zéro ici ; non validée sur cette PAC. |
-| 23–24 | Consigne K6 LE16 /100, mapping communautaire | Toujours zéro dans H/W ; l'essai ultérieur depuis 24 n'a pas de readback 21 confirmé. |
-| 25–52 | Inconnus, individuellement constants à zéro en H/W | 28 octets examinés ; toute interprétation alignée ou non en 8/16/32 bits vaut zéro sur les deux corpus, sans preuve de réservation. |
-| 53–54 | Température candidate K1, int16 LE /100 | Varie comme une température ; cohérence approximative avec capteur voisin rapportée, identité physique non établie pour toutes versions. |
-| 55–56 | Température candidate K2, int16 LE /100 | Idem. |
-| 57–58 | Température candidate K3, int16 LE /100 | Zéro parfois observé, valeur absente/démarrage possible ; identité et sentinelle à confirmer. |
-| 59–60 | Température candidate K4, int16 LE /100 | Zéro en H/W ; canal inutilisé sur cette installation. |
-| 61–62 | Température candidate K5, int16 LE /100 | Zéro en H/W ; attribution communautaire non vérifiée localement. |
-| 63–64 | Température candidate K6, int16 LE /100 | Zéro en H/W ; attribution communautaire non vérifiée localement. |
-| 65–72 | Inconnus, individuellement constants à zéro en H/W | Huit octets examinés. En uint8, mots LE16/LE32, signés ou bitfields : zéro observé, signification inconnue. |
-| 73 | Jauge ECS uint8, confirmation IHM communautaire | Zéro en H/W ; installation AIR sans ECS, donc ne valide pas ici l'échelle. |
-| 74 | Inconnu, constant zéro | Ne pas supposer qu'il prolonge la jauge. |
-| 75–76 | Abaissement Éco actif fortement probable | `00 00` en Confort puis `C8 00` en Éco, avec retard d'un cycle ; LE16 /100 donne 0 et 2 °C. Échelle et sémantique exactes à qualifier avec une troisième valeur. |
-| 77–80 | Horloge locale FAT LE32 | Décodage corroboré ; les captures publiques sont anonymisées. L'horloge n'est pas une preuve d'écriture USB. |
-| 81 | Mode Air uint8, confirmé localement | H : 0 et 1 ; W : 0, 1 et 2. Le mode peut être changé hors USB. |
-| 82 | Mode ECS uint8, mapping communautaire | Zéro sur cette PAC AIR ; pas de validation locale ECS. |
-| 83 | Aiguillage de vanne hypothétique, constant `02` en H/W | Concorde avec Air sur la passerelle Modbus ; aucune transition sur la T.One AIR, mapping USB non confirmé. |
-| 84–85 | Inconnus, constants `00` en H/W | Peuvent former un mot ou faire partie d'un champ plus large. |
-| 86 | Inconnu : `09` en H, `0A` en W | Détails ci-dessous ; pas un masque de bouches démontré. |
-| 87 | Inconnu, constant `00` en H/W | Ne pas confondre avec le checksum de la commande 10. |
-| 88 | Confirmé : terminateur `FE` | Constant par validation. |
-| 89 | Confirmé : checksum additif complément à deux | Dépend de tous les octets ; les changements ne sont pas un paramètre PAC. |
+| 0–1 | FF FD local RX signature | Confirmed; unknown-shaped FA FD21 is not this layout |
+| 2 | 5A=90 total length | Constant H/W |
+| 3 | FF header | Exact meaning unknown, not proven reserved |
+| 4 | 21 report | Constant by corpus selection |
+| 5–8 | Vacation departure FAT LE32 | Zero H/W; later owner date/clear checks, public redaction |
+| 9–12 | Vacation return FAT LE32 | Same limitations; each field validated independently |
+| 13–14 | K1 target LE16 /100 °C | Local writes/readback confirmed; zero special OFF, not ambient0°C |
+| 15–16 | K2 target LE16 /100 | Local writes/readback confirmed |
+| 17–18 | K3 target LE16 /100 | Local writes/readback confirmed |
+| 19–20 | K4 target LE16 /100 | Community mapping; absent/zero locally |
+| 21–22 | K5 target LE16 /100 | Community mapping; absent/zero locally |
+| 23–24 | K6 target LE16 /100 | Community mapping; absent/zero H/W; historical write did not establish21 readback |
+| 25–26 | Hypothetical K7 target, LE16 /100 | Low confidence; zero H/W, requires an independently identified channel and controlled readback |
+| 27–28 | Hypothetical K8 target, LE16 /100 | Low confidence; same evidence requirement |
+| 29–30 | Hypothetical K9 target, LE16 /100 | Low confidence; same evidence requirement |
+| 31–32 | Hypothetical K10 target, LE16 /100 | Very low confidence; slot/physical identity unproven, including numbering ambiguity |
+| 33–52 | Unknown20 bytes | Each zero H/W; no reserved-field inference |
+| 53–54 | K1 measured-temperature candidate S16 /100 | Approximate independent room-sensor agreement; not qualified for every variant |
+| 55–56 | K2 measured-temperature candidate S16 /100 | Same |
+| 57–58 | K3 measured-temperature candidate S16 /100 | Zero sometimes observed; later became available after radio battery replacement |
+| 59–60 | K4 temperature candidate S16 /100 | Zero H/W, unused channel |
+| 61–62 | K5 temperature candidate S16 /100 | Community mapping, zero H/W |
+| 63–64 | K6 temperature candidate S16 /100 | Community mapping, zero H/W |
+| 65–66 | Hypothetical K7 temperature, LE16 /100 | Low confidence; sign and physical sensor unproven; needs independent contemporaneous temperature variation |
+| 67–68 | Hypothetical K8 temperature, LE16 /100 | Low confidence; same evidence requirement |
+| 69–70 | Hypothetical K9 temperature, LE16 /100 | Low confidence; same evidence requirement |
+| 71–72 | Hypothetical K10 temperature, LE16 /100 | Very low confidence; independently establish channel existence/numbering and sensor identity |
+| 73 | U8 ECS gauge | Zero on AIR; community IHM scale, not locally qualified ECS |
+| 74 | Unknown, zero | Not established as gauge extension |
+| 75–76 | Probable active Eco setback LE16 /100 °C | 0/200 with one-report lag; further independent values needed |
+| 77–80 | FAT LE32 PAC local clock | Corroborated decoding; public redaction; not proof of writing |
+| 81 | U8 Air mode | H:0/1; W:0/1/2; external changes possible |
+| 82 | U8 ECS mode | Zero on AIR; community mapping |
+| 83 | Valve-routing candidate, constant02 | Agrees with Modbus Air, no AIR transition; unconfirmed USB mapping |
+| 84–85 | Unknown, zero | May belong to larger field |
+| 86 | Unknown,09 H /0A W | Session association, not established damper mask |
+| 87 | Unknown, zero | Not the command10 checksum |
+| 88 | FE terminator | Confirmed |
+| 89 | Additive-complement checksum | Dependent on every byte, not autonomous PAC parameter |
 
-Dans H, les valeurs distinctes des consignes K1/K2/K3 en centièmes sont
-respectivement `{0,1600,1800}`, `{0,1600,1700,1800,1900,2000}` et
-`{0,1700,1800,1900,2000}`. Les températures candidates K1/K2/K3 varient
-respectivement sur 14, 12 et 9 valeurs ; K3 vaut zéro 11 fois. Ces ensembles
-ne décrivent pas les limites acceptées par la PAC. La granularité réelle des
-sondes et la signification de `FFFF` ou `0000` doivent être validées par champ.
+H target sets (centidegrees): K1 `{0,1600,1800}`, K2
+`{0,1600,1700,1800,1900,2000}`, K3 `{0,1700,1800,1900,2000}`. These are
+observations, not accepted target bounds. K1/K2/K3 measured-temperature candidates
+have 14/12/9 distinct values; K3 is zero11 times. Validate actual resolution and
+sentinels by field; no universal zero/FFFF rule follows for unknown bytes.
 
-## Inventaire exhaustif des inconnus : valeurs et transitions
+## Exhaustive unknown-byte distributions
 
-Les lignes à plage indiquent que **chaque octet de la plage** présente
-individuellement la distribution indiquée ; aucune variation cachée n'est
-regroupée. `valeur:n` indique le nombre d'entrées.
+Each byte of a range individually has the stated distribution. `value:count`;
+Δ denominator244 for H,55 for W.
 
-| Offset(s) | H : valeurs, n=245, Δ/244 | W : valeurs, n=56, Δ/55 | Corrélations permises |
+| Offset | H n=245, Δ | W n=56, Δ | Interpretation |
 |---|---|---|---|
-| 3 | FF:245, 0/244 | FF:56, 0/55 | Aucune ; identique aux changements de réglages observés. |
-| 25–52 | chaque octet 00:245, 0/244 | chaque octet 00:56, 0/55 | Aucune ; K1–K3 et le mode changent malgré ces constantes. |
-| 65–72 | chaque octet 00:245, 0/244 | chaque octet 00:56, 0/55 | Idem ; PAC sans ECS. |
-| 74 | 00:245, 0/244 | 00:56, 0/55 | Aucune. |
-| 75 | 00:245, 0/244 | 00:37, C8:19, 2/55 | Voir détail ci-dessous. |
-| 76 | 00:245, 0/244 | 00:56, 0/55 | La paire 75–76 donne 0/200 en LE16. |
-| 83 | 02:245, 0/244 | 02:56, 0/55 | Ni mode Air ni consignes ne suffisent à expliquer cette constante. |
-| 84–85 | chaque octet 00:245, 0/244 | chaque octet 00:56, 0/55 | Aucune. |
-| 86 | 09:245, 0/244 | 0A:56, 0/55 | Association avec corpus/session ; nombreuses variables confondues. |
-| 87 | 00:245, 0/244 | 00:56, 0/55 | Aucune. |
+| 3 | FF:245,0 | FF:56,0 | Constant despite settings changes |
+| 25–52 | Each 00:245,0 | Each 00:56,0 | Targets/modes change while these remain zero |
+| 65–72 | Each 00:245,0 | Each 00:56,0 | AIR without ECS |
+| 74 | 00:245,0 | 00:56,0 | Unknown |
+| 75 | 00:245,0 | 00:37,C8:19,2 | Delayed setback candidate |
+| 76 | 00:245,0 | 00:56,0 | Pair75–76 is 0/200 |
+| 83 | 02:245,0 | 02:56,0 | Neither direct mode nor target |
+| 84–85 | Each 00:245,0 | Each 00:56,0 | Unknown |
+| 86 | 09:245,0 | 0A:56,0 | Corpus/session confounds |
+| 87 | 00:245,0 | 00:56,0 | Unknown |
 
-Pour les paires alignées complètement dans 25–52 et 65–72, uint16/int16 = 0 ;
-les blocs LE32 entièrement inclus valent également 0. Pour 74–77, les mots
-chevauchants et l'horloge rendent tout alignement hypothétique : 75–76 vaut
-0 ou 200 en uint16/int16, tandis que les uint32 chevauchant l'horloge ne sont
-pas interprétables indépendamment de celle-ci. Pour 83–86, le mot 83–84
-vaut 2 ; 85–86 vaut 2304 en H et 2560 en W ; LE32 83–86 vaut `09000002`
-en H et `0A000002` en W. Le signe, l'unité et les frontières restent inconnus.
-`09 XOR 0A = 03` change deux bits ; ce n'est pas la preuve d'un compteur ni
-d'un bit par bouche. Aucun `FF`, `FFFF` ou entier négatif n'apparaît dans ces
-plages inconnues ; leur absence dans le corpus ne définit pas une sentinelle.
+Contained aligned LE16/LE32 in25–52 and65–72 are zero. Across74–77,
+overlap with the clock prevents independent wider-field interpretation.
+LE16(83)=2, LE16(85)=2304 H /2560 W, LE32(83)=09000002 H /0A000002 W.
+`09 XOR0A=03` changes two bits, not proof of a counter or one bit per damper.
+No FF/FFFF/negative value occurs in these unknown ranges; absence does not define
+sentinels, signedness, units or boundaries.
 
-### Offsets 75–76 : abaissement Éco probable
+### Probable active setback at 75–76
 
-Dans W, Air `1 → 2` est observé entre 00:03:10.598 et 00:03:30.685 alors que
-75 reste `00`. Le premier `C8` suit à 00:03:50.599 ; entre les deux entrées
-valides encadrant cette transition, seul 75 change hors horloge et checksum.
-Air `2 → 0` est observé entre 00:09:30.619 et 00:09:50.603 alors que 75 reste
-`C8`, puis 75 revient à `00` à 00:10:10.591. Un décalage d'environ un rapport
-est compatible avec une mise à jour différée liée à Eco, mais aussi avec un
-autre événement corrélé. `C8` apparaît dans 17 entrées Eco et 2 Off ; `00`
-apparaît dans 31 Confort, 2 Eco et 4 Off. Ces comptes ne prouvent donc pas une
-égalité avec le mode. Aucun contrôle indépendant de la fonction n'est fourni.
+In W, Air1→2 occurs00:03:10.598–00:03:30.685 while75 stays00; C8 first appears
+00:03:50.599, the only change outside clock/checksum in the bracketing valid pair.
+Air2→0 occurs00:09:30.619–00:09:50.603 while75 staysC8, then00 at 00:10:10.591.
+C8 occurs17 Eco and2 Off entries;00 occurs31 Comfort,2 Eco and4 Off. This is
+not exact equality with mode. A correlated delayed event remains possible.
 
-Une seconde expérience contrôlée par USB, rapportée par l'utilisateur, a donné :
+A separate owner-reported controlled USB sequence (not H/W raw evidence):
 
-| Heure | Mode Air 81 | 75–76 |
+| Time | Air81 | 75–76 |
 |---|---|---|
-| 03:49:11 | `01` Confort | `00 00` |
-| 03:49:31 | `02` Éco | `00 00` |
-| 03:49:51 | `02` Éco | `C8 00` |
-| 03:50:11 | `02` Éco | `C8 00` |
-| 03:50:31 | `01` Confort | `C8 00` |
-| 03:50:51 | `01` Confort | `00 00` |
-| 03:51:11 | `01` Confort | `00 00` |
+| 03:49:11 | 01 Comfort | 00 00 |
+| 03:49:31 | 02 Eco | 00 00 |
+| 03:49:51 | 02 Eco | C8 00 |
+| 03:50:11 | 02 Eco | C8 00 |
+| 03:50:31 | 01 Comfort | C8 00 |
+| 03:50:51 | 01 Comfort | 00 00 |
+| 03:51:11 | 01 Comfort | 00 00 |
 
-Les consignes sont restées inchangées. La lecture LE16 /100 suggère fortement
-un abaissement actif de 0 °C en Confort et 2 °C en Éco, différé d'un cycle de
-publication. Deux valeurs seulement ne démontrent ni l'échelle ni la sémantique
-exacte. Dans les 14 captures locales de `0x22`, les offsets 39–40 contiennent
-aussi `C8 00` : ce rapprochement numérique pourrait correspondre à un paramètre
-Éco configuré, mais une valeur commune n'établit pas le lien. Une troisième
-valeur et une comparaison différentielle sont nécessaires. La nouvelle
-expérience est rapportée ; ses trames brutes ne sont pas dans le corpus H/W.
+Targets unchanged;0 and2°C support effective setback with one-cycle delay.
+Two values alone do not prove scale/semantics. All 14 local22 frames also have
+C800 at 39–40; equality is a candidate configuration link, not proof. A third
+independently compared value would discriminate it.
 
-### Offset 86 : 09 puis 0A
+### Unknown86:09 versus0A
 
-H reste à `09` à travers 14 configurations consigne/modes distinctes, y compris
-Air Off. W est déjà à `0A` au premier rapport disponible, avant la première
-écriture USB de ce journal, et le reste durant les écritures K1/K2/K3 et les
-changements de mode. Le passage exact et son déclencheur sont **absents** des
-captures brutes disponibles. Le relevé matériel de bouches K1/K2 ouvertes dans
-H contre K1/K3 plus tard ne fournit pas un échantillon différentiel synchronisé
-sur les seules bouches ; `09` et `0A` ne démontrent pas un bitfield des zones.
-Un état de session, une configuration, un compteur non universel ou un champ
-composite restent possibles. Il ne faut ni publier cet octet comme état des
-bouches ni l'écrire pour provoquer une navigation.
+H stays09 across14 target/mode configurations including Air Off. W is 0A from
+the first available report, **before** its first USB write, and stays0A through
+K1/K2/K3 and mode writes. Exact transition/trigger is missing. Session, setting,
+non-universal counter or composite remain possible. Different damper combinations
+across sessions are confounded, not a mask proof. Later K1 18→20 and natural K2
+opening left86=0A with zero then two dampers open. A direct mask fails for these
+cases, without excluding other reports/encodings. Do not publish/write86 as vent state.
 
-Dans un essai ultérieur rapporté, K1 est passée de 18 à 20 °C ; K1 et K2 se
-sont ouvertes, K2 naturellement. Les champs inconnus de 21 ne changent pas
-avec cette ouverture, et 86 reste `0A` avec zéro puis deux bouches ouvertes.
-Un masque direct des bouches à cet offset est écarté pour ces configurations,
-sans exclure une information codée autrement ou présente dans un autre rapport.
+## Comparison with settings command0x10
 
-## Comparaison avec l'écriture 0x10
+The88-byte `FD FA58 FF10` is not a copied21. Dates5–12 areFF except clear;
+one target 13–24 changes, othersFFFF;25–52 areFF versus observed read zeros;
+53–72 retain20 zeros despite RX temperatures53–64.73–80 (including clock) areFF;
+81/82 modes only if targeted, otherwiseFF;83–85 FF;86 is **FE terminator** and
+87 **checksum**, unlike RX21 unknown data there. The tested masks do not establish
+safe unknown-field writes on all devices or all states.
 
-La commande capturée a 88 octets, `FD FA 58 FF 10`, et n'est pas un 21
-recopié. Offsets 5–12 : dates vacances masquées à `FF` sauf annulation.
-13–24 : seul le mot de consigne choisi change ; les cinq autres restent `FFFF`.
-25–52 : `FF` dans le modèle de commande contre `00` observé en lecture.
-53–72 : vingt octets `00` dans la commande, alors que 53–64 contiennent des
-températures en lecture et 65–72 restent inconnus. 73–80 : `FF` dans le modèle,
-dont les octets de l'horloge ; 81 et 82 sont les modes ciblables, sinon `FF` ;
-83–85 : `FF`. Offset 86 : **terminateur `FE`**, et 87 : **checksum**, alors que
-86 et 87 sont des données inconnues dans 21. Le masque et les vingt zéros sont
-validés pour les scénarios de consignes/modes testés, pas pour tous les champs,
-appareils ou états. Ils ne prouvent pas l'existence d'une écriture USB d'un
-champ inconnu ni son absence d'effet.
+## Independent leads and useful experiments
 
-## Rapprochements Modbus et pistes non thermiques
+User-Modbus and TOUG remote-control spaces are different. TOUG lists channels5029,
+faults, versions, clock16–17, currency31015 and tariff31013; no simultaneous series
+with 75/86 is available. ECS cannot be qualified on an AIR without a tank.
+HP changes appeared in22[87–88], not an established USB write. Do not derive TX
+offsets from RX offsets or use counter resets/safety settings as navigation probes.
 
-Les correspondances de K1–K3 et du mode Air sont appuyées par des valeurs et
-changements observés, mais la table Modbus utilisateur de la passerelle
-personnelle et la table de la télécommande TOUG ne sont pas interchangeables.
-La TOUG documente notamment les registres d'état des canaux `5029`, défauts,
-version, horloge `16–17`, devise `31015` et tarif `31013` dans son contexte.
-Aucune série simultanée de ces registres avec 75 ou 86 n'est disponible ici :
-il s'agit de candidats de corrélation, non de mappings. La jauge ECS ne peut
-être identifiée sur une installation AIR sans ballon. Le tarif HP se reflète en
-22 offsets 87–88 ; son changement depuis 20 a précédé 22 et non 21. Horloge,
-devise, dates de vacances et programmes sont des pistes fonctionnelles, mais
-aucun nouvel encodage d'écriture USB non thermique dans 10 n'est démontré.
-L'horloge et les programmes peuvent affecter le fonctionnement ; les vacances
-peuvent modifier la régulation. Écarter reset de compteurs et paramètres de
-sécurité comme sondes de navigation.
+Useful passive evidence: synchronous complete21 plus independently sourced mode,
+channels, fan/compressor and naturally changing dampers; multiple Eco transitions
+in both directions to separate lag from direct mode; raw same-session86 while
+physical states change; equipped AquaAIR to investigate25–52/65–76. For an already
+wanted nonthermal operation, capture the official native command and21/22 before/
+after with independent confirmation. A transition only to 22 does not prove a21
+return. K1 variation from 24 is an actual regulation change with explicit restoration,
+not a nonthermal workaround; its guarded implementation is documented separately.
 
-## Expériences différentielles proposées
+Sources: [pinned protocol provenance](references.md), [TOUG](https://github.com/djtef/toug/blob/main/doc/telecommande.md),
+[user Modbus gateway](https://github.com/guix77/esphome-aldes-tone),
+[captures](captures/README.md), [write pairs](captures/writes-2026-11-27.md).
 
-1. **Passive, priorité haute :** enregistrer simultanément RAW 21 et Modbus
-   (mode Air, bitfield de canaux, bouches si exposées, compresseur, ventilateur,
-   défauts) lors des cycles naturels et changements usuels ; conserver temps,
-   âge et qualité. Pour 75, rechercher plusieurs transitions Eco/Confort/Off
-   dans les deux sens et séparer le décalage éventuel. Un 75 identique sous
-   deux modes, ou changeant sans changement de mode, réfuterait un codage direct.
-2. **Passive, priorité haute :** comparer 86 et les états Modbus/physiques de
-   toutes les bouches pendant leurs ouvertures et fermetures naturelles, dans
-   une même session et sans modifier les consignes. Recueillir plusieurs
-   combinaisons et transitions ; un octet inchangé malgré une transition de
-   bouche exclut un masque direct de cette bouche dans ce contexte.
-3. **Passive, priorité moyenne :** comparer les champs 25–52 et 65–76 avec les
-   états et configurations d'une AquaAIR possédant ECS et zones supplémentaires,
-   en demandant des trames 21 valides synchronisées aux relevés IHM. Deux
-   appareils différents confondent version et équipement : une variation
-   contrôlée sur un même appareil serait plus forte.
-4. **Différentielle encadrée, priorité moyenne :** si une opération non thermique
-   est déjà souhaitée par l'utilisateur, capturer simultanément la commande USB
-   native officielle et les 21/22 avant/après, avec confirmation indépendante et
-   restauration vérifiée. Comparer tarif, devise et horloge séparément. Ne pas
-   inventer d'offset d'écriture depuis un offset de lecture. Une notification
-   qui ne mène qu'à 22 n'établit pas un retour vers 21.
-5. **Priorité exploratoire :** répéter l'essai utilisateur K1 ±0,5 depuis 24,
-   avec surveillance indépendante et restauration manuelle explicite ; comparer
-   livraison, retour 21 et readback. Cela modifie effectivement la régulation et
-   ne constitue pas une solution non thermique. Ne pas en déduire la même
-   réaction pour les paramètres non thermiques.
+## Hypothetical extra slots K7–K10, 28 November 2026
 
-Sources : [Aldes Pilot, décodeur](https://github.com/kikisarem/aldes-pilot-community/blob/main/report21.py),
-[TOUG, registres télécommande](https://github.com/djtef/toug/blob/main/doc/telecommande.md),
-[passerelle Modbus utilisateur](https://github.com/guix77/esphome-aldes-tone),
-[relevés locaux](captures/README.md) et [écritures locales](captures/writes-2026-11-27.md).
+The regular spacing of the six known target and temperature-candidate words
+suggests the following continuation. These are **hypothetical ordinal slot names**,
+not newly supported physical thermostats.
+
+| Candidate slot | Presumed setpoint bytes | Presumed temperature bytes |
+|---|---|---|
+|K7|25–26|65–66|
+|K8|27–28|67–68|
+|K9|29–30|69–70|
+|K10|31–32|71–72|
+
+Rechecking all 245 valid historical 0x21 entries and the six valid 0x21 entries in the
+published write subset found **zero in every one of these eight words**. The
+subset is not six new independent installations or a complete additional capture
+campaign. The original W audit also records zero in these ranges across 56 valid
+entries. No overlap with the known gauge at 73, setback at 75–76 or clock at 77–80 occurs.
+This is compatible with unused slots, but cannot distinguish them from reserved,
+optional, differently encoded or unrelated fields. Scaling, signedness, sentinels
+and physical identity are unqualified; zero is not proof of an absent thermostat
+or a real 0 °C reading.
+
+The pinned [community decoder](https://github.com/kikisarem/aldes-pilot-community/blob/17f6ae941552a4dd8db7d1866445fdb7361c05a8/report21.py)
+only decodes K1–K6, and its [validation record](https://github.com/kikisarem/aldes-pilot-community/blob/17f6ae941552a4dd8db7d1866445fdb7361c05a8/VALIDATION.md)
+explicitly leaves K7–K9 unqualified. [HACF post 316](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/316)
+lists remote-control Modbus channels K1a/K1b followed by K2–K9: ten listed slots
+need not mean a physical K10. That is a different interface and numbering, not
+evidence for these USB offsets. **K10 is especially speculative**, based only
+on extending the spacing and remaining payload space. No consulted source
+establishes this USB mapping, and no examined bytes contradict it.
+
+These offsets are documented hypotheses only: v0.1.0 creates no K7–K10 sensors,
+climates or controls and does not decode them into application entities. The
+existing six configured zone slots, command builders and restoration inputs are
+unchanged. Zero alone does not establish an absent thermostat, a physical0°C
+reading, signedness or a sentinel. Independent nonzero values, exact installed
+thermostat numbering, simultaneous IHM readings and controlled changes on each
+candidate channel are needed. K10 especially needs independent evidence of both
+the slot's existence and its physical identity before an entity is justified.

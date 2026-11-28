@@ -5,6 +5,7 @@ __pycache__/
 *.pyc
 secrets.yaml
 .DS_Store
+/NOTES.private.md
 
 # Local private captures and configurations
 /captures/

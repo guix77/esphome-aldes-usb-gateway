@@ -37,13 +37,13 @@ issue-comment lists returned at review time:
 
 - [HACF topic](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974).
 - [#505, tiagfernandes](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/505):
-  device/configuration/string descriptors, zero line coding, full 112-byte22
+  device/configuration/string descriptors, zero line coding, full 112-byte 22
   and partial21. The complete22 bytes are retained in
   `tests/fixtures/hacf505_report22.json`; duplicate NAK retransmissions are
   excluded. The partial21 is not presented as a full captured report.
 - [#581–589](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/581):
   framing/checksum discoveries, distinction between USB receipt and response,
-  premature3s cancellation, measured 13.587 s receipt, and41/21 returning Hello.
+  premature3 s cancellation, measured 13.587 s receipt, and41/21 returning Hello.
 - [#594–595](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/594):
   individual 88-byte settings writes, template preservation and subsequent
   IHM-confirmed mode offsets. Earlier speculative mode assignments are not
@@ -52,10 +52,11 @@ issue-comment lists returned at review time:
   K5/K6 feedback, cable sensitivity, explicit temperature-candidate caution,
   and discussion of a K1 zero command without effect.
 - [#619, RD13](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/619):
-  passive23–28 mappings, startup-only data and navigation lockups on4A.
+  passive23–28 mappings, startup-only data and navigation lockups on 4A.
 
 The forum was read through its public topic JSON endpoint when browser fetching
-failed. No private captures or PAC firmware were obtained or included. Community
+failed. No proprietary PAC firmware is included. Later owner-supplied captures are
+published only in the anonymized evidence corpus; original raw logs remain private. Community
 attributions also follow upstream NOTICE: djtef / TOUG, YannDoublet /
 Open-connect-box and saniho / aldes-bridge. Credit does not imply endorsement.
 
@@ -117,8 +118,8 @@ test and does not pin a production Home Assistant version.
 
 ## Licenses and modifications
 
-This repository's original work and adaptations use Apache-2.0, with
-`LICENSE` and `NOTICE` retaining the upstream attribution. Modified/adapted
+This repository's original independent work uses MIT; upstream-derived work
+retains Apache-2.0, with file notices, the license copy and NOTICE preserved. Modified/adapted
 areas are identified in source headers: descriptors, class-driver behavior,
 framing/report semantics and command masks. `tests/fixtures/upstream_vectors.json`
 was generated from the pinned Python command builders. Test HALs are local
@@ -139,3 +140,23 @@ packages' licenses when redistributing binaries. The normal ESPHome build also
 resolves Wi-Fi/crypto/network components with their respective notices. No
 Pico SDK, CYW43, original Python service or Modbus project source is bundled in
 the firmware. `.references/` is excluded from the distributable source tree.
+
+## v0.1.0 license scope
+
+Original independent work is MIT, Copyright (c) 2026 Guillaume Duveau.
+The pre-existing Apache-2.0 SPDX headers in adapted protocol, descriptor, driver
+and related files remain in place; their upstream provenance and generated golden
+vectors are not relicensed as exclusively MIT. The complete Apache license is
+retained in [licenses/Apache-2.0.txt](../licenses/Apache-2.0.txt), with attribution
+and modification context in [NOTICE](../NOTICE). File notices take precedence
+over a simplistic repository-wide license badge.
+
+This scope preserves the upstream permission conditions, including attribution,
+license and modification notices. ESPHome, ESP-IDF, TinyUSB and other linked
+libraries retain their own licenses. The source release is not a promise that a
+redistributed binary has only MIT obligations; no generic binaries are published.
+
+Official configuration references: [ESPHome packages](https://esphome.io/components/packages/),
+[external components](https://esphome.io/components/external_components/) and
+[encrypted OTA](https://esphome.io/components/ota/esphome/). Reference builds use
+2026.11.0 even if the live documentation describes a newer release.

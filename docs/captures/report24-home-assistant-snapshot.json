@@ -204,7 +204,7 @@
     "now": "2026-11-27T09:38:53.789202+01:00",
     "entities": [
       {
-        "id": "sensor.local_technique_esphome_aldes_usb_gateway_indoor_fan_speed_unconfirmed",
+        "id": "sensor.example_aldes_usb_gateway_indoor_fan_speed_unconfirmed",
         "state": "293.700012207031",
         "attributes": {
           "state_class": "measurement",
@@ -217,7 +217,7 @@
         "reported": "2026-11-27T08:29:01.260022+00:00"
       },
       {
-        "id": "sensor.local_technique_aldes_gateway_compressor_target_frequency",
+        "id": "sensor.example_aldes_gateway_compressor_target_frequency",
         "state": "21.8999996185303",
         "attributes": {
           "state_class": "measurement",
@@ -230,7 +230,7 @@
         "reported": "2026-11-27T08:26:01.265010+00:00"
       },
       {
-        "id": "sensor.local_technique_aldes_gateway_compressor_frequency",
+        "id": "sensor.example_aldes_gateway_compressor_frequency",
         "state": "21.5",
         "attributes": {
           "state_class": "measurement",
@@ -243,7 +243,7 @@
         "reported": "2026-11-27T08:29:01.259462+00:00"
       },
       {
-        "id": "sensor.local_technique_aldes_gateway_outside_temperature",
+        "id": "sensor.example_aldes_gateway_outside_temperature",
         "state": "7.0",
         "attributes": {
           "state_class": "measurement",

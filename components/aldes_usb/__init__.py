@@ -11,6 +11,7 @@ CONFLICTS_WITH = ["tinyusb", "usb_cdc_acm", "usb_host", "tinyusb_keyboard"]
 MULTI_CONF = False
 ns = cg.esphome_ns.namespace("aldes_usb")
 AldesUSB = ns.class_("AldesUSB", cg.Component)
+DiscoveryUSB = ns.class_("DiscoveryUSB", cg.Component)
 ZoneClimate = ns.class_("ZoneClimate", climate.Climate)
 ModeSelect = ns.class_("ModeSelect", select.Select)
 VacationClearButton = ns.class_("VacationClearButton", button.Button)
@@ -71,7 +72,7 @@ def validate_zones(config):
     if interval is not None and 0 < interval.total_milliseconds < 900000:
         raise cv.Invalid("energy_poll_interval must be disabled (0s) or at least 15min")
     secondary = config.get("secondary", {})
-    air_only = ("compressor_target_frequency", "compressor_frequency", "air_coil_th5_temperature", "air_coil_th6_temperature", "gas_line_th3_temperature", "outdoor_exchanger_thor1_temperature", "unknown_sensor_55_56")
+    air_only = ("compressor_target_frequency", "compressor_frequency", "air_coil_th5_temperature", "air_coil_th6_temperature", "gas_line_th3_temperature", "outdoor_exchanger_thor1_temperature")
     aqua_only = ("dhw_top_temperature", "dhw_bottom_temperature", "gas_temperature", "outside_exchanger_temperature", "compressor_outlet_temperature")
     if any(k in secondary for k in (aqua_only if config.get("model", "AIR") == "AIR" else air_only)):
         raise cv.Invalid("secondary temperature/frequency fields must match the selected model")
@@ -96,7 +97,6 @@ SECONDARY_SENSORS = {
  "cooling_minimum": (4,"°C","temperature","measurement"), "cooling_maximum": (5,"°C","temperature","measurement"),
  "peak_energy_tariff": (20,"€/kWh",None,None), "off_peak_energy_tariff": (21,"€/kWh",None,None),
  "outside_temperature": (6,"°C","temperature","measurement"),
- "unknown_sensor_55_56": (27,"",None,None),
  "indoor_fan_speed": (22,"rpm",None,"measurement"),
  "air_coil_th5_temperature": (23,"°C","temperature","measurement"), "air_coil_th6_temperature": (24,"°C","temperature","measurement"),
  "gas_line_th3_temperature": (25,"°C","temperature","measurement"), "outdoor_exchanger_thor1_temperature": (26,"°C","temperature","measurement"),
@@ -104,7 +104,7 @@ SECONDARY_SENSORS = {
  "dhw_top_temperature": (7,"°C","temperature","measurement"), "dhw_bottom_temperature": (8,"°C","temperature","measurement"),
  "gas_temperature": (9,"°C","temperature","measurement"), "outside_exchanger_temperature": (10,"°C","temperature","measurement"), "compressor_outlet_temperature": (11,"°C","temperature","measurement"),
  **{f"{post}_energy": (12+i,"kWh","energy","total_increasing") for i,post in enumerate(("dhw","cooling","heating","total"))},
- **{f"{post}_cost": (16+i,"EUR","monetary","total_increasing") for i,post in enumerate(("dhw","cooling","heating","total"))},
+ **{f"{post}_cost": (16+i,"EUR","monetary","total") for i,post in enumerate(("dhw","cooling","heating","total"))},
 }
 USER_SECONDARY = {"outside_temperature", "dhw_energy", "cooling_energy", "heating_energy", "total_energy"}
 CONFIRMED_SECONDARY = {"top_version", "bottom_version", "heating_minimum", "heating_maximum",
@@ -148,8 +148,9 @@ def default_air_confirmed(config):
                 config["secondary"] = updated
     return config
 
-CONFIG_SCHEMA = cv.All(default_air_confirmed, cv.Schema({
+TONE_SCHEMA = cv.All(default_air_confirmed, cv.Schema({
     cv.GenerateID(): cv.declare_id(AldesUSB),
+    cv.Optional("profile", default="TONE"): cv.one_of("TONE", upper=True),
     cv.Optional("developer_mode", default=False): cv.boolean,
     cv.Optional("allow_writes", default=False): cv.boolean,
     cv.Optional("automatic_recovery", default=False): cv.boolean,
@@ -202,10 +203,48 @@ CONFIG_SCHEMA = cv.All(default_air_confirmed, cv.Schema({
 }).extend(cv.COMPONENT_SCHEMA), cv.only_on_esp32, cv.only_with_framework("esp-idf"),
     esp32.only_on_variant(supported=[esp32.VARIANT_ESP32S3]), validate_zones)
 
+
+DISCOVERY_SENSORS = ("rx_packets", "usb_errors", "queue_overflows", "trace_drops", "bus_resets",
+                     "device_descriptors", "configuration_descriptors", "string_descriptors",
+                     "get_line_coding", "set_line_coding", "set_control_line_state", "send_break")
+DISCOVERY_SCHEMA = cv.All(cv.Schema({
+    cv.GenerateID(): cv.declare_id(DiscoveryUSB),
+    cv.Required("profile"): cv.one_of("DISCOVERY", upper=True),
+    cv.Optional("capture_status"): text_sensor.text_sensor_schema(entity_category="diagnostic"),
+    cv.Optional("usb_mounted"): binary_sensor.binary_sensor_schema(entity_category="diagnostic"),
+    **{cv.Optional(k): sensor.sensor_schema(accuracy_decimals=0, entity_category="diagnostic")
+       for k in DISCOVERY_SENSORS},
+}).extend(cv.COMPONENT_SCHEMA), cv.only_on_esp32, cv.only_with_framework("esp-idf"),
+    esp32.only_on_variant(supported=[esp32.VARIANT_ESP32S3]))
+
+def CONFIG_SCHEMA(config):
+    profile = cv.one_of("TONE", "DISCOVERY", upper=True)(config.get("profile", "TONE"))
+    config = dict(config, profile=profile)
+    return (DISCOVERY_SCHEMA if profile == "DISCOVERY" else TONE_SCHEMA)(config)
+
+async def discovery_to_code(config):
+    cg.add_define("USE_ALDES_USB_DISCOVERY")
+    var = cg.new_Pvariable(config[CONF_ID])
+    await cg.register_component(var, config)
+    for index, key in enumerate(DISCOVERY_SENSORS):
+        if key in config:
+            cg.add(var.set_counter(index, await sensor.new_sensor(config[key])))
+    if "capture_status" in config:
+        cg.add(var.set_status(await text_sensor.new_text_sensor(config["capture_status"])))
+    if "usb_mounted" in config:
+        cg.add(var.set_mounted(await binary_sensor.new_binary_sensor(config["usb_mounted"])))
+    configure_usb_stack()
+
 def final_validate(config):
     logger = fv.full_config.get().get("logger", {})
     if logger.get("hardware_uart") in ("USB_CDC", "USB_SERIAL_JTAG"):
         raise cv.Invalid("aldes_usb owns the native USB PHY: use logger.hardware_uart: UART0 (baud_rate: 0 for network-only logs)")
+    if config["profile"] == "DISCOVERY":
+        verbose = {"DEBUG", "VERBOSE", "VERY_VERBOSE"}
+        if logger.get("level", "DEBUG") not in verbose or logger.get("initial_level", logger.get("level", "DEBUG")) not in verbose:
+            raise cv.Invalid("Discovery requires DEBUG or more verbose logging")
+        if logger.get("logs", {}).get("aldes_usb", "DEBUG") not in verbose:
+            raise cv.Invalid("Discovery requires DEBUG aldes_usb logs")
     for pin in (19, 20):
         if pins.PIN_SCHEMA_REGISTRY.get_count("esp32", "esp32", pin):
             raise cv.Invalid(f"GPIO{pin} is reserved for aldes_usb native USB D-/D+")
@@ -213,6 +252,10 @@ def final_validate(config):
 FINAL_VALIDATE_SCHEMA = final_validate
 
 async def to_code(config):
+    if config["profile"] == "DISCOVERY":
+        await discovery_to_code(config)
+        return
+    cg.add_define("USE_ALDES_USB_APPLICATION_TX")
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
     for key in ("developer_mode", "allow_writes", "automatic_recovery", "raw_logging"):
@@ -300,6 +343,9 @@ async def to_code(config):
     for index, key in enumerate(DIAGNOSTIC_BINARY):
         if key in d and (config["developer_mode"] or key in USER_DIAGNOSTIC_BINARY):
             cg.add(var.set_diagnostic_binary(index, await binary_sensor.new_binary_sensor(d[key])))
+    configure_usb_stack()
+
+def configure_usb_stack():
     esp32.add_idf_component(name="espressif/esp_tinyusb", ref="2.2.1")
     esp32.add_idf_component(name="espressif/tinyusb", ref="0.21.0~6")
     for option in ("CDC", "MSC", "HID", "MIDI", "VENDOR", "DFU", "NCM"):

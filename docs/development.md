@@ -147,17 +147,98 @@ literal strings. Valve-routing labels likewise use `Domestic hot water` and
 
 ## Checks without device access
 
-- `scripts/test.sh`: actual protocol, driver and component with ASan/UBSan;
-  driver suite with detailed tracing on/off; component logging matrix, manual K1
-  guards and acquisition/return sequences in all four logging combinations.
-- `scripts/check-config.sh`: positive/negative ESPHome schema cases.
-- `python tests/compile_configs.py [--personal PATH]` in the staged ESPHome
-  container: compile the user example, four developer/raw combinations and an
-  optional AIR configuration with fictional credentials. Generated code is also
-  inspected for retired classes and expected entity exposure. No upload command
-  is used. The isolated binaries are compilation artifacts, not deployable
-  installations with configured credentials.
+Use Python 3, a C++17 compiler, and ESPHome **2026.11.0** available as `esphome`.
+The ESPHome Python environment includes PyYAML. No research checkout, private
+secrets, particular container name or device is required.
 
-Developer-only buttons, raw schedules and developer-only diagnostics default to `disabled_by_default: false`; explicit YAML overrides remain available. Existing Home Assistant registry entries retain their disabled state and may need one-time activation. User diagnostics keep their previous defaults.
+```sh
+./scripts/test.sh
+./scripts/check-config.sh
+python3 -B tests/compile_configs.py
+python3 -B tests/check_release.py
+```
 
-The standalone ESPHome restart button was removed from the reference and personal YAML: it is not controlled by `developer_mode`.
+- Native tests compile the actual protocol, class driver (tracing on/off) and
+  ESPHome adapter with ASan/UBSan and test doubles. They cover 192 upstream golden
+  commands, 50,000 deterministic noisy packets, framing, write/readback, NVS,
+  acquisition/return, four logging combinations, faults and no replay.
+- Schema validation runs 57 positive/negative cases, including AIR/AquaAIR,
+  permissions, scalar bounds, six zones and USB ownership conflicts.
+- Package validation runs 39 cases: both T.One models, developer off/on, zone counts
+  0/1/3/6, invalid counts, name/visibility/permission overrides, sparse zones,
+  external temperature and duplicate-list rejection, plus Discovery schema restrictions
+  and the complete checkout example.
+- Five firmware builds use AIR user/developer and AquaAIR user/developer,
+  plus passive Discovery, including six zones, external sensors and sparse zones. Generated code is
+  checked for expected model/developer exposure and absence of retired classes.
+- Release checks cover capture lengths/checksums/redactions, selected photo
+  metadata, Markdown links/anchors, entity-key coverage, versions and ignored
+  private notes. They complement a human privacy/provenance review.
+
+`tests/package_configs.py` copies packages under ignored `build/package-validation`
+and changes only the staged component source to the **current checkout**. CI
+therefore never compiles an older release or depends on a future tag. Fictional
+credentials are injected into these isolated configurations. Source hashes are
+recorded before validation and checked unchanged during firmware builds; final
+records are in `build/package-validation/compiled-source-sha256.json`. Per-case
+logs are in that directory. Build-only firmware is not an installable release
+configured for a real user. No upload command is part of any test script.
+
+For a real local checkout build, copy `examples/secrets.yaml.example` to ignored
+`examples/secrets.yaml`, set your values and choose `examples/full-air.yaml` or
+`examples/full.yaml` (AquaAIR). The corresponding `developer-air.yaml` and
+`developer.yaml` are complete expanded examples. Validate/compile with ESPHome;
+initial install and OTA follow the [installation guide](installation.md).
+`scripts/compile.sh PATH` is simply a compile-only CLI helper.
+
+Developer-only buttons, raw schedules and developer-only diagnostics default to
+`disabled_by_default: false`; explicit overrides work. Existing Home Assistant
+registry choices may need one-time activation. User diagnostics retain their
+separate defaults. No standalone restart button is added by the packages because
+ESPHome's standard restart entity is not gated by this component's developer mode.
+
+## Release checks
+
+Before publication, run all four commands above on the reviewed final checkout.
+Keep the Git history, confirm no private/untracked file is selected for staging,
+and compare the component source hashes with the build record. Review CHANGELOG,
+five READMEs, license scope and hardware limits. GitHub Actions must pass on the
+published commit; a local successful run is not a completed GitHub workflow.
+
+After the actual `v0.1.0` tag is available, run:
+
+```sh
+python3 -B tests/check_remote_packages.py
+```
+
+This separate check resolves the **real remote** AIR/AquaAIR/Discovery examples in a fresh
+configuration directory, without rewriting refs, and compares downloaded component
+bytes with the checkout. The tag-validation workflow runs it on tag pushes or
+manual dispatch. Until then, this remains an explicit publication gate, not a
+claimed result. Tags should remain immutable; package, component, VERSION and
+project metadata must agree. A tag alone does not publish generic binary artifacts.
+
+Repository settings are a small manual setup: keep Issues enabled, enable
+Discussions for research if desired, disable Wiki (Markdown is authoritative),
+and require the native/schema/compile checks on the main branch when the GitHub
+plan permits branch protection. Do not add issue forms, a CLA or extra governance
+without a concrete need. Release creation, tag/push and hardware upload remain
+explicit maintainer operations.
+
+The release metadata correction uses `total` for costs instead of
+`total_increasing`. Unidentified report21/report24 fields remain documentation-only.
+Discovery adds an independent passive adapter and a transport-level application TX
+prohibition; the T.One acquisition, write and restoration algorithms are retained.
+The previous hardware campaign remains evidence for T.One, while Discovery needs
+its own targeted hardware check. Inspect cost entity metadata/statistics after a
+normal user update; docs, packages and CI alone do not require repeating the full
+T.One hardware campaign.
+
+## Discovery development
+
+See the [Discovery guide](discovery.md) for the independent adapter, strict schema,
+transport TX fuse, raw event format, export and hardware limits. Native tests also
+compile Discovery without linking T.One protocol sources. Reference compilation
+now includes a fifth Discovery configuration. Removed `experimental_report21`
+and `secondary.unknown_sensor_55_56` definitions must be removed from old test YAML;
+unknown application mappings remain documentation-only.

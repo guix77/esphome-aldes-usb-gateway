@@ -1,0 +1,124 @@
+"""Check public source metadata, captures and internal Markdown links (no network)."""
+from pathlib import Path
+import ast
+import html
+import json
+import os
+import re
+import subprocess
+import unicodedata
+from urllib.parse import unquote
+
+ROOT = Path(__file__).resolve().parents[1]
+errors = []
+def require(value, message):
+    if not value: errors.append(message)
+
+version = (ROOT / 'VERSION').read_text().strip()
+if os.environ.get('GITHUB_REF_TYPE') == 'tag':
+    require(os.environ['GITHUB_REF_NAME'] == f'v{version}', 'Tag does not match VERSION')
+common = (ROOT / 'packages/base.yaml').read_text()
+require(f'ref: v{version}' in common, 'Package/component version mismatch')
+require(f"version: {version}" in common, 'Project/version mismatch')
+for model in ('air', 'aquaair', 'discovery'):
+    require(f'packages/{model}.yaml@v{version}' in (ROOT / f'examples/{model}.yaml').read_text(), f'{model}: stale package ref')
+for path in (ROOT / 'packages').glob('*.yaml'):
+    require('!secret' not in path.read_text(), f'{path.name}: remote secret lookup')
+require(subprocess.run(['git','check-ignore','-q','NOTES.private.md'], cwd=ROOT).returncode == 0, 'Private notes must be ignored')
+tracked = subprocess.check_output(['git','ls-files'], cwd=ROOT, text=True).splitlines()
+require('NOTES.private.md' not in tracked, 'Private notes are tracked')
+for name in tracked:
+    require(not name.startswith(('build/', 'captures/', '.references/')), f'Local file tracked: {name}')
+
+count = 0
+for path in (ROOT / 'docs/captures').glob('*.jsonl'):
+    for line, text in enumerate(path.read_text().splitlines(), 1):
+        row = json.loads(text); data = bytes.fromhex(row['hex'])
+        require(len(data) == data[2] == row['length'] and data[-2] == 254 and sum(data)%256 == 0, f'{path.name}:{line}: invalid capture')
+        if data[4] == 0x20: require(not any(data[13:20]), f'{path.name}:{line}: report20 redaction')
+        if data[4] == 0x21: require(not any(data[5:13]) and not any(data[77:81]), f'{path.name}:{line}: report21 redaction')
+        count += 1
+for row in json.loads((ROOT/'docs/captures/writes-2026-11-27.json').read_text()):
+    if 'original_sum_mod256' in row:
+        require(sum(bytes.fromhex(row['hex']))%256 == row['original_sum_mod256'], 'Write capture syndrome changed')
+for path in (ROOT/'docs/captures/ihm').glob('*.jpeg'):
+    data=path.read_bytes()
+    require(not any(marker in data for marker in (b'Exif\x00\x00', b'http://ns.adobe.com/xap/', b'Photoshop 3.0')), f'{path.name}: image metadata')
+
+excluded = {'.git', '.references', 'build', '__pycache__', '.esphome'}
+markdown = [p for p in ROOT.rglob('*.md') if not any(x in excluded for x in p.relative_to(ROOT).parts) and not p.relative_to(ROOT).parts[0] == 'captures' and p.name != 'NOTES.private.md']
+def anchors(path):
+    seen={}; result=set()
+    for heading in re.findall(r'^#{1,6}\s+(.+?)\s*#*$', path.read_text(), re.M):
+        heading=html.unescape(re.sub(r'<[^>]+>', '', heading)).lower()
+        slug=''.join(c for c in heading if c in '_- ' or unicodedata.category(c)[0] in 'LN').replace(' ','-')
+        n=seen.get(slug,0);seen[slug]=n+1;result.add(slug if n==0 else f'{slug}-{n}')
+    result.update(re.findall(r'<a\s+(?:id|name)=["\']([^"\']+)',path.read_text()))
+    return result
+for path in markdown:
+    text=path.read_text()
+    for target in re.findall(r'\]\(([^)\s]+)(?:\s+"[^"]*")?\)',text):
+        if '://' in target or target.startswith(('mailto:', 'data:')):continue
+        filename, _, fragment = unquote(target).partition('#')
+        dest=(path.parent/filename).resolve() if filename else path
+        require(dest.exists(), f'{path.relative_to(ROOT)}: missing {target}')
+        if dest.is_file() and dest.suffix=='.md' and fragment:
+            require(fragment in anchors(dest),f'{path.relative_to(ROOT)}: missing anchor {target}')
+require(all((ROOT/name).exists() for name in ('README.md','README.fr.md','README.es.md','README.pt.md','README.it.md')), 'Five first-level READMEs required')
+# Keep the five user entry points aligned and the funding badge above hardware.
+readme_links = None
+for name in ('README.md','README.fr.md','README.es.md','README.pt.md','README.it.md'):
+    body = (ROOT/name).read_text()
+    badge = re.search(r'\[!\[Buy Me a Coffee\]\(https://img\.shields\.io/[^)]+\)\]\(https://buymeacoffee\.com/guix77\)', body)
+    first_section = body.find('\n## ')
+    require(badge is not None and 0 < badge.start() < first_section, f'{name}: funding badge position')
+    require(len(re.findall(r'^## ',body,re.M)) == 5, f'{name}: entry point hierarchy')
+    links = set(re.findall(r'\]\(([^)]+)\)',body))
+    if readme_links is None: readme_links = links
+    require(links == readme_links, f'{name}: entry point links differ')
+# Build inventory from the existing declarations, not from a second entity registry.
+module=ast.parse((ROOT/'components/aldes_usb/__init__.py').read_text())
+ns={}
+for node in module.body:
+    if isinstance(node,(ast.Assign,ast.AnnAssign)):
+        targets=node.targets if isinstance(node,ast.Assign) else [node.target]
+        if len(targets)==1 and isinstance(targets[0],ast.Name) and targets[0].id in ('DIAGNOSTIC_SENSORS','DIAGNOSTIC_TEXT','DIAGNOSTIC_BINARY','SECONDARY_SENSORS','ACQUISITION_BUTTONS','LIMIT_KEYS','DISCOVERY_SENSORS'):
+            ns[targets[0].id]=eval(compile(ast.Expression(node.value),'schema inventory','eval'), {'dict':dict,'enumerate':enumerate}, {})
+entities=set()
+for registry in ('DIAGNOSTIC_SENSORS','DIAGNOSTIC_TEXT','DIAGNOSTIC_BINARY'):
+    entities.update('diagnostics.'+k for k in ns[registry])
+entities.update('secondary.'+k for k in ns['SECONDARY_SENSORS'])
+entities.update('secondary.program_'+p+suffix for p in 'abcd' for suffix in ('','_schedule'))
+entities.update(ns['ACQUISITION_BUTTONS'])
+entities.update('discovery.'+k for k in ns['DISCOVERY_SENSORS'])
+entities.update(('discovery.capture_status','discovery.usb_mounted'))
+entities.update('effective_'+k for k in ns['LIMIT_KEYS'])
+def optional_key(node):
+    if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "Optional" and node.args
+            and isinstance(node.args[0], ast.Constant)):
+        return node.args[0].value
+
+# Locate the root component dictionary; skip nested schemas and comprehensions.
+root_schema = next(node for node in ast.walk(module) if isinstance(node, ast.Dict)
+                   and any(optional_key(k) == "model" for k in node.keys))
+for key_node, value in zip(root_schema.keys, root_schema.values):
+    key = optional_key(key_node)
+    if key in (None, "secondary", "diagnostics", "zones"):
+        continue
+    calls = [n for n in ast.walk(value) if isinstance(n, ast.Call)]
+    if any((isinstance(n.func, ast.Attribute) and n.func.attr.endswith("_schema")
+            and isinstance(n.func.value, ast.Name)
+            and n.func.value.id in ("climate", "sensor", "select", "text_sensor", "button", "binary_sensor"))
+           or (isinstance(n.func, ast.Name) and n.func.id == "debug_button_schema")
+           for n in calls):
+        entities.add(key)
+entities.update(('zones.climate','zones.temperature','ack_20','ack_21','ack_22','ack_23','ack_24','ack_25','ack_26','ack_27','ack_28'))
+catalogue=ROOT/'docs/entities.md'
+if catalogue.exists():
+    documented=set(re.findall(r'<!-- entity: ([\w.]+) -->',catalogue.read_text()))
+    require(entities==documented, f'Entity coverage missing={sorted(entities-documented)} extra={sorted(documented-entities)}')
+else:require(False,'Missing entity catalogue')
+if errors:
+    raise SystemExit('\n'.join(errors))
+print(f'PASS release checks: {count} complete captures, {len(markdown)} Markdown files, {len(entities)} entity keys, versions and private-file exclusion')

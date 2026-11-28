@@ -1,55 +1,47 @@
-# Acquisition énergétique automatique et lectures techniques à la demande
+# Energy acquisition and on-demand technical reports
 
-Pour la v0.1.0, le pilotage quotidien reste sur **0x21** avec acquisition
-énergétique **0x26** toutes les quinze minutes. La configuration personnelle
-n'engage aucune excursion technique automatique et n'autorise aucune variation
-automatique K1 en fonctionnement normal.
+Normal operation remains on **0x21**, with periodic **0x26** energy acquisition
+at 15 minutes in the packages. Technical excursions and temporary K1 changes are
+not automatically enabled. Spontaneous secondary reports are always decoded.
 
-Le contrôleur partagé conserve la navigation adaptative, les délais et la
-sérialisation. Les rapports secondaires spontanés sont toujours décodés.
-La [politique des données](data-policy.md) inventorie toutes les entités,
-leur disponibilité, leur conservation dans HA et leur éventuelle NVS.
+## User actions
 
-## Actions utilisateur
+Five optional Diagnostic buttons are usable without developer mode and enabled
+by default when created: `refresh_system_information` (20),
+`refresh_tariffs_and_limits` (22), `refresh_weekly_schedules` (23),
+`start_technical_monitoring` (24), `resume_normal_operation` (return).
+Requests seek a **new reception**, not a cached value. `Last message` reports
+progress, complete/partial results and return to normal operation.
 
-Boutons optionnels, indépendants de `developer_mode`, classés Diagnostic et activés par défaut dans le registre HA : `refresh_system_information` (0x20),
-`refresh_tariffs_and_limits` (0x22), `refresh_weekly_schedules` (0x23),
-`start_technical_monitoring` (0x24), `resume_normal_operation` (retour).
-Une demande cible une nouvelle réception, pas une ancienne valeur en cache.
-`Last message` indique progression, résultat complet/partiel et retour normal.
-Une demande manuelle présentée sur un 0x21 valide mais encore en cours de
-stabilisation est conservée au plus six minutes, à condition que les autres
-gardes soient satisfaites. Aucun départ n'a lieu avant trois rapports valides et
-le délai ACK ; la validité, le mode, K1, les limites et le transport sont
-réévalués avant l'envoi. Une commande utilisateur annule cette demande en attente
-ou une reprise sur 0x21 ; elle conserve ses propres gardes d'écriture et aucune
-consigne utilisateur n'est mise en file. Une deuxième acquisition concurrente
-est refusée. Une perte de communication ou un changement de génération USB
-annule la demande en attente.
+A manual request on valid but not yet stabilized 21 may wait up to six minutes;
+it never leaves before three valid reports and the ACK spacing requirement.
+Mode, K1, limits, permissions and transport are rechecked before submission.
+Another acquisition is refused. A setting request cancels a waiting acquisition
+or a resume request on 21; settings retain their own guards and are never queued.
+A fault or USB generation change cancels a waiting request.
 
-L'accès direct et le retour neutre ne sont pas garantis. ACK21 depuis 21 peut
-conduire à 20, 22 ou 23 ; ACK20, ACK22 et ACK23 sont choisis d'après la page
-réellement reçue. Le couple 20 puis 21 est traité après drainage des événements,
-avec stabilisation d'une seconde. Six contrôles / six minutes bornent l'accès ;
-les livraisons USB conservent 90 s et l'attente de résultat ACK 180 s.
+ACK21 from 21 can lead to 20, 22 or 23. ACK20/22/23 follow the page actually
+received. An immediate 20→21 pair is handled after queue draining and one-second
+stabilization. Navigation is bounded by six controls / six minutes; USB delivery
+retains its 90-second bound and ACK observation its 180-second bound.
 
-Une demande peut conduire à 24 même si elle vise une autre page. Le départ
-exige donc une sortie autorisée et admissible : AIR, `allow_writes`, K1 active,
-mode connu, variation de 0,5 °C dans les limites effectives. Sans ces conditions,
-la demande est refusée clairement. Le retour K1 automatique n'est pas qualifié
-pour AquaAIR ; ses outils développeur et son décodage ECS restent disponibles.
+A request for one page can enter 24 instead. Departure therefore requires a
+usable authorized exit: AIR, settings writes, temporary-return permission,
+configured active K1, known current mode and an admissible 0.5 °C variation.
+Otherwise it is refused with feedback. Automatic K1 return is not qualified for
+AquaAIR; its decoding and guarded individual research primitives are separate.
 
-La surveillance reçoit 24 à sa cadence native, sans ACK répété. Sa durée est
-bornée par `technical_monitoring_duration` (10 min par défaut, 1–60 min),
-mesurée depuis le premier 0x24 valide de la session, pas depuis le bouton.
-Le budget de navigation est de six contrôles/six minutes avant 0x24 ; la
-surveillance n'est pas interrompue par cette limite une fois 0x24 reçu. Après
-la durée choisie, un délai de 90 s est prévu pour amorcer la sortie ; une
-transaction K1 déjà engagée et son journal suivent leurs propres gardes de
-confirmation et de réconciliation, sans rejeu aveugle.
-`Resume normal operation` demande la sortie sans interrompre une transmission.
-La durée maximale déclenche une tentative de retour, pas une garantie que la
-PAC exécutera la demande. Un retour spontané termine aussi la surveillance.
+## Monitoring and permissions
+
+Monitoring receives 24 at its native cadence, without repeated ACKs.
+`technical_monitoring_duration` defaults to 10 min (1–60 min), measured from the
+session's first valid 24, not the button press. The access-navigation budget
+no longer cuts monitoring short once 24 is received. At the selected duration,
+a 90-second exit-initiation window is allowed; an engaged K1 transaction and
+journal retain their own confirmation/reconciliation guards. **Resume normal
+operation** requests exit without interrupting an in-flight transfer. A maximum
+duration triggers a return attempt, not a guarantee that the PAC obeys it.
+A spontaneous return also ends monitoring.
 
 ```yaml
 aldes_usb:
@@ -60,90 +52,64 @@ aldes_usb:
     enabled: false
     allow_temporary_setpoint_return: false
   technical_monitoring_duration: 10min
-  start_technical_monitoring:
-    name: Start technical monitoring
-  resume_normal_operation:
-    name: Resume normal operation
 ```
 
-Dans cet exemple quotidien, les demandes nécessitant le retour K1 sont refusées.
-Pour une session technique volontaire, autoriser explicitement
-`allow_temporary_setpoint_return: true`. Cela autorise la sortie transactionnelle
-des demandes ; avec `enabled: false`, aucune excursion périodique n'est lancée.
+This daily configuration refuses excursions needing K1 return. For a deliberate
+technical session, set `allow_temporary_setpoint_return: true`. With
+`enabled: false`, this permits guarded manual excursions without periodic technical
+polling. Developer mode is not required and does not grant either permission.
 
-L'ancien polling reste une option avancée expérimentale avec `enabled: true`,
-`technical_interval: 15min` (minimum 5 min), `configuration_interval: 6h`.
-Les acquisitions spontanées repoussent leur échéance. À quinze minutes, jusqu'à
-96 variations K1 suivies de restauration, soit 192 écritures/jour, sont possibles.
-Les rapports initiaux manquants sont réessayés après cet intervalle depuis le
-départ précédent ; pas de boucle immédiate.
+Experimental periodic polling uses `enabled: true`, `technical_interval: 15min`
+(minimum 5 min) and `configuration_interval: 6h` (minimum 15 min). Spontaneous
+reports postpone due times. At 15-minute technical intervals, up to 96 temporary
+K1 changes plus restoration (192 writes/day) are possible. Missing initial reports
+retry after the interval measured from the previous departure, never in a tight loop.
 
-## Limites et retour transactionnel
+## Limits and transactional K1 return
 
-Bornes intégrées AIR/AquaAIR : chauffage 16–24 °C, froid 22–31 °C, selon la
-[notice Aldes commune](https://assets.aldes.fr/assets/docsFR/t.one-aquaair-t.one-air-notice-d-utilisation.pdf).
-Cela ne rend pas réversible un modèle chauffage seul et ne définit aucune borne ECS.
+Built-in limits are heating 16–24 °C and cooling 22–31 °C, from the
+[shared Aldes manual](https://assets.aldes.fr/assets/docsFR/t.one-aquaair-t.one-air-notice-d-utilisation.pdf).
+They do not make a heating-only installation reversible or define ECS bounds.
+Priority is coherent 22 → explicit identity/model-bound cache → YAML fallback →
+built-in limits. The optional fallback values only validate commands locally;
+they never reconfigure the PAC. Effective limits/source are diagnostic entities.
 
-Priorité : dernier ensemble 0x22 cohérent → cache lié au modèle et `pac_identity`
-→ bloc local `fallback_temperature_limits` → bornes intégrées. Bloc facultatif :
+To leave 24, reread K1 in a **fresh 24**. Prefer −0.5 °C in heating and +0.5 °C in
+cooling, choosing the opposite direction at a limit if admissible. Thus 16 °C in
+heating may use 16.5 °C. Persist the restoration journal **before transmission**;
+confirm with a new matching 21 after USB completion. Restore only while the current
+value is still the temporary value and the mode matches. A different observed
+value is preserved as an external modification.
 
-```yaml
-fallback_temperature_limits:
-  heating_min: 16
-  heating_max: 24
-  cooling_min: 22
-  cooling_max: 31
-```
+USB events received during NVS commit defer submission until queue draining and
+evidence rechecking. They are not treated as a permanent refusal. Other refusals
+retain their reason. A restoration engaged before reboot is not blindly replayed;
+uncertainty stays visible and requires checking the IHM. There is no conditional
+write in the protocol: an external change during transmission, or to exactly the
+temporary value, cannot be distinguished reliably.
 
-Ces valeurs servent exclusivement à la validation locale, jamais à une écriture
-sur la PAC. Les bornes actives et `Temperature limits source` sont des diagnostics.
-Les commandes ordinaires n'attendent pas 0x22. Voir la politique de cache et
-l'obligation de changer l'identité déclarée lors d'un remplacement de PAC.
+## Invariants and refusal feedback
 
-Pour quitter 24, relire K1 dans un 0x24 frais ; privilégier −0,5 °C en chauffage,
-+0,5 °C en froid, ou l'autre direction si la borne l'exige. K1 à 16 °C en chauffage
-admet donc 16,5 °C. Persister le journal avant transmission, puis confirmer
-par un nouveau 21 post-livraison. Restaurer uniquement si la valeur courante
-est encore la valeur temporaire et le mode concorde. Une autre valeur observée
-est préservée comme modification externe.
+One controller serializes energy, manual/periodic acquisition, user commands and
+restoration. No reset is used as a neutral return from 24. No ordinary setting
+is retried automatically. The K1 journal is a constrained reconciliation mechanism,
+not a desired-state queue. Faults, generation changes, mode changes, stale evidence,
+NVS errors and exhausted budgets fail closed.
 
-Les événements USB arrivés pendant le commit NVS font reporter la soumission
-et réévaluer les preuves après drainage. Ils ne sont pas assimilés à un refus
-permanent. Les autres refus sont journalisés avec leur raison. Une restauration
-déjà engagée avant reboot n'est pas rejouée aveuglément. Une issue incertaine
-reste signalée ; vérifier K1 sur l'IHM.
+`Last message` identifies the first obstacle: return authorization, write permission,
+model, K1, mode, limits, USB, persistence, competing operation or stabilization.
+Several can be false at once. `Writes available` describes setting aptitude;
+acquisition additionally needs three valid 21 reports. No 22 excursion is required
+for ordinary settings: fallback limits already exist. Fresh 24 is required at
+return, not as a prerequisite to departure.
 
-Aucune écriture conditionnelle n'existe : une modification externe pendant
-la transmission, ou exactement vers la valeur temporaire, demeure indiscernable.
-Le transport USB IRQ sans DMA et la confirmation par readback restent inchangés.
+## Validation before publication
 
-## Validation avant publication
-
-Les tests natifs couvrent gardes, navigation, 0x20 lent, acquisition partielle,
-K1 à la borne minimale, événements pendant commit NVS, retour/restauration,
-redémarrage et absence de rejeu, surveillance chronométrée/sortie explicite,
-limites et politique de données. Les cas YAML et la compilation complètent ces tests.
-
-Sur matériel : qualifier les cinq boutons et leurs messages, la restauration
-K1, concurrence externe contrôlée, arrêt de surveillance, NaN immédiat à la
-sortie de 24, perte de communication, nouvelle réception et états HA. Les essais
-automatiques ont acquis tous les rapports utiles sur AIR ; la nouvelle sortie
-transactionnelle K1 n'a pas encore été validée sur matériel. Ne pas annoncer
-AquaAIR qualifiée sur cette base. Aucun reset USB n'est utilisé comme retour neutre.
-
-## Refus de départ
-
-`Last message` indique le premier obstacle constaté : autorisation de retour
-K1, écritures désactivées, modèle, zone, mode, consigne ou limites, état USB,
-persistance, opération concurrente ou stabilisation 0x21. Plusieurs conditions
-peuvent être fausses simultanément ; corriger la première ne garantit pas que
-les autres soient satisfaites. `Writes available` vérifie l'aptitude d'écriture,
-tandis que le départ d'une acquisition exige aussi trois rapports 0x21 valides.
-
-Les limites intégrées sont disponibles sans acquisition 0x22 préalable : un
-0x22 valide ou un cache identifié peut les remplacer. À 16 °C en chauffage,
-le choix de secours est +0,5 °C si les limites effectives l'autorisent. La
-sortie de 0x24 exige ensuite un 0x24 frais : c'est une preuve requise au retour,
-pas une donnée secondaire exigée au départ. `enabled: false` interdit le
-polling technique périodique ; `allow_temporary_setpoint_return` contrôle
-séparément l'autorisation nécessaire aux excursions manuelles.
+Native tests exercise slow 20, partial acquisition, K1 at the minimum, NVS-commit
+race deferral, return/restore, reboot/no replay, timed/explicit exit, limits and
+invalidation. Schema/package cases and the T.One reference firmware builds complement them.
+Hardware evidence includes successful AIR energy cycles and owner-reported manual
+actions and 10-minute monitoring with K1 16→16.5→16. The latter has no complete
+raw trace and does not qualify AquaAIR, cooling, arbitrary concurrent external
+writers or abrupt power loss. See [compatibility](compatibility.md) and
+[validation](validation.md) for the exact evidence.

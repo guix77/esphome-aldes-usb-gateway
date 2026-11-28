@@ -1,0 +1,45 @@
+packages:
+  base: !include base.yaml
+logger:
+  level: DEBUG
+  boot_log_buffer_size: 16kB
+  boot_log_level: DEBUG
+  boot_logs:
+    aldes_usb: DEBUG
+api:
+  on_client_connected:
+  - delay: 2s
+  - logger.replay_boot_logs: {}
+aldes_usb:
+  profile: DISCOVERY
+  id: usb_discovery
+  capture_status:
+    name: USB capture status
+  usb_mounted:
+    name: USB mounted
+  rx_packets:
+    name: USB RX packets
+  usb_errors:
+    name: USB errors
+  queue_overflows:
+    name: USB queue overflows
+  trace_drops:
+    name: Dropped USB diagnostic traces
+  bus_resets:
+    name: USB bus resets
+  device_descriptors:
+    name: USB device descriptor requests
+  configuration_descriptors:
+    name: USB configuration descriptor requests
+  string_descriptors:
+    name: USB string descriptor requests
+  get_line_coding:
+    name: USB CDC get line coding requests
+  set_line_coding:
+    name: USB CDC set line coding requests
+  set_control_line_state:
+    name: USB CDC set control line state requests
+  send_break:
+    name: USB CDC send break requests
+esphome:
+  friendly_name: Aldes USB Discovery
