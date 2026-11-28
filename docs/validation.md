@@ -558,7 +558,7 @@ This does not qualify genuine-disconnect three-report recovery/feedback on hardw
 ## Noon IHM session,27 November
 
 Four AIR probes and post-ventilation were corroborated against the
-[noon corpus](report24-reverse-engineering.md#validation-ihm-complémentaire--27-novembre-midi).
+[noon corpus](report24-protocol-analysis.md#validation-ihm-complémentaire--27-novembre-midi).
 24 began11:47:11 and spontaneously returned21 at 11:49:31 (2min20 s), no exitACK
 or observed target change. K3 measured temperature15.25→15.43°C across surrounding21
 could fit an update-trigger hypothesis but does not establish causation. K1 reset16

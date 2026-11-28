@@ -2,13 +2,13 @@
 
 [English](README.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português](README.pt.md) · [Italiano](README.it.md)
 
-Ligue o seu Aldes T.One ao Home Assistant localmente com um ESP32-S3 e ESPHome. Consulte temperaturas e consumos e controle opcionalmente a instalação sem a nuvem Aldes. Este projeto comunitário é independente.
+Uma gateway USB independente para a interoperabilidade local entre equipamentos Aldes compatíveis e o Home Assistant, com um ESP32-S3 e ESPHome. Consulte temperaturas e consumos e controle opcionalmente a instalação sem a nuvem Aldes. Este projeto não é afiliado, apoiado ou patrocinado pela Aldes.
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-Support-FFDD00?logo=buymeacoffee&logoColor=000000)](https://buymeacoffee.com/guix77)
 
 ## Hardware e compatibilidade
 
-É necessário um **ESP32-S3 DevKitC-1 com módulo WROOM-1 N16R8** (16 MB flash, 8 MB PSRAM octal), cabo USB de dados e ESPHome Device Builder ou CLI. A versão ESPHome de referência é **2026.11.0**. Identifique os dois conectores: **USB/UART para a primeira instalação**, **USB nativo/OTG para a bomba**. Verifique a alimentação no guia de instalação.
+É necessário um **[ESP32-S3 DevKitC-1 com módulo WROOM-1 N16R8](https://www.amazon.fr/dp/B0DMN5T1GQ?tag=guix77-21)** (link de afiliado) (16 MB flash, 8 MB PSRAM octal), cabo USB de dados e ESPHome Device Builder ou CLI. A versão ESPHome de referência é **2026.11.0**. Identifique os dois conectores: **USB/UART para a primeira instalação**, **USB nativo/OTG para a bomba**. Verifique a alimentação no guia de instalação.
 
 - **T.One AIR:** validado numa instalação com três termóstatos K1–K3, nos cenários documentados.
 - **T.One AquaAIR:** experimental, sem validação equivalente em hardware. Arrefecimento e K4–K6 também não têm qualificação equivalente.
@@ -36,7 +36,7 @@ As funcionalidades dependem do modelo e da evidência de hardware. Os custos pod
 
 **Discovery** captura os dados USB brutos recebidos e os diagnósticos USB, com transmissão aplicacional proibida. Não implementa T.Flow nem outro protocolo aplicacional. Use o [guia Discovery](docs/discovery.md) e a [configuração Discovery](examples/discovery.yaml); cada dispositivo mantém um único YAML local e escolhe um perfil.
 
-Para investigar o protocolo, consulte [engenharia inversa](docs/reverse-engineering.md), mapas exaustivos e capturas anonimizadas. Para alterar código, usar exemplos completos e executar testes, veja [desenvolvimento](docs/development.md) e [arquitetura](docs/architecture.md).
+Para investigar o protocolo, consulte [análise do protocolo](docs/protocol-analysis.md), mapas exaustivos e capturas anonimizadas. Para alterar código, usar exemplos completos e executar testes, veja [desenvolvimento](docs/development.md) e [arquitetura](docs/architecture.md).
 
 ## Contribuições e licença
 

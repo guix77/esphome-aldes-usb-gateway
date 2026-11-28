@@ -1,4 +1,4 @@
-# T.One USB reverse engineering
+# T.One USB protocol analysis
 
 This is an independent protocol reference as well as an implementation guide.
 It describes observed **T.One** exchanges; it does not establish compatibility
@@ -10,8 +10,8 @@ with other equipment using the Connect Box brand.
 2. [Protocol reference](protocol.md): framing/checksum, report layouts and masked commands.
 3. [Navigation findings](usb-navigation-findings.md): observed transitions, non-deterministic destinations,
    interrupted/hybrid reports, USB receipt versus application confirmation, and failed experiments.
-4. Detailed byte audits: [0x20](report20-reverse-engineering.md),
-   [0x21](report21-reverse-engineering.md), [0x24](report24-reverse-engineering.md).
+4. Detailed byte audits: [0x20](report20-protocol-analysis.md),
+   [0x21](report21-protocol-analysis.md), [0x24](report24-protocol-analysis.md).
 5. [Acquisition and durable K1 return](automatic-acquisition.md),
    [data lifetime](data-policy.md), [USB investigation](usb-diagnostics.md).
 6. [Anonymized captures](captures/README.md), [hardware evidence](validation.md),

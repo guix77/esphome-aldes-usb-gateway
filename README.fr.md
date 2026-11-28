@@ -2,13 +2,13 @@
 
 [English](README.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português](README.pt.md) · [Italiano](README.it.md)
 
-Connectez votre Aldes T.One à Home Assistant en local, avec un ESP32-S3 et ESPHome. Consultez les températures et consommations, et pilotez facultativement votre installation sans cloud Aldes. Ce projet communautaire est indépendant.
+Une passerelle USB indépendante pour l’interopérabilité locale entre les équipements Aldes pris en charge et Home Assistant, avec un ESP32-S3 et ESPHome. Consultez les températures et consommations, et pilotez facultativement votre installation sans cloud Aldes. Ce projet n’est ni affilié à Aldes, ni approuvé ou sponsorisé par Aldes.
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-Support-FFDD00?logo=buymeacoffee&logoColor=000000)](https://buymeacoffee.com/guix77)
 
 ## Matériel et compatibilité
 
-Il vous faut une **ESP32-S3 DevKitC-1 équipée du module WROOM-1 N16R8** (16 Mo de flash, 8 Mo de PSRAM octale), un câble USB de données et ESPHome Device Builder ou la CLI. La version ESPHome de référence est **2026.11.0**. Identifiez les deux ports : **USB/UART pour la première installation**, **USB natif/OTG pour la PAC**. Vérifiez l’alimentation dans le guide d’installation.
+Il vous faut une **[ESP32-S3 DevKitC-1 équipée du module WROOM-1 N16R8](https://www.amazon.fr/dp/B0DMN5T1GQ?tag=guix77-21)** (lien affilié) (16 Mo de flash, 8 Mo de PSRAM octale), un câble USB de données et ESPHome Device Builder ou la CLI. La version ESPHome de référence est **2026.11.0**. Identifiez les deux ports : **USB/UART pour la première installation**, **USB natif/OTG pour la PAC**. Vérifiez l’alimentation dans le guide d’installation.
 
 - **T.One AIR :** validé sur une installation à trois thermostats K1–K3, dans les scénarios documentés.
 - **T.One AquaAIR :** expérimental, sans validation matérielle équivalente. Le refroidissement et K4–K6 ne disposent pas non plus d’une qualification équivalente.
@@ -36,7 +36,7 @@ Les fonctionnalités dépendent du modèle et des validations matérielles. Les 
 
 **Discovery** capture les données USB brutes reçues et les diagnostics USB, avec émission applicative interdite. Il n’implémente ni T.Flow ni un autre protocole applicatif. Utilisez le [guide Discovery](docs/discovery.md) et la [configuration Discovery](examples/discovery.yaml) ; chaque appareil conserve un seul YAML local et choisit un seul profil.
 
-Pour étudier le protocole, consultez le [reverse engineering](docs/reverse-engineering.md), les cartographies exhaustives et les captures anonymisées. Pour modifier le code, utiliser les exemples complets et exécuter les tests, voir le [développement](docs/development.md) et l’[architecture](docs/architecture.md).
+Pour étudier le protocole, consultez le [analyse du protocole](docs/protocol-analysis.md), les cartographies exhaustives et les captures anonymisées. Pour modifier le code, utiliser les exemples complets et exécuter les tests, voir le [développement](docs/development.md) et l’[architecture](docs/architecture.md).
 
 ## Contributions et licence
 

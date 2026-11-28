@@ -61,7 +61,7 @@ fails the export rather than being silently accepted. It removes unrelated log
 lines, including ordinary Wi-Fi messages; it does **not** redact unknown payload
 fields or certify anonymity. Review captures before sharing, describe equipment,
 firmware, cable, starting conditions and missing intervals, and preserve the private
-original. The [research guide](reverse-engineering.md) provides the evidence policy.
+original. The [research guide](protocol-analysis.md) provides the evidence policy.
 
 Home Assistant gets native USB status and counters. Use ESPHome logs for payloads;
 Recorder/text sensors are not a packet archive. No extra server, MQTT broker,

@@ -32,7 +32,7 @@ distinction. A FA-FD21 of unknown shape is not decoded as a known local report.
 ## Main report 0x21
 
 For a byte-by-byte inventory, corpus counts, unknown fields and differential
-investigations, see [the report 21 reverse-engineering audit](report21-reverse-engineering.md).
+investigations, see [the report 21 protocol analysis audit](report21-protocol-analysis.md).
 
 The decoder requires exactly 90 bytes, `FF FD 5A FF 21`, FE at 88 and a valid
 checksum. The report's calendar may be unset or wrong without invalidating
@@ -139,7 +139,7 @@ blocks stay raw; no archive dates are inferred. Costs use statistical class
 `total` because tariff changes can lower the estimate; energies use
 `total_increasing`. Live 24 becomes unavailable immediately on exit/staleness,
 whereas cumulative 26 and observed settings remain retained. See [catalogue](entities.md),
-[data policy](data-policy.md) and the [0x24 audit](report24-reverse-engineering.md).
+[data policy](data-policy.md) and the [0x24 audit](report24-protocol-analysis.md).
 Each decoder rejects wrong lengths/opcodes/checksums. Community sources include
 [RD13, HACF #619](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/619).
 
@@ -474,7 +474,7 @@ See [automatic-acquisition.md](automatic-acquisition.md) for the opt-in shared c
 Possible continuations K7(25/65), K8(27/67), K9(29/69) and K10(31/71), with
 two-byte target/temperature words, remain documentation-only. No K7–K10 entity,
 climate or write is implemented. See the confidence and validation requirements
-in the [exhaustive byte map](report21-reverse-engineering.md#complete-90-byte-map)
-and [hypothesis evidence](report21-reverse-engineering.md#hypothetical-extra-slots-k7k10-28-november-2026).
+in the [exhaustive byte map](report21-protocol-analysis.md#complete-90-byte-map)
+and [hypothesis evidence](report21-protocol-analysis.md#hypothetical-extra-slots-k7k10-28-november-2026).
 The unknown55–56 word in24 likewise has no HA entity; its observations and
-pressure/temperature hypotheses remain in the [report24 audit](report24-reverse-engineering.md).
+pressure/temperature hypotheses remain in the [report24 audit](report24-protocol-analysis.md).

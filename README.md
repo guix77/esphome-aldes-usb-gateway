@@ -2,13 +2,13 @@
 
 [English](README.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português](README.pt.md) · [Italiano](README.it.md)
 
-Connect your Aldes T.One to Home Assistant locally, using an ESP32-S3 and ESPHome. Read temperatures and energy consumption, and optionally control your installation without the Aldes cloud. This is an independent community project.
+An independent USB gateway for local interoperability between supported Aldes equipment and Home Assistant, using an ESP32-S3 and ESPHome. Read temperatures and energy consumption, and optionally control your installation without the Aldes cloud. This project is not affiliated with, endorsed by, or sponsored by Aldes.
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-Support-FFDD00?logo=buymeacoffee&logoColor=000000)](https://buymeacoffee.com/guix77)
 
 ## Hardware and compatibility
 
-You need an **ESP32-S3 DevKitC-1 with a WROOM-1 N16R8 module** (16 MB flash, 8 MB octal PSRAM), a USB data cable, and ESPHome Device Builder or CLI. The reference ESPHome version is **2026.11.0**. Identify the board’s two connectors: **USB/UART for initial installation**, **native USB/OTG for the PAC**. Check the power arrangement in the installation guide.
+You need an **[ESP32-S3 DevKitC-1 with a WROOM-1 N16R8 module](https://www.amazon.fr/dp/B0DMN5T1GQ?tag=guix77-21)** (affiliate link) (16 MB flash, 8 MB octal PSRAM), a USB data cable, and ESPHome Device Builder or CLI. The reference ESPHome version is **2026.11.0**. Identify the board’s two connectors: **USB/UART for initial installation**, **native USB/OTG for the PAC**. Check the power arrangement in the installation guide.
 
 - **T.One AIR:** validated on one installation with three thermostats, K1–K3, within the documented scenarios.
 - **T.One AquaAIR:** experimental; no equivalent hardware validation. Cooling and K4–K6 also lack equivalent qualification.
@@ -36,7 +36,7 @@ Features depend on the selected model and hardware evidence. Costs can be recalc
 
 **Discovery** captures raw received USB payloads and USB diagnostics, with application transmission prohibited. It does not implement T.Flow or another application protocol. Use the [Discovery guide](docs/discovery.md) and [Discovery configuration](examples/discovery.yaml); each device keeps a single local YAML and selects one profile.
 
-For protocol research, start with [reverse engineering](docs/reverse-engineering.md), the exhaustive report maps and anonymized captures. For local code changes, complete examples and automated tests, see [development](docs/development.md) and [architecture](docs/architecture.md).
+For protocol research, start with [protocol analysis](docs/protocol-analysis.md), the exhaustive report maps and anonymized captures. For local code changes, complete examples and automated tests, see [development](docs/development.md) and [architecture](docs/architecture.md).
 
 ## Contributing and license
 

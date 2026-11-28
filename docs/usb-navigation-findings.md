@@ -38,11 +38,11 @@ and model-specific confidence are detailed in the linked references.
 
 | Report | Bytes | Observed or candidate content | Evidence / limits |
 |---|---:|---|---|
-| `0x20` | 41 | System/board version information, including TOP and BOT candidates. | Local AIR versions were compared with the IHM; many bytes remain unknown. [Audit](report20-reverse-engineering.md). |
-| `0x21` | 90 | Normal operating report: K1–K6 settings and zone temperatures, global air mode, vacation dates, clock; ECS fields where applicable. | Local AIR zone and mode observations; ECS behavior is not validated by that AIR installation. [Audit](report21-reverse-engineering.md). |
+| `0x20` | 41 | System/board version information, including TOP and BOT candidates. | Local AIR versions were compared with the IHM; many bytes remain unknown. [Audit](report20-protocol-analysis.md). |
+| `0x21` | 90 | Normal operating report: K1–K6 settings and zone temperatures, global air mode, vacation dates, clock; ECS fields where applicable. | Local AIR zone and mode observations; ECS behavior is not validated by that AIR installation. [Audit](report21-protocol-analysis.md). |
 | `0x22` | 112 | Heating/cooling temperature limits and peak/off-peak electricity tariffs. | Tariff changes and limits were reported against independent interfaces on AIR; no USB tariff write established. |
 | `0x23` | 119 | Four weekly programs, seven 32-bit day words each; low 24 bits interpreted as hourly slots. | A targeted program-A change was observed; weekday order and remaining interpretations still need independent validation. |
-| `0x24` | 87 | Technical monitoring: K1 and operating measurements. On AIR, outside temperature, indoor fan, compressor frequency candidates and probes TH5, TH6, TH3 and ThoR1 have varying degrees of corroboration. | The four probes were matched to IHM values on AIR; compressor candidates and other offsets need further independent tests. AquaAIR has a different candidate layout. [Audit](report24-reverse-engineering.md). |
+| `0x24` | 87 | Technical monitoring: K1 and operating measurements. On AIR, outside temperature, indoor fan, compressor frequency candidates and probes TH5, TH6, TH3 and ThoR1 have varying degrees of corroboration. | The four probes were matched to IHM values on AIR; compressor candidates and other offsets need further independent tests. AquaAIR has a different candidate layout. [Audit](report24-protocol-analysis.md). |
 | `0x25`, `0x26` | 175 each | Seven blocks of six little-endian 32-bit values; the final `0x26` block carries cumulative energy and cost candidates. | The `0x26` final block was compared with the AIR IHM; do not assign dates to the other blocks without evidence. `0x25`'s precise role remains open. |
 | `0x27`, `0x28` | 151, 127 | Raw blocks in community layouts, potentially historical energy data. | Layouts are candidates; archive chronology and period labels are unverified. These are not all independently captured on the reference AIR. |
 | `0x4A` | 7 in the exact Ping observed | Ping-like message; `0x13` is the tested Pong. | One observed exchange can remain on `0x4A` despite ACK `0x21`; see below. |
@@ -125,7 +125,7 @@ paths; an absent arrow is not proof that a transition cannot occur.
 
 | Observation | Evidence and interpretation |
 |---|---|
-| `0x24` cadence | Of 57 successive intervals between 58 captured frames, 52 were 19–21 s; median 20.000 s, minimum 19.905 s, maximum 9,830.125 s across gaps. This is a corpus statistic, not a guaranteed period. [Analysis](report24-reverse-engineering.md). |
+| `0x24` cadence | Of 57 successive intervals between 58 captured frames, 52 were 19–21 s; median 20.000 s, minimum 19.905 s, maximum 9,830.125 s across gaps. This is a corpus statistic, not a guaranteed period. [Analysis](report24-protocol-analysis.md). |
 | `0x21` cadence | Roughly 20 s in several observed sequences; for example the captured energy return was followed by two further `0x21` reports over about 40 s. This is not a universal bound. [Capture](captures/writes-2026-11-27.md#periodic-acquisition). |
 | `0x20` cadence | Intervals around 80 s were reported during the midday trial; grouped/delayed logs limit accuracy. [Record](validation.md#noon-ihm-session27-november). |
 | Slow control delivery | ACK `0x20` delivery after 67.8 s was reported, and another measured software log recorded 78.997 s. These are submission-to-USB-completion times, not proof of PAC processing latency. |
