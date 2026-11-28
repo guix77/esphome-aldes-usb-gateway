@@ -72,3 +72,7 @@ aldes_usb:
       name: Total cost
 substitutions:
   pac_timezone: Europe/Paris
+
+ota:
+- platform: esphome
+  encryption: {}

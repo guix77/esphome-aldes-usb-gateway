@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Actual ESPHome adapter, state machine and USB driver with fake platform I/O.
 #include "aldes_usb.h"
+#define USE_ALDES_USB_WEB_UPDATE
+#include "guarded_update.h"
 #include "fixtures/write_readbacks.h"
 #include "fixtures/secondary_captures.h"
 #include "usb_descriptors.h"
@@ -48,6 +50,7 @@ struct Fixture {
   uint8_t acquisition() const {return acquisition_phase_;}
   uint8_t journal() const {return return_journal_.phase;}
   bool suspended() const {return acquisition_suspended_;}
+  void pending_return_for_test(bool pending) {return_journal_.phase=pending?1:0;}
   bool reload_limits() {return load_limits_();}} gateway;
  ObservedSensor candidate;TestZoneClimate climate;
  esphome::text_sensor::TextSensor status,last_command,last_message;esphome::binary_sensor::BinarySensor available;
@@ -390,25 +393,28 @@ static void test_report21_entities(){
   auto depart=fat(2026,7,10,12,0,0),ret=fat(2026,11,26,12,0,0);
   for(unsigned i=0;i<4;i++){report.bytes[5+i]=depart>>(8*i);report.bytes[9+i]=ret>>(8*i);}
   report.bytes[82]=2;report.bytes[73]=24;seal(report.bytes.data(),report.size);
-  setenv("TZ","UTC0",1);tzset();receive(f.gateway,report,100);
+  source.valid=false;receive(f.gateway,report,50);
+  assert(!clock.has_state() && !departure.has_state() && !return_date.has_state());
+  source.valid=true;
+  setenv("TZ","UTC0",1);tzset();receive(f.gateway,report,1100);
   assert(departure.state=="2026-07-10T12:00:00Z" && return_date.state=="2026-11-26T12:00:00Z");
   assert(clock.state=="2026-11-26T12:34:56Z" && level.state==24 && ecs.has_state());
   const auto clock_count=clock.publications,climate_count=f.climate.publications,departure_count=departure.publications;
-  receive(f.gateway,report,1100);assert(clock.publications==clock_count && f.climate.publications==climate_count && departure.publications==departure_count);
-  setenv("TZ","CET-1CEST,M3.5.0,M10.5.0/3",1);tzset();receive(f.gateway,report,2200);
+  receive(f.gateway,report,2200);assert(clock.publications==clock_count && f.climate.publications==climate_count && departure.publications==departure_count);
+  setenv("TZ","CET-1CEST,M3.5.0,M10.5.0/3",1);tzset();receive(f.gateway,report,3300);
   assert(clock.state=="2026-11-26T11:34:56Z");
   assert(departure.state=="2026-07-10T10:00:00Z" && return_date.state=="2026-11-26T11:00:00Z");
   stamp=fat(2026,7,1,12,0,0);for(unsigned i=0;i<4;i++)report.bytes[77+i]=stamp>>(8*i);
-  seal(report.bytes.data(),report.size);receive(f.gateway,report,3300);assert(clock.state=="2026-07-01T10:00:00Z");
+  seal(report.bytes.data(),report.size);receive(f.gateway,report,4400);assert(clock.state=="2026-07-01T10:00:00Z");
   stamp=fat(2026,3,29,2,30,0);for(unsigned i=0;i<4;i++)report.bytes[77+i]=stamp>>(8*i);
-  seal(report.bytes.data(),report.size);receive(f.gateway,report,4400);assert(!clock.has_state());
+  seal(report.bytes.data(),report.size);receive(f.gateway,report,5500);assert(!clock.has_state());
   const auto invalid_date=fat(2025,2,29,12,0,0);for(unsigned i=0;i<4;i++)report.bytes[5+i]=invalid_date>>(8*i);
   report.bytes[82]=3;report.bytes[73]=101;for(unsigned i=77;i<81;i++)report.bytes[i]=0;
-  seal(report.bytes.data(),report.size);receive(f.gateway,report,5500);
+  seal(report.bytes.data(),report.size);receive(f.gateway,report,6600);
   assert(!clock.has_state() && !ecs.has_state() && !level.has_state() && !departure.has_state() && return_date.has_state() && f.available.state);
   for(unsigned i=5;i<13;i++)report.bytes[i]=0;seal(report.bytes.data(),report.size);
-  receive(f.gateway,report,6600);assert(!departure.has_state() && !return_date.has_state());
-  time_at(67000);f.gateway.loop();assert(!clock.has_state() && !departure.has_state() && !return_date.has_state() && !f.available.state);
+  receive(f.gateway,report,7700);assert(!departure.has_state() && !return_date.has_state());
+  time_at(69000);f.gateway.loop();assert(!clock.has_state() && !departure.has_state() && !return_date.has_state() && !f.available.state);
   setenv("TZ","UTC0",1);tzset();
  }
  clean();
@@ -1191,6 +1197,35 @@ static void test_logging_modes() {
   assert(!fake_deferred && !f.gateway.session().pending());
  }
 }
+static void test_web_update_admission(){
+ clean();{
+  Fixture f(true);esphome::http_request::HttpRequestUpdate native;esphome::http_request::OtaHttpRequestComponent ota;
+  GuardedUpdate update;update.set_gateway(&f.gateway);update.set_updater(&native);update.set_ota(&ota);update.setup();
+  update.perform(true);assert(native.installs==0); // no manifest, even force
+  native.available();f.gateway.pending_return_for_test(true);
+  update.perform(false);assert(native.installs==0); // inherited durable return
+  f.gateway.pending_return_for_test(false);
+  update.check();assert(native.checks==1);
+  native.available();assert(update.update_info.latest_version=="test");
+  receive(f.gateway,frame(),100);receive(f.gateway,frame(),1100);
+  f.gateway.request_setpoint(0,24.0f);assert(fake_deferred);
+  update.perform(false);assert(native.installs==0); // USB/command ownership
+ }
+ clean();{
+  Fixture f(true);esphome::http_request::HttpRequestUpdate native;esphome::http_request::OtaHttpRequestComponent ota;
+  GuardedUpdate update;update.set_gateway(&f.gateway);update.set_updater(&native);update.set_ota(&ota);update.setup();native.available();
+  receive(f.gateway,frame(),100);receive(f.gateway,frame(),1100);
+  update.perform(false);assert(native.installs==1 && update.state==esphome::update::UPDATE_STATE_INSTALLING);
+  const auto before=in_count();f.gateway.request_setpoint(0,24.0f);
+  assert(!fake_deferred && in_count()==before && !f.gateway.request_acquisition(0x24));
+  assert(!f.gateway.request_ack(0x21) && !f.gateway.request_usb_reset() && !f.gateway.request_usb_reconnect());
+  f.gateway.request_debug_k1(true);assert(!fake_deferred && in_count()==before);
+  assert(!f.gateway.begin_firmware_update());
+  update.on_ota_state(esphome::ota::OTA_ERROR,0,1);native.available();
+  f.gateway.request_setpoint(0,24.0f);assert(fake_deferred); // failure releases lock
+ }
+ clean();
+}
 int main(){
  uint8_t n;driver=usbd_app_driver_get_cb(&n);
  test_logging_modes();
@@ -1211,7 +1246,7 @@ int main(){
  test_manual_pong();
  test_direct23_and_ack();
 
- test_rx_clock_races();test_no_fan_modes();test_full_reset();test_report21_entities();test_rejections();
+ test_web_update_admission();test_rx_clock_races();test_no_fan_modes();test_full_reset();test_report21_entities();test_rejections();
  clean();{
   Fixture f;assert(std::isnan(f.climate.target_temperature) && !f.climate.has_state());stable(f.gateway);
   assert(f.climate.target_temperature==22 && f.available.state && f.status.state=="ready_read_only");

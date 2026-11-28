@@ -154,7 +154,9 @@ over a simplistic repository-wide license badge.
 This scope preserves the upstream permission conditions, including attribution,
 license and modification notices. ESPHome, ESP-IDF, TinyUSB and other linked
 libraries retain their own licenses. The source release is not a promise that a
-redistributed binary has only MIT obligations; no generic binaries are published.
+redistributed binary has only MIT obligations. Web distribution artifacts carry
+LICENSE, NOTICE and collected license/notice files from the actual ESPHome,
+ESP-IDF and build-component dependencies under `licenses/`.
 
 Official configuration references: [ESPHome packages](https://esphome.io/components/packages/),
 [external components](https://esphome.io/components/external_components/) and

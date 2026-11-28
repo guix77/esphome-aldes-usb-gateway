@@ -44,7 +44,7 @@ class ESPPreferenceObject {
  private:uint32_t key_;
 };
 inline uint32_t millis() { return uint32_t(esp_timer_get_time()/1000)+uint32_t(fake_millis_bias); }
-namespace setup_priority { constexpr float BUS=1000; }
+namespace setup_priority { constexpr float BUS=1000, AFTER_WIFI=200; }
 class Component {
  public:
   virtual ~Component()=default;

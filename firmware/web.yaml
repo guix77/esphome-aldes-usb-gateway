@@ -1,0 +1,92 @@
+# Public precompiled firmware: no credentials or per-device API key in this file.
+substitutions:
+  model: AIR
+  variant: air-3
+  zone_count: '3'
+  device_name: aldes-air
+  release_version: 0.1.0
+  distribution_url: https://guix77.github.io/esphome-aldes-usb-gateway
+packages:
+  base: !include ../packages/base.yaml
+  zones: !include ../packages/zones.yaml
+esphome:
+  name_add_mac_suffix: true
+  project:
+    name: guix77.aldes-${variant}
+    version: ${release_version}
+logger:
+  baud_rate: 115200
+wifi: {}
+  # Credentials are provisioned over the separate USB/UART connector.
+api:
+  encryption: {}
+provisioning:
+  timeout: 10min
+improv_serial:
+http_request:
+  verify_ssl: true
+  buffer_size_rx: 2048
+# Replace the base package's keyed ESPHome upload endpoint.
+ota:
+  - platform: http_request
+    id: web_ota
+update:
+  - platform: http_request
+    id: native_updater
+    internal: true
+    source: ${distribution_url}/firmware/${variant}/manifest.json
+    ota_id: web_ota
+  - platform: aldes_usb
+    name: Firmware update
+    id: firmware_update
+    aldes_usb_id: gateway
+    updater_id: native_updater
+    ota_id: web_ota
+time:
+  - platform: homeassistant
+    id: pac_time
+    # Omit timezone: HA supplies its timezone and DST rules at runtime.
+aldes_usb:
+  id: gateway
+  model: ${model}
+  developer_mode: false
+  allow_writes: true
+  automatic_recovery: false
+  raw_logging: false
+  energy_poll_interval: 15min
+  secondary_polling:
+    enabled: false
+    allow_temporary_setpoint_return: false
+  time_id: pac_time
+  pac_clock:
+    name: PAC clock
+  vacation_departure:
+    name: Vacation departure
+  vacation_return:
+    name: Vacation return
+  clear_vacation:
+    name: Clear vacation
+  air_mode:
+    name: Global air mode
+  last_message:
+    name: Last message
+  diagnostics:
+    usb_mounted:
+      name: USB mounted
+    data_available:
+      name: PAC data available
+    writes_available:
+      name: Writes available
+  secondary:
+    cooling_energy:
+      name: Cooling energy
+    heating_energy:
+      name: Heating energy
+    total_energy:
+      name: Total energy
+    cooling_cost:
+      name: Cooling cost
+    heating_cost:
+      name: Heating cost
+    total_cost:
+      name: Total cost

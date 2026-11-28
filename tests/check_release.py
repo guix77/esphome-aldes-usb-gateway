@@ -72,6 +72,8 @@ for name in ('README.md','README.fr.md','README.es.md','README.pt.md','README.it
     badge = re.search(r'\[!\[Buy Me a Coffee\]\(https://img\.shields\.io/[^)]+\)\]\(https://buymeacoffee\.com/guix77\)', body)
     first_section = body.find('\n## ')
     require(badge is not None and 0 < badge.start() < first_section, f'{name}: funding badge position')
+    require('<div align="center">\n\n[![Buy Me a Coffee]' in body, f'{name}: centered funding badge')
+    require('Buy_Me_a_Coffee-FFDD00?' in body, f'{name}: funding badge style')
     require(len(re.findall(r'^## ',body,re.M)) == 5, f'{name}: entry point hierarchy')
     links = set(re.findall(r'\]\(([^)]+)\)',body))
     if readme_links is None: readme_links = links
@@ -91,7 +93,7 @@ entities.update('secondary.'+k for k in ns['SECONDARY_SENSORS'])
 entities.update('secondary.program_'+p+suffix for p in 'abcd' for suffix in ('','_schedule'))
 entities.update(ns['ACQUISITION_BUTTONS'])
 entities.update('discovery.'+k for k in ns['DISCOVERY_SENSORS'])
-entities.update(('discovery.capture_status','discovery.usb_mounted'))
+entities.update(('discovery.capture_status','discovery.usb_mounted','web.firmware_update'))
 entities.update('effective_'+k for k in ns['LIMIT_KEYS'])
 def optional_key(node):
     if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)

@@ -231,3 +231,11 @@ from NVS. A disconnected API independently makes them unavailable in HA.
 | `send_break` <!-- entity: discovery.send_break --> | USB driver: CDC SEND_BREAK requests; integer, no unit/device/statistical class | Session counter; Diagnostic, enabled; reset on firmware reboot, no lifetime-history claim |
 
 Raw payloads and boot replay are logs, not HA entities; see the [Discovery guide](discovery.md). Unknown K7–K10 words and report24 55–56 have no entities. Their hypotheses remain in the report byte maps.
+
+## Web firmware update
+
+| Key | Availability and behaviour |
+| --- | --- |
+| `web.firmware_update` <!-- entity: web.firmware_update --> | Web firmware only; native HA Update entity wrapping the internal HTTP updater. Refuses installation while T.One is busy or a durable return is unresolved. Commands and polling pause during installation; failure releases the lock. No permission switch. |
+
+Web firmware exposes only the 0x21 user controls and 0x26 energy/cost data, plus basic availability. It does not expose the advanced package's acquisition buttons, tariff fields or technical measurements.

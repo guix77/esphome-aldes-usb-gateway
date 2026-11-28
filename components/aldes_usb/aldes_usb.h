@@ -116,6 +116,8 @@ class AldesUSB : public Component {
   void loop() override;
   void dump_config() override;
   void on_shutdown() override;
+  bool begin_firmware_update();
+  void end_firmware_update() { firmware_update_ = false; }
   float get_setup_priority() const override { return setup_priority::BUS; }
   void set_developer_mode(bool value) { developer_mode_ = value; }
   void set_allow_writes(bool value) { allow_writes_ = value; }
@@ -214,6 +216,7 @@ class AldesUSB : public Component {
   ObservedSensor *active_temperature_setback_{nullptr};
   ObservedTextSensor *valve_routing_{nullptr};
   ObservedTextSensor *vacation_departure_{nullptr}, *vacation_return_{nullptr}, *pac_clock_{nullptr};
+  bool firmware_update_{false};
   time::RealTimeClock *time_source_{nullptr};
   protocol::Framer framer_{};
   protocol::Session session_{};

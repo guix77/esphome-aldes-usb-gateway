@@ -43,3 +43,7 @@ aldes_usb:
     name: USB CDC send break requests
 esphome:
   friendly_name: Aldes USB Discovery
+
+ota:
+- platform: esphome
+  encryption: {}

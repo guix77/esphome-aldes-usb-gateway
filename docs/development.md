@@ -242,3 +242,14 @@ compile Discovery without linking T.One protocol sources. Reference compilation
 now includes a fifth Discovery configuration. Removed `experimental_report21`
 and `secondary.unknown_sensor_55_56` definitions must be removed from old test YAML;
 unknown application mappings remain documentation-only.
+
+## Web distribution validation
+
+Run `python3 scripts/build-web.py --validate-only` for the fourteen resolved
+AIR/AquaAIR variants, and `python3 tests/test_native_time.py` inside the pinned
+ESPHome environment for actual ESPHome DST/calendar conversion tests.
+`python3 scripts/build-web.py` compiles and assembles the local site and binaries
+under `build/web-site`; it never uploads. See the [Web guide](web-installation.md)
+for the distribution boundary, provisioning and remaining hardware checks.
+The native component suite tests update admission, command blocking and error
+release against the actual admission adapter with fake HTTP/platform I/O.

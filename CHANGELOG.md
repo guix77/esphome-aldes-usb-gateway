@@ -2,6 +2,9 @@
 
 ## 0.1.0
 
+- Standard AIR/AquaAIR Web firmware variants, browser Wi-Fi provisioning, individual native API keys and managed HTTPS OTA with controller admission. Dynamic Home Assistant timezone; timestamps unavailable before time synchronization.
+
+
 First public release, prepared against ESPHome 2026.11.0.
 
 - Local ESP32-S3/ESP-IDF USB gateway for T.One AIR; experimental AquaAIR decoding.
@@ -12,7 +15,7 @@ First public release, prepared against ESPHome 2026.11.0.
 - Version-pinned AIR and AquaAIR packages, local secrets, configurable zones and
   optional developer package; complete checkout examples retained.
 - Native ASan/UBSan tests, schema/package validation and five reference firmware
-  builds in GitHub Actions; no generic precompiled firmware distribution.
+  builds in GitHub Actions, plus fourteen standard Web firmware variants.
 - Complete English technical reference and equivalent EN/FR/ES/PT/IT introductions.
 - Strictly passive Discovery profile with an independent adapter, compile-time
   transport TX prohibition, pre-framing raw capture, native HA diagnostics and JSONL export.

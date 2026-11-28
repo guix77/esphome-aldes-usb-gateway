@@ -1,45 +1,54 @@
-# ESPHome Aldes USB Gateway
+# ESPHome Aldes USB gateway
 
 [English](README.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português](README.pt.md) · [Italiano](README.it.md)
 
-Una pasarela USB independiente para la interoperabilidad local entre los equipos Aldes compatibles y Home Assistant, con un ESP32-S3 y ESPHome. Consulte temperaturas y consumos y controle opcionalmente su instalación sin la nube de Aldes. Este proyecto no está afiliado, respaldado ni patrocinado por Aldes.
+Una pasarela USB independiente que conecta los equipos Aldes compatibles con Home Assistant en local, mediante un ESP32-S3 y ESPHome. Consulte temperaturas y consumos y controle su instalación sin la nube de Aldes. Este proyecto no está afiliado, respaldado ni patrocinado por Aldes.
 
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-Support-FFDD00?logo=buymeacoffee&logoColor=000000)](https://buymeacoffee.com/guix77)
+<div align="center">
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?logo=buymeacoffee&logoColor=000000)](https://buymeacoffee.com/guix77)
+
+</div>
 
 ## Hardware y compatibilidad
 
-Necesita un **[ESP32-S3 DevKitC-1 con módulo WROOM-1 N16R8](https://www.amazon.fr/dp/B0DMN5T1GQ?tag=guix77-21)** (enlace de afiliado) (16 MB flash, 8 MB PSRAM octal), un cable USB de datos y ESPHome Device Builder o CLI. La versión ESPHome de referencia es **2026.11.0**. Identifique ambos puertos: **USB/UART para la primera instalación**, **USB nativo/OTG para la bomba**. Compruebe la alimentación en la guía de instalación.
+Necesita una **[ESP32-S3 DevKitC-1 con módulo WROOM-1 N16R8](https://www.amazon.fr/dp/B0DMN5T1GQ?tag=guix77-21)** (enlace de afiliado), con 16 MB de flash y 8 MB de PSRAM, y un cable USB de datos.
 
-- **T.One AIR:** validado en una instalación de tres termostatos K1–K3, en los escenarios documentados.
-- **T.One AquaAIR:** experimental, sin validación equivalente en hardware. Refrigeración y K4–K6 tampoco tienen una cualificación equivalente.
-- **Otros equipos Aldes, incluido T.Flow:** no se anuncia soporte de control. Los usuarios avanzados pueden explorar su interfaz USB con Discovery.
+- **T.One AIR:** validado en una instalación con tres termostatos, K1–K3.
+- **T.One AquaAIR:** experimental. La refrigeración y K4–K6 tampoco tienen una validación física equivalente.
+- **Otros equipos Aldes, incluido T.Flow:** exploración con Discovery; no se anuncia soporte de control.
 
-Consulte la [compatibilidad y los límites de validación](docs/compatibility.md) antes de conectar el equipo.
+Consulte la [compatibilidad detallada](docs/compatibility.md).
 
 ## Instalación
 
-1. Elija la [configuración AIR](examples/air.yaml) o la [configuración AquaAIR experimental](examples/aquaair.yaml).
-2. Adapte el nombre del dispositivo, número y nombres de termostatos y zona horaria; guarde Wi-Fi y una clave API única en su archivo local `secrets.yaml`.
-3. Siga la [guía de instalación](docs/installation.md) para Device Builder o CLI, primera instalación por USB/UART y actualizaciones por red.
+Instale desde un ordenador con Chrome o Edge, sin ESPHome Device Builder ni herramientas de línea de comandos. Se requiere Home Assistant 2026.11 o posterior.
 
-Los ejemplos usan paquetes remotos fijados por versión. La etiqueta pública debe existir para cargarlos; hay ejemplos locales para desarrollo. Empiece en solo lectura: las escrituras están desactivadas por defecto. Para actualizar, conserve el mismo YAML local, cambie la etiqueta del paquete, valide, compile e instale.
+1. Mantenga la bomba desconectada de la placa. Conecte el ordenador al puerto **COM** (USB/UART) de la placa recomendada.
+2. Abra el [instalador Web](https://guix77.github.io/esphome-aldes-usb-gateway/), seleccione AIR o AquaAIR y el número de termostatos configurados.
+3. Pulse **Connect**, seleccione el puerto de la placa e instale el firmware.
+4. Introduzca los datos de su red Wi-Fi en el instalador.
+5. En Home Assistant, añada el dispositivo ESPHome descubierto. Se configura automáticamente una clave de cifrado individual; la zona horaria también procede de Home Assistant.
+6. Desconecte el ordenador y conecte el puerto **USB** (USB nativo/OTG) de la placa al puerto USB de la bomba con el cable de datos. Espere la conexión y compruebe las temperaturas antes de controlar el equipo.
 
-## Funciones de uso diario
+No combine fuentes de alimentación sin comprobar el cableado. Consulte las [precauciones de alimentación](docs/hardware-validation.md#usb-and-power). Para resolver problemas o reinstalar, consulte la [guía Web detallada](docs/web-installation.md).
 
-- Termostatos y temperaturas por zona, modo Air global, apagado individual y restauración de una consigna confirmada.
-- Adquisición energética cada 15 minutos, estimaciones de costes del equipo, programas semanales de solo lectura e información/acciones de vacaciones compatibles.
-- Lecturas técnicas bajo demanda, con permisos explícitos cuando sea necesario cambiar temporalmente K1 para volver al funcionamiento normal.
+## Uso y actualizaciones
 
-Las funciones dependen del modelo y la evidencia de hardware. Los costes pueden recalcularse al cambiar tarifas: no son facturas históricas. No se deduce la posición física de las compuertas. Consulte [configuración](docs/configuration.md), [entidades](docs/entities.md) y [protecciones de adquisición](docs/automatic-acquisition.md).
+El firmware Web ofrece controles de usuario, temperaturas de zona, modo Air, información y cancelación de vacaciones, y lecturas de energía y costes de la bomba. Las lecturas energéticas se solicitan cada 15 minutos. Los costes son estimaciones de la bomba, no facturas históricas.
 
-## Uso avanzado, Discovery y desarrollo
+Los controles están habilitados con las protecciones del controlador. El firmware Web no incluye herramientas de desarrollo, adquisiciones técnicas avanzadas ni cambios temporales automáticos de K1.
 
-**Discovery** captura los datos USB brutos recibidos y diagnósticos USB, con transmisión de aplicación prohibida. No implementa T.Flow ni otro protocolo de aplicación. Use la [guía Discovery](docs/discovery.md) y la [configuración Discovery](examples/discovery.yaml); cada dispositivo conserva un único YAML local y elige un perfil.
+Instale las actualizaciones propuestas mediante la entidad **Firmware update** de Home Assistant. Conservan el modelo, el número de zonas, el Wi-Fi y la clave API. Si la pasarela está ocupada, espere antes de reintentar. Para cambiar de modelo o de número de zonas, vuelva a utilizar el instalador Web.
 
-Para investigar el protocolo, consulte [análisis del protocolo](docs/protocol-analysis.md), mapas exhaustivos y capturas anonimizadas. Para modificar código, usar ejemplos completos y ejecutar pruebas, vea [desarrollo](docs/development.md) y [arquitectura](docs/architecture.md).
+## Uso avanzado y desarrollo
+
+Para personalizar la configuración o acceder a funciones avanzadas, utilice los [paquetes ESPHome](docs/installation.md). Las [opciones de configuración](docs/configuration.md) y el [catálogo de entidades](docs/entities.md) se documentan por separado.
+
+**[Discovery](docs/discovery.md)** permite observar datos USB de otros equipos Aldes sin transmisión de aplicación. Para contribuir al conocimiento del protocolo o al código, consulte el [análisis del protocolo](docs/protocol-analysis.md) y la [guía de desarrollo](docs/development.md).
 
 ## Contribuciones y licencia
 
-Se aceptan contribuciones y observaciones en cualquier idioma. Use Issues para errores reproducibles y propuestas técnicas, Discussions cuando estén habilitadas para investigación y foros comunitarios para ayuda general. Código y documentación técnica común están en inglés. No se garantiza plazo de respuesta ni soporte individual. Consulte [contribuciones](CONTRIBUTING.md), [changelog](CHANGELOG.md) e [índice documental](docs/README.md).
+Las contribuciones y observaciones son bienvenidas. Consulte las [contribuciones](CONTRIBUTING.md), el [changelog](CHANGELOG.md) y el [índice documental](docs/README.md).
 
-Trabajo original: MIT, Copyright (c) 2026 Guillaume Duveau. Los elementos derivados de Apache-2.0 conservan licencia y atribuciones. Vea [LICENSE](LICENSE), [NOTICE](NOTICE) y [procedencia](docs/references.md).
+Trabajo original: MIT, Copyright (c) 2026 Guillaume Duveau. El material derivado de trabajos Apache-2.0 conserva su licencia y atribuciones: [LICENSE](LICENSE), [NOTICE](NOTICE), [créditos y referencias](docs/references.md).

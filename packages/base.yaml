@@ -31,8 +31,5 @@ logger:
   level: INFO
 api:
   reboot_timeout: 0s
-ota:
-- platform: esphome
-  encryption: {}
 substitutions:
   device_name: aldes-gateway

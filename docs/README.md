@@ -18,3 +18,5 @@ material is in English; the five top-level READMEs provide equivalent introducti
 
 Historical experiments are observations on the named installation, not installation
 instructions or claims that all Aldes devices implement the same protocol.
+
+- [Web installation and managed OTA](web-installation.md): standard precompiled AIR/AquaAIR firmware, native provisioning and timezone.

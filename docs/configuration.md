@@ -127,3 +127,11 @@ See official [packages](https://esphome.io/components/packages/),
 [external components](https://esphome.io/components/external_components/).
 
 Discovery configuration uses only `profile`, `id`, `capture_status`, `usb_mounted`, its USB counter keys and standard component options. See the [complete entity list](entities.md#discovery-only-usb-diagnostics) and [profile guide](discovery.md). It cannot be combined with an AIR/AquaAIR or developer package.
+
+## Standard Web firmware
+
+The [Web distribution](web-installation.md) is a separate precompiled configuration.
+It enables validated user writes, fixes the selected model/zone count and omits all
+advanced acquisition buttons and temporary K1 return. Its timezone comes from Home
+Assistant; custom packages retain the explicit `pac_timezone` option. No runtime
+permission selector is added.

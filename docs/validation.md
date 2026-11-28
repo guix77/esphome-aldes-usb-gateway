@@ -690,3 +690,43 @@ or on T.Flow. A targeted check of enumeration, raw capture/export, reconnect and
 capture-loss reporting remains necessary before claiming that qualification.
 GitHub Actions execution and resolution of the real public release tag also remain
 publication checks; local compilation does not satisfy those external checks.
+
+## Standard Web distribution — local software validation
+
+The standard Web configuration was validated on ESPHome 2026.11.0 for fourteen
+AIR/AquaAIR variants (0–6 zones). Resolved YAML assertions verify writes enabled,
+developer/recovery/secondary polling and temporary K1 return disabled, no technical
+acquisition buttons, no credentials/static API key, dynamic HA timezone and TLS
+verification. All fourteen Web firmware variants compiled without compiler warnings.
+The first variants were rebuilt after the final admission guards; source fingerprints
+were compared with the final checkout. The five AIR/AquaAIR/Discovery reference
+configurations also compiled without warnings and their source hashes match.
+
+The complete Web artifact check passed: model/zone channels, manifest versions,
+factory/app image correspondence, OTA checksums, source fingerprints, project and
+dependency license notices, and current site files. The browser UI was checked
+locally both with missing artifacts (installation unavailable) and with generated
+AIR/AquaAIR manifests (correct version/zone selection and Connect button). No serial
+connection or browser flash was attempted. GitHub Pages has not been deployed.
+
+The native ASan/UBSan suites passed, including the actual update admission adapter:
+unknown forced update refused, active command and inherited return journal refused,
+new commands/ACK/debug/reset/acquisition blocked while admitted, and release after
+OTA error. The HTTP updater and platform are test doubles in this native suite;
+firmware compilation separately covers the actual ESPHome integration.
+
+The installed ESPHome time.cpp and posix_tz.cpp passed a separate native conversion
+test covering UTC, winter/summer dates, the spring gap, the autumn repeated hour
+(standard-time interpretation), and replacement of timezone rules at runtime. The
+component suite verifies timestamps remain unavailable with an invalid time source.
+Explicit-timezone packages retain their existing configuration.
+
+The 57 component-schema cases and 39 existing package cases passed, as did all
+fourteen Web policy cases. Release checks passed for 400 complete captures, 33
+Markdown files and 117 entity keys; Python syntax and whitespace checks passed.
+
+These are software results only. First Wi-Fi/API provisioning on two real boards,
+individual keys, OTA credential persistence, interrupted OTA, reconnect behaviour
+and the actual PAC session still require targeted hardware qualification. No device
+was contacted or flashed. Public-tag resolution and GitHub Actions execution remain
+external publication checks.

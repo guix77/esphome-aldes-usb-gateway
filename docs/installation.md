@@ -1,5 +1,10 @@
 # Installation and updates
 
+For standard browser installation without Device Builder or CLI, see the
+[Web installation guide](web-installation.md). The package instructions below
+retain explicit permissions and optional advanced features.
+
+
 Use ESPHome Device Builder or ESPHome CLI **2026.11.0**, the reference version
 used by CI. No custom Docker setup is required. Install ESPHome using its
 [official guide](https://esphome.io/guides/installing_esphome/).
@@ -82,7 +87,7 @@ entity names, secrets and a copy of the previous local YAML. To roll back, resto
 the old package tag and YAML, then compile and install that version. Rollback is
 an explicit firmware operation, not an automatic settings replay. The package
 uses ESPHome OTA encryption derived from the locally configured API key; retain
-that key for future updates. No generic precompiled binaries are distributed.
+that key for future updates. Standard precompiled variants use the separate [Web distribution](web-installation.md); the package procedure above builds your personal configuration.
 
 For updates while the PAC is connected, first use **Resume normal operation**,
 wait for a fresh normal 0x21 and no pending command/restoration, then update.

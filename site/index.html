@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESPHome Aldes USB gateway — install</title>
+<style>
+:root{color-scheme:light dark;font:18px/1.6 system-ui}body{max-width:760px;margin:3rem auto;padding:0 1rem}h1{line-height:1.2}label{display:block;margin:1rem 0}select{font:inherit;padding:.3rem}aside{border-left:4px solid #e6a23c;padding-left:1rem}a{color:#4189db}small{display:block}
+</style>
+<h1>ESPHome Aldes USB gateway</h1>
+<p>An independent USB gateway for local interoperability between supported Aldes equipment and Home Assistant.</p>
+<p><a href="https://github.com/guix77/esphome-aldes-usb-gateway">Documentation in English, français, español, português and italiano</a></p>
+<h2>Hardware and compatibility</h2>
+<p>Use an ESP32-S3 DevKitC-1 with WROOM-1 N16R8, a USB data cable and a desktop browser supporting Web Serial.</p>
+<aside>T.One AIR has been tested on one three-zone installation. AquaAIR is experimental; cooling and K4–K6 do not have equivalent hardware qualification. This installer does not support T.Flow or Discovery.</aside>
+<h2>Install</h2>
+<ol><li>Read the <a href="https://github.com/guix77/esphome-aldes-usb-gateway/blob/main/docs/web-installation.md">installation and power instructions</a>. Disconnect the PAC before initial installation.</li><li>Connect your computer to the recommended board’s <strong>COM</strong> port (USB/UART). Select the exact model and number of configured thermostats.</li><li>Install the firmware, then enter Wi-Fi credentials in the installer.</li><li>Add the discovered ESPHome device in Home Assistant 2026.11 or newer. Home Assistant provisions an individual encryption key and supplies its timezone.</li><li>Connect the board’s <strong>USB</strong> port (native USB/OTG) to the PAC as documented. Rename entities in Home Assistant if desired.</li></ol>
+<label>Equipment <select id="model"><option value="air">T.One AIR</option><option value="aquaair">T.One AquaAIR — experimental</option></select></label>
+<label>Configured zones <select id="zones"><option>0</option><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+<p>Validated user controls are enabled. Developer tools, technical report acquisitions and automatic temporary K1 changes are absent. Energy readings and PAC-provided cost estimates remain available.</p>
+<p id="status" role="status">Checking firmware availability…</p>
+<esp-web-install-button id="installer" hidden></esp-web-install-button>
+<h2>Updates and recovery</h2>
+<p>Install offered firmware updates from the device’s Firmware update entity in Home Assistant. Updates keep the same model and zone count, Wi-Fi credentials and individual API key. Installation is refused while the gateway is busy. Changing model or zone count requires another browser installation.</p>
+<p>An erase/reinstallation can clear credentials and gateway state. Do not erase a gateway with an unresolved operation. Follow the recovery instructions before reusing a board previously running an advanced configuration.</p>
+<p>Advanced users can use the versioned ESPHome packages and complete examples instead. Keep a backup of Home Assistant, including its encryption-key storage.</p>
+<p><a href="LICENSE">License</a> · <a href="NOTICE">Credits and notices</a> · <a href="https://github.com/guix77/esphome-aldes-usb-gateway/blob/main/docs/references.md">Dependency licenses and provenance</a></p>
+<small>This project is not affiliated with, endorsed by, or sponsored by Aldes.</small>
+<script type="module" src="https://unpkg.com/esp-web-tools@10.1.0/dist/web/install-button.js?module"></script>
+<script type="module">
+const model=document.querySelector('#model'),zones=document.querySelector('#zones'),button=document.querySelector('#installer'),status=document.querySelector('#status');
+let request=0;
+async function choose(){const current=++request;button.hidden=true;const url=`firmware/${model.value}-${zones.value}/manifest.json`;try{const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error();const manifest=await response.json();if(current!==request)return;button.setAttribute('manifest',url);button.hidden=false;status.textContent=`Version ${manifest.version} — ${model.value.toUpperCase()}, ${zones.value} zones`; }catch{if(current===request)status.textContent='Firmware unavailable. Published release artifacts are required before installation.';}}
+model.addEventListener('change',choose);zones.addEventListener('change',choose);choose();
+</script>
+</html>

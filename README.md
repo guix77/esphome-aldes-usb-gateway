@@ -1,45 +1,54 @@
-# ESPHome Aldes USB Gateway
+# ESPHome Aldes USB gateway
 
 [English](README.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português](README.pt.md) · [Italiano](README.it.md)
 
-An independent USB gateway for local interoperability between supported Aldes equipment and Home Assistant, using an ESP32-S3 and ESPHome. Read temperatures and energy consumption, and optionally control your installation without the Aldes cloud. This project is not affiliated with, endorsed by, or sponsored by Aldes.
+An independent USB gateway connecting supported Aldes equipment to Home Assistant locally, using an ESP32-S3 and ESPHome. Read temperatures and energy consumption, and control your installation without the Aldes cloud. This project is not affiliated with, endorsed by, or sponsored by Aldes.
 
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-Support-FFDD00?logo=buymeacoffee&logoColor=000000)](https://buymeacoffee.com/guix77)
+<div align="center">
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?logo=buymeacoffee&logoColor=000000)](https://buymeacoffee.com/guix77)
+
+</div>
 
 ## Hardware and compatibility
 
-You need an **[ESP32-S3 DevKitC-1 with a WROOM-1 N16R8 module](https://www.amazon.fr/dp/B0DMN5T1GQ?tag=guix77-21)** (affiliate link) (16 MB flash, 8 MB octal PSRAM), a USB data cable, and ESPHome Device Builder or CLI. The reference ESPHome version is **2026.11.0**. Identify the board’s two connectors: **USB/UART for initial installation**, **native USB/OTG for the PAC**. Check the power arrangement in the installation guide.
+You need an **[ESP32-S3 DevKitC-1 with a WROOM-1 N16R8 module](https://www.amazon.fr/dp/B0DMN5T1GQ?tag=guix77-21)** (affiliate link), with 16 MB flash and 8 MB PSRAM, and a USB data cable.
 
-- **T.One AIR:** validated on one installation with three thermostats, K1–K3, within the documented scenarios.
-- **T.One AquaAIR:** experimental; no equivalent hardware validation. Cooling and K4–K6 also lack equivalent qualification.
-- **Other Aldes equipment, including T.Flow:** no control support claimed. Advanced users can explore its USB interface with Discovery.
+- **T.One AIR:** validated on one installation with three thermostats, K1–K3.
+- **T.One AquaAIR:** experimental. Cooling and K4–K6 also lack equivalent hardware validation.
+- **Other Aldes equipment, including T.Flow:** exploration with Discovery; no control support claimed.
 
-Check the [compatibility and validation limits](docs/compatibility.md) before connecting your equipment.
+See [detailed compatibility](docs/compatibility.md).
 
 ## Installation
 
-1. Choose the [AIR configuration](examples/air.yaml) or the experimental [AquaAIR configuration](examples/aquaair.yaml).
-2. Set your device name, thermostat count/names and timezone; keep Wi-Fi credentials and a unique API key in local `secrets.yaml`.
-3. Follow the [installation guide](docs/installation.md) for Device Builder or CLI, the first USB/UART installation and subsequent network updates.
+Install from a computer using Chrome or Edge, without ESPHome Device Builder or command-line tools. Home Assistant 2026.11 or newer is required.
 
-The examples use version-pinned remote packages. The public tag must exist before they resolve; local checkout examples are available for development. Start read-only: settings writes are disabled by default. Updates use the same local YAML: change the package release tag, validate, compile and install.
+1. Leave the PAC disconnected from the board. Connect your computer to the recommended board’s **COM** port (USB/UART).
+2. Open the [Web installer](https://guix77.github.io/esphome-aldes-usb-gateway/), select AIR or AquaAIR and the number of configured thermostats.
+3. Click **Connect**, select the board’s serial port, then install the firmware.
+4. Enter your Wi-Fi network credentials in the installer.
+5. In Home Assistant, add the discovered ESPHome device. An individual encryption key is configured automatically; the timezone also comes from Home Assistant.
+6. Disconnect the computer, then connect the board’s **USB** port (native USB/OTG) to the PAC’s USB port using the data cable. Wait for connection and check temperatures before controlling the equipment.
 
-## Everyday features
+Do not combine power supplies without checking the wiring. See the [power precautions](docs/hardware-validation.md#usb-and-power). For troubleshooting or reinstallation, see the [detailed Web guide](docs/web-installation.md).
 
-- Zone thermostats and temperatures, global Air mode, individual OFF and restoration of a confirmed target.
-- Energy acquisition every 15 minutes, equipment cost estimates, read-only weekly schedules and supported vacation information/actions.
-- On-demand technical readings, with explicit permissions where a temporary K1 change is needed to return to normal operation.
+## Use and updates
 
-Features depend on the selected model and hardware evidence. Costs can be recalculated after tariff changes; they are not historical bills. Physical damper position is not inferred. See [configuration](docs/configuration.md), [entities](docs/entities.md) and [safe acquisition behaviour](docs/automatic-acquisition.md).
+Web firmware provides user controls, zone temperatures, Air mode, vacation information and cancellation, plus PAC-provided energy and cost readings. Energy readings are requested every 15 minutes. Costs are PAC estimates, not historical bills.
 
-## Advanced use, Discovery and development
+Controls are enabled with the controller’s safety checks. Web firmware includes no developer tools, advanced technical acquisitions or automatic temporary K1 changes.
 
-**Discovery** captures raw received USB payloads and USB diagnostics, with application transmission prohibited. It does not implement T.Flow or another application protocol. Use the [Discovery guide](docs/discovery.md) and [Discovery configuration](examples/discovery.yaml); each device keeps a single local YAML and selects one profile.
+Install offered updates through the **Firmware update** entity in Home Assistant. They preserve model, zone count, Wi-Fi and API key. If the gateway is busy, wait before trying again. To change model or zone count, use the Web installer again.
 
-For protocol research, start with [protocol analysis](docs/protocol-analysis.md), the exhaustive report maps and anonymized captures. For local code changes, complete examples and automated tests, see [development](docs/development.md) and [architecture](docs/architecture.md).
+## Advanced use and development
 
-## Contributing and license
+For custom configuration or advanced features, use the [ESPHome packages](docs/installation.md). [Configuration options](docs/configuration.md) and the [entity catalogue](docs/entities.md) are documented separately.
 
-Contributions and observations are welcome in all languages. Use Issues for reproducible bugs and technical proposals, Discussions when enabled for research, and community forums for general installation help. Shared technical documentation and code are in English. No guaranteed response time or individual support commitment. See [contributing](CONTRIBUTING.md), [changelog](CHANGELOG.md) and the [documentation index](docs/README.md).
+**[Discovery](docs/discovery.md)** observes raw USB data from other Aldes equipment without application transmission. To contribute protocol knowledge or code, see [protocol analysis](docs/protocol-analysis.md) and the [development guide](docs/development.md).
 
-Original work: MIT, Copyright (c) 2026 Guillaume Duveau. Upstream-derived Apache-2.0 material retains its license and attribution. See [LICENSE](LICENSE), [NOTICE](NOTICE) and [provenance](docs/references.md).
+## Contributions and license
+
+Contributions and observations are welcome. See [contributing](CONTRIBUTING.md), the [changelog](CHANGELOG.md) and the [documentation index](docs/README.md).
+
+Original work: MIT, Copyright (c) 2026 Guillaume Duveau. Material derived from Apache-2.0 work retains its license and attribution: [LICENSE](LICENSE), [NOTICE](NOTICE), [credits and references](docs/references.md).
