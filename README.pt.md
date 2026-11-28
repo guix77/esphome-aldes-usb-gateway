@@ -4,6 +4,10 @@
 
 Uma gateway USB independente que liga equipamentos Aldes compatíveis ao Home Assistant localmente, com um ESP32-S3 e ESPHome. Consulte temperaturas e consumos e controle a instalação sem a nuvem Aldes. Este projeto não é afiliado, apoiado ou patrocinado pela Aldes.
 
+Dediquei várias centenas de horas de trabalho e investi em material para este projeto e os seus predecessores, [homeassistant-aldes](https://github.com/guix77/homeassistant-aldes) e [esphome-aldes-tone](https://github.com/guix77/esphome-aldes-tone).
+
+Se quiser apoiar o meu trabalho e contribuir para futuros desenvolvimentos, pode oferecer-me um café.
+
 <div align="center">
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?logo=buymeacoffee&logoColor=000000)](https://buymeacoffee.com/guix77)

@@ -4,7 +4,7 @@ substitutions:
   variant: air-3
   zone_count: '3'
   device_name: aldes-air
-  release_version: 0.1.0
+  release_version: 0.1.0-rc.1
   distribution_url: https://guix77.github.io/esphome-aldes-usb-gateway
 packages:
   base: !include ../packages/base.yaml

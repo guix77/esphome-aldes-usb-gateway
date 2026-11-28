@@ -52,7 +52,7 @@ the initial installation. No soldering is needed with suitable exposed connector
 6. Begin read-only. Check fresh room temperatures and settings before explicitly
    enabling `allow_writes: true` and installing the rebuilt firmware.
 
-The `v0.1.0` package reference requires the public release tag to exist. During
+The `v0.1.0-rc.1` package reference requires the public release tag to exist. During
 preparation, use the checkout-based [developer configurations](development.md)
 or the isolated package validation harness. Never substitute a moving branch
 in a published release example.
