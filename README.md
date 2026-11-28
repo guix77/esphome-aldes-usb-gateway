@@ -6,7 +6,7 @@
 
 **An independent USB gateway connecting supported Aldes equipment to Home Assistant locally, using an ESP32-S3 and ESPHome.** Read temperatures and energy consumption, and control your installation without the Aldes cloud.
 
-I have devoted several hundred hours of work and invested in hardware for this project and its predecessors<sup>[1](https://github.com/guix77/homeassistant-aldes),[2](https://github.com/guix77/esphome-aldes-tone)</sup>. If you would like to support my work and contribute to future development, you can buy me a coffee.
+I have devoted a hundred hours of work and invested in hardware for this project and its predecessors<sup>[1](https://github.com/guix77/homeassistant-aldes),[2](https://github.com/guix77/esphome-aldes-tone)</sup>. If you would like to support my work and contribute to future development, you can buy me a coffee.
 
 <div align="center">
 
