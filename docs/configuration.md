@@ -1,6 +1,6 @@
 # Configuration reference
 
-This reference describes ESPHome 2026.11.0 and component v0.1.0-rc.1. Entity-specific
+This reference describes ESPHome 2026.11.0 and component v0.1.0. Entity-specific
 schemas, visibility and behaviour are exhaustively listed in the
 [entity catalogue](entities.md). Standard ESPHome entity fields such as `name`,
 `id`, `icon`, `disabled_by_default`, filters and internal visibility remain usable.
@@ -64,8 +64,8 @@ To add developer tools, add a second package at the **same tag**:
 
 ```yaml
 packages:
-  gateway: github://guix77/esphome-aldes-usb-gateway/packages/air.yaml@v0.1.0-rc.1
-  developer: github://guix77/esphome-aldes-usb-gateway/packages/developer.yaml@v0.1.0-rc.1
+  gateway: github://guix77/esphome-aldes-usb-gateway/packages/air.yaml@v0.1.0
+  developer: github://guix77/esphome-aldes-usb-gateway/packages/developer.yaml@v0.1.0
 ```
 
 This turns on detailed instrumentation but leaves both setting and temporary-return

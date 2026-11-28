@@ -1,6 +1,6 @@
 # Discovery: passive USB exploration
 
-Discovery is a v0.1.0-rc.1 observation tool for equipment that can communicate with the
+Discovery is a v0.1.0 observation tool for equipment that can communicate with the
 existing emulated Connect Box USB device personality. It does not implement or
 claim control compatibility with T.Flow, InspirAIR or other Aldes families.
 Enumeration and spontaneous payloads on those devices remain to be verified.
@@ -12,7 +12,7 @@ Use [examples/discovery.yaml](../examples/discovery.yaml), or the complete
 local Wi-Fi credentials and a unique API encryption key, as in the
 [installation guide](installation.md). The reference target is the same ESP32-S3
 N16R8 / ESP-IDF / ESPHome 2026.11.0 platform. The package and component both pin
-v0.1.0-rc.1; the public tag must exist for remote installation.
+v0.1.0; the public tag must exist for remote installation.
 
 Discovery selects `aldes_usb.profile: DISCOVERY`. Normal AIR/AquaAIR configurations
 use `TONE` by default and do not need a new option. Do not combine model and

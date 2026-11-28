@@ -4,9 +4,7 @@
 
 Una pasarela USB independiente que conecta los equipos Aldes compatibles con Home Assistant en local, mediante un ESP32-S3 y ESPHome. Consulte temperaturas y consumos y controle su instalación sin la nube de Aldes. Este proyecto no está afiliado, respaldado ni patrocinado por Aldes.
 
-He dedicado varios cientos de horas de trabajo e invertido en material para este proyecto y sus predecesores, [homeassistant-aldes](https://github.com/guix77/homeassistant-aldes) y [esphome-aldes-tone](https://github.com/guix77/esphome-aldes-tone).
-
-Si desea apoyar mi trabajo y contribuir a futuros desarrollos, puede invitarme a un café.
+He dedicado varios cientos de horas de trabajo e invertido en material para este proyecto y sus predecesores, [homeassistant-aldes](https://github.com/guix77/homeassistant-aldes) y [esphome-aldes-tone](https://github.com/guix77/esphome-aldes-tone). Si desea apoyar mi trabajo y contribuir a futuros desarrollos, puede invitarme a un café.
 
 <div align="center">
 

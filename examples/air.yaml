@@ -8,7 +8,7 @@ substitutions:
   zone_3_name: K3
 
 packages:
-  gateway: github://guix77/esphome-aldes-usb-gateway/packages/air.yaml@v0.1.0-rc.1
+  gateway: github://guix77/esphome-aldes-usb-gateway/packages/air.yaml@v0.1.0
 
 wifi:
   ssid: !secret wifi_ssid
