@@ -1,35 +1,37 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ESPHome Aldes USB gateway — install</title>
+<title>ESPHome Aldes USB gateway</title>
 <style>
-:root{color-scheme:light dark;font:18px/1.6 system-ui}body{max-width:760px;margin:3rem auto;padding:0 1rem}h1{line-height:1.2}label{display:block;margin:1rem 0}select{font:inherit;padding:.3rem}aside{border-left:4px solid #e6a23c;padding-left:1rem}a{color:#4189db}small{display:block}
+:root{color-scheme:light dark;font:18px/1.6 system-ui}body{max-width:760px;margin:3rem auto;padding:0 1rem}h1{line-height:1.2}nav{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}nav button{font:inherit;background:none;border:0;color:#4189db;padding:.2rem .35rem;cursor:pointer}nav button[aria-current=true]{font-weight:bold;text-decoration:underline}label{display:block;margin:1rem 0}select,button{font:inherit}select{padding:.3rem}aside{border-left:4px solid #e6a23c;padding-left:1rem}a{color:#4189db}.support{text-align:center}.disclaimer{display:block;font-size:.78em}sup{font-size:.75em}@media(max-width:480px){body{margin:1.5rem auto;font-size:16px}h1{font-size:1.8rem}}
 </style>
+</head>
+<body>
 <h1>ESPHome Aldes USB gateway</h1>
-<p>An independent USB gateway for local interoperability between supported Aldes equipment and Home Assistant.</p>
-<p><a href="https://github.com/guix77/esphome-aldes-usb-gateway">Documentation in English, français, español, português and italiano</a></p>
-<h2>Hardware and compatibility</h2>
-<p>Use an ESP32-S3 DevKitC-1 with WROOM-1 N16R8, a USB data cable and a desktop browser supporting Web Serial.</p>
-<aside>T.One AIR has been tested on one three-zone installation. AquaAIR is experimental; cooling and K4–K6 do not have equivalent hardware qualification. This installer does not support T.Flow or Discovery.</aside>
-<h2>Install</h2>
-<ol><li>Read the <a href="https://github.com/guix77/esphome-aldes-usb-gateway/blob/main/docs/web-installation.md">installation and power instructions</a>. Disconnect the PAC before initial installation.</li><li>Connect your computer to the recommended board’s <strong>COM</strong> port (USB/UART). Select the exact model and number of configured thermostats.</li><li>Install the firmware, then enter Wi-Fi credentials in the installer.</li><li>Add the discovered ESPHome device in Home Assistant 2026.11 or newer. Home Assistant provisions an individual encryption key and supplies its timezone.</li><li>Connect the board’s <strong>USB</strong> port (native USB/OTG) to the PAC as documented. Rename entities in Home Assistant if desired.</li></ol>
-<label>Equipment <select id="model"><option value="air">T.One AIR</option><option value="aquaair">T.One AquaAIR — experimental</option></select></label>
-<label>Configured zones <select id="zones"><option>0</option><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
-<p>Validated user controls are enabled. Developer tools, technical report acquisitions and automatic temporary K1 changes are absent. Energy readings and PAC-provided cost estimates remain available.</p>
-<p id="status" role="status">Checking firmware availability…</p>
-<esp-web-install-button id="installer" hidden></esp-web-install-button>
-<h2>Updates and recovery</h2>
-<p>Install offered firmware updates from the device’s Firmware update entity in Home Assistant. Updates keep the same model and zone count, Wi-Fi credentials and individual API key. Installation is refused while the gateway is busy. Changing model or zone count requires another browser installation.</p>
-<p>An erase/reinstallation can clear credentials and gateway state. Do not erase a gateway with an unresolved operation. Follow the recovery instructions before reusing a board previously running an advanced configuration.</p>
-<p>Advanced users can use the versioned ESPHome packages and complete examples instead. Keep a backup of Home Assistant, including its encryption-key storage.</p>
-<p><a href="LICENSE">License</a> · <a href="NOTICE">Credits and notices</a> · <a href="https://github.com/guix77/esphome-aldes-usb-gateway/blob/main/docs/references.md">Dependency licenses and provenance</a></p>
-<small>This project is not affiliated with, endorsed by, or sponsored by Aldes.</small>
+<nav id="languages" aria-label="Language"><button type="button" data-language="en" lang="en">EN</button> · <button type="button" data-language="fr" lang="fr">FR</button> · <button type="button" data-language="es" lang="es">ES</button> · <button type="button" data-language="pt" lang="pt">PT</button> · <button type="button" data-language="it" lang="it">IT</button></nav>
+<small class="disclaimer" data-i18n="disclaimer">This project is not affiliated with, endorsed by, or sponsored by Aldes.</small>
+<p data-i18n="intro">An independent USB gateway for local interoperability between supported Aldes equipment and Home Assistant.</p>
+<p><span data-i18n="supportBefore"></span><sup><a href="https://github.com/guix77/homeassistant-aldes">1</a>,<a href="https://github.com/guix77/esphome-aldes-tone">2</a></sup><span data-i18n="supportAfter"></span></p>
+<p class="support"><a href="https://buymeacoffee.com/guix77"><img src="https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?logo=buymeacoffee&amp;logoColor=000000" alt="Buy Me a Coffee"></a></p>
+<p><a id="readme" href="https://github.com/guix77/esphome-aldes-usb-gateway/blob/main/README.md" data-i18n="documentation">Documentation</a></p>
+<h2 data-i18n="hardwareTitle">Hardware and compatibility</h2>
+<p data-i18n="hardware">Use an ESP32-S3 DevKitC-1 with WROOM-1 N16R8, a USB data cable and a desktop browser supporting Web Serial.</p>
+<aside data-i18n="compatibility">T.One AIR has been tested on one three-zone installation. AquaAIR is experimental; cooling and K4–K6 do not have equivalent hardware qualification. This installer does not support T.Flow or Discovery.</aside>
+<h2 data-i18n="installTitle">Install</h2>
+<ol><li><span data-i18n="step1Before">Read the </span><a href="https://github.com/guix77/esphome-aldes-usb-gateway/blob/main/docs/web-installation.md" data-i18n="instructions">installation and power instructions</a><span data-i18n="step1After">. Disconnect the PAC before initial installation.</span></li><li><span data-i18n="step2Before">Connect your computer to the recommended board’s </span><strong>COM</strong><span data-i18n="step2After"> port (USB/UART). Select the exact model and number of configured thermostats.</span></li><li data-i18n="step3">Install the firmware, then enter Wi-Fi credentials in the installer.</li><li data-i18n="step4">Add the discovered ESPHome device in Home Assistant 2026.11 or newer. Home Assistant provisions an individual encryption key and supplies its timezone.</li><li><span data-i18n="step5Before">Connect the board’s </span><strong>USB</strong><span data-i18n="step5After"> port (native USB/OTG) to the PAC as documented. Rename entities in Home Assistant if desired.</span></li></ol>
+<label><span data-i18n="equipment">Equipment</span> <select id="model"><option value="air">T.One AIR</option><option value="aquaair" data-i18n="aqua">T.One AquaAIR — experimental</option></select></label>
+<label><span data-i18n="zones">Configured zones</span> <select id="zones"><option>0</option><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+<p data-i18n="features">Validated user controls are enabled. Developer tools, technical report acquisitions and automatic temporary K1 changes are absent. Energy readings and PAC-provided cost estimates remain available.</p>
+<p id="status" role="status"></p>
+<esp-web-install-button id="installer" hidden><button slot="activate" data-i18n="connect">Connect</button><span slot="unsupported" data-i18n="unsupported">This browser does not support installation. Use a supported browser.</span><span slot="not-allowed" data-i18n="notAllowed">Installation requires a secure HTTPS connection.</span></esp-web-install-button>
+<h2 data-i18n="updatesTitle">Updates and recovery</h2>
+<p data-i18n="updates">Install offered firmware updates from the device’s Firmware update entity in Home Assistant. Updates keep the same model and zone count, Wi-Fi credentials and individual API key. Installation is refused while the gateway is busy. Changing model or zone count requires another browser installation.</p>
+<p data-i18n="recovery">An erase/reinstallation can clear credentials and gateway state. Do not erase a gateway with an unresolved operation. Follow the recovery instructions before reusing a board previously running an advanced configuration.</p>
+<p data-i18n="advanced">Advanced users can use the versioned ESPHome packages and complete examples instead. Keep a backup of Home Assistant, including its encryption-key storage.</p>
+<p><a href="LICENSE" data-i18n="license">License</a> · <a href="NOTICE" data-i18n="notices">Credits and notices</a> · <a href="https://github.com/guix77/esphome-aldes-usb-gateway/blob/main/docs/references.md" data-i18n="dependencies">Dependency licenses and provenance</a></p>
 <script type="module" src="https://unpkg.com/esp-web-tools@10.1.0/dist/web/install-button.js?module"></script>
-<script type="module">
-const model=document.querySelector('#model'),zones=document.querySelector('#zones'),button=document.querySelector('#installer'),status=document.querySelector('#status');
-let request=0;
-async function choose(){const current=++request;button.hidden=true;const url=`firmware/${model.value}-${zones.value}/manifest.json`;try{const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error();const manifest=await response.json();if(current!==request)return;button.setAttribute('manifest',url);button.hidden=false;status.textContent=`Version ${manifest.version} — ${model.value.toUpperCase()}, ${zones.value} zones`; }catch{if(current===request)status.textContent='Firmware unavailable. Published release artifacts are required before installation.';}}
-model.addEventListener('change',choose);zones.addEventListener('change',choose);choose();
-</script>
+<script type="module" src="./site.js"></script>
+</body>
 </html>

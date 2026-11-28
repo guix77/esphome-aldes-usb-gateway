@@ -35,5 +35,6 @@ assert (output/'NOTICE').read_bytes()==(ROOT/'NOTICE').read_bytes()
 assert (output/'licenses/Apache-2.0.txt').is_file()
 assert (output/'licenses/dependencies/ESPHome-LICENSE').is_file()
 assert (output/'licenses/dependencies/ESP-IDF-LICENSE').is_file()
-assert (output/'index.html').read_bytes()==(ROOT/'site/index.html').read_bytes()
+for site_file in ('index.html', 'site.js', 'translations.js'):
+    assert (output/site_file).read_bytes()==(ROOT/'site'/site_file).read_bytes(), site_file
 print('PASS: fourteen Web manifests, factory/OTA image correspondence, checksums, source hashes, notices and current site')
