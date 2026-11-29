@@ -11,6 +11,8 @@ esp32:
   flash_size: 16MB
   framework:
     type: esp-idf
+    advanced:
+      flash_chip: generic
 psram:
   mode: octal
   speed: 80MHz

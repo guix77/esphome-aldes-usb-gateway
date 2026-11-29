@@ -70,6 +70,7 @@ if __name__ == '__main__':
             for zones in (0, 1, 3, 6):
                 result = validate(f'{model}-dev{int(developer)}-zones{zones}', config(model, developer, zones))
                 a = result['aldes_usb']
+                assert result['esp32']['framework']['advanced']['flash_chip'] == 'generic'
                 assert a['model'] == model.upper() and len(a['zones']) == zones
                 assert a['allow_writes'] is False and a['automatic_recovery'] is False
                 assert a['secondary_polling']['enabled'] is False
@@ -104,6 +105,7 @@ if __name__ == '__main__':
     validate('unsafe-list-concatenation-rejected', data, False); count += 1
     data = config('discovery')
     result = validate('discovery-passive', data)
+    assert result['esp32']['framework']['advanced']['flash_chip'] == 'generic'
     assert result['aldes_usb']['profile'] == 'DISCOVERY'
     assert result['logger']['level'] == 'DEBUG'
     count += 1
