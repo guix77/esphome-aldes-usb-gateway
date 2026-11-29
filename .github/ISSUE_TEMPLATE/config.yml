@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ideas & Improvements
+    url: https://github.com/guix77/esphome-aldes-usb-gateway/discussions/categories/ideas-improvements
+    about: Suggest new features and improvements to the project.
+  - name: Research & Discovery
+    url: https://github.com/guix77/esphome-aldes-usb-gateway/discussions/categories/research-discovery
+    about: Explore Aldes protocols, expand device compatibility and deepen support for existing devices through new findings.

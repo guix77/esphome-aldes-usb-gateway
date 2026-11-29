@@ -1,0 +1,54 @@
+name: Bug report
+description: Report a reproducible issue with the gateway.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Aldes device model
+      placeholder: T.One AIR, T.One AquaAIR...
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Gateway version
+      placeholder: v0.1.0
+    validations:
+      required: true
+
+  - type: input
+    id: board
+    attributes:
+      label: ESP32-S3 board model
+      placeholder: ESP32-S3 DevKitC-1 N16R8
+    validations:
+      required: true
+
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Installation method
+      options:
+        - Web installer
+        - ESPHome YAML
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug description
+      description: Describe the issue, expected behavior and steps to reproduce it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and additional information
+      description: Include relevant logs or screenshots. Remove sensitive information before posting.
+    validations:
+      required: false
