@@ -31,6 +31,44 @@ not a complete TX/RX transaction log. [Hardware validation](validation.md)
 contains the chronology; [protocol reference](protocol.md) and the report
 investigations contain the detailed field layouts.
 
+## Manual startup navigation on 30 November 2026
+
+After a complete electrical restart of the PAC, the owner observed this sequence on
+one T.One AIR installation with three zones, using a developer firmware and manual
+ACK buttons. Bounded automatic recovery was disabled in the log. This is one
+manual observation, not a deterministic route or a validation of automatic recovery.
+No setpoint change was necessary or observed in the supplied capture. The log starts
+after the restart; it does not record the power-off interval or USB enumeration.
+
+The first logged valid 0x20 repeated roughly every 80 s until manual action.
+The following times are logged USB delivery/observation durations after submission;
+they are not proofs of when the PAC applied a control:
+
+| Manual control | USB delivery | First observed valid report after submission | Subsequent transition |
+|---|---:|---|---|
+| ACK 0x20 | 11.482 s | 0x20 at 11.482 s | 0x25 logged immediately afterward |
+| ACK 0x25 | 7.314 s | 0x26 at 7.315 s | 0x25 → 0x26 |
+| ACK 0x26 | 11.757 s | 0x27 at 11.758 s | 0x26 → 0x27 |
+| ACK 0x27 | 0.452 s | 0x28 at 0.452 s | 0x27 → 0x28 |
+| ACK 0x28 | 17.148 s | 0x21 at 17.149 s | 0x28 → 0x21 |
+
+Before each of the last four destination reports, the parser recorded an interrupted
+64-byte prefix of the preceding report at a packet boundary. The interruption
+counter increased from 0 to 4. The captured 0x25, 0x26, 0x27 and 0x28 prefixes
+are preserved as incomplete observations, not reconstructed complete frames.
+Repeated complete 0x25 and 0x28 reports were also seen at approximately 20-second
+intervals. The first valid 0x21 followed ACK 0x28 and the log reported writes
+available; that status does not demonstrate a settings transaction.
+
+The [sanitized capture](captures/navigation-2026-11-30.json) preserves one complete
+RAW frame per report, including our first locally documented complete **151-byte
+0x27**, all five manual controls and four interrupted prefixes. It omits network
+identifiers and uses relative timestamps. Report 0x20 bytes 13–19 and report
+0x21 bytes 5–12 and 77–80 are zeroed, and their checksums recomputed; other frame
+bytes, including energy values, remain observations from one pseudonymous
+installation. Complete frame length, terminator and checksum were checked. No
+calendar period or chronological meaning is inferred for 0x25–0x28.
+
 ## Reports and command vocabulary
 
 Lengths below are total frame lengths in the examined layouts. Offsets, units
@@ -44,7 +82,7 @@ and model-specific confidence are detailed in the linked references.
 | `0x23` | 119 | Four weekly programs, seven 32-bit day words each; low 24 bits interpreted as hourly slots. | A targeted program-A change was observed; weekday order and remaining interpretations still need independent validation. |
 | `0x24` | 87 | Technical monitoring: K1 and operating measurements. On AIR, outside temperature, indoor fan, compressor frequency candidates and probes TH5, TH6, TH3 and ThoR1 have varying degrees of corroboration. | The four probes were matched to IHM values on AIR; compressor candidates and other offsets need further independent tests. AquaAIR has a different candidate layout. [Audit](report24-protocol-analysis.md). |
 | `0x25`, `0x26` | 175 each | Seven blocks of six little-endian 32-bit values; the final `0x26` block carries cumulative energy and cost candidates. | The `0x26` final block was compared with the AIR IHM; do not assign dates to the other blocks without evidence. `0x25`'s precise role remains open. |
-| `0x27`, `0x28` | 151, 127 | Raw blocks in community layouts, potentially historical energy data. | Layouts are candidates; archive chronology and period labels are unverified. These are not all independently captured on the reference AIR. |
+| `0x27`, `0x28` | 151, 127 | Raw blocks in community layouts, potentially historical energy data. | Layouts are candidates; archive chronology and period labels are unverified. Report 0x27 was captured locally on 30 November 2026; chronology remains unverified. |
 | `0x4A` | 7 in the exact Ping observed | Ping-like message; `0x13` is the tested Pong. | One observed exchange can remain on `0x4A` despite ACK `0x21`; see below. |
 
 A typical PAC-to-device frame starts `FA FD`, with local `0x21` observed as

@@ -97,3 +97,7 @@ contain unidentified sensitive information. Original logs stay local in ignored
 
 Daily release defaults are documented in [acquisition](../automatic-acquisition.md),
 not determined by historical notes saying polling/writes were disabled during a trial.
+
+## Navigation manuelle du 30 novembre 2026
+
+[Trames et ACK anonymisés](navigation-2026-11-30.json) : un exemplaire par rapport, fragments interrompus et délais relatifs. Voir [l’analyse de navigation](../usb-navigation-findings.md#manual-startup-navigation-on-30-november-2026) pour le contexte, les limites et les champs masqués. Les valeurs énergétiques restent celles observées sur une installation pseudonymisée.
