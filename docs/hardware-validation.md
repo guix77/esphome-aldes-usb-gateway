@@ -9,7 +9,7 @@ Reference platform and evidence limits are in [compatibility](compatibility.md).
 
 Record board/module, PAC model and IHM/TOP/BOT firmware, thermostats, cable and
 power arrangement. Identify USB/UART separately from native OTG (GPIO19/20).
-Use the [installation guide](installation.md) or local full/developer examples,
+Use the [installation guide](installation.md) or local standard/developer configurations,
 with local ignored secrets. Validate/compile the **current sources**, not an old
 `build/artifacts` binary. Initial flashing uses the board's USB/UART connector
 with PAC disconnected; subsequent OTA uses Wi-Fi. Confirm API, network logs and
@@ -31,6 +31,13 @@ PC enumeration establishes only compatibility with that host, not the PAC.
 Detailed logs cover control requests and lifecycle events, not every electrical
 ACK/NAK; use a USB analyzer for bus-level conclusions.
 
+For the first connection on **T.One AIR and AquaAIR**, **switch off the PAC’s
+electrical supply, wait 5 minutes, connect the ESP32-S3 native OTG port to the
+PAC’s USB port, then restore power to the PAC**. This is currently the only known
+procedure that ensures a correct initial state of the PAC’s USB host. Subsequent
+OTA updates leave the PAC powered on and the gateway connected; they do not
+require repeating this procedure. See the [USB investigations](usb-diagnostics.md).
+
 Connect the PAC host to native OTG with a known-good data cable. Check supply
 stability through ESP32 boot/Wi-Fi peaks. The cloned descriptor advertises100 mA
 and self-powered; it does not measure real board consumption or PAC capacity.
@@ -39,12 +46,12 @@ design, but alternative boards/power paths need electrical verification. Avoid
 unverified simultaneous supplies. USB suspend is treated as unmounted to avoid a
 misleading bus-powered state without VBUS sensing.
 
-If no requests arrive, check port, cable and power first. Upstream issue3 reports
-an AquaAIR requiring PAC startup for enumeration; HACF612 reports cable-specific
-failure. These are installation observations, not universal reset instructions.
-If a PAC restart is actually needed, the owner chooses an appropriate maintenance
-window and follows its shutdown/start procedure; check its clock afterward.
-The gateway never power-cycles the PAC.
+If no requests arrive, check port, cable, power and the initial five-minute
+shutdown/connection sequence above. Upstream issue3 reports an AquaAIR requiring
+PAC startup for enumeration; HACF612 reports cable-specific failure. These
+observations do not establish the underlying host/device cause. Follow the PAC’s
+shutdown/start procedure and check its clock afterward. The gateway never
+power-cycles the PAC.
 
 ## Passive observations and narrow recovery
 

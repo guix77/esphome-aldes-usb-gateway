@@ -10,7 +10,7 @@ substitutions:
   release_version: 0.1.0
   distribution_url: https://guix77.github.io/esphome-aldes-usb-gateway
 packages:
-  base: !include base.yaml
+  common: !include common.yaml
   zones: !include zones.yaml
 esphome:
   friendly_name: ${friendly_name}
@@ -38,59 +38,14 @@ http_request:
 ota:
   - platform: http_request
     id: web_ota
-  - platform: esphome
+  - id: !extend native_ota
+    encryption: !remove
 # Adopted devices use their own YAML, so they must not offer stock firmware updates.
 update: >-
   ${[] if name else [{'platform': 'http_request', 'id': 'firmware_update', 'name': 'Firmware update', 'source': distribution_url ~ '/firmware/' ~ variant ~ '/manifest.json', 'ota_id': 'web_ota'}]}
 time:
-  - platform: homeassistant
-    id: pac_time
-    # Omit timezone: HA supplies its timezone and DST rules at runtime.
+  - id: !extend pac_time
+    timezone: !remove
+    # HA supplies its timezone and DST rules at runtime.
 aldes_usb:
-  id: gateway
   model: ${model}
-  developer_mode: false
-  automatic_recovery: true
-  raw_logging: false
-  energy_poll_interval: 15min
-  secondary_polling:
-    enabled: false
-  time_id: pac_time
-  pac_clock:
-    name: PAC clock
-  vacation_departure:
-    name: Vacation departure
-  vacation_return:
-    name: Vacation return
-  clear_vacation:
-    name: Clear vacation
-  air_mode:
-    name: Global air mode
-  last_message:
-    name: Last message
-  diagnostics:
-    last_command:
-      name: Last command result
-    active_page:
-      name: Active report
-    status:
-      name: Protocol status
-    usb_mounted:
-      name: USB mounted
-    data_available:
-      name: Data available
-    writes_available:
-      name: Writes available
-  secondary:
-    cooling_energy:
-      name: Cooling energy
-    heating_energy:
-      name: Heating energy
-    total_energy:
-      name: Total energy
-    cooling_cost:
-      name: Cooling cost
-    heating_cost:
-      name: Heating cost
-    total_cost:
-      name: Total cost

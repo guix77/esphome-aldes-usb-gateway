@@ -33,7 +33,9 @@ L’installation se fait depuis un ordinateur avec Chrome ou Edge, sans ESPHome 
 3. Cliquez sur **Connect**, sélectionnez le port de la carte, puis installez le firmware.
 4. Renseignez votre réseau Wi-Fi dans l’installateur.
 5. Dans Home Assistant, ajoutez l’appareil ESPHome découvert. Une clé de chiffrement propre à l’appareil est configurée automatiquement ; le fuseau horaire vient aussi de Home Assistant.
-6. Débranchez l’ordinateur, puis reliez le port **USB** (USB natif/OTG) de la carte à la prise USB de la PAC avec le câble de données. Attendez la connexion et vérifiez les températures avant de piloter.
+6. Pour T.One AIR et AquaAIR, **coupez l’alimentation électrique de la PAC et attendez 5 minutes**. Débranchez l’ordinateur, reliez le port **USB** (USB natif/OTG) de la carte à la prise USB de la PAC avec le câble de données, puis **remettez la PAC sous tension**. Attendez la connexion et vérifiez les températures avant de piloter.
+
+C’est actuellement la seule procédure connue qui garantit un état initial correct de l’hôte USB de la PAC. Les mises à jour suivantes se font en OTA depuis Home Assistant, sans éteindre la PAC ni répéter cette procédure.
 
 Ne combinez pas plusieurs alimentations sans vérifier le câblage. Voir les [précautions d’alimentation](docs/hardware-validation.md#usb-and-power). En cas de difficulté ou pour réinstaller, consultez le [guide Web détaillé](docs/web-installation.md).
 
@@ -47,7 +49,7 @@ Installez les mises à jour proposées par l’entité **Firmware update** dans 
 
 ## Usage avancé et développement
 
-Pour personnaliser votre configuration ou accéder aux fonctions avancées, utilisez les [packages ESPHome versionnés](docs/installation.md#versioned-esphome-packages) ou les [configurations YAML complètes](docs/installation.md#complete-yaml-configurations). Les [options de configuration](docs/configuration.md) et le [catalogue des entités](docs/entities.md) sont documentés séparément.
+Pour personnaliser votre appareil et accéder à des fonctionnalités supplémentaires, notamment expérimentales, consultez [l’installation YAML](docs/installation.md). Les [options de configuration](docs/configuration.md) et le [catalogue des entités](docs/entities.md) constituent la référence technique.
 
 **[Discovery](docs/discovery.md)** permet d’observer les données USB d’autres équipements Aldes, sans émission applicative. Pour contribuer aux connaissances ou au code, consultez l’[analyse du protocole](docs/protocol-analysis.md) et le [guide de développement](docs/development.md).
 

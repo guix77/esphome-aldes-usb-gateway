@@ -8,16 +8,16 @@ schemas, visibility and behaviour are exhaustively listed in the
 ## Package structure and overrides
 
 - `packages/base.yaml`: N16R8/ESP-IDF, USB-safe logger, Wi-Fi/API/OTA and the version-pinned external component.
-- `packages/common.yaml`: T.One time, safety defaults and common entities.
+- `packages/common.yaml`: T.One time, native OTA, standard report 0x21/0x26 entities and operational diagnostics.
 - `packages/aldes-discovery.yaml`: independent passive USB adapter, DEBUG instrumentation and bounded boot-log replay.
 - `packages/zones.yaml`: typed zone list, three thermostats by default.
-- `packages/aldes-tone-air.yaml` / `aldes-tone-aquaair.yaml`: include common/zones and their model-specific telemetry; only AquaAIR adds ECS.
-- `packages/developer.yaml`: optional shared developer entities and DEBUG/raw logging.
-- `packages/firmware-web.yaml`: shared public firmware features, layered on `base.yaml`.
+- `packages/aldes-tone-air.yaml` / `aldes-tone-aquaair.yaml`: include common/zones; only AquaAIR adds ECS controls and DHW energy/cost.
+- `packages/developer.yaml`: optional complete developer entity set, model-specific technical probes and DEBUG/raw logging.
+- `packages/distribution.yaml`: provisioning, adoption and published updates, using the same common/zones entities.
 - `firmware/aldes-tone-air-0.yaml` through `-6.yaml` and AquaAIR equivalents:
   public firmware variants used for installation and adoption.
 - `firmware/aldes-discovery.yaml`: public Discovery configuration, not distributed by the Web installer.
-- Root YAML files: local-checkout development configurations.
+- Root YAML files: tracked six-zone models; ignored `*.local.yaml` files hold personal device overrides.
 
 | Substitution | Package default | Purpose |
 |---|---|---|
@@ -34,7 +34,7 @@ aldes_usb:
   air_mode:
     name: Air operating mode
   secondary:
-    indoor_fan_speed:
+    cooling_cost:
       disabled_by_default: true
 ```
 
@@ -82,11 +82,11 @@ Defaults below are **component defaults**, not necessarily package choices.
 | `profile` | `TONE`; `TONE` or `DISCOVERY`, case-insensitive | Compilation-time adapter selection; Discovery rejects T.One fields |
 | `id` | Generated | Component ID; packages use `gateway` |
 | `model` | `TONE_AIR`; `TONE_AIR` or `TONE_AQUAAIR`, case-insensitive | Static decoder/model selection, no autodetection |
-| `developer_mode` | `false` | Create configured developer-only entities |
+| `developer_mode` | `false` | Permit developer entities and advanced acquisitions; the developer package supplies their declarations |
 | `raw_logging` | `false` | Detailed traces only together with developer mode; DEBUG logging needed |
 | `automatic_recovery` | `true` | Bounded automatic ACK recovery on 20/25/26/27/28; not a master TX switch |
 | `energy_poll_interval` | `0s`; zero or ≥15 min | Periodic energy navigation; packages use `15min` |
-| `secondary_polling.enabled` | `false` | Experimental periodic secondary acquisition |
+| `secondary_polling.enabled` | `false` | Developer-only experimental periodic secondary acquisition |
 | `secondary_polling.technical_interval` | `15min`, ≥5 min | Technical refresh interval when periodic acquisition is enabled |
 | `secondary_polling.configuration_interval` | `6h`, ≥15 min | Configuration refresh interval when enabled |
 | `technical_monitoring_duration` | `10min`, 1–60 min | Monitoring measured from first valid 0x24, then attempts a guarded exit |
@@ -100,8 +100,8 @@ Defaults below are **component defaults**, not necessarily package choices.
 | `zones[].climate` | Absent | Native climate schema |
 | `zones[].temperature` | Absent | Read-only PAC zone temperature sensor schema |
 | `zones[].temperature_sensor` | Absent | ID of external sensor for climate current temperature; not a new entity |
-| `secondary` | `{}` | Optional secondary entities; AIR/AquaAIR-specific probes cannot be mixed |
-| `diagnostics` | `{}` | Optional diagnostic entities, some gated by developer mode |
+| `secondary` | `{}` | Energy/cost in standard mode; other reports require developer mode; probes must match model |
+| `diagnostics` | `{}` | Operational state in standard mode; counters/research diagnostics require developer mode |
 | Entity keys | Mostly absent | Every root, secondary and diagnostic key is listed in the catalogue |
 | Standard component options | ESPHome defaults | Schema extends `cv.COMPONENT_SCHEMA` |
 
@@ -111,11 +111,12 @@ persistent PAC limits → YAML fallback → built-in 16–24 heating / 22–31 c
 Neither fallback nor the cache writes limits to the PAC. Both current and requested
 K1 must pass the applicable limits during a temporary return.
 
-`last_message` is created by default with name `Last message`. Reconnect/reset
-schemas also have default names, but are instantiated **only in developer mode**.
-All other entities require explicit configuration. Normal packages expose a
-selected subset, not every possible entity. The [catalogue](entities.md) separates
-schema defaults from package inclusion and HA registry defaults.
+`last_message` is created by default. All other entities require declarations.
+The model packages declare the standard set; the developer package declares the
+additional set and enables `developer_mode`. Declaring developer entities,
+raw logging or periodic technical acquisition without developer mode is rejected.
+No developer entities are silently ignored. Standard entity overrides remain usable.
+The [catalogue](entities.md) lists presence, category and initial HA activation.
 
 Native USB is exclusively owned: ESP32-S3, ESP-IDF only; rejects `tinyusb`,
 `usb_cdc_acm`, `usb_host`, `tinyusb_keyboard`, native USB console and other use of
@@ -128,10 +129,9 @@ See official [packages](https://esphome.io/components/packages/),
 
 Discovery configuration uses only `profile`, `id`, `capture_status`, `usb_mounted`, its USB counter keys and standard component options. See the [complete entity list](entities.md#discovery-only-usb-diagnostics) and [profile guide](discovery.md). It cannot be combined with an AIR/AquaAIR or developer package.
 
-## Standard Web firmware
+## Distributed firmware
 
-The [Web distribution](web-installation.md) is a separate precompiled configuration.
-It enables validated user writes, fixes the selected model/zone count and omits all
-advanced acquisition buttons and temporary K1 return. Its timezone comes from Home
-Assistant; custom packages retain the explicit `pac_timezone` option. No runtime
-permission selector is added.
+`distribution.yaml` adds provisioning, adoption and published HTTP updates to the
+same standard Aldes entities used by model packages. Its timezone comes from
+Home Assistant; custom YAML retains `pac_timezone`. Distribution is an installation
+mechanism, not a separate entity profile. See [Web installation](web-installation.md).

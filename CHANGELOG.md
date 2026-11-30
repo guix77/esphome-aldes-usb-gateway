@@ -1,8 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Unify standard Web/package entities around reports 0x21 and 0x26; enable PAC costs by default.
+- Move technical reports, acquisition buttons and research diagnostics into the developer package, with schema enforcement.
+- Expose uncertain report-21 fields as raw numeric unknown sensors; record hypotheses in the byte mapping.
+- Rename the provisioning/adoption/update package to `distribution.yaml`.
+- Keep six-zone root models and ignored personal `*.local.yaml` overrides; simplify Web-first documentation.
+
 ## 0.1.0
 
-- Standard AIR/AquaAIR Web firmware variants, browser Wi-Fi provisioning, individual native API keys and managed HTTPS OTA with controller admission. Dynamic Home Assistant timezone; timestamps unavailable before time synchronization.
+- Standard AIR/AquaAIR Web firmware variants, browser Wi-Fi provisioning, individual native API keys and managed HTTPS OTA. Dynamic Home Assistant timezone; timestamps unavailable before time synchronization.
 
 
 First public release, prepared against ESPHome 2026.11.0.
@@ -13,7 +21,7 @@ First public release, prepared against ESPHome 2026.11.0.
 - Periodic energy acquisition, on-demand information/limits/schedules/technical
   monitoring, optional guarded temporary K1 return with persistent restoration journal.
 - Version-pinned AIR and AquaAIR packages, local secrets, configurable zones and
-  optional developer package; complete checkout examples retained.
+  optional developer package; shared standard entity set for Web and YAML installations.
 - Native ASan/UBSan tests, schema/package validation and five reference firmware
   builds in GitHub Actions, plus fourteen standard Web firmware variants.
 - Complete English technical reference and equivalent EN/FR/ES/PT/IT introductions.

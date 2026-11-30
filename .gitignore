@@ -19,3 +19,7 @@ credentials.json
 secrets.*.yaml
 *-personal.yaml
 *-personal.yml
+
+# Personal device overrides; tracked root YAML files remain reusable models.
+/*.local.yaml
+/*.local.yml

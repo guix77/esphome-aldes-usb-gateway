@@ -33,7 +33,9 @@ Install from a computer using Chrome or Edge, without ESPHome Device Builder or 
 3. Click **Connect**, select the board’s serial port, then install the firmware.
 4. Enter your Wi-Fi network credentials in the installer.
 5. In Home Assistant, add the discovered ESPHome device. An individual encryption key is configured automatically; the timezone also comes from Home Assistant.
-6. Disconnect the computer, then connect the board’s **USB** port (native USB/OTG) to the PAC’s USB port using the data cable. Wait for connection and check temperatures before controlling the equipment.
+6. For T.One AIR and AquaAIR, **switch off the PAC’s electrical supply and wait 5 minutes**. Disconnect the computer, connect the board’s **USB** port (native USB/OTG) to the PAC’s USB port with the data cable, then **restore power to the PAC**. Wait for connection and check temperatures before controlling the equipment.
+
+This is currently the only known procedure that ensures a correct initial state of the PAC’s USB host. Subsequent firmware updates use OTA from Home Assistant; switching off the PAC and repeating this procedure are not necessary.
 
 Do not combine power supplies without checking the wiring. See the [power precautions](docs/hardware-validation.md#usb-and-power). For troubleshooting or reinstallation, see the [detailed Web guide](docs/web-installation.md).
 
@@ -47,7 +49,7 @@ Install offered updates through the **Firmware update** entity in Home Assistant
 
 ## Advanced use and development
 
-For custom configuration or advanced features, use [versioned ESPHome packages](docs/installation.md#versioned-esphome-packages) or [complete YAML configurations](docs/installation.md#complete-yaml-configurations). [Configuration options](docs/configuration.md) and the [entity catalogue](docs/entities.md) are documented separately.
+For device customisation and additional features, including experimental features, see [YAML installation](docs/installation.md). [Configuration options](docs/configuration.md) and the [entity catalogue](docs/entities.md) provide the technical reference.
 
 **[Discovery](docs/discovery.md)** observes raw USB data from other Aldes equipment without application transmission. To contribute protocol knowledge or code, see [protocol analysis](docs/protocol-analysis.md) and the [development guide](docs/development.md).
 

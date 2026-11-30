@@ -24,7 +24,7 @@ for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
     for zone in range(7):
         variant = f'{model}-{zone}'
         body = (ROOT / f'firmware/{variant}.yaml').read_text()
-        require(f'packages/firmware-web.yaml@v{version}' in body, f'{variant}: stale package ref')
+        require(f'packages/distribution.yaml@v{version}' in body, f'{variant}: stale package ref')
         require(f'firmware/{variant}.yaml@v{version}' in body, f'{variant}: stale adoption ref')
 require(f'packages/aldes-discovery.yaml@v{version}' in (ROOT / 'firmware/aldes-discovery.yaml').read_text(), 'Discovery: stale package ref')
 for path in (ROOT / 'packages').glob('*.yaml'):

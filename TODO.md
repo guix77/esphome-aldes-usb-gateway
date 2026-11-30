@@ -8,3 +8,12 @@
 
 The preparation work does not itself publish a tag or firmware. The detailed
 [release checks](docs/development.md#release-checks) define the technical gate.
+
+## USB host initialisation
+
+- Find a reliable alternative to switching off the T.One AIR/AquaAIR PAC for
+  5 minutes before connecting the ESP32-S3 and restoring PAC power. This is
+  currently the only known procedure that ensures a correct initial USB-host
+  state; subsequent OTA updates do not need it. Investigate host/device startup
+  and enumeration using the [USB investigations](docs/usb-diagnostics.md), and
+  validate any replacement procedure before changing the installation guides.

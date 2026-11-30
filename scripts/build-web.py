@@ -67,12 +67,12 @@ def build(variant, output, validate_only):
     source = work / 'source'
     shutil.copytree(ROOT/'packages', source/'packages', dirs_exist_ok=True)
     shutil.copytree(ROOT/'firmware', source/'firmware', dirs_exist_ok=True)
-    published = f'github://guix77/esphome-aldes-usb-gateway/packages/firmware-web.yaml@v{VERSION}'
+    published = f'github://guix77/esphome-aldes-usb-gateway/packages/distribution.yaml@v{VERSION}'
     for source_variant in VARIANTS:
         variant_path = source / 'firmware' / f'{source_variant}.yaml'
         variant_text = variant_path.read_text()
         assert published in variant_text, f'{source_variant}: unexpected public package reference'
-        variant_path.write_text(variant_text.replace(published, '!include ../packages/firmware-web.yaml'))
+        variant_path.write_text(variant_text.replace(published, '!include ../packages/distribution.yaml'))
     base_path = source/'packages/base.yaml'
     base = yaml.safe_load(base_path.read_text())
     base['external_components'] = [{'source': {'type': 'local', 'path': str(ROOT/'components')}, 'components': ['aldes_usb']}]

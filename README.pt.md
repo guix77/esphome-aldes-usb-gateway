@@ -33,7 +33,9 @@ Instale a partir de um computador com Chrome ou Edge, sem ESPHome Device Builder
 3. Clique em **Connect**, selecione a porta da placa e instale o firmware.
 4. Introduza os dados da rede Wi-Fi no instalador.
 5. No Home Assistant, adicione o dispositivo ESPHome descoberto. Uma chave de encriptação individual é configurada automaticamente; o fuso horário também vem do Home Assistant.
-6. Desligue o computador e ligue a porta **USB** (USB nativo/OTG) da placa à porta USB da bomba com o cabo de dados. Aguarde a ligação e verifique as temperaturas antes de controlar o equipamento.
+6. Para T.One AIR e AquaAIR, **corte a alimentação elétrica da bomba e aguarde 5 minutos**. Desligue o computador, ligue a porta **USB** (USB nativo/OTG) da placa à porta USB da bomba com o cabo de dados e **volte a ligar a alimentação da bomba**. Aguarde a ligação e verifique as temperaturas antes de controlar o equipamento.
+
+Este é atualmente o único procedimento conhecido que garante um estado inicial correto do anfitrião USB da bomba. As atualizações seguintes são feitas por OTA pelo Home Assistant, sem desligar a bomba nem repetir este procedimento.
 
 Não combine fontes de alimentação sem verificar a cablagem. Consulte as [precauções de alimentação](docs/hardware-validation.md#usb-and-power). Para resolver problemas ou reinstalar, consulte o [guia Web detalhado](docs/web-installation.md).
 
@@ -47,7 +49,7 @@ Instale as atualizações propostas pela entidade **Firmware update** no Home As
 
 ## Utilização avançada e desenvolvimento
 
-Para personalizar a configuração ou aceder às funções avançadas, utilize os [pacotes ESPHome versionados](docs/installation.md#versioned-esphome-packages) ou as [configurações YAML completas](docs/installation.md#complete-yaml-configurations). As [opções de configuração](docs/configuration.md) e o [catálogo de entidades](docs/entities.md) estão documentados separadamente.
+Para personalizar o dispositivo e aceder a funcionalidades adicionais, incluindo experimentais, consulte a [instalação YAML](docs/installation.md). As [opções de configuração](docs/configuration.md) e o [catálogo de entidades](docs/entities.md) são a referência técnica.
 
 **[Discovery](docs/discovery.md)** permite observar dados USB de outros equipamentos Aldes sem transmissão de aplicação. Para contribuir para o conhecimento do protocolo ou para o código, consulte a [análise do protocolo](docs/protocol-analysis.md) e o [guia de desenvolvimento](docs/development.md).
 

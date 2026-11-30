@@ -1,0 +1,43 @@
+"""Check actual registrations, including parity of Web and package entities."""
+import re
+import subprocess
+from package_configs import ROOT, prepare, config, write
+
+prepare()
+standard = {}
+for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
+    for mode in ('standard', 'developer', 'distribution'):
+        data = config(model, mode == 'developer', 3)
+        if mode == 'distribution':
+            source = ROOT / 'build/web-validation/source/firmware' / f'{model}-3.yaml'
+            data = {'packages': {'firmware': '__INCLUDE__' + str(source)}}
+        build = ROOT / f'build/entity-validation/{model}-{mode}'
+        data['esphome'] = {'build_path': str(build)}
+        path = write(f'entities-{model}-{mode}', data)
+        result = subprocess.run(['esphome', 'compile', str(path), '--only-generate'], capture_output=True, text=True)
+        if result.returncode: raise AssertionError(result.stderr + result.stdout)
+        generated = (build / 'src/main.cpp').read_text()
+        lines = [line for line in generated.splitlines() if 'App.register_' in line]
+        entries = {re.search(r'ESPHOME_PSTR\("([^"]+)"\)', line).group(1): line
+                   for line in lines if 'ESPHOME_PSTR(' in line}
+        dev = mode == 'developer'
+        if dev:
+            assert all('disabled_by_default' not in line for line in entries.values())
+        for name in ('Top version', 'Program A schedule', 'Outside temperature',
+                     'Unknown sensor 75-76', 'Unknown sensor 83', 'Refresh system information',
+                     'Debug reconnect USB', 'Debug reset USB stack'):
+            assert (name in entries) == dev, (model, mode, name)
+        for name in ('Cooling cost', 'Heating cost', 'Total cost'):
+            assert 'disabled_by_default' not in entries[name]
+        for name in ('Writes available', 'Last command result'):
+            assert ('disabled_by_default' in entries[name]) == (not dev)
+        for name in ('Vacation departure', 'Vacation return', 'Clear vacation'):
+            assert 'category:config' in entries[name], entries[name]
+        if mode == 'standard': standard[model] = entries
+        if mode == 'distribution':
+            entries.pop('Firmware update')
+            assert entries.keys() == standard[model].keys(), (model, entries.keys() ^ standard[model].keys())
+            for name in entries:
+                for flag in ('disabled_by_default', 'category:config', 'category:diagnostic'):
+                    assert (flag in entries[name]) == (flag in standard[model][name]), (name, flag)
+        print(f'PASS actual entity registrations: {model} {mode} ({len(entries)})', flush=True)

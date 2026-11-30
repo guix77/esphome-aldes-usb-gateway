@@ -1,21 +1,33 @@
 # Developer tools and entity migration
 
-The normal interface uses the five functional actions described in
-[automatic acquisition](automatic-acquisition.md). Developer buttons expose
-individual protocol operations, not a second navigation controller.
+The standard interface uses reports 0x21 and 0x26. The developer package adds
+[manual acquisition](automatic-acquisition.md), technical measurements and
+individual protocol tools, using the existing acquisition controller.
 
 ## Local ESPHome CLI with Docker
 
 Run commands from the repository root. Install Docker Compose, start Docker, and
 copy `secrets.yaml.example` to `secrets.yaml`; fill in the Wi-Fi credentials and
 API encryption key. Keep this file private. The root YAML files build the local
-packages and component directly. Adjust `zone_count` and zone names as needed.
+packages and component directly. The tracked models declare K1–K6. Keep personal zone counts, names and
+developer-package selection in ignored `*.local.yaml` overrides, for example:
+
+```yaml
+packages:
+  device: !include aldes-tone-air.yaml
+  # Uncomment for technical reports and developer tools:
+  # developer: !include packages/developer.yaml
+substitutions:
+  zone_count: "3"
+```
+
+Save this as `aldes-tone-air.local.yaml`; the tracked model stays reusable.
 
 ```sh
-docker compose run --rm esphome config aldes-tone-air.yaml
-docker compose run --rm esphome compile aldes-tone-air.yaml
-docker compose run --rm esphome upload aldes-tone-air.yaml --device DEVICE_IP
-docker compose run --rm esphome logs aldes-tone-air.yaml --device DEVICE_IP
+docker compose run --rm esphome config aldes-tone-air.local.yaml
+docker compose run --rm esphome compile aldes-tone-air.local.yaml
+docker compose run --rm esphome upload aldes-tone-air.local.yaml --device DEVICE_IP
+docker compose run --rm esphome logs aldes-tone-air.local.yaml --device DEVICE_IP
 ```
 
 Builds are stored in `build/`, the ESPHome working data in `.esphome/`, and
@@ -27,7 +39,7 @@ under the build directory if serial access through Colima is unavailable.
 
 ## Tools
 
-All component developer buttons require `developer_mode: true`, are diagnostic
+All component developer buttons require `developer_mode: true`, supplied by `packages/developer.yaml`, are diagnostic
 entities and are enabled by default when first registered in Home Assistant.
 Existing YAML keys are retained for tools that still exist.
 
@@ -89,7 +101,7 @@ and validation documents; those notes do not describe currently supported tools.
 | `developer_mode` | `raw_logging` | Detailed IRQ/EP0, SETUP and raw RX/TX captures |
 |---|---|---|
 | false | false | Off |
-| false | true | Off |
+| false | true | Rejected: detailed tracing requires developer mode |
 | true | false | Off; developer entities and concise protocol traces remain available |
 | true | true | On; use logger level DEBUG to see the detailed traces |
 
@@ -114,14 +126,11 @@ capture work from nominal operation without changing transport startup failure
 conditions. [Archived USB investigation](usb-diagnostics.md) explains the hardware
 registers and the earlier DMA/IRQ experiments.
 
-Operational diagnostics usable without developer mode include `status`,
-`active_page`, `last_command`, `usb_mounted`, `data_available`, `writes_available`,
-`frame_errors`, `usb_errors`, `queue_overflows`, `bus_resets`, `recovery_attempts`
-and `report26_age`. They remain optional diagnostic entities disabled by default.
-`last_message` remains the ordinary status feedback. Detailed packet/CDC counters,
-raw schedules and unknown-field measurements keep their documented research role.
-`invalid_frames` remains accepted for compatibility but is omitted from reference
-configurations: it includes recognized interruptions, unlike `frame_errors`.
+The standard operational diagnostics are status, active report, USB mounted,
+data available, writes available, last command and last message. Detailed
+counters and ages belong to the developer package. Uncertain report-21 fields
+are exposed there as raw numeric `unknown_sensor_75_76` and `unknown_sensor_83`;
+interpretations are recorded in the [byte mapping](report21-protocol-analysis.md).
 
 ## Home Assistant migration
 
@@ -183,15 +192,12 @@ python3 -B tests/check_release.py
   ESPHome adapter with ASan/UBSan and test doubles. They cover 192 upstream golden
   commands, 50,000 deterministic noisy packets, framing, write/readback, NVS,
   acquisition/return, four logging combinations, faults and no replay.
-- Schema validation runs 57 positive/negative cases, including AIR/AquaAIR,
-  permissions, scalar bounds, six zones and USB ownership conflicts.
-- Package validation runs 39 cases: both T.One models, developer off/on, zone counts
-  0/1/3/6, invalid counts, name/visibility/permission overrides, sparse zones,
-  external temperature and duplicate-list rejection, plus Discovery schema restrictions
-  and the complete checkout example.
-- Five firmware builds use AIR user/developer and AquaAIR user/developer,
-  plus passive Discovery, including six zones, external sensors and sparse zones. Generated code is
-  checked for expected model/developer exposure and absence of retired classes.
+- Schema validation covers mode boundaries, scalar limits, model-specific probes,
+  native USB ownership and removed options, using resolved model packages.
+- Package validation covers both models, standard/developer modes, zone counts,
+  overrides, sparse zones, external sensors and passive Discovery restrictions.
+- Five firmware builds cover both models in standard/developer mode plus Discovery.
+  Generated entity registrations are checked for actual presence/absence.
 - Release checks cover capture lengths/checksums/redactions, selected photo
   metadata, Markdown links/anchors, entity-key coverage, versions and ignored
   private notes. They complement a human privacy/provenance review.
@@ -205,8 +211,7 @@ records are in `build/package-validation/compiled-source-sha256.json`. Per-case
 logs are in that directory. Build-only firmware is not an installable release
 configured for a real user. No upload command is part of any test script.
 
-For a real local checkout build, follow the [complete YAML installation
-instructions](installation.md#complete-yaml-configurations).
+For a real local checkout build, follow the [local Docker workflow](#local-esphome-cli-with-docker).
 `scripts/compile.sh PATH` is a compile-only CLI helper.
 
 Developer-only buttons, raw schedules and developer-only diagnostics default to
@@ -268,11 +273,14 @@ transport TX fuse, raw event format, export and hardware limits. Native tests al
 compile Discovery without linking T.One protocol sources. Reference compilation
 now includes a fifth Discovery configuration. Removed `experimental_report21`
 and `secondary.unknown_sensor_55_56` definitions must be removed from old test YAML;
-unknown application mappings remain documentation-only.
+the developer package exposes the two uncertain report-21 fields as raw numeric sensors; hypotheses remain in the byte mapping.
 
 ## Web distribution validation
 
-Run `python3 scripts/build-web.py --validate-only` for the fourteen resolved
+Run `python3 scripts/build-web.py --validate-only`, followed by
+`python3 tests/test_entity_modes.py` to compare actual generated entity registrations
+for both models across standard, developer and distribution configurations. The
+Web validation covers the fourteen resolved
 AIR/AquaAIR variants, and `python3 tests/test_native_time.py` inside the pinned
 ESPHome environment for actual ESPHome DST/calendar conversion tests.
 `python3 scripts/build-web.py` compiles and assembles the local site and binaries

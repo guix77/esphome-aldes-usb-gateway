@@ -1,3 +1,10 @@
+> **Current installation procedure — T.One AIR and AquaAIR:** switch off the
+> PAC’s electrical supply, wait 5 minutes, connect the ESP32-S3 to the PAC, then
+> restore PAC power. This is currently the only known procedure that ensures a
+> correct initial USB-host state. It is not needed for subsequent OTA updates.
+> The investigations below document earlier trials; they do not establish the
+> underlying cause. Finding a reliable alternative is tracked in [TODO](../TODO.md).
+
 > **Archived USB investigation.** Current activation and names are documented in
 > [developer tools](development.md). Detailed IRQ/EP0, SETUP and raw frame
 > captures now require both `developer_mode: true` and `raw_logging: true`, plus

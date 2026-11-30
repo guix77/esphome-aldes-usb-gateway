@@ -3,7 +3,7 @@
 The Web installer distributes standard user firmware for **T.One AIR** and
 **AquaAIR**, with 0–6 configured zones selected before installation. AquaAIR is
 experimental; publication of a binary does not extend hardware qualification.
-Discovery and advanced tools remain available through [advanced configurations](installation.md#choose-an-advanced-configuration).
+Discovery and advanced tools remain available through [advanced configurations](installation.md).
 
 ## Before installation
 
@@ -27,9 +27,19 @@ normal use and managed updates use the network.
 4. Add the discovered ESPHome device in Home Assistant. The device name includes
    its MAC suffix, so several gateways can coexist.
 5. Let the native integration provision the individual API encryption key, then
-   connect native USB/OTG to the PAC using the documented power arrangement.
-6. Check availability and fresh observations before issuing commands. Rename
+   disconnect the ESP32-S3 from the computer.
+6. For **T.One AIR and AquaAIR**, **switch off the PAC’s electrical supply and
+   wait 5 minutes**.
+7. With the PAC still powered off, connect the ESP32-S3 native **USB/OTG** port to
+   the PAC’s USB port using the documented power arrangement, then **restore
+   power to the PAC**.
+8. Check availability and fresh observations before issuing commands. Rename
    entities in Home Assistant if desired.
+
+This is currently the only known procedure that ensures a correct initial state
+of the PAC’s USB host. Subsequent firmware updates from Home Assistant use OTA:
+**leave the PAC powered on and the ESP32-S3 connected**; the five-minute shutdown
+and connection procedure does not need to be repeated.
 
 The ten-minute initial provisioning window can be reopened by resetting the
 unprovisioned board. The first key exchange uses native Noise provisioning; it
@@ -40,7 +50,7 @@ key embedded in the public firmware.
 ## Standard behaviour
 
 User writes are enabled; controller admission, freshness, limits, readback and
-no-replay protections still apply. Developer mode and automatic recovery are off.
+no-replay protections still apply. Developer mode is off; bounded automatic recovery is enabled.
 There are no 0x20/0x22/0x23/0x24 acquisition buttons or automatic technical polling,
 and no automatic temporary K1 change. The ordinary 0x21 session and the bounded
 0x26 energy acquisition remain. Unexpected reports may still be decoded; this

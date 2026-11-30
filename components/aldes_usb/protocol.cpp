@@ -112,8 +112,8 @@ bool decode21(const Frame &f, Report21 &out) {
     out.candidate_valid[i] = raw != 0xFFFF && raw != 0;
   }
   out.departure = le32(p + 5); out.return_date = le32(p + 9); out.clock = le32(p + 77);
-  out.active_temperature_setback = le16(p + 75);
-  out.valve_routing = p[83];
+  out.unknown_sensor_75_76 = le16(p + 75);
+  out.unknown_sensor_83 = p[83];
   out.air = p[81]; out.ecs = p[82]; out.ecs_level = p[73];
   return true;
 }

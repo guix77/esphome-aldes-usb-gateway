@@ -21,6 +21,24 @@ millisecond-synchronized with USB. Later reported trials lack a complete raw cor
 physical-event rate; no Δ is calculated across the H/W join. LE by default;
 zero can be a value, sentinel, inapplicable field or part of a wider word.
 
+## Developer entities and hypotheses
+
+`unknown_sensor_75_76` exposes the unsigned LE16 raw value at offsets 75–76,
+without a unit. The observed 0→200→0 sequence is consistent with a possible
+Eco setback encoded in hundredths of a degree; that interpretation is not
+assigned to the entity and needs independent values and controlled observations.
+
+`unknown_sensor_83` exposes the raw unsigned byte at offset 83. The value 2
+was constant on the observed AIR installation. Valve routing is a hypothesis
+suggested by external Modbus/community mappings; no USB routing transition was
+observed. Candidate labels from those external mappings are 0 initialization,
+1 domestic hot water, 2 Air, 3 standby, 4 safety standby and 5 switching; the old
+Modbus register 0x0064 and TOUG register 6021 do not prove equivalent USB encoding.
+Validation needs simultaneous USB and independent routing observations, ideally
+on AquaAIR during DHW/heating transitions. The entity does not assign these labels
+or affect command admission. Both entities
+belong exclusively to the developer package.
+
 ## Complete 90-byte map
 
 | Offsets | Meaning / encoding | Evidence / limitations |

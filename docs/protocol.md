@@ -276,25 +276,10 @@ HP tariff association through a 270 → 271 variation (see above). The read-only
 tariff entities are diagnostic and enabled by default; no USB tariff write is
 implemented. They retain the last observations across page changes without a fixed expiry.
 
-`active_temperature_setback` exposes 21 offsets 75–76 LE16 /100 °C as a
-read-only diagnostic sensor. It publishes the actual received value, not a
-value derived from Air mode or an adjustment to Climate targets. On T.One AIR,
-0 °C in Comfort and 2 °C in Eco with a one-report delay strongly support the
-interpretation; the scale has not been checked with a third value. Like other
-21-derived observations it becomes unavailable when 21 is not active/fresh.
-
-`valve_routing` is an optional read-only, diagnostic text sensor, disabled by
-default and independent of developer mode. It maps 21 offset 83: 0 Initialization,
-1 Domestic hot water, 2 Air, 3 Standby, 4 Safety standby, 5 Switching; other
-values are shown as `Unknown (N)`. The mapping is **unconfirmed**: on the
-reference T.One AIR, 83 has consistently been 2 while the independent Modbus
-sensor indicates Air. The older gateway's Modbus register 0x0064 and TOUG's
-register 6021 provide semantic clues, not proof that the USB field has the same
-meaning or encoding. No transition has been observed on the AIR without DHW.
-Community validation on an AquaAIR, with simultaneous USB and independent
-observations across routing transitions, is requested. The value does not gate
-writes, Climate availability or any internal decision. As with other 21 data,
-it becomes unavailable when 21 is not active/fresh.
+`unknown_sensor_75_76` and `unknown_sensor_83` are developer-only raw numeric
+observations of report 21 offsets 75–76 (LE16) and 83 (U8). No temperature unit
+or routing label is assigned. The [report-21 byte mapping](report21-protocol-analysis.md)
+records the setback and valve-routing hypotheses and their evidence limits.
 No historical month/date/period is assigned to 25/27/28.
 
 `energy_poll_interval: 0s` disables periodic acquisition. An explicitly enabled
@@ -306,8 +291,8 @@ cycle; automatic-cycle hardware validation is documented in the afternoon sessio
 [hardware record](validation.md#return-from-24-and-write-readiness27-november).
 One cycle lasts at most180 s; unexpected pages/refusals stop it without retries.
 The daily packages enable energy acquisition every 15 min; repeated AIR cycles
-were checked. Technical24 excursions remain on demand by default, with explicit
-a guarded K1 return. Manual ACKs cannot overlap an active periodic cycle.
+were checked. Technical24 excursions are developer-only and remain on demand by default,
+with a guarded K1 return. Manual ACKs cannot overlap an active periodic cycle.
 
 ## Individual dampers: findings and unknowns
 

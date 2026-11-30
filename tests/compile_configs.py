@@ -25,7 +25,10 @@ for label, model, developer, zones in cases:
     if result.returncode:
         print('\n'.join(log.read_text().splitlines()[-70:])); raise SystemExit(result.returncode)
     generated = (ROOT / 'build/compile-validation/src/main.cpp').read_text()
-    assert ('DebugK1Button' in generated) == developer
+    registrations = '\n'.join(line for line in generated.splitlines() if 'App.register_' in line)
+    assert ('ESPHOME_PSTR("Debug K1' in registrations) == developer
+    for name in ('Top version', 'Program A schedule', 'Outside temperature', 'Unknown sensor 83', 'Refresh system information'):
+        assert (f'ESPHOME_PSTR("{name}")' in registrations) == developer, name
     if model == 'aldes-discovery':
         assert 'aldes_usb::DiscoveryUSB();' in generated
         assert 'aldes_usb::AldesUSB' not in generated and 'ZoneClimate' not in generated

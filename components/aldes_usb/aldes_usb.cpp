@@ -1104,17 +1104,13 @@ void AldesUSB::publish_(uint32_t now) {
     if (r != nullptr && r->ecs_level <= 100) publish_changed(ecs_level_, float(r->ecs_level));
     else ecs_level_->invalidate();
   }
-  if (active_temperature_setback_ != nullptr) {
-    if (r != nullptr) publish_changed(active_temperature_setback_, r->active_temperature_setback / 100.0f);
-    else active_temperature_setback_->invalidate();
+  if (unknown_sensor_75_76_ != nullptr) {
+    if (r != nullptr) publish_changed(unknown_sensor_75_76_, float(r->unknown_sensor_75_76));
+    else unknown_sensor_75_76_->invalidate();
   }
-  if (valve_routing_ != nullptr) {
-    if (r == nullptr) valve_routing_->invalidate();
-    else {
-      static const char *const names[] = {"Initialization", "Domestic hot water", "Air", "Standby", "Safety standby", "Switching"};
-      if (r->valve_routing < 6) publish_changed(valve_routing_, std::string(names[r->valve_routing]));
-      else publish_changed(valve_routing_, std::string("Unknown (") + std::to_string(r->valve_routing) + ")");
-    }
+  if (unknown_sensor_83_ != nullptr) {
+    if (r != nullptr) publish_changed(unknown_sensor_83_, float(r->unknown_sensor_83));
+    else unknown_sensor_83_->invalidate();
   }
   publish_timestamp_(pac_clock_, r != nullptr ? r->clock : 0);
   if(r) {publish_timestamp_(vacation_departure_,r->departure);publish_timestamp_(vacation_return_,r->return_date);}

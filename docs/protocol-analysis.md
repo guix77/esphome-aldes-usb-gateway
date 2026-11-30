@@ -55,4 +55,5 @@ must not be inferred from a similar value or a successful USB transfer.
 
 For a device without a qualified T.One application mapping, use the independent
 [Discovery profile](discovery.md) to capture received USB payloads without T.One
-framing or application transmission. No unknown mapping is promoted to an entity.
+framing or application transmission. Uncertain fields may be exposed as neutral raw numeric developer sensors;
+semantic hypotheses stay in the byte mapping until independently validated.

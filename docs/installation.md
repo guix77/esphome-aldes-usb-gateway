@@ -1,116 +1,110 @@
-# Installation and updates
+# YAML installation and updates
 
-For standard browser installation without Device Builder or CLI, see the
-[Web installation guide](web-installation.md). The advanced methods below retain explicit permissions and optional features.
+For the normal installation, use the [Web installer](web-installation.md).
+YAML installation allows custom zone names, external temperature sensors and
+additional experimental features. It uses ESPHome **2026.11.0**.
 
+## Hardware and first installation
 
-Use ESPHome Device Builder or ESPHome CLI **2026.11.0**, the reference version
-used by CI. No custom Docker setup is required. Install ESPHome using its
-[official guide](https://esphome.io/guides/installing_esphome/).
-
-For equipment without a qualified T.One mapping, advanced users can select the
-[passive Discovery profile](discovery.md) instead. It has no PAC control or model
-support claim. Keep a single YAML and choose one profile per device.
-
-## Hardware and first install
-
-Use the [reference N16R8 board and USB topology](compatibility.md). Identify the
-board's two connectors before flashing: **USB/UART** connects to the computer;
-**native USB/OTG** connects to the PAC after installation. The component owns the
-native USB peripheral, so it cannot also supply a USB console, USB host component
-or native USB Improv interface. Do not flash through the PAC's USB connection.
-Use a data cable and verify the board's power arrangement; see the
-[hardware procedure](hardware-validation.md). Disconnect the PAC while performing
-the initial installation. No soldering is needed with suitable exposed connectors.
-
-## Choose an advanced configuration
-
-Choose one configuration per device. Public T.One firmware retains managed HTTP
-updates and supports adoption; local-checkout development configurations use
-the ESPHome OTA platform.
+Use the [reference board and USB topology](compatibility.md). Flash through
+**USB/UART**, with the PAC disconnected; native **USB/OTG** is reserved for the
+PAC. Follow the [hardware procedure](hardware-validation.md).
 
 <a id="versioned-esphome-packages"></a>
-<a id="complete-yaml-configurations"></a>
-### Public configurations
+## Versioned packages
 
-Choose the public firmware YAML for your model and zone count in
-[`firmware/`](../firmware/), or use the [Discovery configuration](../firmware/aldes-discovery.yaml).
-The public T.One variants are also used for Device Builder adoption. Discovery
-is not distributed through the Web installer.
+Keep one configuration per device. For example:
 
-For development from a checkout, use the root `aldes-tone-air.yaml`,
-`aldes-tone-aquaair.yaml`, or `aldes-discovery.yaml`; these use the local
-packages and component. Add `packages/developer.yaml` when developer tools are
-needed.
-
-### Install either configuration
-
-1. Copy [the secrets example](../secrets.yaml.example) to `secrets.yaml`
-   alongside your configuration and set your Wi-Fi credentials and a unique API
-   encryption key. Generate the key with `openssl rand -base64 32` or Device
-   Builder's key generator. Never share or commit `secrets.yaml`.
-2. Validate and install using Device Builder's **Install** action and its normal
-   USB/UART flashing workflow. With the CLI, use the path to your selected YAML:
-
-   ```sh
-   esphome config aldes-tone-air.yaml
-   esphome run aldes-tone-air.yaml --device /dev/YOUR_USB_UART_PORT
-   ```
-
-3. Disconnect the computer when appropriate for the board's power design; connect
-   the PAC to native OTG. Verify Wi-Fi/API discovery and `Last message` in Home
-   Assistant. Add the ESPHome integration with the local encryption key.
-4. For T.One, check fresh room temperatures and settings before issuing commands.
-
-## Operation and permissions
-
-The packages poll energy every 15 minutes. Technical reports are decoded when
-received and requested with the five acquisition buttons; periodic technical
-excursions are off. Some requests can enter 0x24 and need a temporary K1 write to
-return. A manual request or enabled periodic polling permits this guarded return
-for T.One AIR when the remaining safety checks pass. Periodic technical polling
-remains disabled by default. See [acquisition](automatic-acquisition.md).
-
-`automatic_recovery` defaults to true and permits bounded page recovery. The developer
-package exposes a runtime switch; its state resets to the configured value on reboot. Setting it
-to false does not disable deliberate user acquisition, configured energy polling,
-or permitted setting requests. `developer_mode` controls the availability of developer tools.
-
-## Updates and rollback
-
-For versioned packages, change the remote package's `@v…` reference and review
-the release notes. For complete YAML configurations, review component changes and
-update the checkout and your local YAML deliberately. Then validate, compile and
-install over the network using Device Builder or:
-
-```sh
-esphome compile aldes-tone-air.yaml
-esphome upload aldes-tone-air.yaml --device aldes-gateway.local
+```yaml
+substitutions:
+  device_name: aldes-tone-air-3
+  zone_count: "3"
+  zone_1_name: Living room
+  pac_timezone: Europe/Paris
+packages:
+  gateway: github://guix77/esphome-aldes-usb-gateway/packages/aldes-tone-air.yaml@v0.1.0
+esphome:
+  friendly_name: Aldes T.One AIR
+  name_add_mac_suffix: true
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+api:
+  encryption:
+    key: !secret api_encryption_key
 ```
 
-For the package method, each release package pins `external_components` to its own matching tag. Do not
-independently override that source for a normal install. Keep the device name,
-entity names, secrets and a copy of the previous local YAML. To roll back, restore
-the previous component version or package tag and YAML, then compile and install that version. Rollback is
-an explicit firmware operation, not an automatic settings replay. The reference configurations
-use ESPHome OTA encryption derived from the locally configured API key; retain
-that key for future updates. Standard precompiled variants use the separate [Web distribution](web-installation.md); the package procedure above builds your personal configuration.
+Use `aldes-tone-aquaair.yaml` for AquaAIR. Copy
+[secrets.yaml.example](../secrets.yaml.example) beside your configuration as
+`secrets.yaml`, fill it in and keep it private. Packages default to three zones;
+`zone_count` accepts 0–6. See [configuration](configuration.md) for overrides.
+Packages can also be copied into a YAML file using normal ESPHome configuration.
 
-For updates while the PAC is connected, first use **Resume normal operation**,
-wait for a fresh normal 0x21 and no pending command/restoration, then update.
-An OTA restart does not make a pending PAC transaction safe or reversible.
+Validate and install using Device Builder or the CLI:
 
-## Troubleshooting
+```sh
+esphome config my-device.yaml
+esphome run my-device.yaml --device /dev/YOUR_USB_UART_PORT
+```
 
-| Symptom | Check |
-|---|---|
-| No USB reports | Native OTG connector, data cable, compatible PAC host, board power; UART is for flashing |
-| No Home Assistant device | Wi-Fi reachability, ESPHome integration, unique API key and network logs |
-| Writes unavailable | active/fresh 0x21, USB state, applicable limits, pending transaction and `Last message` |
-| Technical request refused | AIR model, configured active K1, known mode and healthy persistence |
-| Technical temperatures unavailable | Expected outside active/fresh 0x24; last energy totals are retained differently |
-| Ambiguous command result | Read the IHM and fresh observed state before another request; never assume USB receipt equals application success |
-| Diagnostics missing | Entity configured? Developer gate? HA disabled entity registry? See the catalogue and migration notes |
+After flashing, for **T.One AIR and AquaAIR**:
 
-Do not repeatedly reset the PAC or replay uncertain commands to force a report.
-Capture anonymized evidence for a reproducible [technical issue](../CONTRIBUTING.md).
+1. **Switch off the PAC’s electrical supply and wait 5 minutes.**
+2. Disconnect the ESP32-S3 from the computer and, while the PAC remains powered
+   off, connect native **USB/OTG** to the PAC’s USB port.
+3. **Restore power to the PAC**, wait for communication and check fresh readings.
+4. Add the ESPHome integration to Home Assistant with your encryption key.
+
+This is currently the only known procedure that ensures a correct initial state
+of the PAC’s USB host. See the [USB investigations](usb-diagnostics.md) for the
+observations and unresolved host/device startup behaviour.
+
+**Subsequent updates can be installed normally over OTA**, with the PAC powered
+on and the ESP32-S3 still connected. The five-minute shutdown and connection
+procedure is not needed for those updates. For CLI updates:
+
+```sh
+esphome compile my-device.yaml
+esphome upload my-device.yaml --device DEVICE_IP
+esphome logs my-device.yaml --device DEVICE_IP
+```
+
+## Standard behaviour and developer tools
+
+Web and YAML installations expose the same standard Aldes entities: current
+report **0x21**, energy/cost **0x26**, and basic operational diagnostics.
+Energy acquisition runs every 15 minutes. No 0x20/0x22/0x23/0x24 entities or
+acquisition buttons are created in standard mode, even disabled.
+
+Add the developer package at the same version to expose technical reports,
+manual acquisitions, protocol tools and detailed diagnostics:
+
+```yaml
+packages:
+  gateway: github://guix77/esphome-aldes-usb-gateway/packages/aldes-tone-air.yaml@v0.1.0
+  developer: github://guix77/esphome-aldes-usb-gateway/packages/developer.yaml@v0.1.0
+```
+
+It enables developer mode and DEBUG/raw logging. Periodic technical acquisition
+remains off; manual acquisitions can require a guarded temporary K1 change and
+restoration. AquaAIR automatic temporary return is not supported. See
+[development](development.md), [acquisition](automatic-acquisition.md) and the
+[entity catalogue](entities.md).
+
+## Web firmware adoption and updates
+
+The fourteen public model/zone configurations in [firmware/](../firmware/) are
+used for both precompiled Web firmware and Device Builder adoption. They add
+provisioning and published firmware updates through `packages/distribution.yaml`.
+Once a personalised adopted firmware is installed, stock firmware update offers
+are removed. Adoption alone does not replace the running firmware.
+
+For your own YAML with model packages, update the package/component references
+at the same tag and compile/install your configuration. Review release notes.
+
+## Local repository development
+
+Use the tracked six-zone root YAML models and ignored personal `*.local.yaml`
+overrides. See the [local Docker workflow](development.md#local-esphome-cli-with-docker).
+Discovery has its own [passive configuration](discovery.md) and is not offered
+by the Web installer.

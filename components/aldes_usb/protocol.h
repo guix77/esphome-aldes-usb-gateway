@@ -53,8 +53,8 @@ struct Report21 {
   std::array<int16_t, 6> candidates{};
   std::array<bool, 6> candidate_valid{};
   uint32_t departure{0}, return_date{0}, clock{0};
-  uint16_t active_temperature_setback{0};
-  uint8_t valve_routing{0};
+  uint16_t unknown_sensor_75_76{0};
+  uint8_t unknown_sensor_83{0};
   uint8_t air{0xFF}, ecs{0xFF}, ecs_level{0xFF};
 };
 bool decode21(const Frame &frame, Report21 &out);

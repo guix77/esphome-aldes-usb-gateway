@@ -1,14 +1,17 @@
-# Pin the package; its external component is pinned to the same release.
+# Local six-zone model. Use an ignored *.local.yaml for personal changes.
 substitutions:
   component_source:
     type: local
     path: components
   device_name: aldes-tone-air-${zone_count}
   pac_timezone: Europe/Paris
-  zone_count: "3"
+  zone_count: "6"
   zone_1_name: K1
   zone_2_name: K2
   zone_3_name: K3
+  zone_4_name: K4
+  zone_5_name: K5
+  zone_6_name: K6
 
 packages:
   gateway: !include packages/aldes-tone-air.yaml

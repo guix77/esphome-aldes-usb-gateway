@@ -1,15 +1,7 @@
 logger:
   level: DEBUG
 aldes_usb:
-  secondary:
-    program_a:
-      name: Debug program A raw schedule
-    program_b:
-      name: Debug program B raw schedule
-    program_c:
-      name: Debug program C raw schedule
-    program_d:
-      name: Debug program D raw schedule
+  secondary: ${developer_secondary}
   recovery_switch:
     name: Automatic recovery
   developer_mode: true
@@ -97,3 +89,90 @@ aldes_usb:
       name: Dropped USB diagnostic traces
     bus_resets:
       name: USB bus resets
+  unknown_sensor_75_76:
+    name: Unknown sensor 75-76
+  unknown_sensor_83:
+    name: Unknown sensor 83
+  temperature_limits_source:
+    name: Temperature limits source
+  effective_heating_min:
+    name: Effective heating minimum
+  effective_heating_max:
+    name: Effective heating maximum
+  effective_cooling_min:
+    name: Effective cooling minimum
+  effective_cooling_max:
+    name: Effective cooling maximum
+  refresh_system_information:
+    name: Refresh system information
+  refresh_tariffs_and_limits:
+    name: Refresh tariffs and limits
+  refresh_weekly_schedules:
+    name: Refresh weekly schedules
+  start_technical_monitoring:
+    name: Start technical monitoring
+  resume_normal_operation:
+    name: Resume normal operation
+substitutions:
+  developer_secondary_common:
+    top_version:
+      name: Top version
+    bottom_version:
+      name: Bottom version
+    heating_minimum:
+      name: Heating minimum
+    heating_maximum:
+      name: Heating maximum
+    cooling_minimum:
+      name: Cooling minimum
+    cooling_maximum:
+      name: Cooling maximum
+    indoor_fan_speed:
+      name: Indoor fan speed
+    peak_energy_tariff:
+      name: Peak energy tariff
+    off_peak_energy_tariff:
+      name: Off-peak energy tariff
+    program_a_schedule:
+      name: Program A schedule
+    program_b_schedule:
+      name: Program B schedule
+    program_c_schedule:
+      name: Program C schedule
+    program_d_schedule:
+      name: Program D schedule
+    outside_temperature:
+      name: Outside temperature
+    program_a:
+      name: Debug program A raw schedule
+    program_b:
+      name: Debug program B raw schedule
+    program_c:
+      name: Debug program C raw schedule
+    program_d:
+      name: Debug program D raw schedule
+  developer_secondary_air:
+    air_coil_th5_temperature:
+      name: Air coil TH5 temperature
+    air_coil_th6_temperature:
+      name: Air coil TH6 temperature
+    gas_line_th3_temperature:
+      name: Gas line TH3 temperature
+    outdoor_exchanger_thor1_temperature:
+      name: Outdoor exchanger ThoR1 temperature
+    compressor_target_frequency:
+      name: Compressor target frequency
+    compressor_frequency:
+      name: Compressor frequency
+  developer_secondary_aquaair:
+    dhw_top_temperature:
+      name: DHW top temperature
+    dhw_bottom_temperature:
+      name: DHW bottom temperature
+    gas_temperature:
+      name: Gas temperature
+    outside_exchanger_temperature:
+      name: Outside exchanger temperature
+    compressor_outlet_temperature:
+      name: Compressor outlet temperature
+  developer_secondary: ${dict(developer_secondary_common, **(developer_secondary_air if model == "TONE_AIR" else developer_secondary_aquaair))}

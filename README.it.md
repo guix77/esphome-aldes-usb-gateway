@@ -33,7 +33,9 @@ Installa da un computer con Chrome o Edge, senza ESPHome Device Builder o strume
 3. Fai clic su **Connect**, seleziona la porta della scheda e installa il firmware.
 4. Inserisci i dati della rete Wi-Fi nell’installer.
 5. In Home Assistant, aggiungi il dispositivo ESPHome rilevato. Una chiave di cifratura individuale viene configurata automaticamente; anche il fuso orario proviene da Home Assistant.
-6. Scollega il computer e collega la porta **USB** (USB nativa/OTG) della scheda alla porta USB della pompa con il cavo dati. Attendi la connessione e verifica le temperature prima di controllare l’impianto.
+6. Per T.One AIR e AquaAIR, **togli l’alimentazione elettrica alla pompa e attendi 5 minuti**. Scollega il computer, collega la porta **USB** (USB nativa/OTG) della scheda alla porta USB della pompa con il cavo dati, quindi **ripristina l’alimentazione della pompa**. Attendi la connessione e verifica le temperature prima di controllare l’impianto.
+
+Questa è attualmente l’unica procedura nota che garantisce uno stato iniziale corretto dell’host USB della pompa. Gli aggiornamenti successivi si effettuano via OTA da Home Assistant, senza spegnere la pompa né ripetere questa procedura.
 
 Non combinare alimentazioni senza verificare il cablaggio. Consulta le [precauzioni di alimentazione](docs/hardware-validation.md#usb-and-power). Per problemi o reinstallazione, consulta la [guida Web dettagliata](docs/web-installation.md).
 
@@ -47,7 +49,7 @@ Installa gli aggiornamenti proposti dall’entità **Firmware update** in Home A
 
 ## Uso avanzato e sviluppo
 
-Per personalizzare la configurazione o accedere alle funzioni avanzate, usa i [pacchetti ESPHome con versione specifica](docs/installation.md#versioned-esphome-packages) o le [configurazioni YAML complete](docs/installation.md#complete-yaml-configurations). Le [opzioni di configurazione](docs/configuration.md) e il [catalogo delle entità](docs/entities.md) sono documentati separatamente.
+Per personalizzare il dispositivo e accedere a funzionalità aggiuntive, anche sperimentali, consulta l’[installazione YAML](docs/installation.md). Le [opzioni di configurazione](docs/configuration.md) e il [catalogo delle entità](docs/entities.md) sono il riferimento tecnico.
 
 **[Discovery](docs/discovery.md)** permette di osservare dati USB di altre apparecchiature Aldes senza trasmissioni applicative. Per contribuire alla conoscenza del protocollo o al codice, consulta l’[analisi del protocollo](docs/protocol-analysis.md) e la [guida di sviluppo](docs/development.md).
 

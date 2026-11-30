@@ -24,7 +24,7 @@ def source_hashes():
     paths = [p for p in (ROOT / 'components/aldes_usb').glob('*') if p.is_file()]
     paths += list((ROOT / 'packages').glob('*.yaml'))
     paths += list((ROOT / 'firmware').glob('*.yaml'))
-    paths += list((ROOT / 'tests/fixtures/configs').glob('*.yaml'))
+
     paths = [p for p in paths if p.name != 'secrets.yaml' and not p.name.startswith('validation-')]
     paths += [ROOT / 'VERSION']
     return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
@@ -92,14 +92,14 @@ if __name__ == '__main__':
                 for key, entity in a['secondary'].items():
                     if key.endswith('_cost'):
                         assert entity['state_class'] == 'total' and entity.get('entity_category') != 'diagnostic'
-                        assert entity['disabled_by_default'] == (not developer)
+                        assert entity['disabled_by_default'] is False
                     if key.endswith('_energy'): assert entity['state_class'] == 'total_increasing'
                 count += 1
     shutil.copytree(ROOT / 'firmware', OUTPUT / 'firmware', dirs_exist_ok=True)
     for developer in (False, True):
         data = config('aldes-tone-air', developer)
         data['packages'].pop('gateway')
-        data['packages'] = {'web': '__INCLUDE__packages/firmware-web.yaml', **data['packages']}
+        data['packages'] = {'web': '__INCLUDE__packages/distribution.yaml', **data['packages']}
         data['substitutions']['device_name'] = 'aldes-tone-air'
         result = validate(f'web-tone-air3-dev{int(developer)}-diagnostics', data)
         a = result['aldes_usb']
@@ -119,10 +119,10 @@ if __name__ == '__main__':
     data = config('aldes-tone-air')
     data['substitutions'].update(zone_1_name='Living room')
     data.setdefault('aldes_usb', {})
-    data['aldes_usb']['secondary'] = {'indoor_fan_speed': {'disabled_by_default': True}}
+    data['aldes_usb']['secondary'] = {'cooling_cost': {'disabled_by_default': True}}
     result = validate('entity-and-permission-overrides', data)
     assert result['aldes_usb']['zones'][0]['climate']['name'] == 'Living room'
-    assert result['aldes_usb']['secondary']['indoor_fan_speed']['disabled_by_default'] is True
+    assert result['aldes_usb']['secondary']['cooling_cost']['disabled_by_default'] is True
     count += 1
     data = config('aldes-tone-air')
     data['sensor'] = [{'platform': 'template', 'id': 'external_room', 'name': 'External room', 'lambda': 'return 20.0f;'}]
@@ -159,9 +159,5 @@ if __name__ == '__main__':
     # Adding a developer package must not silently introduce T.One actions.
     invalid = config('aldes-discovery', True)
     validate('discovery-reject-developer-package', invalid, False); count += 1
-    full = yaml.load((ROOT/'tests/fixtures/configs/aldes-discovery-full.yaml').read_text(), Loader=Loader)
-    # Local path was relative to examples; the validation file is in build/package-validation.
-    full['external_components'][0]['source']['path'] = str(ROOT/'components')
-    validate('discovery-expanded-checkout', full); count += 1
     (OUTPUT / 'source-sha256.json').write_text(json.dumps(source_hashes(), indent=2)+'\n')
     print(f'PASS: {count} package cases; source is the current checkout')

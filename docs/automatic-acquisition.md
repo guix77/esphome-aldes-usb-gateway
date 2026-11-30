@@ -5,10 +5,9 @@ at 15 minutes in the packages. Periodic technical excursions are disabled by
 default; manual acquisitions can require a temporary K1 change and restoration.
 Spontaneous secondary reports are always decoded.
 
-## User actions
+## Developer acquisition actions
 
-Five optional Diagnostic buttons are usable without developer mode and enabled
-by default when created: `refresh_system_information` (20),
+The developer package supplies five Diagnostic buttons, enabled by default: `refresh_system_information` (20),
 `refresh_tariffs_and_limits` (22), `refresh_weekly_schedules` (23),
 `start_technical_monitoring` (24), `resume_normal_operation` (return).
 Requests seek a **new reception**, not a cached value. `Last message` reports
@@ -55,7 +54,7 @@ aldes_usb:
 
 With `enabled: false`, manual acquisition buttons still permit guarded excursions
 and a temporary K1 return when needed, without periodic technical polling.
-Developer mode is not required.
+Developer mode is required for these buttons and periodic technical acquisition.
 
 Experimental periodic polling uses `enabled: true`, `technical_interval: 15min`
 (minimum 5 min) and `configuration_interval: 6h` (minimum 15 min). Spontaneous
