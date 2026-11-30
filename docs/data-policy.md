@@ -65,7 +65,7 @@ persisted or replayed. Measurements are never optimistic.
 No tariff, schedule, energy, cost, clock, telemetry, log or user-request queue is
 periodically persisted. ESPHome standard entities (for example an external sensor)
 retain their own component rules. No vent-position or climate-action measurement
-is fabricated from setpoint/mode. See [individual OFF](individual-zone-off-plan.md)
+is fabricated from setpoint/mode. See [individual OFF](../research/protocol/individual-zone-off-plan.md)
 and [acquisition safety](automatic-acquisition.md).
 
 Discovery publishes only USB status and counters; raw events go to logs with a bounded volatile boot buffer. It never loads T.One journals, restores equipment settings or stores a packet archive in NVS. See [capture lifetime and loss limits](discovery.md#record-format-and-limits).

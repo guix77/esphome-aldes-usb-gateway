@@ -51,7 +51,7 @@ Installa gli aggiornamenti proposti dall’entità **Firmware update** in Home A
 
 Per personalizzare il dispositivo e accedere a funzionalità aggiuntive, anche sperimentali, consulta l’[installazione YAML](docs/installation.md). Le [opzioni di configurazione](docs/configuration.md) e il [catalogo delle entità](docs/entities.md) sono il riferimento tecnico.
 
-**[Discovery](docs/discovery.md)** permette di osservare dati USB di altre apparecchiature Aldes senza trasmissioni applicative. Per contribuire alla conoscenza del protocollo o al codice, consulta l’[analisi del protocollo](docs/protocol-analysis.md) e la [guida di sviluppo](docs/development.md).
+**[Discovery](docs/discovery.md)** permette di osservare dati USB di altre apparecchiature Aldes senza trasmissioni applicative. Per contribuire alla conoscenza del protocollo o al codice, consulta l’[analisi del protocollo](research/protocol/protocol-analysis.md) e la [guida di sviluppo](docs/development.md).
 
 ## Contributi e licenza
 

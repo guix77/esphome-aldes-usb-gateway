@@ -12,8 +12,8 @@ material is in English; the five top-level READMEs provide equivalent introducti
 - [Architecture and invariants](architecture.md).
 - [Development, migration and release checks](development.md).
 - [Passive Discovery and capture export](discovery.md).
-- [Protocol analysis entry point](protocol-analysis.md): usable independently of ESPHome.
-- [Validation record](validation.md), [hardware procedure](hardware-validation.md), and [community evidence](community-validation.md).
+- [Protocol analysis entry point](../research/protocol/protocol-analysis.md): usable independently of ESPHome.
+- [Validation record](../research/validation/validation.md), [hardware procedure](hardware-validation.md), and [community evidence](../research/validation/community-validation.md).
 - [Provenance and dependencies](references.md), [NOTICE](../NOTICE), [license](../LICENSE).
 
 Historical experiments are observations on the named installation, not installation

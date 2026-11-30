@@ -5,10 +5,10 @@ code belong here. [docs/](../docs/README.md) describes supported installation,
 configuration, established behaviour and known limits. Validated findings can be
 promoted there with a link to their research evidence.
 
-- [Clock writing](clock-write/README.md): two failed USB write layouts, comparison
-  with TOUG, sanitized traces and a reproducible code patch.
+- [Protocol investigations](protocol/protocol-analysis.md): byte audits, navigation and individual-zone research.
+- [USB enumeration investigation](usb/usb-diagnostics.md): experiments and recovery findings.
+- [Validation and community observations](validation/validation.md): historical hardware evidence and [open validation questions](validation/community-validation.md).
+- [Anonymized captures](captures/README.md): published data and provenance.
+- [Clock writing](clock-write/README.md): failed USB write layouts, comparison with TOUG, sanitized traces and a reproducible code patch.
 
-Existing USB investigations and byte audits remain at their current paths for
-now; future migrations should preserve links and distinguish observations from
-supported procedures. Private originals stay under ignored `captures/`, never
-under this public directory.
+Private originals stay under ignored `captures/`, never under this public directory.

@@ -1,6 +1,6 @@
 # Hardware checks and troubleshooting
 
-The reference AIR has completed the [documented trials](validation.md).
+The reference AIR has completed the [documented trials](../research/validation/validation.md).
 This procedure is for a new installation or a focused regression check; it is
 not a claim that every stage is pending or that all models were tested.
 Reference platform and evidence limits are in [compatibility](compatibility.md).
@@ -36,7 +36,7 @@ electrical supply, wait 5 minutes, connect the ESP32-S3 native OTG port to the
 PAC’s USB port, then restore power to the PAC**. This is currently the only known
 procedure that ensures a correct initial state of the PAC’s USB host. Subsequent
 OTA updates leave the PAC powered on and the gateway connected; they do not
-require repeating this procedure. See the [USB investigations](usb-diagnostics.md).
+require repeating this procedure. See the [USB investigations](../research/usb/usb-diagnostics.md).
 
 Connect the PAC host to native OTG with a known-good data cable. Check supply
 stability through ESP32 boot/Wi-Fi peaks. The cloned descriptor advertises100 mA
@@ -84,7 +84,7 @@ restart may follow30 s later, never replaying the setting. Inspect actual IHM st
 before any new request. Observe untargeted zones/modes as well as the chosen field.
 Global Air mode affects all rooms. ECS needs separate AquaAIR qualification.
 Vacation clear is only appropriate when the owner wants those dates removed;
-creation is not implemented. Individual OFF/restore follows its [specific design](individual-zone-off-plan.md).
+creation is not implemented. Individual OFF/restore follows its [specific design](../research/protocol/individual-zone-off-plan.md).
 
 ## Interruption and integration checks
 
@@ -108,5 +108,5 @@ board/PAC versions, cable/power context, complete timestamped RX/TX, command
 submission/completion/readback and independent IHM values. Clearly label reported
 versus replayable captures and failures. [Debug tools](development.md) send one
 primitive, not a deterministic page selector: ACK24 can lead to Ping4A and Pong
-back to 24; neither is a guaranteed21 return. The [navigation record](usb-navigation-findings.md)
+back to 24; neither is a guaranteed21 return. The [navigation record](../research/protocol/usb-navigation-findings.md)
 retains successful and failed experiments, including spontaneous transitions.

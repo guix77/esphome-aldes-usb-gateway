@@ -35,7 +35,7 @@ Manual loop from 21: ACK25 at 22:06:30.886 delivered22:06:40.660, valid26 at
 22:06:40.680; ACK26 at 22:07:12.916 delivered22:07:20.664, valid21 at 22:07:20.680.
 Targets18/19/18 unchanged. From 24, ACK25→26→ACK26→24 was observed twice.
 At that historical stage repeated automatic operation was still pending; later
-periodic checks are in [write evidence](writes-2026-11-27.md) and [validation](../validation.md).
+periodic checks are in [write evidence](writes-2026-11-27.md) and [validation](../validation/validation.md).
 
 ## 0x24 IHM comparisons, AIR only
 
@@ -77,12 +77,12 @@ fan target 325/actual 324 rpm; no simultaneous24 was identified, so no arbitrary
 - `report24-2026-11-27.jsonl`:12 complete morning24 frames; with 58 historical
   frames gives70; A2 is the final entry and is not an extra71st observation.
 - `report24-ihm-2026-11-27.jsonl`:27 separate noon24 frames, valid lengths/checksums;
-  [IHM comparison](../report24-protocol-analysis.md#validation-ihm-complémentaire--27-novembre-midi).
+  [IHM comparison](../protocol/report24-protocol-analysis.md#validation-ihm-complémentaire--27-novembre-midi).
 - `writes-2026-11-27.json`:TX, rejected/valid pairs, interrupted prefixes and
   energy-return evidence; original invalid-frame error syndromes preserved.
 - HA JSON/CSV:read-only snapshot and numeric5-minute aggregates, neutral entity
   prefixes and redacted IHM identifier; not second-level raw Recorder history
-  or independent Modbus technical probes. See [0x24 audit](../report24-protocol-analysis.md).
+  or independent Modbus technical probes. See [0x24 audit](../protocol/report24-protocol-analysis.md).
 
 ## Anonymization
 
@@ -93,11 +93,11 @@ sum modulo 256**, so they remain invalid for the same syndrome. Fixtures use the
 same normalized data. No network/authentication lines or original filenames are
 published. Log times remain to compare timelines/photos; unknown fields can still
 contain unidentified sensitive information. Original logs stay local in ignored
-`captures/`. See the [research guide](../protocol-analysis.md) before sharing new data.
+`captures/`. See the [research guide](../protocol/protocol-analysis.md) before sharing new data.
 
-Daily release defaults are documented in [acquisition](../automatic-acquisition.md),
+Daily release defaults are documented in [acquisition](../../docs/automatic-acquisition.md),
 not determined by historical notes saying polling/writes were disabled during a trial.
 
 ## Navigation manuelle du 30 novembre 2026
 
-[Trames et ACK anonymisés](navigation-2026-11-30.json) : un exemplaire par rapport, fragments interrompus et délais relatifs. Voir [l’analyse de navigation](../usb-navigation-findings.md#manual-startup-navigation-on-30-november-2026) pour le contexte, les limites et les champs masqués. Les valeurs énergétiques restent celles observées sur une installation pseudonymisée.
+[Trames et ACK anonymisés](navigation-2026-11-30.json) : un exemplaire par rapport, fragments interrompus et délais relatifs. Voir [l’analyse de navigation](../protocol/usb-navigation-findings.md#manual-startup-navigation-on-30-november-2026) pour le contexte, les limites et les champs masqués. Les valeurs énergétiques restent celles observées sur une installation pseudonymisée.

@@ -3,8 +3,8 @@
 Chronological record beginning 24 November 2026. The initial sections describe
 software-only work; later sections record AIR hardware trials and owner reports.
 Old counts, artifact paths and procedures are historical, **not** final-release
-evidence. Current reproducible commands are in [development](development.md),
-and the current support statement is [compatibility](compatibility.md).
+evidence. Current reproducible commands are in [development](../../docs/development.md),
+and the current support statement is [compatibility](../../docs/compatibility.md).
 
 ## Standalone tests
 
@@ -113,7 +113,7 @@ existing ESPHome secrets automatically. A later source change requires another
 compile; the source manifest can detect an outdated artifact.
 
 At that original software-only stage, remaining acceptance work was the sequence in
-[hardware-validation.md](hardware-validation.md): PC enumeration, PAC bus and
+[hardware-validation.md](../../docs/hardware-validation.md): PC enumeration, PAC bus and
 power, passive readback, bounded recovery, one reversible command with IHM
 confirmation, all zones, optional AquaAIR functions, interruption behavior,
 native Home Assistant UI/services and endurance. Later entries below supersede that initial pending status.
@@ -142,7 +142,7 @@ under ASan/UBSan, and the schema suite now contains 18 cases. The pure protocol
 and USB descriptor source files are unchanged. There is no new application
 command or relaxation of the prior write/recovery guards.
 
-See [usb-diagnostics.md](usb-diagnostics.md) for the compatibility mechanism,
+See [usb-diagnostics.md](../usb/usb-diagnostics.md) for the compatibility mechanism,
 available counters and the progressive test without restarting the PAC. The
 updated firmware still requires a real upload and an independently observed
 PAC trace before making any claim that software reconnect helps this host.
@@ -342,7 +342,7 @@ tests pass; no ESPHome YAML compiled and no hardware command sent by the agent.
 
 ## Write readback and periodic energy hardware validation — 27 November 2026
 
-See [raw evidence and byte comparison](captures/writes-2026-11-27.md).
+See [raw evidence and byte comparison](../captures/writes-2026-11-27.md).
 K1/K2/K3 individual writes and Air mode trials were confirmed independently on
 Modbus by the owner, with preservation of other settings. Native regression tests
 now replay each captured rejected/readback pair and verify checksum rejection,
@@ -558,7 +558,7 @@ This does not qualify genuine-disconnect three-report recovery/feedback on hardw
 ## Noon IHM session,27 November
 
 Four AIR probes and post-ventilation were corroborated against the
-[noon corpus](report24-protocol-analysis.md#validation-ihm-complémentaire--27-novembre-midi).
+[noon corpus](../protocol/report24-protocol-analysis.md#validation-ihm-complémentaire--27-novembre-midi).
 24 began11:47:11 and spontaneously returned21 at 11:49:31 (2min20 s), no exitACK
 or observed target change. K3 measured temperature15.25→15.43°C across surrounding21
 could fit an update-trigger hypothesis but does not establish causation. K1 reset16
@@ -590,7 +590,7 @@ A stale suspension message could remain after normal return. USB events during
 NVS commit now defer submission with rechecking; permanent refusals have distinct
 reasons and normal return clears suspension feedback. These changes are native-tested.
 Daily v0.1.0 policy is 21 normal,26 automatic, technical on demand; see
-[acquisition](automatic-acquisition.md) and [data policy](data-policy.md).
+[acquisition](../../docs/automatic-acquisition.md) and [data policy](../../docs/data-policy.md).
 
 ## Component cleanup — 27 November 2026
 
@@ -598,7 +598,7 @@ This is a software validation, not a new hardware result. The three Advance
 buttons, K6 writes and unchanged-K1 rewrite are removed. K1 ±0.5 °C remain as
 manual debug primitives with fresh same-generation
 setting/mode evidence and the applicable effective limits. Their YAML keys are
-retained. See [developer tools and HA migration](development.md).
+retained. See [developer tools and HA migration](../../docs/development.md).
 
 The actual native driver suite runs with detailed tracing both enabled and
 disabled. Disabled mode forwards IRQ registration parameters, callback and
@@ -638,7 +638,7 @@ to 16 °C was confirmed. The exact internal update time is unknown; an
 event-triggered temperature navigation hypothesis remains unproven. Full raw
 logs for this particular session have not been independently inspected here.
 The ten-minute client timer starts with the first valid 0x24; it is not a PAC
-timeout. See [navigation findings](usb-navigation-findings.md).
+timeout. See [navigation findings](../protocol/usb-navigation-findings.md).
 
 ## Historical checkpoint before Discovery integration
 

@@ -54,7 +54,7 @@ python3 research/clock-write/extract.py \
 
 The existing 88-byte settings command 0x10 uses the same offsets as report 0x21
 for setpoints (13–24), vacation dates (5–12), Air (81) and ECS (82). Existing
-[masked writes](../../docs/captures/writes-2026-11-27.md) support individual setpoint/mode
+[masked writes](../captures/writes-2026-11-27.md) support individual setpoint/mode
 writes; vacation clearing has owner-reported validation. They do not prove that
 all readable fields are writable. In particular, clearing dates does not establish
 arbitrary date writing.
@@ -63,7 +63,7 @@ The pinned [community constructor](https://github.com/kikisarem/aldes-pilot-comm
 uses the captured 0x10 template and masks unrelated settings. Its
 [clock decoder](https://github.com/kikisarem/aldes-pilot-community/blob/17f6ae941552a4dd8db7d1866445fdb7361c05a8/report_clock.py)
 corroborates FAT decoding on reception; it supplies no clock-writing validation.
-The [report-21 byte audit](../../docs/report21-protocol-analysis.md#comparison-with-settings-command0x10)
+The [report-21 byte audit](../protocol/report21-protocol-analysis.md#comparison-with-settings-command0x10)
 shows that bytes 73–80, including the clock, are FF in existing settings writes.
 Thus **writing FAT LE32 to 77–80 is a plausible, unvalidated USB hypothesis**.
 Clock-write captures now exist, but neither trial below produced a correction.

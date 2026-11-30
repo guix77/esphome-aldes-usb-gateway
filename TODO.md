@@ -15,7 +15,7 @@ The preparation work does not itself publish a tag or firmware. The detailed
   5 minutes before connecting the ESP32-S3 and restoring PAC power. This is
   currently the only known procedure that ensures a correct initial USB-host
   state; subsequent OTA updates do not need it. Investigate host/device startup
-  and enumeration using the [USB investigations](docs/usb-diagnostics.md), and
+  and enumeration using the [USB investigations](research/usb/usb-diagnostics.md), and
   validate any replacement procedure before changing the installation guides.
 
 ## Device clock

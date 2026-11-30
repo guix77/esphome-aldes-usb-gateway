@@ -15,7 +15,7 @@ unidentified. The old user-Modbus device does not expose those technical reading
 <a id="validation-ihm-complémentaire--27-novembre-midi"></a>
 ## Additional IHM validation at noon,27 November
 
-[27 complete24 frames](captures/report24-ihm-2026-11-27.jsonl) form a separate
+[27 complete24 frames](../captures/report24-ihm-2026-11-27.jsonl) form a separate
 corpus, not part of the historical70. At 12:00:31, `9A08 D809 900B 7003` at
 51/53/59/67 decode22.02/25.20/29.60/8.80°C; the IHM around 12:00 showed
 22/25/29–30/9°C. Displays are coarser and not perfectly synchronized; AIR only.
@@ -48,16 +48,16 @@ format needs confirmation; it is not arbitrarily converted to a counter.
 
 - **L:**58 complete valid87-byte 24 frames on 26 November17:21:52.887–21:31:22.707,
   reconstructed from private logs; signature `FA FD57 FF24`, FE85, sum modulo 256=0.
-- **P:**same 58 in [frames.jsonl](captures/frames.jsonl), unchanged24 bytes; no new observations.
-- **A0:**stopped IHM18:04–18:05, compared to 18:05:12.630; photographs in [capture index](captures/README.md).
+- **P:**same 58 in [frames.jsonl](../captures/frames.jsonl), unchanged24 bytes; no new observations.
+- **A0:**stopped IHM18:04–18:05, compared to 18:05:12.630; photographs in [capture index](../captures/README.md).
 - **A1:**heating IHM20:52–20:53, compared to 20:52:02.726; not millisecond-synchronous.
 - **A2:**owner IHM09:28–09:29 on 27 November, raw frame 09:29:01.199 below.
-- **Morning:**12 full frames 09:25:21.212–09:29:01.204 in [morning JSONL](captures/report24-2026-11-27.jsonl).
+- **Morning:**12 full frames 09:25:21.212–09:29:01.204 in [morning JSONL](../captures/report24-2026-11-27.jsonl).
   Last frame is A2 (5 ms timestamp difference), counted once. Total 58+12=**70**.
-- **R:**owner partial readings03:47–04:22 in [protocol](protocol.md#individual-dampers-findings-and-unknowns), not extra full frames.
-- **H:**HA read-only snapshots09:35–09:38, [JSON](captures/report24-home-assistant-snapshot.json)
-  and [statistics CSV](captures/report24-home-assistant-statistics.csv).
-- **U:**USB [decoder](../components/aldes_usb/secondary.h) and [publication](../components/aldes_usb/aldes_usb.cpp),
+- **R:**owner partial readings03:47–04:22 in [protocol](../../docs/protocol.md#individual-dampers-findings-and-unknowns), not extra full frames.
+- **H:**HA read-only snapshots09:35–09:38, [JSON](../captures/report24-home-assistant-snapshot.json)
+  and [statistics CSV](../captures/report24-home-assistant-statistics.csv).
+- **U:**USB [decoder](../../components/aldes_usb/secondary.h) and [publication](../../components/aldes_usb/aldes_usb.cpp),
   establishes USB entity provenance, not independent Modbus evidence.
 - **M:**[user Modbus reference](https://github.com/guix77/esphome-aldes-tone/tree/26d9831b84075c555bbf35ef14734e37141b211e),
   configuration example rather than readout of the actually flashed firmware.
@@ -158,7 +158,7 @@ At the historical capture stage secondary states could be retained24h, producing
 flat fan 328.2 rpm statistics04:50–09:20 then289.9–328.2 at 09:25–09:30 and293.7 at
 09:30–09:35 without a raw report for that last bucket. Similar plateaus occur for
 27.7/27.2 Hz and7°C. These do not prove physical constancy. **Current v0.1.0**
-live24 invalidates immediately on exit and >60 s freshness loss; see [data policy](data-policy.md).
+live24 invalidates immediately on exit and >60 s freshness loss; see [data policy](../../docs/data-policy.md).
 
 ## Temporal comparisons
 
@@ -351,9 +351,9 @@ import json
 from pathlib import Path
 
 frames = [bytes.fromhex(r['hex'])
-          for r in map(json.loads, Path('docs/captures/frames.jsonl').read_text().splitlines())
+          for r in map(json.loads, Path('research/captures/frames.jsonl').read_text().splitlines())
           if r['page'] == '0x24']
-morning = [bytes.fromhex(r['hex']) for r in map(json.loads, Path('docs/captures/report24-2026-11-27.jsonl').read_text().splitlines())]
+morning = [bytes.fromhex(r['hex']) for r in map(json.loads, Path('research/captures/report24-2026-11-27.jsonl').read_text().splitlines())]
 assert len(frames) == 58 and len(morning) == 12
 frames += morning
 assert len(frames) == 70

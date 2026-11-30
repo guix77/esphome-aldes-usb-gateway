@@ -108,4 +108,4 @@ Hardware evidence includes successful AIR energy cycles and owner-reported manua
 actions and 10-minute monitoring with K1 16→16.5→16. The latter has no complete
 raw trace and does not qualify AquaAIR, cooling, arbitrary concurrent external
 writers or abrupt power loss. See [compatibility](compatibility.md) and
-[validation](validation.md) for the exact evidence.
+[validation](../research/validation/validation.md) for the exact evidence.

@@ -36,17 +36,17 @@ for name in tracked:
     require(not name.startswith(('build/', 'captures/', '.references/')), f'Local file tracked: {name}')
 
 count = 0
-for path in (ROOT / 'docs/captures').glob('*.jsonl'):
+for path in (ROOT / 'research/captures').glob('*.jsonl'):
     for line, text in enumerate(path.read_text().splitlines(), 1):
         row = json.loads(text); data = bytes.fromhex(row['hex'])
         require(len(data) == data[2] == row['length'] and data[-2] == 254 and sum(data)%256 == 0, f'{path.name}:{line}: invalid capture')
         if data[4] == 0x20: require(not any(data[13:20]), f'{path.name}:{line}: report20 redaction')
         if data[4] == 0x21: require(not any(data[5:13]) and not any(data[77:81]), f'{path.name}:{line}: report21 redaction')
         count += 1
-for row in json.loads((ROOT/'docs/captures/writes-2026-11-27.json').read_text()):
+for row in json.loads((ROOT/'research/captures/writes-2026-11-27.json').read_text()):
     if 'original_sum_mod256' in row:
         require(sum(bytes.fromhex(row['hex']))%256 == row['original_sum_mod256'], 'Write capture syndrome changed')
-for path in (ROOT/'docs/captures/ihm').glob('*.jpeg'):
+for path in (ROOT/'research/captures/ihm').glob('*.jpeg'):
     data=path.read_bytes()
     require(not any(marker in data for marker in (b'Exif\x00\x00', b'http://ns.adobe.com/xap/', b'Photoshop 3.0')), f'{path.name}: image metadata')
 

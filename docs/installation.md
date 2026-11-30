@@ -56,7 +56,7 @@ After flashing, for **T.One AIR and AquaAIR**:
 4. Add the ESPHome integration to Home Assistant with your encryption key.
 
 This is currently the only known procedure that ensures a correct initial state
-of the PAC’s USB host. See the [USB investigations](usb-diagnostics.md) for the
+of the PAC’s USB host. See the [USB investigations](../research/usb/usb-diagnostics.md) for the
 observations and unresolved host/device startup behaviour.
 
 **Subsequent updates can be installed normally over OTA**, with the PAC powered
@@ -93,7 +93,7 @@ restoration. AquaAIR automatic temporary return is not supported. See
 
 ## Web firmware adoption and updates
 
-The fourteen public model/zone configurations in [firmware/](../firmware/) are
+The fourteen public model/zone configurations in [firmware/](../firmware) are
 used for both precompiled Web firmware and Device Builder adoption. They add
 provisioning and published firmware updates through `packages/distribution.yaml`.
 Once a personalised adopted firmware is installed, stock firmware update offers

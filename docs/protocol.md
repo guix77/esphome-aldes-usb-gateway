@@ -1,7 +1,7 @@
 # Implemented protocol
 
 For an implementation-independent summary of observed navigation, evidence and
-open questions, see [USB navigation findings](usb-navigation-findings.md).
+open questions, see [USB navigation findings](../research/protocol/usb-navigation-findings.md).
 
 Offsets are zero-based within a **complete** frame. Layouts and masks follow
 the pinned Aldes Pilot sources, not Modbus. Binary captures and command vectors
@@ -32,7 +32,7 @@ distinction. A FA-FD21 of unknown shape is not decoded as a known local report.
 ## Main report 0x21
 
 For a byte-by-byte inventory, corpus counts, unknown fields and differential
-investigations, see [the report 21 protocol analysis audit](report21-protocol-analysis.md).
+investigations, see [the report 21 protocol analysis audit](../research/protocol/report21-protocol-analysis.md).
 
 The decoder requires exactly 90 bytes, `FF FD 5A FF 21`, FE at 88 and a valid
 checksum. The report's calendar may be unset or wrong without invalidating
@@ -59,7 +59,7 @@ position. The climate shows OFF with its valid remembered target when available;
 FFFF is missing. Candidate measured temperatures 0/FFFF are suppressed as
 startup/missing values. K1/K2 agree approximately with nearby independent sensors;
 K3 became available after radio-thermostat battery replacement. Other zones
-remain unqualified. See [individual OFF](individual-zone-off-plan.md).
+remain unqualified. See [individual OFF](../research/protocol/individual-zone-off-plan.md).
 
 | Air value | Select option |
 |---|---|
@@ -139,7 +139,7 @@ blocks stay raw; no archive dates are inferred. Costs use statistical class
 `total` because tariff changes can lower the estimate; energies use
 `total_increasing`. Live 24 becomes unavailable immediately on exit/staleness,
 whereas cumulative 26 and observed settings remain retained. See [catalogue](entities.md),
-[data policy](data-policy.md) and the [0x24 audit](report24-protocol-analysis.md).
+[data policy](data-policy.md) and the [0x24 audit](../research/protocol/report24-protocol-analysis.md).
 Each decoder rejects wrong lengths/opcodes/checksums. Community sources include
 [RD13, HACF #619](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/619).
 
@@ -191,7 +191,7 @@ Owner reports on one AIR, with incomplete raw logs for several trials:
 
 This does not establish pure acknowledgements or deterministic selectors.
 Delivery delay and subsequent application reaction are different intervals.
-The [navigation synthesis](usb-navigation-findings.md) includes a Mermaid graph.
+The [navigation synthesis](../research/protocol/usb-navigation-findings.md) includes a Mermaid graph.
 
 ### Actual changes versus neutral-return experiments
 
@@ -236,12 +236,12 @@ was13min39.977 s; last 24→21 was20.010 s, targets18.5/18/16 and Heating comfor
 unchanged. It contradicts a universal six-minute timeout, not every possible
 internal notification hypothesis. Later spontaneous returns occurred after 4 min,
 2min20 s and60 s. A ten-minute monitoring session did **not** spontaneously return
-despite changed temperatures; see [evidence](validation.md#reported-follow-up--manual-acquisitions-and-technical-monitoring).
+despite changed temperatures; see [evidence](../research/validation/validation.md#reported-follow-up--manual-acquisitions-and-technical-monitoring).
 The journaled automatic K1 return is a different mechanism described in
 [acquisition](automatic-acquisition.md).
 
 The 26 final block matched IHM heating3145 kWh /849.15 EUR, cooling119 kWh /32.13 EUR,
-total 3264 kWh /881.28 EUR. Byte evidence is in [captures](captures/README.md).
+total 3264 kWh /881.28 EUR. Byte evidence is in [captures](../research/captures/README.md).
 
 ## Secondary entities implemented from the AIR capture set
 
@@ -278,7 +278,7 @@ implemented. They retain the last observations across page changes without a fix
 
 `unknown_sensor_75_76` and `unknown_sensor_83` are developer-only raw numeric
 observations of report 21 offsets 75–76 (LE16) and 83 (U8). No temperature unit
-or routing label is assigned. The [report-21 byte mapping](report21-protocol-analysis.md)
+or routing label is assigned. The [report-21 byte mapping](../research/protocol/report21-protocol-analysis.md)
 records the setback and valve-routing hypotheses and their evidence limits.
 No historical month/date/period is assigned to 25/27/28.
 
@@ -288,7 +288,7 @@ from three fresh21 reports, submits ACK25 once, waits for 26 and USB delivery,
 submits ACK26 once after the shared5 s minimum, then ends on a valid fresh21.
 The owner observed fast write availability after a manual `21 → 26 → 21`
 cycle; automatic-cycle hardware validation is documented in the afternoon session. See the
-[hardware record](validation.md#return-from-24-and-write-readiness27-november).
+[hardware record](../research/validation/validation.md#return-from-24-and-write-readiness27-november).
 One cycle lasts at most180 s; unexpected pages/refusals stop it without retries.
 The daily packages enable energy acquisition every 15 min; repeated AIR cycles
 were checked. Technical24 excursions are developer-only and remain on demand by default,
@@ -395,7 +395,7 @@ matching21 are still required.
 The initial enumeration reset is distinguished from later USB resets. Native
 tests exercise this distinction. Fast startup and a confirmed write before the
 third report were validated on the reference hardware; recovery after an actual
-disconnect remains to be validated. See the [hardware record](validation.md#fast-startup-and-feedback-hardware-check).
+disconnect remains to be validated. See the [hardware record](../research/validation/validation.md#fast-startup-and-feedback-hardware-check).
 No configuration option changes these rules.
 
 Only one checksum rejection after TX_DONE qualifies for fast restoration. A
@@ -439,14 +439,14 @@ All elapsed-time calculations retain unsigned rollover handling.
 
 The owner subsequently validated successive K2 and K3 writes, rapid readiness,
 the two error counters and 10-second age publication on the T.One AIR. See the
-[hardware results](validation.md#hardware-validation-of-successive-writes-and-diagnostics).
+[hardware results](../research/validation/validation.md#hardware-validation-of-successive-writes-and-diagnostics).
 Hardware validation of the recognized-interruption counter remains pending a
 future energy cycle.
 
 
 The noon27 November session corroborates four AIR probes and a spontaneous
 24→21 return without an established cause, plus roughly80 s report 20 intervals;
-see [validation](validation.md#noon-ihm-session27-november). Grouped log timestamps
+see [validation](../research/validation/validation.md#noon-ihm-session27-november). Grouped log timestamps
 do not guarantee actual receive times.
 
 
@@ -459,7 +459,7 @@ See [automatic-acquisition.md](automatic-acquisition.md) for the opt-in shared c
 Possible continuations K7(25/65), K8(27/67), K9(29/69) and K10(31/71), with
 two-byte target/temperature words, remain documentation-only. No K7–K10 entity,
 climate or write is implemented. See the confidence and validation requirements
-in the [exhaustive byte map](report21-protocol-analysis.md#complete-90-byte-map)
-and [hypothesis evidence](report21-protocol-analysis.md#hypothetical-extra-slots-k7k10-28-november-2026).
+in the [exhaustive byte map](../research/protocol/report21-protocol-analysis.md#complete-90-byte-map)
+and [hypothesis evidence](../research/protocol/report21-protocol-analysis.md#hypothetical-extra-slots-k7k10-28-november-2026).
 The unknown55–56 word in24 likewise has no HA entity; its observations and
-pressure/temperature hypotheses remain in the [report24 audit](report24-protocol-analysis.md).
+pressure/temperature hypotheses remain in the [report24 audit](../research/protocol/report24-protocol-analysis.md).

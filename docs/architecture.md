@@ -4,7 +4,7 @@ Current application acquisition: see [automatic acquisition](automatic-acquisiti
 Current primitive tools and opt-in USB instrumentation: see [development](development.md).
 The historical research notes below describe the original design; the automatic
 controller now owns secondary/energy excursions and a durable K1 return journal.
-Hardware observations are maintained in [validation](validation.md).
+Hardware observations are maintained in [validation](../research/validation/validation.md).
 
 Research and first software validation: 24 November 2026. No ESP32 or PAC was
 connected during development. The target installation is a T.One AIR with
@@ -167,7 +167,7 @@ a successful cancellation cannot undo partial receipt; its result stays
 ## Validation limits
 
 The design initially had no ESP32/PAC proof. Subsequent AIR hardware trials are
-recorded in [validation](validation.md); the [compatibility matrix](compatibility.md)
+recorded in [validation](../research/validation/validation.md); the [compatibility matrix](compatibility.md)
 is the current statement of support. AquaAIR, cooling, K4–K6, other boards and
 arbitrary electrical/power-loss behaviour are not inferred from AIR success.
 The implementation favors an observable blocked state over an invented fallback.

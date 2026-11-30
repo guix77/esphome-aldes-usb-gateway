@@ -143,7 +143,7 @@ when YAML declares them. No schedule write is implemented.
 All diagnostic sensors are session counters (unit —, integer, no statistical
 state class) except the age sensors (s, one decimal). No persistent history is
 implied. Exposed `recovery_attempts` reflects the durable safety budget. Read the
-transport [investigation](usb-diagnostics.md) for descriptor/CDC requests.
+transport [investigation](../research/usb/usb-diagnostics.md) for descriptor/CDC requests.
 
 | Key | Exact meaning / source | Mode; category; enabled by default | Update / lifetime |
 |---|---|---|---|

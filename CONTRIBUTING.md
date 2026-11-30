@@ -13,7 +13,7 @@ Before a PR, explain the problem, keep the change focused, run the relevant
 Keep the five introductory READMEs aligned when their essential information changes.
 New protocol interpretations need equipment/firmware context, anonymized captures,
 IHM comparisons and a clear distinction between observation and hypothesis.
-See the [research guide](docs/protocol-analysis.md) before sharing captures.
+See the [research guide](research/protocol/protocol-analysis.md) before sharing captures.
 Do not include Wi-Fi credentials, API keys, addresses, serial identifiers or private logs.
 
 Preserve third-party attribution and the [license scopes](LICENSE). No CLA is required.

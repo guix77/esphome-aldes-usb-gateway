@@ -12,7 +12,7 @@ domestic hot water**, in the tested operating states, on 26–27 November 2026.
 The PAC is the USB host; the attached gateway emulates the expected peripheral.
 They do not establish behavior for AquaAIR, other Aldes families, firmware
 versions, cooling, or every installation. Some field interpretations build on
-community Pico/RD13 work; see [references](references.md).
+community Pico/RD13 work; see [references](../../docs/references.md).
 
 Evidence labels below are deliberately narrower than “proven protocol”:
 
@@ -25,10 +25,10 @@ Evidence labels below are deliberately narrower than “proven protocol”:
 - **Unknown:** no general mechanism is established. Native tests establish
   behavior of an implementation or fixture, not the behavior of the PAC.
 
-The [capture index](captures/README.md) explains provenance and anonymization.
+The [capture index](../captures/README.md) explains provenance and anonymization.
 In particular, timestamps can be delayed or grouped and the public JSONL is
-not a complete TX/RX transaction log. [Hardware validation](validation.md)
-contains the chronology; [protocol reference](protocol.md) and the report
+not a complete TX/RX transaction log. [Hardware validation](../validation/validation.md)
+contains the chronology; [protocol reference](../../docs/protocol.md) and the report
 investigations contain the detailed field layouts.
 
 ## Manual startup navigation on 30 November 2026
@@ -60,7 +60,7 @@ Repeated complete 0x25 and 0x28 reports were also seen at approximately 20-secon
 intervals. The first valid 0x21 followed ACK 0x28 and the log reported writes
 available; that status does not demonstrate a settings transaction.
 
-The [sanitized capture](captures/navigation-2026-11-30.json) preserves one complete
+The [sanitized capture](../captures/navigation-2026-11-30.json) preserves one complete
 RAW frame per report, including our first locally documented complete **151-byte
 0x27**, all five manual controls and four interrupted prefixes. It omits network
 identifiers and uses relative timestamps. Report 0x20 bytes 13–19 and report
@@ -88,7 +88,7 @@ and model-specific confidence are detailed in the linked references.
 A typical PAC-to-device frame starts `FA FD`, with local `0x21` observed as
 `FF FD`; byte 2 is total length, the penultimate byte is `FE`, and the sum of
 all bytes including checksum is zero modulo 256. Device-to-PAC commands start
-`FD FA`. These describe the examined frames; see the [framing reference](protocol.md#framing).
+`FD FA`. These describe the examined frames; see the [framing reference](../../docs/protocol.md#framing).
 
 For report number `p` from `0x20` to `0x28`, the eight-byte control commonly
 called **ACK p** has bytes `FD FA 08 FF (p+0x20) p FE checksum`. For example,
@@ -103,10 +103,10 @@ a setting or a particular next report.
 The arrow label describes the event preceding the next observed report. It is
 not a promise that the event alone caused the transition. Different outcomes
 in one row are separate observations, not an ordered sequence. Full sources:
-[reported navigation](protocol.md#observations-de-navigation-sur-la-tone-air),
-[passive trial](validation.md#passive-return-from-report-24--27-november-2026),
-[energy capture](captures/README.md#0x26--compteurs-cumulés), and
-[afternoon record](validation.md#afternoon-automatic-acquisitions27-november).
+[reported navigation](../../docs/protocol.md#observations-de-navigation-sur-la-tone-air),
+[passive trial](../validation/validation.md#passive-return-from-report-24--27-november-2026),
+[energy capture](../captures/README.md#0x26--compteurs-cumulés), and
+[afternoon record](../validation/validation.md#afternoon-automatic-acquisitions27-november).
 
 | Starting report and event | Next observed report(s) | Evidence and limitation |
 |---|---|---|
@@ -164,11 +164,11 @@ paths; an absent arrow is not proof that a transition cannot occur.
 | Observation | Evidence and interpretation |
 |---|---|
 | `0x24` cadence | Of 57 successive intervals between 58 captured frames, 52 were 19–21 s; median 20.000 s, minimum 19.905 s, maximum 9,830.125 s across gaps. This is a corpus statistic, not a guaranteed period. [Analysis](report24-protocol-analysis.md). |
-| `0x21` cadence | Roughly 20 s in several observed sequences; for example the captured energy return was followed by two further `0x21` reports over about 40 s. This is not a universal bound. [Capture](captures/writes-2026-11-27.md#periodic-acquisition). |
-| `0x20` cadence | Intervals around 80 s were reported during the midday trial; grouped/delayed logs limit accuracy. [Record](validation.md#noon-ihm-session27-november). |
+| `0x21` cadence | Roughly 20 s in several observed sequences; for example the captured energy return was followed by two further `0x21` reports over about 40 s. This is not a universal bound. [Capture](../captures/writes-2026-11-27.md#periodic-acquisition). |
+| `0x20` cadence | Intervals around 80 s were reported during the midday trial; grouped/delayed logs limit accuracy. [Record](../validation/validation.md#noon-ihm-session27-november). |
 | Slow control delivery | ACK `0x20` delivery after 67.8 s was reported, and another measured software log recorded 78.997 s. These are submission-to-USB-completion times, not proof of PAC processing latency. |
-| Energy example | ACK `0x25` submission to USB completion took 9.774 s and the first valid `0x26` followed 20 ms later; ACK `0x26` completion was 7.748 s after submission and valid `0x21` followed 16 ms later. These are log timestamps from one capture, not bus-level guarantees. [Capture](captures/README.md#0x26--compteurs-cumulés). |
-| Setting readback | Three captured K1/K2/K3 writes produced matching valid `0x21` observations 69, 149 and 139 ms after USB completion. Earlier rejected frames and log ordering matter. [Capture](captures/writes-2026-11-27.md#direct-byte-comparison-of-individual-writes). |
+| Energy example | ACK `0x25` submission to USB completion took 9.774 s and the first valid `0x26` followed 20 ms later; ACK `0x26` completion was 7.748 s after submission and valid `0x21` followed 16 ms later. These are log timestamps from one capture, not bus-level guarantees. [Capture](../captures/README.md#0x26--compteurs-cumulés). |
+| Setting readback | Three captured K1/K2/K3 writes produced matching valid `0x21` observations 69, 149 and 139 ms after USB completion. Earlier rejected frames and log ordering matter. [Capture](../captures/writes-2026-11-27.md#direct-byte-comparison-of-individual-writes). |
 
 The implementation's 90 s USB timeout, 60 s freshness and readback limits,
 5 s ACK spacing, and acquisition budgets are protective **client policies**,
@@ -182,8 +182,8 @@ was followed by `0x21`, with the observed setpoints unchanged. A separate
 captured periodic cycle included interrupted report prefixes at both transitions
 and still received valid `0x26` and `0x21`. The owner has since reported another
 successful first energy cycle after flashing; its raw log is not included in
-this synthesis. See [raw frame index](captures/README.md#0x26--compteurs-cumulés)
-and [write/energy capture](captures/writes-2026-11-27.md#periodic-acquisition).
+this synthesis. See [raw frame index](../captures/README.md#0x26--compteurs-cumulés)
+and [write/energy capture](../captures/writes-2026-11-27.md#periodic-acquisition).
 
 **Reported:** entering `0x26` from `0x24` and acknowledging it returned to
 `0x24` twice. The apparent dependency on the starting page is *consistent with*
@@ -193,8 +193,8 @@ The final `0x26` block beginning at offset 149 was matched to AIR cumulative
 energy values and estimated costs. Costs changed retroactively when tariffs
 changed, consistent with recalculation of cumulative amounts; they should not
 be represented as an independently verified historical bill. Other blocks and
-archive dates remain unresolved. [Evidence](captures/README.md#0x26--compteurs-cumulés),
-[cost observations](validation.md#cost-recalculation-after-tariff-change).
+archive dates remain unresolved. [Evidence](../captures/README.md#0x26--compteurs-cumulés),
+[cost observations](../validation/validation.md#cost-recalculation-after-tariff-change).
 
 ## Leaving `0x24` and the K1 experiments
 
@@ -207,7 +207,7 @@ restart did not guarantee a return. Rewriting K1 with the same value did not
 produce an observed return. An attempted K6 write was delivered over USB but
 neither an effective K6 change nor readback was established. These failures
 are limited observations, not universal impossibility proofs.
-[Detailed trials](protocol.md#observations-de-navigation-sur-la-tone-air).
+[Detailed trials](../../docs/protocol.md#observations-de-navigation-sur-la-tone-air).
 
 **Reported effective changes:** two USB-only K1 changes from `0x24`, 18 →
 18.5 °C and 18 → 17.5 °C, were followed by valid `0x21`; restorations to
@@ -223,7 +223,7 @@ an admissible ±0.5 °C variation, confirm the resulting setting in a new
 `0x21`, and restore only if the current setting and mode still match the
 expected temporary state. External concurrent changes and uncertain delivery
 must not be overwritten or blindly replayed. The repository's durable return
-strategy is described in [automatic acquisition](automatic-acquisition.md#limits-and-transactional-k1-return);
+strategy is described in [automatic acquisition](../../docs/automatic-acquisition.md#limits-and-transactional-k1-return);
 its automated K1 return was not established as hardware validated in the
 recorded evidence. A matching readback confirms the observed value, not why
 the report changed.
@@ -244,7 +244,7 @@ owner-reported results; a complete raw capture for this session is not linked.
 The exact moment of the PAC's internal temperature updates is unknown, so this
 observation neither proves nor disproves an event-triggered navigation rule.
 The ten-minute interval is the configured client monitoring duration, not an
-inferred PAC timeout. [Controller details](automatic-acquisition.md).
+inferred PAC timeout. [Controller details](../../docs/automatic-acquisition.md).
 
 ## Interrupted and hybrid frames
 
@@ -253,8 +253,8 @@ inferred PAC timeout. [Controller details](automatic-acquisition.md).
 and later an incomplete `0x26` prefix followed by a valid `0x21`. These are
 separate from the invalid-checksum case below. Length, framing and checksum
 validation are needed before treating a candidate as a report; arbitrary
-header-like payload bytes are not sufficient. [Capture](captures/writes-2026-11-27.md#periodic-acquisition),
-[framing discussion](protocol.md#framing).
+header-like payload bytes are not sufficient. [Capture](../captures/writes-2026-11-27.md#periodic-acquisition),
+[framing discussion](../../docs/protocol.md#framing).
 
 **Mixed-page frames:** the two reported USB K1 exit trials produced rejected
 frames containing the first 64 bytes of `0x24` and a portion of `0x21` before
@@ -268,7 +268,7 @@ pattern strongly supports a non-atomic update of the PAC transmit buffer across
 64/26-byte USB packets as a **hypothesis**, not an observed internal mechanism.
 Do not repair or accept an invalid checksum on that basis. The anonymized
 fixtures preserve the original checksum syndromes. [Byte comparisons and
-fixtures](captures/writes-2026-11-27.md#direct-byte-comparison-of-individual-writes).
+fixtures](../captures/writes-2026-11-27.md#direct-byte-comparison-of-individual-writes).
 
 ## Open research
 

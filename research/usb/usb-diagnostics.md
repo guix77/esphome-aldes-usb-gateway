@@ -3,10 +3,10 @@
 > restore PAC power. This is currently the only known procedure that ensures a
 > correct initial USB-host state. It is not needed for subsequent OTA updates.
 > The investigations below document earlier trials; they do not establish the
-> underlying cause. Finding a reliable alternative is tracked in [TODO](../TODO.md).
+> underlying cause. Finding a reliable alternative is tracked in [TODO](../../TODO.md).
 
 > **Archived USB investigation.** Current activation and names are documented in
-> [developer tools](development.md). Detailed IRQ/EP0, SETUP and raw frame
+> [developer tools](../../docs/development.md). Detailed IRQ/EP0, SETUP and raw frame
 > captures now require both `developer_mode: true` and `raw_logging: true`, plus
 > DEBUG logger level. With tracing disabled, IRQ registration uses the original
 > driver handler directly. Earlier DMA descriptions below are historical.
@@ -19,7 +19,7 @@
 > IRQ entry and does not prove what happened electrically. The earlier DMA
 > descriptions below document the preceding experiment; DMA register contents
 > have no meaning as active transfers in this build. Later AIR results are in
-> [validation](validation.md); this is not a new request to repeat the trial.
+> [validation](../validation/validation.md); this is not a new request to repeat the trial.
 
 # USB enumeration investigation — November 2026
 
@@ -57,8 +57,8 @@ not an atomic electrical measurement. Compare outcomes from the same binary.
 | Method | Observation and limit |
 | --- | --- |
 | Software restart / OTA | Some restarts or installations preceded recovery; others did not. The effect was not reproducible. |
-| Soft disconnect A | Detach/reconnect sometimes restored enumeration without ESP32 reboot or driver reinstall; it also failed repeatedly. Both 1 s and 30 s detached intervals produced occasional recoveries, without demonstrated difference in effectiveness. An [anonymized A capture](captures/usb/soft-detach-recovery.txt) records one example. |
-| Pads and internal pulls disabled B | One documented experiment recovered after four failed A attempts, without reboot or reflash; other B attempts failed. The [anonymized DWC2 excerpt](captures/usb/dwc2-detach-a-b.txt) records this comparison. |
+| Soft disconnect A | Detach/reconnect sometimes restored enumeration without ESP32 reboot or driver reinstall; it also failed repeatedly. Both 1 s and 30 s detached intervals produced occasional recoveries, without demonstrated difference in effectiveness. An [anonymized A capture](../captures/usb/soft-detach-recovery.txt) records one example. |
+| Pads and internal pulls disabled B | One documented experiment recovered after four failed A attempts, without reboot or reflash; other B attempts failed. The [anonymized DWC2 excerpt](../captures/usb/dwc2-detach-a-b.txt) records this comparison. |
 | Short sequences and varied connected windows | Multiple reconnects were explored around the observed reset and setup timings. No reliable recovery strategy was established. |
 | PHY startup, delayed startup and early DWC initialization | Instrumentation and timing variants were compared. The recorded experiments did not establish a reproducible PHY initialization defect or remedy. |
 | Firmware marker / persistence | Reinstalling the identical binary and two marker-only changes remained unsuccessful in the reported test. A novel binary or configuration hash is therefore insufficient to explain recovery. No persistent-state mechanism explaining a first-install-only effect was identified. |

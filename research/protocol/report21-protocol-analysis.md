@@ -7,12 +7,12 @@ subsequent owner experiments are identified separately.
 ## Corpus and method
 
 **H:**245 complete checksum-valid90-byte `FF FD 5A FF 21` frames from 26 November.
-[Public frames](captures/frames.jsonl) are the same reconstructed/deduplicated
+[Public frames](../captures/frames.jsonl) are the same reconstructed/deduplicated
 corpus with calendar redaction and recomputed checksum, not extra evidence.
 Logs have gaps and separated sequences. **W:**56 complete valid RAW RX entries
 23:53:10.590–00:11:10.593 in the private write log; nearby entries can represent
 the same physical report. Fragments, invalid frames and TX are excluded.
-[Published write pairs](captures/writes-2026-11-27.json) are an anonymized subset,
+[Published write pairs](../captures/writes-2026-11-27.json) are an anonymized subset,
 not56 more independent reports. Fixtures, synthetic readbacks and golden commands
 check implementation but add no hardware observations. IHM photographs are not
 millisecond-synchronized with USB. Later reported trials lack a complete raw corpus.
@@ -175,9 +175,9 @@ after with independent confirmation. A transition only to 22 does not prove a21
 return. K1 variation from 24 is an actual regulation change with explicit restoration,
 not a nonthermal workaround; its guarded implementation is documented separately.
 
-Sources: [pinned protocol provenance](references.md), [TOUG](https://github.com/djtef/toug/blob/main/doc/telecommande.md),
+Sources: [pinned protocol provenance](../../docs/references.md), [TOUG](https://github.com/djtef/toug/blob/main/doc/telecommande.md),
 [user Modbus gateway](https://github.com/guix77/esphome-aldes-tone),
-[captures](captures/README.md), [write pairs](captures/writes-2026-11-27.md).
+[captures](../captures/README.md), [write pairs](../captures/writes-2026-11-27.md).
 
 ## Hypothetical extra slots K7–K10, 28 November 2026
 

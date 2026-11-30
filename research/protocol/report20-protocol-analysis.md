@@ -9,7 +9,7 @@ Constants are observations, not reserved fields or a vendor specification.
 26 November, 17:06:22.873–21:28:22.731. All have valid signature/checksum and
 identical bytes. Overlapping source excerpts and two timestamps only 2 ms apart
 mean these are not necessarily11 independent physical events, much less11 devices.
-**P** is the same corpus in [public frames](captures/frames.jsonl) and the
+**P** is the same corpus in [public frames](../captures/frames.jsonl) and the
 secondary fixture, with 13–19 zeroed and checksum recomputed. It adds no observations;
 redacted zeros are not PAC values. The later private write log yielded no complete
 valid20 in its reconstructed RAW RX blocks. Synthetic frames are not hardware evidence.
@@ -18,7 +18,7 @@ Community [HACF #583](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/583)
 reports TOP0x8125 at 5–6 and BOT at 9–10, with IHM TOP8125 /BOT03. No complete
 independently reanalysed frame for that example is available; only reported fields
 can be compared. Local raw TOP0x8134 equals owner-reported Modbus register 0x0001
-33076; later IHM confirmation is recorded in [validation](validation.md).
+33076; later IHM confirmation is recorded in [validation](../validation/validation.md).
 
 Bytes 13–19 and the original checksum are withheld as potentially identifying.
 Their actual meaning is unproven and other unknown fields can still be sensitive.
@@ -111,5 +111,5 @@ community reports of initialFF do not define a universal sentinel. Analyse IDs
 privately, share equality/offset findings only after redaction. Do not provoke
 power cuts or change firmware merely to obtain a version comparison.
 
-See [capture policy](captures/README.md), [community evidence](community-validation.md)
-and the [protocol reference](protocol.md).
+See [capture policy](../captures/README.md), [community evidence](../validation/community-validation.md)
+and the [protocol reference](../../docs/protocol.md).

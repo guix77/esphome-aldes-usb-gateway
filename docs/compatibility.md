@@ -21,8 +21,8 @@ Other boards need their own power, connector and memory configuration validation
 | Discovery USB observation | Independent adapter, raw payloads, transport application TX forbidden; software tested | No physical Discovery/T.Flow qualification in release preparation; existing USB device personality only |
 | Other Aldes application protocols / I-Bus | No implementation | Unsupported |
 
-See the [validation record](validation.md), [capture provenance](captures/README.md)
-and [byte-level analysis](protocol-analysis.md). A successful compile establishes
+See the [validation record](../research/validation/validation.md), [capture provenance](../research/captures/README.md)
+and [byte-level analysis](../research/protocol/protocol-analysis.md). A successful compile establishes
 software integration, not a device's support for a particular command.
 
 No vent position, physical damper state, compressor run-time meter or climate

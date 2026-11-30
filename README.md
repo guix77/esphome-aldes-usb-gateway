@@ -51,7 +51,7 @@ Install offered updates through the **Firmware update** entity in Home Assistant
 
 For device customisation and additional features, including experimental features, see [YAML installation](docs/installation.md). [Configuration options](docs/configuration.md) and the [entity catalogue](docs/entities.md) provide the technical reference.
 
-**[Discovery](docs/discovery.md)** observes raw USB data from other Aldes equipment without application transmission. To contribute protocol knowledge or code, see [protocol analysis](docs/protocol-analysis.md) and the [development guide](docs/development.md).
+**[Discovery](docs/discovery.md)** observes raw USB data from other Aldes equipment without application transmission. To contribute protocol knowledge or code, see [protocol analysis](research/protocol/protocol-analysis.md) and the [development guide](docs/development.md).
 
 ## Contributions and license
 

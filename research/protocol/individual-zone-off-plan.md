@@ -52,4 +52,4 @@ heating was independently checked through USB and Modbus: 17.5→0 at 10:39:31,
 restore at 10:41:51, OFF again, ESP32 software restart at 10:43:42 and restore
 confirmed at 10:45:31 on 27 November 2026. The owner also reported Modbus→USB
 state reflection. This does not qualify cooling, K2–K6 individual OFF, arbitrary
-PAC variants or abrupt power loss. See [validation](validation.md).
+PAC variants or abrupt power loss. See [validation](../validation/validation.md).
