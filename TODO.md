@@ -1,6 +1,6 @@
 # v0.1.0 release checks
 
-- Run the native, schema, package and four reference compilation checks on the final checkout.
+- Run the native, schema, package and five reference compilation checks on the final checkout.
 - Publish the reviewed sources only after the maintainer's release decision.
 - After the tag exists, run `tests/check_remote_packages.py` from a clean configuration directory and confirm the tag-validation workflow succeeds.
 - Require successful GitHub CI checks before merging; enable Discussions and disable Wiki in repository settings if available.
