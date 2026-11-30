@@ -124,19 +124,16 @@ class AldesUSB : public Component {
   void loop() override;
   void dump_config() override;
   void on_shutdown() override;
-  bool begin_firmware_update();
-  void end_firmware_update() { firmware_update_ = false; }
   float get_setup_priority() const override { return setup_priority::BUS; }
   void set_developer_mode(bool value) { developer_mode_ = value; }
-  void set_allow_writes(bool value) { allow_writes_ = value; }
   void set_last_message(text_sensor::TextSensor *value) { last_message_ = value; }
   void user_message(const std::string &message);
   void zone_message(uint8_t zone, const char *message) { protocol::Command c{}; c.kind = protocol::CommandKind::SETPOINT; c.zone = zone; command_message_(c, message); }
-  void set_automatic_recovery(bool value) { automatic_recovery_ = value; session_.set_options(persistence_ok_ && allow_writes_, persistence_ok_ && value); }
+  void set_automatic_recovery(bool value) { automatic_recovery_ = value; session_.set_options(persistence_ok_, persistence_ok_ && value); }
   void set_recovery_switch(RecoverySwitch *value) { recovery_switch_ = value; }
   void set_model_aqua(bool v) { model_aqua_ = v; }
-  void set_secondary_polling(bool enabled, uint32_t technical, uint32_t configuration, bool temporary) {
-    secondary_polling_=enabled; technical_interval_=technical; configuration_interval_=configuration; temporary_return_=temporary;
+  void set_secondary_polling(bool enabled, uint32_t technical, uint32_t configuration) {
+    secondary_polling_=enabled; technical_interval_=technical; configuration_interval_=configuration;
   }
   bool request_acquisition(uint8_t page);
   void set_monitoring_duration(uint32_t v) { monitoring_duration_=v; }
@@ -225,12 +222,11 @@ class AldesUSB : public Component {
   ObservedSensor *active_temperature_setback_{nullptr};
   ObservedTextSensor *valve_routing_{nullptr};
   ObservedTextSensor *vacation_departure_{nullptr}, *vacation_return_{nullptr}, *pac_clock_{nullptr};
-  bool firmware_update_{false};
   time::RealTimeClock *time_source_{nullptr};
   protocol::Framer framer_{};
   protocol::Session session_{};
   RecoverySwitch *recovery_switch_{nullptr};
-  bool developer_mode_{false}, allow_writes_{false}, automatic_recovery_{false}, raw_logging_{false};
+  bool developer_mode_{false}, automatic_recovery_{false}, raw_logging_{false};
   bool published_available_{false}, persistence_ok_{false}, shutting_down_{false};
   bool published_writable_{false};
   bool ages_published_{false};
@@ -279,7 +275,7 @@ class AldesUSB : public Component {
   uint32_t monitoring_duration_{600000};
   const char *return_failure_{"none"}; bool return_deferred_{false};
   bool suspension_message_{false};
-  bool secondary_polling_{false}, temporary_return_{false}, acquisition_suspended_{false};
+  bool secondary_polling_{false}, acquisition_suspended_{false};
   uint32_t technical_interval_{900000}, configuration_interval_{21600000};
   std::array<uint32_t,5> report_seen_at_{};
   std::array<bool,5> report_seen_{};

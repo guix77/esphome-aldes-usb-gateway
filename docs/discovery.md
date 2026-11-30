@@ -7,8 +7,8 @@ Enumeration and spontaneous payloads on those devices remain to be verified.
 
 ## Install one profile per device
 
-Use [examples/discovery.yaml](../examples/discovery.yaml), or the complete
-[local-checkout example](../examples/discovery-full.yaml). Keep one local YAML,
+Use the [public Discovery configuration](../firmware/aldes-discovery.yaml), or
+the local-checkout configuration at the repository root. Keep one local YAML,
 local Wi-Fi credentials and a unique API encryption key, as in the
 [installation guide](installation.md). The reference target is the same ESP32-S3
 N16R8 / ESP-IDF / ESPHome 2026.11.0 platform. The package and component both pin
@@ -46,7 +46,7 @@ An equipment model that requires an application handshake may remain silent.
 Connect a log collector before a planned observation. With the same device YAML:
 
 ```sh
-esphome logs discovery.yaml --device aldes-discovery.local > capture-private.log
+esphome logs aldes-discovery.yaml --device aldes-discovery.local > capture-private.log
 ```
 
 Keep that raw log private. It can contain network details. Stop the collector

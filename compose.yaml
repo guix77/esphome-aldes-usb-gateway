@@ -1,0 +1,12 @@
+services:
+  esphome:
+    image: ghcr.io/esphome/esphome:2026.11.0
+    working_dir: /config
+    volumes:
+      - .:/config
+      - esphome-cache:/cache
+    healthcheck:
+      disable: true
+
+volumes:
+  esphome-cache:

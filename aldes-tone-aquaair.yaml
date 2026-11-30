@@ -1,6 +1,9 @@
 # Pin the package; its external component is pinned to the same release.
 substitutions:
-  device_name: aldes-gateway
+  component_source:
+    type: local
+    path: components
+  device_name: aldes-tone-aquaair-${zone_count}
   pac_timezone: Europe/Paris
   zone_count: "3"
   zone_1_name: K1
@@ -8,7 +11,7 @@ substitutions:
   zone_3_name: K3
 
 packages:
-  gateway: github://guix77/esphome-aldes-usb-gateway/packages/air.yaml@v0.1.0
+  gateway: !include packages/aldes-tone-aquaair.yaml
 
 wifi:
   ssid: !secret wifi_ssid
@@ -18,8 +21,8 @@ api:
   encryption:
     key: !secret api_encryption_key
 
-# Explicit opt-in after checking fresh observations and the correct model/zones.
-aldes_usb:
-  allow_writes: false
-  secondary_polling:
-    allow_temporary_setpoint_return: false
+
+esphome:
+  friendly_name: Aldes T.One AquaAIR
+  name_add_mac_suffix: true
+  build_path: /config/build/aldes-tone-aquaair

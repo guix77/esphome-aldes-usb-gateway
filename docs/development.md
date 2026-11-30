@@ -4,6 +4,27 @@ The normal interface uses the five functional actions described in
 [automatic acquisition](automatic-acquisition.md). Developer buttons expose
 individual protocol operations, not a second navigation controller.
 
+## Local ESPHome CLI with Docker
+
+Run commands from the repository root. Install Docker Compose, start Docker, and
+copy `secrets.yaml.example` to `secrets.yaml`; fill in the Wi-Fi credentials and
+API encryption key. Keep this file private. The root YAML files build the local
+packages and component directly. Adjust `zone_count` and zone names as needed.
+
+```sh
+docker compose run --rm esphome config aldes-tone-air.yaml
+docker compose run --rm esphome compile aldes-tone-air.yaml
+docker compose run --rm esphome upload aldes-tone-air.yaml --device DEVICE_IP
+docker compose run --rm esphome logs aldes-tone-air.yaml --device DEVICE_IP
+```
+
+Builds are stored in `build/`, the ESPHome working data in `.esphome/`, and
+compiler downloads and caches in the persistent `esphome-cache` Compose volume.
+Use an explicit IP address when name discovery is unavailable. To capture logs
+for analysis, create `captures/` and append `| tee captures/aldes.log` to the
+logs command. For USB flashing on macOS, use ESPHome Web with the factory image
+under the build directory if serial access through Colima is unavailable.
+
 ## Tools
 
 All component developer buttons require `developer_mode: true`, are diagnostic
@@ -19,7 +40,7 @@ Existing YAML keys are retained for tools that still exist.
 | `reconnect_usb` | `Debug reconnect USB` | Soft detach/reattach, at least one second apart; no application frame. |
 | `reset_usb` | `Debug reset USB stack` | Full TinyUSB uninstall/install, at least one second off, five-second manual cooldown. |
 
-The K1 primitives require `allow_writes: true`, configured K1, healthy persistent
+The K1 primitives require configured K1, healthy persistent
 storage, an idle current USB generation and no acquisition/other transaction.
 The setting must be nonzero, representable in half-degree steps, and observed
 in 0x21 or 0x24 within 60 seconds. An active heating/cooling mode must previously
@@ -257,5 +278,4 @@ ESPHome environment for actual ESPHome DST/calendar conversion tests.
 `python3 scripts/build-web.py` compiles and assembles the local site and binaries
 under `build/web-site`; it never uploads. See the [Web guide](web-installation.md)
 for the distribution boundary, provisioning and remaining hardware checks.
-The native component suite tests update admission, command blocking and error
-release against the actual admission adapter with fake HTTP/platform I/O.
+The native component suite tests journal recovery after interrupted operations.

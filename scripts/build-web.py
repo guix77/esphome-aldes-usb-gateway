@@ -12,7 +12,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 URL = 'https://guix77.github.io/esphome-aldes-usb-gateway'
 VERSION = (ROOT / 'VERSION').read_text().strip()
-VARIANTS = [f'{model}-{zones}' for model in ('air', 'aquaair') for zones in range(7)]
+VARIANTS = [f'{model}-{zones}' for model in ('aldes-tone-air', 'aldes-tone-aquaair') for zones in range(7)]
 
 def source_hashes():
     paths = [p for folder, pattern in [('components/aldes_usb','*'),('packages','*.yaml'),('firmware','*.yaml')]
@@ -49,22 +49,13 @@ def collect_licenses(output, build_path):
 
 
 def configuration(variant, build_path):
-    model, count = variant.split('-')
-    dhw = '''  ecs_mode:\n    name: DHW mode\n  ecs_level:\n    name: DHW level\n  secondary:\n    dhw_energy:\n      name: DHW energy\n    dhw_cost:\n      name: DHW cost\n''' if model == 'aquaair' else ''
-    return f'''# Generated from the current checkout, with no secrets.
-substitutions:
-  model: {model.upper()}
-  variant: {variant}
-  zone_count: '{count}'
-  device_name: aldes-{model}
-  release_version: {VERSION}
+    source = ROOT / 'build/web-validation/source/firmware' / f'{variant}.yaml'
+    return f"""# The public variant, resolved against the current checkout.
 packages:
-  web: !include {ROOT / 'build/web-validation/source/firmware/web.yaml'}
+  firmware: !include {source}
 esphome:
   build_path: {build_path}
-aldes_usb:
-{dhw or '  allow_writes: true' }
-'''
+"""
 
 def build(variant, output, validate_only):
     initial_hashes = source_hashes()
@@ -76,6 +67,12 @@ def build(variant, output, validate_only):
     source = work / 'source'
     shutil.copytree(ROOT/'packages', source/'packages', dirs_exist_ok=True)
     shutil.copytree(ROOT/'firmware', source/'firmware', dirs_exist_ok=True)
+    published = f'github://guix77/esphome-aldes-usb-gateway/packages/firmware-web.yaml@v{VERSION}'
+    for source_variant in VARIANTS:
+        variant_path = source / 'firmware' / f'{source_variant}.yaml'
+        variant_text = variant_path.read_text()
+        assert published in variant_text, f'{source_variant}: unexpected public package reference'
+        variant_path.write_text(variant_text.replace(published, '!include ../packages/firmware-web.yaml'))
     base_path = source/'packages/base.yaml'
     base = yaml.safe_load(base_path.read_text())
     base['external_components'] = [{'source': {'type': 'local', 'path': str(ROOT/'components')}, 'components': ['aldes_usb']}]
@@ -89,24 +86,29 @@ def build(variant, output, validate_only):
         data = yaml.safe_load(result.stdout)
         assert data['esp32']['framework']['advanced']['flash_chip'] == 'generic'
         a = data['aldes_usb']
-        assert a['allow_writes'] and not a['developer_mode'] and a['automatic_recovery']
-        assert not a['secondary_polling']['enabled'] and not a['secondary_polling']['allow_temporary_setpoint_return']
-        assert a['model'] == variant.split('-')[0].upper() and len(a['zones']) == int(variant.split('-')[1])
+        assert not a['developer_mode'] and a['automatic_recovery']
+        assert not a['secondary_polling']['enabled']
+        assert a['model'] == ('TONE_AIR' if variant.rsplit('-', 1)[0] == 'aldes-tone-air' else 'TONE_AQUAAIR') and len(a['zones']) == int(variant.rsplit('-', 1)[1])
         assert 'timezone' not in data['time'][0] and not data['api']['encryption'].get('key')
         assert 'ssid' not in data['wifi'] and 'password' not in data['wifi']
-        assert all(x['platform'] == 'http_request' for x in data['ota'])
+        assert {x['platform'] for x in data['ota']} == {'http_request', 'esphome'}
+        assert '-DUSE_OTA_ENCRYPTION_REQUIRED' in data['esphome']['build_flags']
+        assert data['dashboard_import']['package_import_url'].endswith(f'/firmware/{variant}.yaml@v{VERSION}')
         assert data['http_request']['verify_ssl']
+        assert len(data['update']) == 1 and data['update'][0]['id'] == 'firmware_update'
         for key in ('refresh_system_information','refresh_tariffs_and_limits','refresh_weekly_schedules','start_technical_monitoring','resume_normal_operation'):
             assert key not in a
         assert set(a['secondary']) <= {'dhw_energy','cooling_energy','heating_energy','total_energy','dhw_cost','cooling_cost','heating_cost','total_cost'}
         print(f'PASS Web schema: {variant}', flush=True); return
     generated = (build_path/'src/main.cpp').read_text()
     defines = (build_path/'src/esphome/core/defines.h').read_text()
-    assert 'set_allow_writes(true)' in generated and 'set_developer_mode(false)' in generated
+    assert 'set_developer_mode(false)' in generated
     assert 'AcquisitionButton' not in generated and 'DebugK1Button' not in generated
-    assert 'set_secondary_polling(false' in generated and 'GuardedUpdate' in generated
+    assert 'set_secondary_polling(false' in generated and 'HttpRequestUpdate' in generated
     assert '#define USE_HOMEASSISTANT_TIMEZONE' in defines
     assert '#define USE_API_NOISE_PSK_FROM_YAML' not in defines
+    assert '#define USE_OTA_ENCRYPTION_PROVISIONED' in defines
+    assert '-DUSE_OTA_ENCRYPTION_REQUIRED' in (build_path/'CMakeLists.txt').read_text() or '-DUSE_OTA_ENCRYPTION_REQUIRED' in (build_path/'build/compile_commands.json').read_text()
     collect_licenses(output, build_path)
     binary = build_path / 'build'
     # ESPHome build directories use the configured base name, before the MAC suffix.

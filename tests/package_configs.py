@@ -17,12 +17,14 @@ Loader.add_constructor('!secret', lambda loader, node: {
     'api_encryption_key': 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=',
     'ota_password': 'not-a-real-ota-password',
 }[loader.construct_scalar(node)])
+Loader.add_constructor('!include', lambda loader, node: loader.construct_scalar(node))
 Loader.add_constructor('!lambda', lambda loader, node: loader.construct_scalar(node))
 
 def source_hashes():
     paths = [p for p in (ROOT / 'components/aldes_usb').glob('*') if p.is_file()]
     paths += list((ROOT / 'packages').glob('*.yaml'))
-    paths += list((ROOT / 'examples').glob('*.yaml'))
+    paths += list((ROOT / 'firmware').glob('*.yaml'))
+    paths += list((ROOT / 'tests/fixtures/configs').glob('*.yaml'))
     paths = [p for p in paths if p.name != 'secrets.yaml' and not p.name.startswith('validation-')]
     paths += [ROOT / 'VERSION']
     return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
@@ -39,9 +41,9 @@ def prepare():
     return OUTPUT
 
 def config(model, developer=False, zones=3):
-    data = yaml.load((ROOT / f'examples/{model}.yaml').read_text(), Loader=Loader)
+    data = yaml.load((ROOT / f'{model}.yaml').read_text(), Loader=Loader)
     data['packages'] = {'gateway': f'__INCLUDE__packages/{model}.yaml'}
-    if model != 'discovery':
+    if model != 'aldes-discovery':
         data['substitutions']['zone_count'] = str(zones)
     if developer:
         data['packages']['developer'] = '__INCLUDE__packages/developer.yaml'
@@ -65,16 +67,15 @@ def validate(label, data, expected=True):
 if __name__ == '__main__':
     prepare()
     count = 0
-    for model in ('air', 'aquaair'):
+    for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
         for developer in (False, True):
             for zones in (0, 1, 3, 6):
                 result = validate(f'{model}-dev{int(developer)}-zones{zones}', config(model, developer, zones))
                 a = result['aldes_usb']
                 assert result['esp32']['framework']['advanced']['flash_chip'] == 'generic'
-                assert a['model'] == model.upper() and len(a['zones']) == zones
-                assert a['allow_writes'] is False and a['automatic_recovery'] is True
+                assert a['model'] == ('TONE_AIR' if model == 'aldes-tone-air' else 'TONE_AQUAAIR') and len(a['zones']) == zones
+                assert a['automatic_recovery'] is True
                 assert a['secondary_polling']['enabled'] is False
-                assert a['secondary_polling']['allow_temporary_setpoint_return'] is False
                 assert a['energy_poll_interval'] == '15min'
                 assert a['developer_mode'] == developer
                 normal_enabled = {"usb_mounted", "data_available", "active_page", "status"}
@@ -87,7 +88,7 @@ if __name__ == '__main__':
                     else:
                         assert key not in a['diagnostics'], key
                 assert not a['pac_clock']['disabled_by_default']
-                assert ('ecs_mode' in a) == (model == 'aquaair')
+                assert ('ecs_mode' in a) == (model == 'aldes-tone-aquaair')
                 for key, entity in a['secondary'].items():
                     if key.endswith('_cost'):
                         assert entity['state_class'] == 'total' and entity.get('entity_category') != 'diagnostic'
@@ -96,11 +97,11 @@ if __name__ == '__main__':
                 count += 1
     shutil.copytree(ROOT / 'firmware', OUTPUT / 'firmware', dirs_exist_ok=True)
     for developer in (False, True):
-        data = config('air', developer)
+        data = config('aldes-tone-air', developer)
         data['packages'].pop('gateway')
-        data['packages'] = {'web': '__INCLUDE__firmware/web.yaml', **data['packages']}
-        data['substitutions']['device_name'] = 'aldes-air'
-        result = validate(f'web-air3-dev{int(developer)}-diagnostics', data)
+        data['packages'] = {'web': '__INCLUDE__packages/firmware-web.yaml', **data['packages']}
+        data['substitutions']['device_name'] = 'aldes-tone-air'
+        result = validate(f'web-tone-air3-dev{int(developer)}-diagnostics', data)
         a = result['aldes_usb']
         normal_enabled = {"usb_mounted", "data_available", "active_page", "status"}
         operational = normal_enabled | {"writes_available", "last_command", "recovery_attempts",
@@ -114,17 +115,16 @@ if __name__ == '__main__':
         assert not a['pac_clock']['disabled_by_default']
         count += 1
     for bad in (-1, 7):
-        validate(f'invalid-zone-count-{bad}', config('air', zones=bad), False); count += 1
-    data = config('air')
+        validate(f'invalid-zone-count-{bad}', config('aldes-tone-air', zones=bad), False); count += 1
+    data = config('aldes-tone-air')
     data['substitutions'].update(zone_1_name='Living room')
-    data['aldes_usb'].update(allow_writes=True, secondary_polling={'allow_temporary_setpoint_return': True})
+    data.setdefault('aldes_usb', {})
     data['aldes_usb']['secondary'] = {'indoor_fan_speed': {'disabled_by_default': True}}
     result = validate('entity-and-permission-overrides', data)
     assert result['aldes_usb']['zones'][0]['climate']['name'] == 'Living room'
     assert result['aldes_usb']['secondary']['indoor_fan_speed']['disabled_by_default'] is True
-    assert result['aldes_usb']['allow_writes'] is True
     count += 1
-    data = config('air')
+    data = config('aldes-tone-air')
     data['sensor'] = [{'platform': 'template', 'id': 'external_room', 'name': 'External room', 'lambda': 'return 20.0f;'}]
     data['substitutions']['configured_zones'] = [
         {'zone': 1, 'climate': {'name': 'K1'}, 'temperature_sensor': 'external_room'},
@@ -132,16 +132,16 @@ if __name__ == '__main__':
     result = validate('sparse-zones-and-external-temperature', data)
     assert [z['zone'] for z in result['aldes_usb']['zones']] == [1, 3, 6]
     count += 1
-    data['aldes_usb']['zones'] = [{'zone': 1}]
+    data.setdefault('aldes_usb', {})['zones'] = [{'zone': 1}]
     validate('unsafe-list-concatenation-rejected', data, False); count += 1
-    data = config('discovery')
+    data = config('aldes-discovery')
     result = validate('discovery-passive', data)
     assert result['esp32']['framework']['advanced']['flash_chip'] == 'generic'
     assert result['aldes_usb']['profile'] == 'DISCOVERY'
     assert result['logger']['level'] == 'DEBUG'
     count += 1
     import copy
-    forbidden = {'allow_writes': False, 'automatic_recovery': False, 'model': 'AIR',
+    forbidden = {'automatic_recovery': False, 'model': 'TONE_AIR',
                  'zones': [], 'secondary_polling': {}, 'energy_poll_interval': '0s',
                  'ack_21': {'name': 'Forbidden ACK'}, 'pong_13': {'name': 'Forbidden Pong'},
                  'experimental_k1_plus': {'name': 'Forbidden write'},
@@ -157,9 +157,9 @@ if __name__ == '__main__':
     invalid = copy.deepcopy(data); invalid['logger'] = {'hardware_uart': 'USB_SERIAL_JTAG'}
     validate('discovery-reject-native-console', invalid, False); count += 1
     # Adding a developer package must not silently introduce T.One actions.
-    invalid = config('discovery', True)
+    invalid = config('aldes-discovery', True)
     validate('discovery-reject-developer-package', invalid, False); count += 1
-    full = yaml.load((ROOT/'examples/discovery-full.yaml').read_text(), Loader=Loader)
+    full = yaml.load((ROOT/'tests/fixtures/configs/aldes-discovery-full.yaml').read_text(), Loader=Loader)
     # Local path was relative to examples; the validation file is in build/package-validation.
     full['external_components'][0]['source']['path'] = str(ROOT/'components')
     validate('discovery-expanded-checkout', full); count += 1

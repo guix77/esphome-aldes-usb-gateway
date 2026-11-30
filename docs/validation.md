@@ -254,7 +254,7 @@ zero/stale invalidation and unchanged-state suppression. Clear vacation and its
 command/guard path are preserved. Ambient temperature sensor schema now sets
 state_class measurement without a diagnostic category or climate-source change.
 
-The reference example is now examples/full.yaml: K1–K6, ECS select/gauge, global
+The expanded AquaAIR validation fixture contains: K1–K6, ECS select/gauge, global
 air select, all three timestamp entities, clear/reconnect/reset buttons and all
 diagnostics. It sets no timezone; ESPHome's normal build-environment detection
 applies until the installer configures the time platform. Personal YAML retains
@@ -536,7 +536,7 @@ Owner-reported AIR K1 heating trial,27 November, Europe/Paris:
 
 Other zones/global mode unchanged; optimistic display and intermediate-checksum
 recovery worked. The old experimental option was removed after this check;
-`allow_writes` remains required. Abrupt power loss, cooling and other zones/devices
+The existing transaction guards remain required. Abrupt power loss, cooling and other zones/devices
 remain unqualified, unlike the demonstrated software restart.
 
 ## Fast startup and feedback hardware check
@@ -596,7 +596,7 @@ Daily v0.1.0 policy is 21 normal,26 automatic, technical on demand; see
 
 This is a software validation, not a new hardware result. The three Advance
 buttons, K6 writes and unchanged-K1 rewrite are removed. K1 ±0.5 °C remain as
-manual debug primitives with explicit write permission, fresh same-generation
+manual debug primitives with fresh same-generation
 setting/mode evidence and the applicable effective limits. Their YAML keys are
 retained. See [developer tools and HA migration](development.md).
 
@@ -709,11 +709,9 @@ locally both with missing artifacts (installation unavailable) and with generate
 AIR/AquaAIR manifests (correct version/zone selection and Connect button). No serial
 connection or browser flash was attempted. GitHub Pages has not been deployed.
 
-The native ASan/UBSan suites passed, including the actual update admission adapter:
-unknown forced update refused, active command and inherited return journal refused,
-new commands/ACK/debug/reset/acquisition blocked while admitted, and release after
-OTA error. The HTTP updater and platform are test doubles in this native suite;
-firmware compilation separately covers the actual ESPHome integration.
+The native ASan/UBSan suites at that time included an update admission adapter.
+That adapter was subsequently removed; those admission checks do not describe the
+current HTTP updater. The interrupted K1 journal tests remain applicable.
 
 The installed ESPHome time.cpp and posix_tz.cpp passed a separate native conversion
 test covering UTC, winter/summer dates, the spring gap, the autumn repeated hour

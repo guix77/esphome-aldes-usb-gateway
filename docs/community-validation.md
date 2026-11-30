@@ -13,7 +13,7 @@ change using the normal interface; advanced means USB capture/navigation or acce
 to a suitable independent measurement. Do not change a setting solely for a test
 unless you understand its effect and can restore it. Programs, vacations and
 thermostat changes can affect occupants. Stop if the device behaves unexpectedly.
-The experimental K1 ±0.5 °C buttons require `allow_writes: true`, fresh evidence
+The experimental K1 ±0.5 °C buttons require fresh evidence
 and effective limits. Leave all navigation/write tools unused during passive tests;
 also disable energy polling explicitly when a no-TX capture is required.
 

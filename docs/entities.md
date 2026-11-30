@@ -43,11 +43,11 @@ AquaAIR and K4–K6 remain experimental even if an entity is enabled by default.
 | `pac_clock` <!-- entity: pac_clock --> | 21[77–80], FAT LE32 local clock → UTC ISO8601 timestamp | Diagnostic; disabled; no | P21; requires time_id/PAC timezone, no network sync required to decode; invalid/nonexistent local dates unavailable; ambiguous fall-back uses ESPHome choice. No clock write. |
 | `vacation_departure` <!-- entity: vacation_departure --> | 21[5–8], FAT LE32 → UTC timestamp | Normal; yes; no | Retained; new zero/invalid field clears it. Requires time_id; AIR owner checked winter dates. |
 | `vacation_return` <!-- entity: vacation_return --> | 21[9–12], FAT LE32 → UTC timestamp | Normal; yes; no | Retained; independent of departure. Same timezone rules; no vacation creation. |
-| `clear_vacation` <!-- entity: clear_vacation --> | One masked settings 0x10 command clearing both vacation fields | Normal; yes; no | allow_writes, fresh write-ready P21, idle/healthy persistence; one send, matching post-delivery readback, no replay; owner-reported AIR confirmation. |
+| `clear_vacation` <!-- entity: clear_vacation --> | One masked settings 0x10 command clearing both vacation fields | Normal; yes; no | fresh write-ready P21, idle/healthy persistence; one send, matching post-delivery readback, no replay; owner-reported AIR confirmation. |
 | `last_message` <!-- entity: last_message --> | Local connection/request/refusal/result feedback; default name Last message | Diagnostic; yes; no | Retained until next relevant event; not live telemetry or a success proof. No NVS. |
 
 Ordinary settings require mounted current USB generation, healthy persistence,
-`allow_writes`, fresh active 21, admissible mode/target and no competing operation.
+fresh active 21, admissible mode/target and no competing operation.
 A clean startup may enable writes on the first report; genuine faults require
 three fresh reports; normal navigation on a stabilized connection needs one.
 USB pending ≤90 s, then readback ≤60 s; no automatic retry. Targets use exact 0.5 °C
@@ -56,7 +56,7 @@ steps and effective mode limits. Special zero is only individual OFF.
 ## Acquisition actions
 
 Diagnostic category, enabled when configured, no developer gate. Read-request
-navigation can still need write permission and temporary-return authorization
+navigation can require a guarded temporary K1 return
 because the destination is not deterministic. All share the same serialization,
 six-control/six-minute access budget and fresh-evidence checks described in
 [acquisition](automatic-acquisition.md). Results do not replace missing evidence.
@@ -174,7 +174,7 @@ transport [investigation](usb-diagnostics.md) for descriptor/CDC requests.
 | `diagnostics.data_available` <!-- entity: diagnostics.data_available --> | Any current valid report; 100 s on 20, 60 s elsewhere | Diagnostic; disabled; no | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
 | `diagnostics.command_pending` <!-- entity: diagnostics.command_pending --> | Session ordinary setting transaction pending | Diagnostic; yes; required | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
 | `diagnostics.report21_fresh` <!-- entity: diagnostics.report21_fresh --> | Session report 21 availability/freshness, not write permission | Diagnostic; yes; required | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.writes_available` <!-- entity: diagnostics.writes_available --> | Current setting aptitude incl permission, limits/session/transport/persistence/serialization | Diagnostic; disabled; no | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
+| `diagnostics.writes_available` <!-- entity: diagnostics.writes_available --> | Current setting aptitude including limits/session/transport/persistence/serialization | Diagnostic; disabled; no | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
 
 ## Debug commands
 
@@ -184,23 +184,23 @@ research primitives, not guaranteed navigation or automatically undone operation
 
 | Key | Operation | Category; enabled; developer | Preconditions / outcome |
 |---|---|---|---|
-| `ack_20` <!-- entity: ack_20 --> | One 8-byte ACK control: opcode 0x40, report byte 0x20 | Diagnostic; yes; required | Idle USB, fresh admissible communication and spacing; no allow_writes required. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
-| `ack_21` <!-- entity: ack_21 --> | One 8-byte ACK control: opcode 0x41, report byte 0x21 | Diagnostic; yes; required | Idle USB, fresh admissible communication and spacing; no allow_writes required. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
-| `ack_22` <!-- entity: ack_22 --> | One 8-byte ACK control: opcode 0x42, report byte 0x22 | Diagnostic; yes; required | Idle USB, fresh admissible communication and spacing; no allow_writes required. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
-| `ack_23` <!-- entity: ack_23 --> | One 8-byte ACK control: opcode 0x43, report byte 0x23 | Diagnostic; yes; required | Idle USB, fresh admissible communication and spacing; no allow_writes required. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
-| `ack_24` <!-- entity: ack_24 --> | One 8-byte ACK control: opcode 0x44, report byte 0x24 | Diagnostic; yes; required | Idle USB, fresh admissible communication and spacing; no allow_writes required. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
-| `ack_25` <!-- entity: ack_25 --> | One 8-byte ACK control: opcode 0x45, report byte 0x25 | Diagnostic; yes; required | Idle USB, fresh admissible communication and spacing; no allow_writes required. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
-| `ack_26` <!-- entity: ack_26 --> | One 8-byte ACK control: opcode 0x46, report byte 0x26 | Diagnostic; yes; required | Idle USB, fresh admissible communication and spacing; no allow_writes required. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
-| `ack_27` <!-- entity: ack_27 --> | One 8-byte ACK control: opcode 0x47, report byte 0x27 | Diagnostic; yes; required | Idle USB, fresh admissible communication and spacing; no allow_writes required. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
-| `ack_28` <!-- entity: ack_28 --> | One 8-byte ACK control: opcode 0x48, report byte 0x28 | Diagnostic; yes; required | Idle USB, fresh admissible communication and spacing; no allow_writes required. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
-| `pong_13` <!-- entity: pong_13 --> | One 7-byte Pong opcode 0x13 | Diagnostic; yes; required | Exact valid Ping 0x4A first, busy/freshness/spacing guards; no allow_writes. Not a reliable return from 24; no speculative automatic Pong. |
-| `experimental_k1_plus` <!-- entity: experimental_k1_plus --> | One masked K1 +0.5 °C write | Diagnostic; yes; required | Also allow_writes; configured K1, ≤60 s same-generation 21/24 K1, known active 21 heating/cooling mode, half-degree current and target in effective limits, persistence healthy and idle. No return journal or automatic undo. New matching 21 confirms readback, not causation. |
-| `experimental_k1_minus` <!-- entity: experimental_k1_minus --> | One masked K1 −0.5 °C write | Diagnostic; yes; required | Also allow_writes; configured K1, ≤60 s same-generation 21/24 K1, known active 21 heating/cooling mode, half-degree current and target in effective limits, persistence healthy and idle. No return journal or automatic undo. New matching 21 confirms readback, not causation. |
+| `ack_20` <!-- entity: ack_20 --> | One 8-byte ACK control: opcode 0x40, report byte 0x20 | Diagnostic; yes; required | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_21` <!-- entity: ack_21 --> | One 8-byte ACK control: opcode 0x41, report byte 0x21 | Diagnostic; yes; required | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_22` <!-- entity: ack_22 --> | One 8-byte ACK control: opcode 0x42, report byte 0x22 | Diagnostic; yes; required | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_23` <!-- entity: ack_23 --> | One 8-byte ACK control: opcode 0x43, report byte 0x23 | Diagnostic; yes; required | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_24` <!-- entity: ack_24 --> | One 8-byte ACK control: opcode 0x44, report byte 0x24 | Diagnostic; yes; required | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_25` <!-- entity: ack_25 --> | One 8-byte ACK control: opcode 0x45, report byte 0x25 | Diagnostic; yes; required | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_26` <!-- entity: ack_26 --> | One 8-byte ACK control: opcode 0x46, report byte 0x26 | Diagnostic; yes; required | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_27` <!-- entity: ack_27 --> | One 8-byte ACK control: opcode 0x47, report byte 0x27 | Diagnostic; yes; required | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_28` <!-- entity: ack_28 --> | One 8-byte ACK control: opcode 0x48, report byte 0x28 | Diagnostic; yes; required | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
+| `pong_13` <!-- entity: pong_13 --> | One 7-byte Pong opcode 0x13 | Diagnostic; yes; required | Exact valid Ping 0x4A first, busy/freshness/spacing guards. Not a reliable return from 24; no speculative automatic Pong. |
+| `experimental_k1_plus` <!-- entity: experimental_k1_plus --> | One masked K1 +0.5 °C write | Diagnostic; yes; required | Configured K1, ≤60 s same-generation 21/24 K1, known active 21 heating/cooling mode, half-degree current and target in effective limits, persistence healthy and idle. No return journal or automatic undo. New matching 21 confirms readback, not causation. |
+| `experimental_k1_minus` <!-- entity: experimental_k1_minus --> | One masked K1 −0.5 °C write | Diagnostic; yes; required | Configured K1, ≤60 s same-generation 21/24 K1, known active 21 heating/cooling mode, half-degree current and target in effective limits, persistence healthy and idle. No return journal or automatic undo. New matching 21 confirms readback, not causation. |
 | `reconnect_usb` <!-- entity: reconnect_usb --> | Soft USB detach/attach, at least 1 s apart | Diagnostic; yes; required | Idle, healthy persistence, no concurrent restart/acquisition/transaction. No application frame or replay. No guaranteed PAC return to 21. |
 | `reset_usb` <!-- entity: reset_usb --> | Full esp_tinyusb uninstall/install, ≥1 s off, ≥5 s manual cooldown | Diagnostic; yes; required | Idle/healthy persistence; independent of automatic 3/hour restart budget. No settings replay, failed teardown fatal; reset does not guarantee navigation. |
 
 Manual ACK/Pong spacing is five seconds. Logging never relaxes safety guards.
-Developer mode creates tools but is independent of `allow_writes`; detailed traces
+Developer mode creates tools; detailed traces
 also require `raw_logging` and DEBUG level. Removed Advance, unchanged-K1 and K6
 write tools are historical observations only; see [migration](development.md).
 
@@ -236,6 +236,6 @@ Raw payloads and boot replay are logs, not HA entities; see the [Discovery guide
 
 | Key | Availability and behaviour |
 | --- | --- |
-| `web.firmware_update` <!-- entity: web.firmware_update --> | Web firmware only; native HA Update entity wrapping the internal HTTP updater. Refuses installation while T.One is busy or a durable return is unresolved. Commands and polling pause during installation; failure releases the lock. No permission switch. |
+| `web.firmware_update` <!-- entity: web.firmware_update --> | Web firmware only; native HA Update entity using the ESPHome HTTP updater. An update can interrupt an Aldes operation; K1 journal recovery applies after reboot. |
 
 Web firmware exposes only the 0x21 user controls and 0x26 energy/cost data, plus basic availability. It does not expose the advanced package's acquisition buttons, tariff fields or technical measurements.

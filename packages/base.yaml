@@ -18,9 +18,7 @@ psram:
   speed: 80MHz
 external_components:
 - source:
-    type: git
-    url: https://github.com/guix77/esphome-aldes-usb-gateway
-    ref: v0.1.0
+    ${component_source}
   components:
   - aldes_usb
   refresh: never
@@ -35,3 +33,4 @@ api:
   reboot_timeout: 0s
 substitutions:
   device_name: aldes-gateway
+  component_source: github://guix77/esphome-aldes-usb-gateway@v0.1.0

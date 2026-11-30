@@ -3,10 +3,10 @@ packages:
   zones: !include zones.yaml
 
 aldes_usb:
-  model: AIR
+  model: TONE_AQUAAIR
   secondary:
     indoor_fan_speed:
-      name: Indoor fan speed
+      name: Indoor fan speed (unconfirmed)
     peak_energy_tariff:
       name: Peak energy tariff
     off_peak_energy_tariff:
@@ -21,17 +21,17 @@ aldes_usb:
       name: Program D schedule
     outside_temperature:
       name: Outside temperature
+    dhw_cost:
+      name: DHW cost
+    dhw_energy:
+      name: DHW energy
     cooling_energy:
       name: Cooling energy
     heating_energy:
       name: Heating energy
     total_energy:
       name: Total energy
-    air_coil_th5_temperature:
-      name: Air coil TH5 temperature
-    air_coil_th6_temperature:
-      name: Air coil TH6 temperature
-    gas_line_th3_temperature:
-      name: Gas line TH3 temperature
-    outdoor_exchanger_thor1_temperature:
-      name: Outdoor exchanger ThoR1 temperature
+  ecs_mode:
+    name: DHW mode
+  ecs_level:
+    name: DHW level

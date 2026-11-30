@@ -223,7 +223,7 @@ that the PAC ignores them. Those K6 and unchanged-K1 tools have been removed.
 ### Current manual K1 primitives
 
 `experimental_k1_plus` / `experimental_k1_minus` now require developer mode **and**
-`allow_writes`, configured active K1, ≤60 s same-generation 21/24 setting and
+configured active K1, ≤60 s same-generation 21/24 setting and
 known active heating/cooling mode from 21 on that generation. Current/requested
 values must fit effective mode limits and exact half-degree steps; USB, persistence
 and serialization guards apply. Evidence is rechecked immediately before admission.
@@ -245,7 +245,7 @@ total 3264 kWh /881.28 EUR. Byte evidence is in [captures](captures/README.md).
 
 ## Secondary entities implemented from the AIR capture set
 
-`model: AIR` (default) and `model: AQUAAIR` select different 24 mappings.
+`model: TONE_AIR` (default) and `model: TONE_AQUAAIR` select different 24 mappings.
 Stable secondary information, configuration and cumulative counters retain their last
 observation in RAM. Instantaneous 24 data is invalidated immediately on leaving
 24, communication loss or freshness expiry; see [data policy](data-policy.md). Nothing is
@@ -307,7 +307,7 @@ cycle; automatic-cycle hardware validation is documented in the afternoon sessio
 One cycle lasts at most180 s; unexpected pages/refusals stop it without retries.
 The daily packages enable energy acquisition every 15 min; repeated AIR cycles
 were checked. Technical24 excursions remain on demand by default, with explicit
-K1-return authorization. Manual ACKs cannot overlap an active periodic cycle.
+a guarded K1 return. Manual ACKs cannot overlap an active periodic cycle.
 
 ## Individual dampers: findings and unknowns
 
@@ -364,7 +364,7 @@ writes are serialized; no automatic retry occurs on uncertain delivery.
 
 The former unchanged-K1 rewrite and experimental K6 write tools have been
 retired, along with the three Advance buttons. Manual Debug K1 ±0.5 °C remain
-available with explicit write permission, fresh K1 evidence and mode-specific
+available with fresh K1 evidence and mode-specific
 effective limits. See [current developer tools](development.md) for their guards
 and the distinction between elementary commands and acquisition orchestration.
 Historical experiments below retain their original observations.

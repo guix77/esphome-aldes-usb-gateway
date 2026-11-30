@@ -75,12 +75,12 @@ def validate_zones(config):
     secondary = config.get("secondary", {})
     air_only = ("compressor_target_frequency", "compressor_frequency", "air_coil_th5_temperature", "air_coil_th6_temperature", "gas_line_th3_temperature", "outdoor_exchanger_thor1_temperature")
     aqua_only = ("dhw_top_temperature", "dhw_bottom_temperature", "gas_temperature", "outside_exchanger_temperature", "compressor_outlet_temperature")
-    if any(k in secondary for k in (aqua_only if config.get("model", "AIR") == "AIR" else air_only)):
+    if any(k in secondary for k in (aqua_only if config.get("model", "TONE_AIR") == "TONE_AIR" else air_only)):
         raise cv.Invalid("secondary temperature/frequency fields must match the selected model")
     polling = config.get("secondary_polling", {})
-    if polling.get("enabled") and polling.get("allow_temporary_setpoint_return"):
-        if config.get("model", "AIR") != "AIR" or not config.get("allow_writes"):
-            raise cv.Invalid("Automatic temporary setpoint return requires model AIR and allow_writes: true")
+    if polling.get("enabled"):
+        if config.get("model", "TONE_AIR") != "TONE_AIR":
+            raise cv.Invalid("Automatic temporary setpoint return requires model TONE_AIR")
     limits=config.get("fallback_temperature_limits")
     if limits:
         if limits["heating_min"] >= limits["heating_max"] or limits["cooling_min"] >= limits["cooling_max"]:
@@ -163,7 +163,7 @@ def default_diagnostics(config):
 
 def default_air_confirmed(config):
     # These mappings were confirmed on AIR; honor explicit overrides.
-    if isinstance(config, dict) and str(config.get("model", "AIR")).upper() == "AIR":
+    if isinstance(config, dict) and str(config.get("model", "TONE_AIR")).upper() == "TONE_AIR":
         secondary = config.get("secondary", {})
         if isinstance(secondary, dict):
             confirmed = ("indoor_fan_speed",)
@@ -183,9 +183,8 @@ TONE_SCHEMA = cv.All(default_diagnostics, default_air_confirmed, cv.Schema({
     cv.GenerateID(): cv.declare_id(AldesUSB),
     cv.Optional("profile", default="TONE"): cv.one_of("TONE", upper=True),
     cv.Optional("developer_mode", default=False): cv.boolean,
-    cv.Optional("allow_writes", default=False): cv.boolean,
     cv.Optional("automatic_recovery", default=True): cv.boolean,
-    cv.Optional("model", default="AIR"): cv.one_of("AIR", "AQUAAIR", upper=True),
+    cv.Optional("model", default="TONE_AIR"): cv.one_of("TONE_AIR", "TONE_AQUAAIR", upper=True),
     cv.Optional("pac_identity"): cv.All(cv.string_strict, cv.Length(min=1,max=63)),
     cv.Optional("fallback_temperature_limits"): cv.Schema({
         cv.Optional("heating_min",default=16): cv.float_range(min=5,max=35),
@@ -201,7 +200,6 @@ TONE_SCHEMA = cv.All(default_diagnostics, default_air_confirmed, cv.Schema({
         cv.Optional("enabled", default=False): cv.boolean,
         cv.Optional("technical_interval", default="15min"): cv.All(cv.positive_time_period_milliseconds, cv.Range(min=cv.TimePeriod(milliseconds=300000))),
         cv.Optional("configuration_interval", default="6h"): cv.All(cv.positive_time_period_milliseconds, cv.Range(min=cv.TimePeriod(milliseconds=900000))),
-        cv.Optional("allow_temporary_setpoint_return", default=False): cv.boolean,
     }),
     cv.Optional("energy_poll_interval", default="0s"): cv.positive_time_period_milliseconds,
     cv.Optional("secondary", default={}): cv.Schema({**{cv.Optional(k): secondary_schema(k, v) for k,v in SECONDARY_SENSORS.items()}, **{cv.Optional("program_"+p): text_sensor.text_sensor_schema(ObservedTextSensor, entity_category="diagnostic") for p in "abcd"}, **{cv.Optional("program_"+p+"_schedule"): text_sensor.text_sensor_schema(ObservedTextSensor) for p in "abcd"}}),
@@ -290,7 +288,7 @@ async def to_code(config):
     cg.add_define("USE_ALDES_USB_APPLICATION_TX")
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
-    for key in ("developer_mode", "allow_writes", "automatic_recovery", "raw_logging"):
+    for key in ("developer_mode", "automatic_recovery", "raw_logging"):
         cg.add(getattr(var, "set_" + key)(config[key]))
     if config["developer_mode"] and "recovery_switch" in config:
         ent = await switch.new_switch(config["recovery_switch"])
@@ -355,10 +353,10 @@ async def to_code(config):
     for i,k in enumerate(LIMIT_KEYS):
         if "effective_"+k in config: cg.add(var.set_effective_limit(i,await sensor.new_sensor(config["effective_"+k])))
     if "temperature_limits_source" in config: cg.add(var.set_limits_source(await text_sensor.new_text_sensor(config["temperature_limits_source"])))
-    cg.add(var.set_model_aqua(config["model"] == "AQUAAIR"))
+    cg.add(var.set_model_aqua(config["model"] == "TONE_AQUAAIR"))
     polling = config["secondary_polling"]
     cg.add(var.set_secondary_polling(polling["enabled"], polling["technical_interval"].total_milliseconds,
-                                    polling["configuration_interval"].total_milliseconds, polling["allow_temporary_setpoint_return"]))
+                                    polling["configuration_interval"].total_milliseconds))
     cg.add(var.set_energy_poll_interval(config["energy_poll_interval"].total_milliseconds))
     for key, spec in SECONDARY_SENSORS.items():
         if key in config["secondary"]:

@@ -1,8 +1,9 @@
 # Energy acquisition and on-demand technical reports
 
 Normal operation remains on **0x21**, with periodic **0x26** energy acquisition
-at 15 minutes in the packages. Technical excursions and temporary K1 changes are
-not automatically enabled. Spontaneous secondary reports are always decoded.
+at 15 minutes in the packages. Periodic technical excursions are disabled by
+default; manual acquisitions can require a temporary K1 change and restoration.
+Spontaneous secondary reports are always decoded.
 
 ## User actions
 
@@ -15,7 +16,7 @@ progress, complete/partial results and return to normal operation.
 
 A manual request on valid but not yet stabilized 21 may wait up to six minutes;
 it never leaves before three valid reports and the ACK spacing requirement.
-Mode, K1, limits, permissions and transport are rechecked before submission.
+Mode, K1, limits and transport are rechecked before submission.
 Another acquisition is refused. A setting request cancels a waiting acquisition
 or a resume request on 21; settings retain their own guards and are never queued.
 A fault or USB generation change cancels a waiting request.
@@ -26,7 +27,7 @@ stabilization. Navigation is bounded by six controls / six minutes; USB delivery
 retains its 90-second bound and ACK observation its 180-second bound.
 
 A request for one page can enter 24 instead. Departure therefore requires a
-usable authorized exit: AIR, settings writes, temporary-return permission,
+usable exit: AIR,
 configured active K1, known current mode and an admissible 0.5 °C variation.
 Otherwise it is refused with feedback. Automatic K1 return is not qualified for
 AquaAIR; its decoding and guarded individual research primitives are separate.
@@ -45,19 +46,16 @@ A spontaneous return also ends monitoring.
 
 ```yaml
 aldes_usb:
-  model: AIR
-  allow_writes: true
+  model: TONE_AIR
   energy_poll_interval: 15min
   secondary_polling:
     enabled: false
-    allow_temporary_setpoint_return: false
   technical_monitoring_duration: 10min
 ```
 
-This daily configuration refuses excursions needing K1 return. For a deliberate
-technical session, set `allow_temporary_setpoint_return: true`. With
-`enabled: false`, this permits guarded manual excursions without periodic technical
-polling. Developer mode is not required and does not grant either permission.
+With `enabled: false`, manual acquisition buttons still permit guarded excursions
+and a temporary K1 return when needed, without periodic technical polling.
+Developer mode is not required.
 
 Experimental periodic polling uses `enabled: true`, `technical_interval: 15min`
 (minimum 5 min) and `configuration_interval: 6h` (minimum 15 min). Spontaneous
@@ -96,8 +94,7 @@ is retried automatically. The K1 journal is a constrained reconciliation mechani
 not a desired-state queue. Faults, generation changes, mode changes, stale evidence,
 NVS errors and exhausted budgets fail closed.
 
-`Last message` identifies the first obstacle: return authorization, write permission,
-model, K1, mode, limits, USB, persistence, competing operation or stabilization.
+`Last message` identifies the first obstacle: model, K1, mode, limits, USB, persistence, competing operation or stabilization.
 Several can be false at once. `Writes available` describes setting aptitude;
 acquisition additionally needs three valid 21 reports. No 22 excursion is required
 for ordinary settings: fallback limits already exist. Fresh 24 is required at

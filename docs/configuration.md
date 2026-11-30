@@ -9,13 +9,15 @@ schemas, visibility and behaviour are exhaustively listed in the
 
 - `packages/base.yaml`: N16R8/ESP-IDF, USB-safe logger, Wi-Fi/API/OTA and the version-pinned external component.
 - `packages/common.yaml`: T.One time, safety defaults and common entities.
-- `packages/discovery.yaml`: independent passive USB adapter, DEBUG instrumentation and bounded boot-log replay.
+- `packages/aldes-discovery.yaml`: independent passive USB adapter, DEBUG instrumentation and bounded boot-log replay.
 - `packages/zones.yaml`: typed zone list, three thermostats by default.
-- `packages/air.yaml` / `aquaair.yaml`: include common/zones and their model-specific telemetry; only AquaAIR adds ECS.
+- `packages/aldes-tone-air.yaml` / `aldes-tone-aquaair.yaml`: include common/zones and their model-specific telemetry; only AquaAIR adds ECS.
 - `packages/developer.yaml`: optional shared developer entities and DEBUG/raw logging.
-- `examples/air.yaml` / `aquaair.yaml`: minimal local configuration, credentials never fetched by remote packages.
-- `examples/full-air.yaml`, `developer-air.yaml`, `full.yaml`, `developer.yaml`:
-  complete local-checkout AIR / AquaAIR configurations for development.
+- `packages/firmware-web.yaml`: shared public firmware features, layered on `base.yaml`.
+- `firmware/aldes-tone-air-0.yaml` through `-6.yaml` and AquaAIR equivalents:
+  public firmware variants used for installation and adoption.
+- `firmware/aldes-discovery.yaml`: public Discovery configuration, not distributed by the Web installer.
+- Root YAML files: local-checkout development configurations.
 
 | Substitution | Package default | Purpose |
 |---|---|---|
@@ -64,12 +66,12 @@ To add developer tools, add a second package at the **same tag**:
 
 ```yaml
 packages:
-  gateway: github://guix77/esphome-aldes-usb-gateway/packages/air.yaml@v0.1.0
+  gateway: github://guix77/esphome-aldes-usb-gateway/packages/aldes-tone-air.yaml@v0.1.0
   developer: github://guix77/esphome-aldes-usb-gateway/packages/developer.yaml@v0.1.0
 ```
 
-This turns on detailed instrumentation but leaves both setting and temporary-return
-permissions false. Existing HA entity registry choices are retained across updates.
+This turns on detailed instrumentation; manual acquisition may require a guarded
+temporary K1 return. Existing HA entity registry choices are retained across updates.
 
 ## Complete component options
 
@@ -79,8 +81,7 @@ Defaults below are **component defaults**, not necessarily package choices.
 |---|---|---|
 | `profile` | `TONE`; `TONE` or `DISCOVERY`, case-insensitive | Compilation-time adapter selection; Discovery rejects T.One fields |
 | `id` | Generated | Component ID; packages use `gateway` |
-| `model` | `AIR`; `AIR` or `AQUAAIR`, case-insensitive | Static decoder/model selection, no autodetection |
-| `allow_writes` | `false` | Permit guarded settings and manual K1 writes |
+| `model` | `TONE_AIR`; `TONE_AIR` or `TONE_AQUAAIR`, case-insensitive | Static decoder/model selection, no autodetection |
 | `developer_mode` | `false` | Create configured developer-only entities |
 | `raw_logging` | `false` | Detailed traces only together with developer mode; DEBUG logging needed |
 | `automatic_recovery` | `true` | Bounded automatic ACK recovery on 20/25/26/27/28; not a master TX switch |
@@ -88,7 +89,6 @@ Defaults below are **component defaults**, not necessarily package choices.
 | `secondary_polling.enabled` | `false` | Experimental periodic secondary acquisition |
 | `secondary_polling.technical_interval` | `15min`, ≥5 min | Technical refresh interval when periodic acquisition is enabled |
 | `secondary_polling.configuration_interval` | `6h`, ≥15 min | Configuration refresh interval when enabled |
-| `secondary_polling.allow_temporary_setpoint_return` | `false` | Explicit K1 return permission; with polling enabled requires AIR and writes |
 | `technical_monitoring_duration` | `10min`, 1–60 min | Monitoring measured from first valid 0x24, then attempts a guarded exit |
 | `pac_identity` | Absent; nonempty 1–63 characters | Installer-declared binding for persistent PAC limits; change on PAC replacement |
 | `fallback_temperature_limits.heating_min` | `16`, range 5–35 °C | Local validation fallback |
@@ -120,7 +120,7 @@ schema defaults from package inclusion and HA registry defaults.
 Native USB is exclusively owned: ESP32-S3, ESP-IDF only; rejects `tinyusb`,
 `usb_cdc_acm`, `usb_host`, `tinyusb_keyboard`, native USB console and other use of
 GPIO19/20. Use `logger.hardware_uart: UART0`; `baud_rate: 0` leaves network logs.
-No live configuration entities change these compile-time permissions.
+The periodic polling configuration does not change at runtime.
 
 See official [packages](https://esphome.io/components/packages/),
 [substitutions](https://esphome.io/components/substitutions/) and

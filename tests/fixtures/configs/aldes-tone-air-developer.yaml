@@ -30,7 +30,7 @@ wifi:
 logger:
   hardware_uart: UART0
   baud_rate: 0
-  level: INFO
+  level: DEBUG
 api:
   encryption:
     key: !secret api_encryption_key
@@ -43,7 +43,7 @@ time:
   id: pac_time
   timezone: Europe/Paris
 aldes_usb:
-  model: AIR
+  model: TONE_AIR
   last_message:
     name: Last message
   energy_poll_interval: 15min
@@ -60,24 +60,6 @@ aldes_usb:
   temperature_limits_source:
     name: Temperature limits source
   secondary:
-    top_version:
-      name: Top version
-    bottom_version:
-      name: Bottom version
-    heating_minimum:
-      name: Heating minimum
-    heating_maximum:
-      name: Heating maximum
-    cooling_minimum:
-      name: Cooling minimum
-    cooling_maximum:
-      name: Cooling maximum
-    cooling_cost:
-      name: Cooling cost
-    heating_cost:
-      name: Heating cost
-    total_cost:
-      name: Total cost
     indoor_fan_speed:
       name: Indoor fan speed
     peak_energy_tariff:
@@ -92,6 +74,18 @@ aldes_usb:
       name: Program C schedule
     program_d_schedule:
       name: Program D schedule
+    top_version:
+      name: Top version
+    bottom_version:
+      name: Bottom version
+    heating_minimum:
+      name: Heating minimum
+    heating_maximum:
+      name: Heating maximum
+    cooling_minimum:
+      name: Cooling minimum
+    cooling_maximum:
+      name: Cooling maximum
     outside_temperature:
       name: Outside temperature
     dhw_energy:
@@ -102,6 +96,20 @@ aldes_usb:
       name: Heating energy
     total_energy:
       name: Total energy
+    cooling_cost:
+      name: Cooling cost
+    heating_cost:
+      name: Heating cost
+    total_cost:
+      name: Total cost
+    program_a:
+      name: Debug program A raw schedule
+    program_b:
+      name: Debug program B raw schedule
+    program_c:
+      name: Debug program C raw schedule
+    program_d:
+      name: Debug program D raw schedule
     air_coil_th5_temperature:
       name: Air coil TH5 temperature
     air_coil_th6_temperature:
@@ -118,10 +126,37 @@ aldes_usb:
   time_id: pac_time
   pac_clock:
     name: PAC clock
-  developer_mode: false
-  allow_writes: false
+  developer_mode: true
   automatic_recovery: true
-  raw_logging: false
+  raw_logging: true
+  experimental_k1_plus:
+    name: Debug K1 +0.5 °C
+  experimental_k1_minus:
+    name: Debug K1 -0.5 °C
+  pong_13:
+    name: Debug pong 0x13
+  ack_20:
+    name: Debug ACK 0x20
+  ack_21:
+    name: Debug ACK 0x21
+  ack_22:
+    name: Debug ACK 0x22
+  ack_23:
+    name: Debug ACK 0x23
+  ack_24:
+    name: Debug ACK 0x24
+  ack_25:
+    name: Debug ACK 0x25
+  ack_26:
+    name: Debug ACK 0x26
+  ack_27:
+    name: Debug ACK 0x27
+  ack_28:
+    name: Debug ACK 0x28
+  reconnect_usb:
+    name: Debug reconnect USB
+  reset_usb:
+    name: Debug reset USB stack
   zones:
   - zone: 1
     climate:
@@ -147,15 +182,55 @@ aldes_usb:
   clear_vacation:
     name: Clear vacation
   diagnostics:
-    active_page:
-      name: Active report
-    status:
-      name: Protocol status
+    recognized_interruptions:
+      name: Recognized report interruptions
+    frame_errors:
+      name: Frame errors
+    last_report_age:
+      name: Last valid report age
+    report21_fresh:
+      name: Report 0x21 fresh
     writes_available:
       name: Writes available
     usb_mounted:
       name: USB mounted
     data_available:
       name: Data available
+    command_pending:
+      name: PAC command pending
+    status:
+      name: Protocol status
+    active_page:
+      name: Active report
     last_command:
       name: Last command result
+    report_age:
+      name: Report 0x21 age
+    rx_packets:
+      name: USB RX packets
+    valid_frames:
+      name: Valid frames
+    usb_errors:
+      name: USB errors
+    queue_overflows:
+      name: USB queue overflows
+    get_line_coding:
+      name: USB CDC get line coding requests
+    set_line_coding:
+      name: USB CDC set line coding requests
+    set_control_line_state:
+      name: USB CDC set control line state requests
+    send_break:
+      name: USB CDC send break requests
+    recovery_attempts:
+      name: Recovery attempts
+    device_descriptors:
+      name: USB device descriptor requests
+    configuration_descriptors:
+      name: USB configuration descriptor requests
+    string_descriptors:
+      name: USB string descriptor requests
+    trace_drops:
+      name: Dropped USB diagnostic traces
+    bus_resets:
+      name: USB bus resets

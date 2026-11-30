@@ -100,7 +100,6 @@ default. Its label can optionally be configured:
 ```yaml
 aldes_usb:
   developer_mode: true
-  allow_writes: false
   automatic_recovery: false
   reconnect_usb:
     name: Debug reconnect USB

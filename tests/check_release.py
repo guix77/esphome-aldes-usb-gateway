@@ -18,10 +18,15 @@ version = (ROOT / 'VERSION').read_text().strip()
 if os.environ.get('GITHUB_REF_TYPE') == 'tag':
     require(os.environ['GITHUB_REF_NAME'] == f'v{version}', 'Tag does not match VERSION')
 common = (ROOT / 'packages/base.yaml').read_text()
-require(f'ref: v{version}' in common, 'Package/component version mismatch')
+require(f'github://guix77/esphome-aldes-usb-gateway@v{version}' in common, 'Package/component version mismatch')
 require(f"version: {version}" in common, 'Project/version mismatch')
-for model in ('air', 'aquaair', 'discovery'):
-    require(f'packages/{model}.yaml@v{version}' in (ROOT / f'examples/{model}.yaml').read_text(), f'{model}: stale package ref')
+for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
+    for zone in range(7):
+        variant = f'{model}-{zone}'
+        body = (ROOT / f'firmware/{variant}.yaml').read_text()
+        require(f'packages/firmware-web.yaml@v{version}' in body, f'{variant}: stale package ref')
+        require(f'firmware/{variant}.yaml@v{version}' in body, f'{variant}: stale adoption ref')
+require(f'packages/aldes-discovery.yaml@v{version}' in (ROOT / 'firmware/aldes-discovery.yaml').read_text(), 'Discovery: stale package ref')
 for path in (ROOT / 'packages').glob('*.yaml'):
     require('!secret' not in path.read_text(), f'{path.name}: remote secret lookup')
 require(subprocess.run(['git','check-ignore','-q','NOTES.private.md'], cwd=ROOT).returncode == 0, 'Private notes must be ignored')

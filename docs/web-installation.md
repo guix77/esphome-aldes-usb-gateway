@@ -82,30 +82,38 @@ the native OTA backend checks the manifest checksum before completing installati
 HTTPS trusts the publishing account and hosting infrastructure; the checksum is
 an integrity check, not an independent publisher signature.
 
-The exposed update entity delegates manifest handling and flashing to ESPHome's
-internal HTTP updater. A small admission adapter refuses a missing update, forced
-unknown image, active command/acquisition, USB restart or unresolved restoration
-journal. Once admitted it blocks new commands, page acquisitions and autonomous
-recovery until reboot or an OTA error/abort. There is no public raw upload endpoint
-and no firmware-URL input in Home Assistant. Do not bypass admission with custom
-YAML automations targeting the internal updater.
+The **Firmware update** entity uses ESPHome's HTTP updater directly. It does not
+check whether an Aldes command, acquisition or K1 restoration is in progress.
+A restart can leave a command result uncertain; the restoration journal is used
+after reboot, without blindly replaying an unconfirmed restoration.
 
 OTA preserves Wi-Fi and API preferences with the same storage layout and keeps the
 chosen variant. To change zone count or model, install the appropriate variant
 through the browser. An erase/factory reset clears device credentials and may clear
-Aldes journals: never erase during an unresolved operation. A board previously used
-with advanced firmware must first finish any pending restoration. The Web firmware
-also refuses OTA while an inherited restoration journal remains unresolved.
+Aldes journals: never erase during an unresolved operation. A pending restoration remains subject to the journal reconciliation rules
+after reboot.
 
 HA stores its keys independently, indexed by MAC. Back up HA. After device erasure,
 HA can reuse its saved key when provisioning again; after loss of HA storage while
 the device retains its key, recovery requires the known key or a safe serial
 reinstallation. Do not assume deleting/recreating an integration recovers a lost key.
 
-## Packages and local builds
+## Adoption and local builds
 
-Advanced users can keep [AIR](../examples/air.yaml),
-[AquaAIR](../examples/aquaair.yaml) or [Discovery](../examples/discovery.yaml) packages.
+Each public firmware variant advertises its matching YAML for adoption in ESPHome
+Device Builder. The firmware supports both managed HTTP updates and native
+ESPHome OTA. Native OTA requires the per-device API key provisioned during setup;
+the ESPHome 2026.11.0 build explicitly requires encrypted OTA because its default
+otherwise accepts plaintext. The API key must also be available to the adopting
+ESPHome installation. The running factory firmware retains its HTTP update entity
+until the first adopted build is installed. The adopted build omits that entity,
+so Home Assistant no longer offers stock firmware that could replace the user's
+custom configuration. Native ESPHome OTA remains available. Adoption and native
+OTA must be verified on hardware before release.
+
+
+Advanced users can keep [AIR](../firmware/aldes-tone-air-3.yaml),
+[AquaAIR](../firmware/aldes-tone-aquaair-3.yaml) or [Discovery](../firmware/aldes-discovery.yaml) packages.
 Keep the same API key when migrating to personal YAML; changing it requires updating
 HA accordingly. Personal configuration replaces the Web firmware's managed update
 policy. Use the local USB route for the initial migration if needed.

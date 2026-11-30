@@ -18,8 +18,8 @@ of a client/log subscriber. No desired settings are sent at boot.
 
 For a fully passive capture, use developer/raw logging and DEBUG, settings and
 automatic recovery false, **energy_poll_interval: 0 s**, secondary polling false,
-and do not press acquisition/ACK/Pong buttons. False `allow_writes` alone is
-read-only for settings, not a promise of no application navigation traffic.
+and do not press acquisition/ACK/Pong buttons or issue setting commands. Use
+the Discovery profile for a passive capture enforced by the USB transport.
 
 ## USB and power
 

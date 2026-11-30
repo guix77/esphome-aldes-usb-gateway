@@ -14,12 +14,12 @@ class Loader(yaml.SafeLoader):
     pass
 Loader.add_constructor("!secret", lambda loader, node: secret_values[loader.construct_scalar(node)])
 Loader.add_constructor("!lambda", lambda loader, node: loader.construct_scalar(node))
-base = yaml.load((root / "examples/developer.yaml").read_text(), Loader=Loader)
+base = yaml.load((root / "tests/fixtures/configs/aldes-tone-aquaair-developer.yaml").read_text(), Loader=Loader)
 
-user_example = yaml.load((root / "examples/full.yaml").read_text(), Loader=Loader)
+user_example = yaml.load((root / "tests/fixtures/configs/aldes-tone-aquaair-full.yaml").read_text(), Loader=Loader)
 cases = [("user example", True, user_example)]
-for filename in ("full-air.yaml", "developer-air.yaml"):
-    cases.append((f"expanded {filename}", True, yaml.load((root / "examples" / filename).read_text(), Loader=Loader)))
+for filename in ("aldes-tone-air-full.yaml", "aldes-tone-air-developer.yaml"):
+    cases.append((f"expanded {filename}", True, yaml.load((root / "tests/fixtures/configs" / filename).read_text(), Loader=Loader)))
 def case(name, expected, change):
     config = copy.deepcopy(base)
     change(config)
@@ -27,10 +27,10 @@ def case(name, expected, change):
 
 case("vacation timestamp requires time source", False, lambda c: (c["aldes_usb"].pop("time_id"), c["aldes_usb"].pop("pac_clock")))
 case("old combined vacation removed", False, lambda c: c["aldes_usb"].update(vacation={"name":"obsolete"}))
-case("three-zone AIR", True, lambda c: (c["aldes_usb"].update(model="AIR", zones=c["aldes_usb"]["zones"][:3]), [c["aldes_usb"]["secondary"].pop(k, None) for k in ("dhw_top_temperature", "dhw_bottom_temperature", "gas_temperature", "outside_exchanger_temperature", "compressor_outlet_temperature")], c["aldes_usb"].pop("ecs_mode"), c["aldes_usb"].pop("ecs_level")))
+case("three-zone AIR", True, lambda c: (c["aldes_usb"].update(model="TONE_AIR", zones=c["aldes_usb"]["zones"][:3]), [c["aldes_usb"]["secondary"].pop(k, None) for k in ("dhw_top_temperature", "dhw_bottom_temperature", "gas_temperature", "outside_exchanger_temperature", "compressor_outlet_temperature")], c["aldes_usb"].pop("ecs_mode"), c["aldes_usb"].pop("ecs_level")))
 air_probes = ("air_coil_th5_temperature", "air_coil_th6_temperature", "gas_line_th3_temperature", "outdoor_exchanger_thor1_temperature")
 def add_air_probes(c):
-    c["aldes_usb"]["model"] = "AIR"
+    c["aldes_usb"]["model"] = "TONE_AIR"
     for key in ("dhw_top_temperature", "dhw_bottom_temperature", "gas_temperature", "outside_exchanger_temperature", "compressor_outlet_temperature"):
         c["aldes_usb"]["secondary"].pop(key, None)
     c["aldes_usb"]["secondary"].update({key: {"name": key} for key in air_probes})
@@ -45,11 +45,10 @@ case("AquaAIR rejects unknown AIR sensor", False, lambda c: c["aldes_usb"]["seco
 case("AquaAIR rejects AIR technical probe", False, lambda c: c["aldes_usb"]["secondary"].update(air_coil_th5_temperature={"name":"probe"}))
 def enable_polling(c):
     add_air_probes(c)
-    c["aldes_usb"].update(allow_writes=True, secondary_polling={"enabled":True, "technical_interval":"15min", "allow_temporary_setpoint_return":True})
+    c["aldes_usb"].update(secondary_polling={"enabled":True, "technical_interval":"15min"})
 case("automatic AIR acquisition", True, enable_polling)
 case("technical interval too short", False, lambda c: c["aldes_usb"].update(secondary_polling={"technical_interval":"1min"}))
-case("temporary return requires writes", False, lambda c: c["aldes_usb"].update(model="AIR",secondary_polling={"enabled":True,"allow_temporary_setpoint_return":True}))
-case("temporary return rejects AquaAIR", False, lambda c: c["aldes_usb"].update(allow_writes=True,secondary_polling={"enabled":True,"allow_temporary_setpoint_return":True}))
+case("automatic secondary polling rejects AquaAIR", False, lambda c: c["aldes_usb"].update(secondary_polling={"enabled":True}))
 def user_acquisition(c):
     c["aldes_usb"]["developer_mode"]=False
     for key in ("refresh_system_information","refresh_tariffs_and_limits","refresh_weekly_schedules","start_technical_monitoring","resume_normal_operation","temperature_limits_source","effective_heating_min","effective_heating_max","effective_cooling_min","effective_cooling_max"):
@@ -93,10 +92,9 @@ for developer in (False, True):
             c["aldes_usb"]["pac_clock"]["disabled_by_default"] = override
         case(f"cost and clock overrides developer={developer} value={override}", True, cost_override)
 case("complete six-zone diagnostic", True, lambda c: None)
-case("explicit settings writes", True, lambda c: c["aldes_usb"].update(allow_writes=True))
 case("removed individual off option", False, lambda c: c["aldes_usb"].update(experimental_individual_off=True))
-case("developer tools suppressed while writing", True, lambda c: c["aldes_usb"].update(developer_mode=False, allow_writes=True))
-case("developer tools with writes", True, lambda c: c["aldes_usb"].update(developer_mode=True, allow_writes=True))
+case("developer tools suppressed", True, lambda c: c["aldes_usb"].update(developer_mode=False))
+case("developer tools enabled", True, lambda c: c["aldes_usb"].update(developer_mode=True))
 case("passive minimal", True, lambda c: c.update(aldes_usb={}))
 for removed in ("navigation_test", "advance_page22", "advance_page23", "rewrite_current_setpoint", "experimental_k6_16", "experimental_k6_zero"):
     case("removed tool " + removed, False, lambda c, key=removed: c["aldes_usb"].update({key: {"name": "Removed"}}))
@@ -127,7 +125,8 @@ case("S2 unsupported", False, lambda c: c["esp32"].update(board="esp32-s2-saola-
 case("Arduino unsupported", False, lambda c: c["esp32"].update(framework={"type":"arduino"}))
 
 for name, expected, config in cases:
-    with tempfile.NamedTemporaryFile(mode="w", prefix="validation-", suffix=".yaml", dir=root / "examples", delete=False) as out:
+    config["external_components"][0]["source"]["path"] = str(root / "components")
+    with tempfile.NamedTemporaryFile(mode="w", prefix="validation-", suffix=".yaml", dir=root / "build", delete=False) as out:
         yaml.safe_dump(config, out, allow_unicode=True)
         path = Path(out.name)
     try:
@@ -170,7 +169,7 @@ for name, expected, config in cases:
                 if key in secondary:
                     assert secondary[key]["entity_category"] == "diagnostic" and not secondary[key]["disabled_by_default"]
             if "indoor_fan_speed" in secondary:
-                assert secondary["indoor_fan_speed"]["disabled_by_default"] == config["aldes_usb"]["secondary"]["indoor_fan_speed"].get("disabled_by_default", validated["model"] == "AQUAAIR" and not validated["developer_mode"])
+                assert secondary["indoor_fan_speed"]["disabled_by_default"] == config["aldes_usb"]["secondary"]["indoor_fan_speed"].get("disabled_by_default", validated["model"] == "TONE_AQUAAIR" and not validated["developer_mode"])
             for key in ("heating_cost", "cooling_cost", "total_cost", "dhw_cost"):
                 if key in secondary:
                     assert secondary[key]["disabled_by_default"] == config["aldes_usb"]["secondary"][key].get("disabled_by_default", not validated["developer_mode"])

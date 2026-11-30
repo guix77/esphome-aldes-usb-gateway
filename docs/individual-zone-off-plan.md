@@ -25,7 +25,7 @@ and current mode/range checks. Missing, invalid or now-out-of-range memory cause
 refusal. While individually OFF, changing the temperature is refused. A global
 mode change does not implicitly turn an individually OFF zone back on.
 
-The ordinary transaction rules remain: explicit `allow_writes`, one command,
+The ordinary transaction rules remain: one command,
 no replay, USB completion distinct from a newer matching report 21 readback,
 and bounded optimistic display with rollback. An external Modbus/IHM zero or
 nonzero change is reflected from actual reports. No `hvac_action`, fan mode or

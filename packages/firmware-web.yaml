@@ -1,18 +1,26 @@
 # Public precompiled firmware: no credentials or per-device API key in this file.
 substitutions:
-  model: AIR
-  variant: air-3
+  # Device Builder supplies name when adopting an individual device.
+  name: ''
+  model: TONE_AIR
+  variant: aldes-tone-air-3
   zone_count: '3'
-  device_name: aldes-air
+  device_name: aldes-tone-air-3
+  friendly_name: Aldes T.One AIR
   release_version: 0.1.0
   distribution_url: https://guix77.github.io/esphome-aldes-usb-gateway
 packages:
-  base: !include ../packages/base.yaml
-  zones: !include ../packages/zones.yaml
+  base: !include base.yaml
+  zones: !include zones.yaml
 esphome:
+  friendly_name: ${friendly_name}
   name_add_mac_suffix: true
+  # Require encrypted OTA using the API key provisioned on the device.
+  # ESPHome 2026.11.0 offers that key automatically but otherwise accepts plaintext.
+  build_flags:
+    - -DUSE_OTA_ENCRYPTION_REQUIRED
   project:
-    name: guix77.aldes-${variant}
+    name: guix77.${variant}
     version: ${release_version}
 logger:
   baud_rate: 115200
@@ -26,22 +34,14 @@ improv_serial:
 http_request:
   verify_ssl: true
   buffer_size_rx: 2048
-# Replace the base package's keyed ESPHome upload endpoint.
+# HTTP updates and encrypted native OTA for device adoption.
 ota:
   - platform: http_request
     id: web_ota
-update:
-  - platform: http_request
-    id: native_updater
-    internal: true
-    source: ${distribution_url}/firmware/${variant}/manifest.json
-    ota_id: web_ota
-  - platform: aldes_usb
-    name: Firmware update
-    id: firmware_update
-    aldes_usb_id: gateway
-    updater_id: native_updater
-    ota_id: web_ota
+  - platform: esphome
+# Adopted devices use their own YAML, so they must not offer stock firmware updates.
+update: >-
+  ${[] if name else [{'platform': 'http_request', 'id': 'firmware_update', 'name': 'Firmware update', 'source': distribution_url ~ '/firmware/' ~ variant ~ '/manifest.json', 'ota_id': 'web_ota'}]}
 time:
   - platform: homeassistant
     id: pac_time
@@ -50,13 +50,11 @@ aldes_usb:
   id: gateway
   model: ${model}
   developer_mode: false
-  allow_writes: true
   automatic_recovery: true
   raw_logging: false
   energy_poll_interval: 15min
   secondary_polling:
     enabled: false
-    allow_temporary_setpoint_return: false
   time_id: pac_time
   pac_clock:
     name: PAC clock

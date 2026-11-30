@@ -1,0 +1,26 @@
+# Public firmware and adoption configuration.
+substitutions:
+  model: TONE_AQUAAIR
+  variant: aldes-tone-aquaair-2
+  zone_count: '2'
+  device_name: aldes-tone-aquaair-2
+  friendly_name: Aldes T.One AquaAIR
+  release_version: 0.1.0
+
+packages:
+  firmware: github://guix77/esphome-aldes-usb-gateway/packages/firmware-web.yaml@v0.1.0
+
+dashboard_import:
+  package_import_url: github://guix77/esphome-aldes-usb-gateway/firmware/aldes-tone-aquaair-2.yaml@v0.1.0
+  import_full_config: false
+
+aldes_usb:
+  ecs_mode:
+    name: DHW mode
+  ecs_level:
+    name: DHW level
+  secondary:
+    dhw_energy:
+      name: DHW energy
+    dhw_cost:
+      name: DHW cost

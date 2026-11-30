@@ -1,11 +1,19 @@
 # Discovery observes the existing Connect Box USB device personality; no model support implied.
 substitutions:
+  component_source:
+    type: local
+    path: components
   device_name: aldes-discovery
 packages:
-  gateway: github://guix77/esphome-aldes-usb-gateway/packages/discovery.yaml@v0.1.0
+  gateway: !include packages/aldes-discovery.yaml
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
 api:
   encryption:
     key: !secret api_encryption_key
+
+esphome:
+  friendly_name: Aldes Discovery
+  name_add_mac_suffix: true
+  build_path: /config/build/aldes-discovery

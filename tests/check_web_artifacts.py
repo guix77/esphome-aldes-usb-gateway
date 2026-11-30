@@ -11,7 +11,7 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('directory',type=Path,nargs='?',default=ROOT/'build/web-site')
 args=parser.parse_args()
 output=args.directory
-variants={f'{model}-{zones}' for model in ('air','aquaair') for zones in range(7)}
+variants={f'{model}-{zones}' for model in ('aldes-tone-air','aldes-tone-aquaair') for zones in range(7)}
 assert {p.parent.name for p in (output/'firmware').glob('*/manifest.json')} == variants
 for variant in sorted(variants):
     path=output/'firmware'/variant/'manifest.json'
