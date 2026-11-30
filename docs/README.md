@@ -20,3 +20,5 @@ Historical experiments are observations on the named installation, not installat
 instructions or claims that all Aldes devices implement the same protocol.
 
 - [Web installation and managed OTA](web-installation.md): standard precompiled AIR/AquaAIR firmware, native provisioning and timezone.
+
+[Research](../research/README.md) contains hypotheses, trials and research-only code.

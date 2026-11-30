@@ -1,0 +1,129 @@
+{
+  "notes": "All calendar values synthetic, log times relative; RX payload except clock zeroed; checksums recomputed. Not unmodified RAW or new hardware evidence.",
+  "trials": [
+    {
+      "layout": "time-first LE16",
+      "calendar": "Synthetic target 2020-01-01 12:00:00; same shift applied to RX clocks",
+      "settings_unchanged_in_original_reports": true,
+      "frames": [
+        {
+          "elapsed_ms": -2917,
+          "kind": "RAW RX",
+          "length": 90,
+          "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 52 1A 22 50 00 00 00 00 00 00 00 FE AE",
+          "payload_redacted_offsets": [
+            [
+              5,
+              76
+            ],
+            [
+              81,
+              87
+            ]
+          ]
+        },
+        {
+          "elapsed_ms": 0,
+          "kind": "Settings TX",
+          "length": 88,
+          "hex": "FD FA 58 FF 10 FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 FF FF FF FF 00 60 21 50 FF FF FF FF FF FE 0C",
+          "payload_redacted_offsets": []
+        },
+        {
+          "elapsed_ms": 17120,
+          "kind": "RAW RX",
+          "length": 90,
+          "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 5C 1A 22 50 00 00 00 00 00 00 00 FE A4",
+          "payload_redacted_offsets": [
+            [
+              5,
+              76
+            ],
+            [
+              81,
+              87
+            ]
+          ]
+        },
+        {
+          "elapsed_ms": 97133,
+          "kind": "RAW RX",
+          "length": 90,
+          "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 88 1A 22 50 00 00 00 00 00 00 00 FE 78",
+          "payload_redacted_offsets": [
+            [
+              5,
+              76
+            ],
+            [
+              81,
+              87
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "layout": "date-first LE16",
+      "calendar": "Synthetic target 2020-01-01 12:00:00; same shift applied to RX clocks",
+      "settings_unchanged_in_original_reports": true,
+      "frames": [
+        {
+          "elapsed_ms": -16,
+          "kind": "RAW RX",
+          "length": 90,
+          "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 54 1A 22 50 00 00 00 00 00 00 00 FE AC",
+          "payload_redacted_offsets": [
+            [
+              5,
+              76
+            ],
+            [
+              81,
+              87
+            ]
+          ]
+        },
+        {
+          "elapsed_ms": 0,
+          "kind": "Settings TX",
+          "length": 88,
+          "hex": "FD FA 58 FF 10 FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 FF FF FF FF 21 50 00 60 FF FF FF FF FF FE 0C",
+          "payload_redacted_offsets": []
+        },
+        {
+          "elapsed_ms": 19985,
+          "kind": "RAW RX",
+          "length": 90,
+          "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 60 1A 22 50 00 00 00 00 00 00 00 FE A0",
+          "payload_redacted_offsets": [
+            [
+              5,
+              76
+            ],
+            [
+              81,
+              87
+            ]
+          ]
+        },
+        {
+          "elapsed_ms": 99982,
+          "kind": "RAW RX",
+          "length": 90,
+          "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 8A 1A 22 50 00 00 00 00 00 00 00 FE 76",
+          "payload_redacted_offsets": [
+            [
+              5,
+              76
+            ],
+            [
+              81,
+              87
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

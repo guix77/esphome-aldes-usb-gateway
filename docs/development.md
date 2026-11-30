@@ -221,7 +221,7 @@ mode-dependent defaults (explicit `disabled_by_default` choices take precedence)
 
 | Entity | Normal | Developer |
 | --- | --- | --- |
-| Last message, USB mounted, Data available, Active report, Protocol status, PAC clock | Enabled | Enabled |
+| Last message, USB mounted, Data available, Active report, Protocol status, Device clock | Enabled | Enabled |
 | Writes available, Last command result | Disabled | Enabled |
 | Recovery attempts, USB errors, Queue overflows, Frame errors, USB bus resets, Report 26 age | Not created | Enabled |
 

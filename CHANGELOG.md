@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Rename the timestamp sensor **Device clock**. Archive unsuccessful clock-writing trials and their code under `research/clock-write/`; keep synchronization out of normal firmware.
+
 - Unify standard Web/package entities around reports 0x21 and 0x26; enable PAC costs by default.
 - Move technical reports, acquisition buttons and research diagnostics into the developer package, with schema enforcement.
 - Expose uncertain report-21 fields as raw numeric unknown sensors; record hypotheses in the byte mapping.

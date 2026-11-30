@@ -135,3 +135,10 @@ Discovery configuration uses only `profile`, `id`, `capture_status`, `usb_mounte
 same standard Aldes entities used by model packages. Its timezone comes from
 Home Assistant; custom YAML retains `pac_timezone`. Distribution is an installation
 mechanism, not a separate entity profile. See [Web installation](web-installation.md).
+
+## Device clock
+
+`pac_clock` exposes **Device clock**, a read-only timestamp from report 0x21.
+There is no supported clock-setting action or drift sensor. The
+[clock-write investigation](../research/clock-write/README.md) records failed trials
+and preserves the research code separately.

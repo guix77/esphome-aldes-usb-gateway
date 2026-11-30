@@ -21,6 +21,8 @@ for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
         entries = {re.search(r'ESPHOME_PSTR\("([^"]+)"\)', line).group(1): line
                    for line in lines if 'ESPHOME_PSTR(' in line}
         dev = mode == 'developer'
+        assert 'Device clock' in entries
+        assert 'Synchronize clock' not in entries
         if dev:
             assert all('disabled_by_default' not in line for line in entries.values())
         for name in ('Top version', 'Program A schedule', 'Outside temperature',

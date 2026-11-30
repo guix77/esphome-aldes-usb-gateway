@@ -11,7 +11,7 @@ aldes_usb:
   last_message:
     name: Last message
   pac_clock:
-    name: PAC clock
+    name: Device clock
   air_mode:
     name: Global air mode
   vacation_departure:

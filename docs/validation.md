@@ -219,7 +219,7 @@ fix for the lack of SETUP reception on the PAC.
 
 Compared Alexandre's report 21.py and report_clock.py with all exposed fields.
 ECS select/gauge and vacation text were already optional native entities; added
-an optional diagnostic timestamp text_sensor for PAC clock (time_id required).
+an optional diagnostic timestamp text_sensor for Device clock (time_id required).
 Standard ESPTime conversion reads the timezone owned by an ESPHome time
 platform, without the component setting global TZ. Europe/Paris is configured
 in the personal YAML and, following the user's later instruction, directly in

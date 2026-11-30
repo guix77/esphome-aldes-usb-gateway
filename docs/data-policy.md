@@ -22,7 +22,7 @@ visibility. These policies apply even when an entity is disabled in the HA regis
 
 | Family | Availability and invalidation | Local persistence |
 |---|---|---|
-| Zone climate, PAC room temperature, Air/ECS mode, ECS level, setback, valve candidate, PAC clock | Only active/fresh 21, ≤60 s, mounted USB, trusted current generation; faults/page changes invalidate. Invalid clock/temperature also invalidates its field. External climate temperature follows its own sensor. | Only a confirmed nonzero climate target for individual OFF restore; never actual temperatures or global modes |
+| Zone climate, PAC room temperature, Air/ECS mode, ECS level, setback, valve candidate, Device clock | Only active/fresh 21, ≤60 s, mounted USB, trusted current generation; faults/page changes invalidate. Invalid clock/temperature also invalidates its field. External climate temperature follows its own sensor. | Only a confirmed nonzero climate target for individual OFF restore; never actual temperatures or global modes |
 | Vacation departure/return | Retain last dates across page changes and PAC loss; a newly observed zero/invalid date clears that field | None; PAC stores its settings |
 | Versions, raw PAC limits, tariffs, schedules | Retain last valid observation without arbitrary expiry; incoherent limit set ignored | Limits alone may enter identity-bound functional cache |
 | Effective limits / source | Locally available using resolution priority; sources `report_22`, `persistent`, `yaml`, `builtin` | Cache only observed PAC limits, never YAML/built-ins |

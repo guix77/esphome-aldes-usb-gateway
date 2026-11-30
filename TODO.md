@@ -17,3 +17,8 @@ The preparation work does not itself publish a tag or firmware. The detailed
   state; subsequent OTA updates do not need it. Investigate host/device startup
   and enumeration using the [USB investigations](docs/usb-diagnostics.md), and
   validate any replacement procedure before changing the installation guides.
+
+## Device clock
+
+- Establish a working clock-write command from the [clock-write investigation](research/clock-write/README.md); both current layouts failed. Keep further trials separate from the normal component.
+- After validation, study **Clock drift** detection and optional automatic correction in ESPHome or Home Assistant.

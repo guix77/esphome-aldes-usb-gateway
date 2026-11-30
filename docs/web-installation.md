@@ -66,10 +66,11 @@ See [data policy](data-policy.md) and [hardware limits](compatibility.md).
 
 Web firmware uses `time: platform: homeassistant` with **no explicit timezone**.
 Home Assistant sends its parsed timezone and DST rules through the native API;
-ESPHome applies them to local/UTC conversion. PAC clock and vacation dates remain
+ESPHome applies them to local/UTC conversion. Device clock and vacation dates remain
 unavailable before the time source is valid, so the build machine's detected
 fallback timezone is not used to publish initial timestamps. This does not write
-or synchronize the PAC clock itself.
+the PAC clock. Clock setting is not supported; see the
+[research results](../research/clock-write/README.md).
 
 Each PAC local calendar value is converted using the rules for that date, not the
 current UTC offset. A round-trip rejects nonexistent spring-forward times.
