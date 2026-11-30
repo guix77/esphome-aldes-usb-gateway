@@ -107,11 +107,12 @@ SECONDARY_SENSORS = {
  **{f"{post}_energy": (12+i,"kWh","energy","total_increasing") for i,post in enumerate(("dhw","cooling","heating","total"))},
  **{f"{post}_cost": (16+i,"EUR","monetary","total") for i,post in enumerate(("dhw","cooling","heating","total"))},
 }
+COST_SENSORS = {"dhw_cost", "cooling_cost", "heating_cost", "total_cost"}
 USER_SECONDARY = {"outside_temperature", "dhw_energy", "cooling_energy", "heating_energy", "total_energy"}
 CONFIRMED_SECONDARY = {"top_version", "bottom_version", "heating_minimum", "heating_maximum",
  "cooling_minimum", "cooling_maximum", "peak_energy_tariff", "off_peak_energy_tariff",
  "air_coil_th5_temperature", "air_coil_th6_temperature", "gas_line_th3_temperature", "outdoor_exchanger_thor1_temperature"}
-USER_DIAGNOSTIC_SENSORS = {"frame_errors", "usb_errors", "queue_overflows", "bus_resets", "recovery_attempts", "report26_age"}
+USER_DIAGNOSTIC_SENSORS = set()
 USER_DIAGNOSTIC_TEXT = {"status", "active_page", "last_command"}
 USER_DIAGNOSTIC_BINARY = {"usb_mounted", "data_available", "writes_available"}
 
@@ -124,12 +125,12 @@ def debug_button_schema(cls, **kwargs):
 def secondary_schema(key, v):
     args = {"unit_of_measurement": v[1], "accuracy_decimals": 3 if key in ("peak_energy_tariff", "off_peak_energy_tariff") else 1 if key == "indoor_fan_speed" else 2}
     if key == "indoor_fan_speed": args["icon"] = "mdi:fan"
-    if key not in USER_SECONDARY:
+    if key not in USER_SECONDARY and key not in COST_SENSORS:
         args.update(entity_category="diagnostic")
     if v[2]: args["device_class"] = v[2]
     if v[3]: args["state_class"] = v[3]
     schema = sensor.sensor_schema(ObservedSensor, **args)
-    return diagnostic_disabled(schema) if key not in USER_SECONDARY and key not in CONFIRMED_SECONDARY else schema
+    return diagnostic_disabled(schema) if key in COST_SENSORS or (key not in USER_SECONDARY and key not in CONFIRMED_SECONDARY) else schema
 
 def default_diagnostics(config):
     # Apply mode-dependent defaults before entity schemas fill in their defaults.
@@ -142,18 +143,30 @@ def default_diagnostics(config):
     developer = cv.boolean(config.get("developer_mode", False))
     enabled_in_normal = {"usb_mounted", "data_available", "active_page", "status"}
     updated = dict(diagnostics)
-    for key in (*USER_DIAGNOSTIC_SENSORS, *USER_DIAGNOSTIC_TEXT, *USER_DIAGNOSTIC_BINARY):
+    for key in (*DIAGNOSTIC_SENSORS, *DIAGNOSTIC_TEXT, *DIAGNOSTIC_BINARY):
         entity = diagnostics.get(key)
         if isinstance(entity, dict) and "disabled_by_default" not in entity:
-            updated[key] = {**entity, "disabled_by_default": not (developer or key in enabled_in_normal)}
-    return {**config, "diagnostics": updated}
+            if developer or key in (*USER_DIAGNOSTIC_SENSORS, *USER_DIAGNOSTIC_TEXT, *USER_DIAGNOSTIC_BINARY):
+                updated[key] = {**entity, "disabled_by_default": not (developer or key in enabled_in_normal)}
+    result = {**config, "diagnostics": updated}
+    secondary = config.get("secondary", {})
+    if isinstance(secondary, dict):
+        result["secondary"] = {key: ({**entity, "disabled_by_default": not developer}
+            if (developer or key in COST_SENSORS) and isinstance(entity, dict) and "disabled_by_default" not in entity else entity)
+            for key, entity in secondary.items()}
+    if developer:
+        for key in ("active_temperature_setback", "valve_routing", "temperature_limits_source", *("effective_" + k for k in LIMIT_KEYS)):
+            entity = config.get(key)
+            if isinstance(entity, dict) and "disabled_by_default" not in entity:
+                result[key] = {**entity, "disabled_by_default": False}
+    return result
 
 def default_air_confirmed(config):
     # These mappings were confirmed on AIR; honor explicit overrides.
     if isinstance(config, dict) and str(config.get("model", "AIR")).upper() == "AIR":
         secondary = config.get("secondary", {})
         if isinstance(secondary, dict):
-            confirmed = ("indoor_fan_speed", "heating_cost", "cooling_cost", "total_cost")
+            confirmed = ("indoor_fan_speed",)
             updated = dict(secondary)
             changed = False
             for key in confirmed:
@@ -202,7 +215,7 @@ TONE_SCHEMA = cv.All(default_diagnostics, default_air_confirmed, cv.Schema({
     cv.Optional("active_temperature_setback"): diagnostic_disabled(sensor.sensor_schema(ObservedSensor, unit_of_measurement="°C", device_class="temperature", state_class="measurement", accuracy_decimals=1, entity_category="diagnostic")),
     cv.Optional("valve_routing"): diagnostic_disabled(text_sensor.text_sensor_schema(ObservedTextSensor, entity_category="diagnostic")),
     cv.Optional("time_id"): cv.use_id(time.RealTimeClock),
-    cv.Optional("pac_clock"): diagnostic_disabled(text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp", entity_category="diagnostic")),
+    cv.Optional("pac_clock"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp", entity_category="diagnostic"),
     cv.Optional("vacation_departure"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp"),
     cv.Optional("vacation_return"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp"),
     **{cv.Optional(f"ack_{p:02x}"): debug_button_schema(AckButton, icon="mdi:flask") for p in range(0x20, 0x29)},

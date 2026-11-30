@@ -73,18 +73,6 @@ aldes_usb:
   diagnostics:
     last_command:
       name: Last command result
-    recovery_attempts:
-      name: Recovery attempts
-    usb_errors:
-      name: USB errors
-    queue_overflows:
-      name: USB queue overflows
-    frame_errors:
-      name: Frame errors
-    bus_resets:
-      name: USB bus resets
-    report26_age:
-      name: Report 26 age
     active_page:
       name: Active report
     status:
@@ -92,7 +80,7 @@ aldes_usb:
     usb_mounted:
       name: USB mounted
     data_available:
-      name: PAC data available
+      name: Data available
     writes_available:
       name: Writes available
   secondary:

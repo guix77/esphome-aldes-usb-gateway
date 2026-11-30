@@ -82,10 +82,16 @@ if __name__ == '__main__':
                     "usb_errors", "queue_overflows", "frame_errors", "bus_resets", "report26_age"}
                 assert not a['last_message']['disabled_by_default']
                 for key in operational:
-                    assert a['diagnostics'][key]['disabled_by_default'] == (not developer and key not in normal_enabled), key
+                    if key in normal_enabled or key in {"writes_available", "last_command"} or developer:
+                        assert a['diagnostics'][key]['disabled_by_default'] == (not developer and key not in normal_enabled), key
+                    else:
+                        assert key not in a['diagnostics'], key
+                assert not a['pac_clock']['disabled_by_default']
                 assert ('ecs_mode' in a) == (model == 'aquaair')
                 for key, entity in a['secondary'].items():
-                    if key.endswith('_cost'): assert entity['state_class'] == 'total'
+                    if key.endswith('_cost'):
+                        assert entity['state_class'] == 'total' and entity.get('entity_category') != 'diagnostic'
+                        assert entity['disabled_by_default'] == (not developer)
                     if key.endswith('_energy'): assert entity['state_class'] == 'total_increasing'
                 count += 1
     shutil.copytree(ROOT / 'firmware', OUTPUT / 'firmware', dirs_exist_ok=True)
@@ -101,7 +107,11 @@ if __name__ == '__main__':
             "usb_errors", "queue_overflows", "frame_errors", "bus_resets", "report26_age"}
         assert not a['last_message']['disabled_by_default']
         for key in operational:
-            assert a['diagnostics'][key]['disabled_by_default'] == (not developer and key not in normal_enabled), key
+            if key in normal_enabled or key in {"writes_available", "last_command"} or developer:
+                assert a['diagnostics'][key]['disabled_by_default'] == (not developer and key not in normal_enabled), key
+            else:
+                assert key not in a['diagnostics'], key
+        assert not a['pac_clock']['disabled_by_default']
         count += 1
     for bad in (-1, 7):
         validate(f'invalid-zone-count-{bad}', config('air', zones=bad), False); count += 1

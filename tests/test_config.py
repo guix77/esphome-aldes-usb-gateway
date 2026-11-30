@@ -84,6 +84,14 @@ for developer in (False, True):
             }
             c["aldes_usb"]["last_message"] = {"name": "Last message", **({"disabled_by_default": True} if override else {})}
         case(f"operational diagnostics developer={developer} override={override}", True, diagnostic_matrix)
+for developer in (False, True):
+    for override in (False, True):
+        def cost_override(c, developer=developer, override=override):
+            c["aldes_usb"]["developer_mode"] = developer
+            c["aldes_usb"]["secondary"].update({key: {"name": key, "disabled_by_default": override}
+                for key in ("cooling_cost", "heating_cost", "total_cost", "dhw_cost")})
+            c["aldes_usb"]["pac_clock"]["disabled_by_default"] = override
+        case(f"cost and clock overrides developer={developer} value={override}", True, cost_override)
 case("complete six-zone diagnostic", True, lambda c: None)
 case("explicit settings writes", True, lambda c: c["aldes_usb"].update(allow_writes=True))
 case("removed individual off option", False, lambda c: c["aldes_usb"].update(experimental_individual_off=True))
@@ -154,18 +162,19 @@ for name, expected, config in cases:
                 if key in secondary:
                     assert secondary[key]["disabled_by_default"] is False
                     assert secondary[key].get("entity_category") != "diagnostic"
-            for key in ("dhw_top_temperature", "dhw_cost"):
+            for key in ("dhw_top_temperature",):
                 if key in secondary:
                     assert secondary[key]["entity_category"] == "diagnostic"
-                    assert secondary[key]["disabled_by_default"] is True
+                    assert secondary[key]["disabled_by_default"] == (not validated["developer_mode"])
             for key in ("top_version", "bottom_version", "heating_minimum", "heating_maximum", "cooling_minimum", "cooling_maximum", "peak_energy_tariff", "off_peak_energy_tariff"):
                 if key in secondary:
                     assert secondary[key]["entity_category"] == "diagnostic" and not secondary[key]["disabled_by_default"]
             if "indoor_fan_speed" in secondary:
-                assert secondary["indoor_fan_speed"]["disabled_by_default"] == config["aldes_usb"]["secondary"]["indoor_fan_speed"].get("disabled_by_default", validated["model"] == "AQUAAIR")
-            for key in ("heating_cost", "cooling_cost", "total_cost"):
+                assert secondary["indoor_fan_speed"]["disabled_by_default"] == config["aldes_usb"]["secondary"]["indoor_fan_speed"].get("disabled_by_default", validated["model"] == "AQUAAIR" and not validated["developer_mode"])
+            for key in ("heating_cost", "cooling_cost", "total_cost", "dhw_cost"):
                 if key in secondary:
-                    assert secondary[key]["disabled_by_default"] == config["aldes_usb"]["secondary"][key].get("disabled_by_default", validated["model"] == "AQUAAIR")
+                    assert secondary[key]["disabled_by_default"] == config["aldes_usb"]["secondary"][key].get("disabled_by_default", not validated["developer_mode"])
+                    assert secondary[key].get("entity_category") != "diagnostic"
             for key in air_probes:
                 if key in secondary:
                     probe = secondary[key]
@@ -180,20 +189,20 @@ for name, expected, config in cases:
                     assert secondary[key]["accuracy_decimals"] == 3 and secondary[key]["unit_of_measurement"] == "€/kWh"
             if "active_temperature_setback" in validated:
                 entity = validated["active_temperature_setback"]
-                assert entity["entity_category"] == "diagnostic" and entity["disabled_by_default"] is True
+                assert entity["entity_category"] == "diagnostic" and entity["disabled_by_default"] == (not validated["developer_mode"])
                 assert entity["accuracy_decimals"] == 1 and entity["device_class"] == "temperature" and entity["state_class"] == "measurement"
             if "valve_routing" in validated:
                 assert validated["valve_routing"]["entity_category"] == "diagnostic"
-                assert validated["valve_routing"]["disabled_by_default"] is True
+                assert validated["valve_routing"]["disabled_by_default"] == (not validated["developer_mode"])
             for key, normal_disabled in OPERATIONAL_DEFAULTS.items():
                 if key in validated.get("diagnostics", {}):
                     entity = validated["diagnostics"][key]
                     explicit = config["aldes_usb"].get("diagnostics", {}).get(key, {})
-                    expected_disabled = explicit.get("disabled_by_default", normal_disabled and not validated["developer_mode"])
+                    expected_disabled = explicit.get("disabled_by_default", normal_disabled and not validated["developer_mode"] if key in ("writes_available", "last_command", "usb_mounted", "data_available", "active_page", "status") else False)
                     assert entity["entity_category"] == "diagnostic"
                     assert entity["disabled_by_default"] == expected_disabled, (name, key, entity)
             if "pac_clock" in validated:
-                assert validated["pac_clock"]["disabled_by_default"] is True
+                assert validated["pac_clock"]["disabled_by_default"] == config["aldes_usb"].get("pac_clock", {}).get("disabled_by_default", False)
             if any("temperature" in z for z in config["aldes_usb"].get("zones", [])):
                 assert "state_class: measurement" in result.stdout
             if any(k in config["aldes_usb"] for k in ("pac_clock", "vacation_departure", "vacation_return")):

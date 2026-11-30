@@ -158,13 +158,15 @@ aldes_usb:
   ecs_level:
     name: DHW level
   diagnostics:
-    frame_errors:
-      name: Frame errors
+    active_page:
+      name: Active report
+    status:
+      name: Protocol status
     writes_available:
       name: Writes available
     usb_mounted:
       name: USB mounted
     data_available:
-      name: PAC data available
+      name: Data available
     last_command:
       name: Last command result

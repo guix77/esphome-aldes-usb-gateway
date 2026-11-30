@@ -58,7 +58,7 @@ aldes_usb:
     usb_mounted:
       name: USB mounted
     data_available:
-      name: PAC data available
+      name: Data available
     command_pending:
       name: PAC command pending
     status:

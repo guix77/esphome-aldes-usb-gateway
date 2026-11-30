@@ -195,8 +195,9 @@ mode-dependent defaults (explicit `disabled_by_default` choices take precedence)
 
 | Entity | Normal | Developer |
 | --- | --- | --- |
-| Last message, USB mounted, PAC data available, Active report, Protocol status | Enabled | Enabled |
-| Writes available, Last command result, Recovery attempts, USB errors, Queue overflows, Frame errors, USB bus resets, Report 26 age | Disabled | Enabled |
+| Last message, USB mounted, Data available, Active report, Protocol status, PAC clock | Enabled | Enabled |
+| Writes available, Last command result | Disabled | Enabled |
+| Recovery attempts, USB errors, Queue overflows, Frame errors, USB bus resets, Report 26 age | Not created | Enabled |
 
 These defaults apply to configured entities; the developer package supplies the
 additional diagnostic entities. No standalone restart button is added by the packages because
