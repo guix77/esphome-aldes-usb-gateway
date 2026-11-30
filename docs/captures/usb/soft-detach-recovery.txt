@@ -1,0 +1,13 @@
+Anonymized, selected ESPHome log lines — experimental PHY startup audit.
+Absolute timestamps, device name, network address and installation identifiers removed.
+The omissions are deliberate; this is not a complete bus capture.
+
+[I][usb_audit]: COUNT irq=2 sof_irq=0 reset_irq=1 enum_irq=1 setup=0 dcd_xfer=0 mount=0 unmount=0 rx=0 errors=0 rearm=0 drops=0
+[I][usb_audit]: FRAME sampled=887 (mod 2048; SOF IRQ may be masked)
+[I][aldes_usb]: DETACH_TEST requested mode=A-soft hold_ms=30000; timer starts after detach; no driver reset or application TX
+[I][aldes_usb]: DETACH_TEST mode=A-soft stage=connected ok=1 elapsed_ms=30004 hold_ms=30000
+[S][binary_sensor]: 'USB mounted' >> ON
+
+These lines come from the same startup and log capture; the disconnect request
+occurred later than the initial counters. Mount proves configuration accepted,
+not the electrical behavior of the host or application report availability.

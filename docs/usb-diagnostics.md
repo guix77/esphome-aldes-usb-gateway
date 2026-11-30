@@ -14,7 +14,77 @@
 > have no meaning as active transfers in this build. Later AIR results are in
 > [validation](validation.md); this is not a new request to repeat the trial.
 
-# USB enumeration diagnostics — 26 November 2026
+# USB enumeration investigation — November 2026
+
+This section summarizes investigation on one T.One AIR installation with an
+ESP32-S3. It is observational: the exact cause of the intermittent failure
+was not established. The notes below describe experimental builds as well as
+the production component; experimental buttons and instrumentation are not
+necessarily available in the released firmware.
+
+## Symptoms and observed states
+
+* Both the Web firmware and a local reference sometimes failed to communicate
+  after power was removed from the ESP32. Once running, communication could
+  remain stable for hours, including across multiple software restarts.
+* In one failure the device driver installed successfully, USBRST and ENUMDONE
+  were observed, and the frame number advanced, but no SETUP was recorded for
+  approximately 54 minutes. In another state DSTS indicated suspend, FRAME was
+  zero, and no reset, enumeration or SETUP was observed. A suspend indication
+  alone does not establish what the host is electrically doing.
+* USB mount, valid application data, and permission to write are separate
+  states. A mount alone does not prove the PAC application is communicating.
+* A complete power interruption of the PAC later restored enumeration. This is
+  an observed recovery, not proof of a specific defective component or a
+  guarantee for other installations.
+
+## Experiments and results
+
+Experiments used ESPHome 2026.11.0, ESP-IDF 5.5.6, esp_tinyusb 2.2.1 and
+TinyUSB 0.21.0~6, with the DWC2 device in Slave/IRQ mode. Experimental builds
+blocked application transmissions. Bounded RAM records captured resets,
+enumeration, EP0 and RX status without printing from the interrupt handler.
+Observers still add timing and memory overhead; their snapshots are sequential,
+not an atomic electrical measurement. Compare outcomes from the same binary.
+
+| Method | Observation and limit |
+| --- | --- |
+| Software restart / OTA | Some restarts or installations preceded recovery; others did not. The effect was not reproducible. |
+| Soft disconnect A | Detach/reconnect sometimes restored enumeration without ESP32 reboot or driver reinstall; it also failed repeatedly. Both 1 s and 30 s detached intervals produced occasional recoveries, without demonstrated difference in effectiveness. An [anonymized A capture](captures/usb/soft-detach-recovery.txt) records one example. |
+| Pads and internal pulls disabled B | One documented experiment recovered after four failed A attempts, without reboot or reflash; other B attempts failed. The [anonymized DWC2 excerpt](captures/usb/dwc2-detach-a-b.txt) records this comparison. |
+| Short sequences and varied connected windows | Multiple reconnects were explored around the observed reset and setup timings. No reliable recovery strategy was established. |
+| PHY startup, delayed startup and early DWC initialization | Instrumentation and timing variants were compared. The recorded experiments did not establish a reproducible PHY initialization defect or remedy. |
+| Firmware marker / persistence | Reinstalling the identical binary and two marker-only changes remained unsuccessful in the reported test. A novel binary or configuration hash is therefore insufficient to explain recovery. No persistent-state mechanism explaining a first-install-only effect was identified. |
+
+In the reported same-boot DWC2 comparison, the failed A reconnect and successful
+B reconnect both produced USBRST near +200 ms and ENUMDONE near +210 ms;
+register snapshots after these events matched apart from the frame count. The
+successful reconnect first showed RXFLVL and SETUP approximately 101 ms after
+ENUMDONE, while the failed attempt recorded no SETUP. These are software
+observations and do not establish whether the host transmitted a packet that
+the device failed to receive. In Slave/IRQ mode RXFLVL may be masked while the
+driver drains the RX FIFO; that transient mask alone is not an error.
+
+The USB Serial/JTAG to OTG handover, PHY pad and pull controls, FIFO and EP0,
+interrupt masks, OTA behavior, restart types and persistent state were examined.
+No single cause was proven. A host state affected by PAC power cycling remains
+plausible, as do a device-side receive or timing issue, or multiple interacting
+mechanisms. Earlier recollections involving cable length or quality are
+uncertain and should not be treated as established results. The known PHY pull
+override issue in [TinyUSB issue 2943](https://github.com/hathach/tinyusb/issues/2943)
+was addressed by [Espressif's fix](https://github.com/espressif/esp-idf/commit/9c8517045c207c6617bd4e34b263c4cf5c0fee1b),
+present in the investigated SDK; this does not rule out other timing issues.
+[ESP-IDF issue 9826](https://github.com/espressif/esp-idf/issues/9826) discusses
+reset differences relevant to USB Serial/JTAG. A bus analyzer would be needed
+to distinguish host silence from traffic not received by the ESP32.
+
+## Existing developer diagnostics
+
+The following historical implementation notes describe the existing component
+and earlier investigations. Experimental snapshots and forced electrical tests
+are not production recovery recommendations.
+
+## Earlier enumeration diagnostics — 26 November 2026
 
 The user reports that macOS recognizes the ESP32-S3 as STM32 Virtual ComPort
 0483:5740, while the PAC leaves it `usb_not_mounted` with the previous USB

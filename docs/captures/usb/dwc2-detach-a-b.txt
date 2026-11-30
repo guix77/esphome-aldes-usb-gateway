@@ -1,0 +1,33 @@
+Anonymized selected lines from a single same-boot DWC2 audit.
+Absolute wall time and device identity omitted. Relative event times use the
+logged reconnect time in milliseconds; 1 ms quantization applies.
+The excerpt is selective; RX_TYPES counters provide the per-attempt context.
+
+A: soft detach, enumeration fails
+[I][dwc2_audit:034]: EVENT relative_us=199959 epoch=5 kind=USBRST_AFTER GINT=04808428/80143014 active=00000000 RX_POP=00000000 status=0 ep=0 bytes=0
+[I][dwc2_audit:038]: FIFO relative_us=199959 GRXFSIZ=0000003E DIEPTXF0=001000F0 GDFIFOCFG=01000100 GHWCFG3=00C804B5
+[I][dwc2_audit:040]: EP0 relative_us=199959 OUT=00028000/00000000/60000000 mask=00000009 IN=00008000/00000080/00000000 mask=00000009
+[I][dwc2_audit:043]: BUS relative_us=199959 DCTL=00000000 DSTS=0002E406 DAINT=00000000/00010001
+[I][dwc2_audit:034]: EVENT relative_us=209912 epoch=5 kind=ENUMDONE_AFTER GINT=04808428/80143814 active=00000000 RX_POP=00000000 status=0 ep=0 bytes=0
+[I][dwc2_audit:038]: FIFO relative_us=209912 GRXFSIZ=0000003E DIEPTXF0=001000F0 GDFIFOCFG=01000100 GHWCFG3=00C804B5
+[I][dwc2_audit:040]: EP0 relative_us=209912 OUT=00028000/00000000/60000000 mask=00000009 IN=00008000/00000080/00000000 mask=00000009
+[I][dwc2_audit:043]: BUS relative_us=209912 DCTL=00000000 DSTS=0042E406 DAINT=00000000/00010001
+[I][dwc2_audit:025]: RX_TYPES 0..7: 0 0 0 0 0 0 0 0 (status4=SETUP_DONE status6=SETUP_RX)
+
+B: pads/pulls detach, enumeration succeeds
+[I][dwc2_audit:034]: EVENT relative_us=200274 epoch=6 kind=USBRST_AFTER GINT=04808428/80143014 active=00000000 RX_POP=00000000 status=0 ep=0 bytes=0
+[I][dwc2_audit:038]: FIFO relative_us=200274 GRXFSIZ=0000003E DIEPTXF0=001000F0 GDFIFOCFG=01000100 GHWCFG3=00C804B5
+[I][dwc2_audit:040]: EP0 relative_us=200274 OUT=00028000/00000000/60000000 mask=00000009 IN=00008000/00000080/00000000 mask=00000009
+[I][dwc2_audit:043]: BUS relative_us=200274 DCTL=00000000 DSTS=0006DA06 DAINT=00000000/00010001
+[I][dwc2_audit:034]: EVENT relative_us=210230 epoch=6 kind=ENUMDONE_AFTER GINT=04808428/80143814 active=00000000 RX_POP=00000000 status=0 ep=0 bytes=0
+[I][dwc2_audit:038]: FIFO relative_us=210230 GRXFSIZ=0000003E DIEPTXF0=001000F0 GDFIFOCFG=01000100 GHWCFG3=00C804B5
+[I][dwc2_audit:040]: EP0 relative_us=210230 OUT=00028000/00000000/60000000 mask=00000009 IN=00008000/00000080/00000000 mask=00000009
+[I][dwc2_audit:043]: BUS relative_us=210230 DCTL=00000000 DSTS=0046DA06 DAINT=00000000/00010001
+[I][dwc2_audit:034]: EVENT relative_us=310892 epoch=6 kind=RX_STATUS_AFTER GINT=04808438/80143804 active=00000000 RX_POP=006C0080 status=6 ep=0 bytes=8
+[I][dwc2_audit:034]: EVENT relative_us=310906 epoch=6 kind=RX_STATUS_AFTER GINT=04808428/80143804 active=00000000 RX_POP=00680000 status=4 ep=0 bytes=0
+[S][binary_sensor]: 'USB mounted' >> ON
+[S][binary_sensor]: 'PAC data available' >> ON
+[I][dwc2_audit:025]: RX_TYPES 0..7: 0 0 10 10 10 0 10 0 (status4=SETUP_DONE status6=SETUP_RX)
+
+SETUP_RX is status 6; SETUP_DONE is status 4. The comparison cannot
+determine whether the host transmitted packets that the ESP32 did not receive.
