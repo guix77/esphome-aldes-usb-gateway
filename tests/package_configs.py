@@ -72,16 +72,37 @@ if __name__ == '__main__':
                 a = result['aldes_usb']
                 assert result['esp32']['framework']['advanced']['flash_chip'] == 'generic'
                 assert a['model'] == model.upper() and len(a['zones']) == zones
-                assert a['allow_writes'] is False and a['automatic_recovery'] is False
+                assert a['allow_writes'] is False and a['automatic_recovery'] is True
                 assert a['secondary_polling']['enabled'] is False
                 assert a['secondary_polling']['allow_temporary_setpoint_return'] is False
                 assert a['energy_poll_interval'] == '15min'
                 assert a['developer_mode'] == developer
+                normal_enabled = {"usb_mounted", "data_available", "active_page", "status"}
+                operational = normal_enabled | {"writes_available", "last_command", "recovery_attempts",
+                    "usb_errors", "queue_overflows", "frame_errors", "bus_resets", "report26_age"}
+                assert not a['last_message']['disabled_by_default']
+                for key in operational:
+                    assert a['diagnostics'][key]['disabled_by_default'] == (not developer and key not in normal_enabled), key
                 assert ('ecs_mode' in a) == (model == 'aquaair')
                 for key, entity in a['secondary'].items():
                     if key.endswith('_cost'): assert entity['state_class'] == 'total'
                     if key.endswith('_energy'): assert entity['state_class'] == 'total_increasing'
                 count += 1
+    shutil.copytree(ROOT / 'firmware', OUTPUT / 'firmware', dirs_exist_ok=True)
+    for developer in (False, True):
+        data = config('air', developer)
+        data['packages'].pop('gateway')
+        data['packages'] = {'web': '__INCLUDE__firmware/web.yaml', **data['packages']}
+        data['substitutions']['device_name'] = 'aldes-air'
+        result = validate(f'web-air3-dev{int(developer)}-diagnostics', data)
+        a = result['aldes_usb']
+        normal_enabled = {"usb_mounted", "data_available", "active_page", "status"}
+        operational = normal_enabled | {"writes_available", "last_command", "recovery_attempts",
+            "usb_errors", "queue_overflows", "frame_errors", "bus_resets", "report26_age"}
+        assert not a['last_message']['disabled_by_default']
+        for key in operational:
+            assert a['diagnostics'][key]['disabled_by_default'] == (not developer and key not in normal_enabled), key
+        count += 1
     for bad in (-1, 7):
         validate(f'invalid-zone-count-{bad}', config('air', zones=bad), False); count += 1
     data = config('air')

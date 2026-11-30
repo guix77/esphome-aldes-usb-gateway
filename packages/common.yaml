@@ -30,7 +30,7 @@ aldes_usb:
     name: PAC clock
   developer_mode: false
   allow_writes: false
-  automatic_recovery: false
+  automatic_recovery: true
   raw_logging: false
   air_mode:
     name: Global air mode
@@ -41,6 +41,20 @@ aldes_usb:
   clear_vacation:
     name: Clear vacation
   diagnostics:
+    recovery_attempts:
+      name: Recovery attempts
+    usb_errors:
+      name: USB errors
+    queue_overflows:
+      name: USB queue overflows
+    bus_resets:
+      name: USB bus resets
+    report26_age:
+      name: Report 26 age
+    active_page:
+      name: Active report
+    status:
+      name: Protocol status
     frame_errors:
       name: Frame errors
     writes_available:

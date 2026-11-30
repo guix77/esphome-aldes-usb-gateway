@@ -67,6 +67,23 @@ for developer in (False, True):
              lambda c, developer=developer, raw=raw: c["aldes_usb"].update(developer_mode=developer, raw_logging=raw))
 case("user USB diagnostics", True, lambda c: c["aldes_usb"].update(developer_mode=False,
      diagnostics={key: {"name":key} for key in ("status","active_page","last_command","usb_errors","queue_overflows","bus_resets","recovery_attempts","report26_age")}))
+# All operational diagnostics: both modes, including explicit inverse overrides.
+OPERATIONAL_DEFAULTS = {
+    "usb_mounted": False, "data_available": False, "active_page": False, "status": False,
+    "writes_available": True, "last_command": True, "recovery_attempts": True,
+    "usb_errors": True, "queue_overflows": True, "frame_errors": True,
+    "bus_resets": True, "report26_age": True,
+}
+for developer in (False, True):
+    for override in (False, True):
+        def diagnostic_matrix(c, developer=developer, override=override):
+            c["aldes_usb"]["developer_mode"] = developer
+            c["aldes_usb"]["diagnostics"] = {
+                key: {"name": key, **({"disabled_by_default": not (normal and not developer)} if override else {})}
+                for key, normal in OPERATIONAL_DEFAULTS.items()
+            }
+            c["aldes_usb"]["last_message"] = {"name": "Last message", **({"disabled_by_default": True} if override else {})}
+        case(f"operational diagnostics developer={developer} override={override}", True, diagnostic_matrix)
 case("complete six-zone diagnostic", True, lambda c: None)
 case("explicit settings writes", True, lambda c: c["aldes_usb"].update(allow_writes=True))
 case("removed individual off option", False, lambda c: c["aldes_usb"].update(experimental_individual_off=True))
@@ -111,7 +128,7 @@ for name, expected, config in cases:
             validated = yaml.load(result.stdout, Loader=Loader)["aldes_usb"]
             assert validated["developer_mode"] == config["aldes_usb"].get("developer_mode", False)
             assert validated["last_message"]["entity_category"] == "diagnostic"
-            assert not validated["last_message"].get("disabled_by_default", False)
+            assert validated["last_message"].get("disabled_by_default", False) == config["aldes_usb"].get("last_message", {}).get("disabled_by_default", False)
             for key in [*(f"ack_{p:02x}" for p in range(0x20, 0x29)), "pong_13", "experimental_k1_plus", "experimental_k1_minus", "reconnect_usb", "reset_usb"]:
                 if key in validated and "disabled_by_default" not in config["aldes_usb"].get(key, {}):
                     assert not validated[key].get("disabled_by_default", False), key
@@ -168,10 +185,13 @@ for name, expected, config in cases:
             if "valve_routing" in validated:
                 assert validated["valve_routing"]["entity_category"] == "diagnostic"
                 assert validated["valve_routing"]["disabled_by_default"] is True
-            for key in ("usb_mounted", "data_available", "writes_available", "last_command", "frame_errors"):
+            for key, normal_disabled in OPERATIONAL_DEFAULTS.items():
                 if key in validated.get("diagnostics", {}):
                     entity = validated["diagnostics"][key]
-                    assert entity["entity_category"] == "diagnostic" and entity["disabled_by_default"] is True
+                    explicit = config["aldes_usb"].get("diagnostics", {}).get(key, {})
+                    expected_disabled = explicit.get("disabled_by_default", normal_disabled and not validated["developer_mode"])
+                    assert entity["entity_category"] == "diagnostic"
+                    assert entity["disabled_by_default"] == expected_disabled, (name, key, entity)
             if "pac_clock" in validated:
                 assert validated["pac_clock"]["disabled_by_default"] is True
             if any("temperature" in z for z in config["aldes_usb"].get("zones", [])):

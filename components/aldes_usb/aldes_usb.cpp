@@ -184,6 +184,7 @@ void ModeSelect::invalidate() {
   ControllerRegistry::notify_select_update(this);
 #endif
 }
+void RecoverySwitch::write_state(bool state) { parent_->set_automatic_recovery(state); publish_state(state); }
 void VacationClearButton::press_action() { parent_->request_vacation_clear(); }
 void DebugK1Button::press_action() { parent_->request_debug_k1(increase_); }
 void PongButton::press_action() { parent_->user_message(parent_->request_ack(0x4A) ? "Connection check requested." : "Connection check: Not sent. Wait and try again."); }
@@ -528,6 +529,7 @@ void AldesUSB::service_acquisition_(uint32_t now) {
 void AldesUSB::setup() {
   user_message("Starting. Waiting for connection."); startup_message_ = true;
   session_.set_options(allow_writes_, automatic_recovery_);
+  if (recovery_switch_) recovery_switch_->publish_state(automatic_recovery_);
   for (auto &zone : zones_) if (zone.enabled && zone.climate) zone.climate->init_memory();
   persistence_ok_ = load_budget_() && load_return_();
   if(!load_limits_()) ESP_LOGW(TAG,"Limits cache unavailable; fallback limits used");

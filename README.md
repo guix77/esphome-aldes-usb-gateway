@@ -6,7 +6,7 @@
 
 **An independent USB gateway connecting supported Aldes equipment to Home Assistant locally, using an ESP32-S3 and ESPHome.** Read temperatures and energy consumption, and control your installation without the Aldes cloud.
 
-I have devoted a hundred hours of work and invested in hardware for this project and its predecessors<sup>[1](https://github.com/guix77/homeassistant-aldes),[2](https://github.com/guix77/esphome-aldes-tone)</sup>. If you would like to support my work and contribute to future development, you can buy me a coffee.
+I have devoted hundreds of hours of work and invested in hardware for this project and its predecessors<sup>[1](https://github.com/guix77/homeassistant-aldes),[2](https://github.com/guix77/esphome-aldes-tone)</sup>. If you would like to support my work and contribute to future development, you can buy me a coffee.
 
 <div align="center">
 
@@ -47,7 +47,7 @@ Install offered updates through the **Firmware update** entity in Home Assistant
 
 ## Advanced use and development
 
-For custom configuration or advanced features, use the [ESPHome packages](docs/installation.md). [Configuration options](docs/configuration.md) and the [entity catalogue](docs/entities.md) are documented separately.
+For custom configuration or advanced features, use [versioned ESPHome packages](docs/installation.md#versioned-esphome-packages) or [complete YAML configurations](docs/installation.md#complete-yaml-configurations). [Configuration options](docs/configuration.md) and the [entity catalogue](docs/entities.md) are documented separately.
 
 **[Discovery](docs/discovery.md)** observes raw USB data from other Aldes equipment without application transmission. To contribute protocol knowledge or code, see [protocol analysis](docs/protocol-analysis.md) and the [development guide](docs/development.md).
 

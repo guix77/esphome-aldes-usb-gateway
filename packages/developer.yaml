@@ -10,6 +10,8 @@ aldes_usb:
       name: Debug program C raw schedule
     program_d:
       name: Debug program D raw schedule
+  recovery_switch:
+    name: Automatic recovery
   developer_mode: true
   raw_logging: true
   experimental_k1_plus:
@@ -41,6 +43,8 @@ aldes_usb:
   reset_usb:
     name: Debug reset USB stack
   diagnostics:
+    report26_age:
+      name: Report 26 age
     recognized_interruptions:
       name: Recognized report interruptions
     frame_errors:

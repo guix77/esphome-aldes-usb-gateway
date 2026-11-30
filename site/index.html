@@ -3,34 +3,69 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ESPHome Aldes USB gateway</title>
+<title data-i18n="siteTitle">ESPHome Aldes USB gateway</title>
 <style>
-:root{color-scheme:light dark;font:18px/1.6 system-ui}body{max-width:760px;margin:3rem auto;padding:0 1rem}h1{line-height:1.2}nav{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}nav button{font:inherit;background:none;border:0;color:#4189db;padding:.2rem .35rem;cursor:pointer}nav button[aria-current=true]{font-weight:bold;text-decoration:underline}label{display:block;margin:1rem 0}select,button{font:inherit}select{padding:.3rem}aside{border-left:4px solid #e6a23c;padding-left:1rem}a{color:#4189db}.support{text-align:center}.disclaimer{display:block;font-size:.78em}sup{font-size:.75em}@media(max-width:480px){body{margin:1.5rem auto;font-size:16px}h1{font-size:1.8rem}}
+:root{color-scheme:light dark;font:18px/1.6 system-ui}body{max-width:760px;margin:3rem auto;padding:0 1rem}h1{line-height:1.2}h2{margin-top:1.8rem}summary{display:flex;align-items:center;justify-content:flex-start;gap:.5rem;cursor:pointer;list-style:none;margin:1.8rem 0 .83em}summary::-webkit-details-marker{display:none}summary h2{margin:0}summary::after{content:"+";font-size:1.5rem}details[open]>summary::after{content:"−"}.installer-card{max-width:32rem;margin:1.5rem auto;padding:1.25rem;box-sizing:border-box;text-align:left;border:1px solid light-dark(#ddd,#555);border-radius:.75rem;background:light-dark(#fff,#292929);box-shadow:0 .25rem 1rem #0002}.installer-card label span{display:block;margin-bottom:.3rem}.installer-card select{display:block;width:100%;max-width:100%;box-sizing:border-box;padding:.65rem 2.5rem .65rem .8rem;border:1px solid light-dark(#aaa,#777);border-radius:.45rem;appearance:none;background:light-dark(#fff,#353535) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right .8rem center;color:inherit;cursor:pointer}.installer-card select:focus{outline:none;box-shadow:none}.installer-card select:focus-visible{outline:2px solid light-dark(#555,#ccc);outline-offset:0}.installer-card button[slot="activate"]{display:block;margin:0 auto;padding:.65rem 1.5rem;border:0;border-radius:.45rem;background:light-dark(#205f9e,#8abcf0);color:light-dark(#fff,#102337);font-weight:600}.installer-card button[slot="activate"]:disabled{opacity:1;cursor:not-allowed}label{display:block;margin:1rem 0}select,button{font:inherit}select{padding:.3rem}a{color:#4189db}.disclaimer,small{font-size:.78em}.disclaimer{display:block}.support{text-align:center}.references{white-space:nowrap}sup{font-size:.75em}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.9em}th,td{text-align:left;vertical-align:top;padding:.4rem .5rem;border-bottom:1px solid #8886}th{font-weight:normal}thead th{font-weight:700}.validated{color:light-dark(#176b32,#80d99b)}.experimental{color:light-dark(#945300,#ffc16b)}.unimplemented{color:light-dark(#555,#bbb)}footer{margin-top:2rem;font-size:.85em}@media(max-width:480px){body{margin:1.5rem auto;font-size:16px}h1{font-size:1.8rem}th,td{padding:.35rem}}
 </style>
 </head>
 <body>
-<h1>ESPHome Aldes USB gateway</h1>
-<nav id="languages" aria-label="Language"><button type="button" data-language="en" lang="en">EN</button> · <button type="button" data-language="fr" lang="fr">FR</button> · <button type="button" data-language="es" lang="es">ES</button> · <button type="button" data-language="pt" lang="pt">PT</button> · <button type="button" data-language="it" lang="it">IT</button></nav>
+<header>
+<h1 data-i18n="siteTitle">ESPHome Aldes USB gateway</h1>
+<p><strong data-i18n="intro"></strong></p>
 <small class="disclaimer" data-i18n="disclaimer">This project is not affiliated with, endorsed by, or sponsored by Aldes.</small>
-<p data-i18n="intro">An independent USB gateway for local interoperability between supported Aldes equipment and Home Assistant.</p>
-<p><span data-i18n="supportBefore"></span><sup><a href="https://github.com/guix77/homeassistant-aldes">1</a>,<a href="https://github.com/guix77/esphome-aldes-tone">2</a></sup><span data-i18n="supportAfter"></span></p>
-<p class="support"><a href="https://buymeacoffee.com/guix77"><img src="https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?logo=buymeacoffee&amp;logoColor=000000" alt="Buy Me a Coffee"></a></p>
-<p><a id="readme" href="https://github.com/guix77/esphome-aldes-usb-gateway/blob/main/README.md" data-i18n="documentation">Documentation</a></p>
-<h2 data-i18n="hardwareTitle">Hardware and compatibility</h2>
-<p data-i18n="hardware">Use an ESP32-S3 DevKitC-1 with WROOM-1 N16R8, a USB data cable and a desktop browser supporting Web Serial.</p>
-<aside data-i18n="compatibility">T.One AIR has been tested on one three-zone installation. AquaAIR is experimental; cooling and K4–K6 do not have equivalent hardware qualification. This installer does not support T.Flow or Discovery.</aside>
-<h2 data-i18n="installTitle">Install</h2>
-<ol><li><span data-i18n="step1Before">Read the </span><a href="https://github.com/guix77/esphome-aldes-usb-gateway/blob/main/docs/web-installation.md" data-i18n="instructions">installation and power instructions</a><span data-i18n="step1After">. Disconnect the PAC before initial installation.</span></li><li><span data-i18n="step2Before">Connect your computer to the recommended board’s </span><strong>COM</strong><span data-i18n="step2After"> port (USB/UART). Select the exact model and number of configured thermostats.</span></li><li data-i18n="step3">Install the firmware, then enter Wi-Fi credentials in the installer.</li><li data-i18n="step4">Add the discovered ESPHome device in Home Assistant 2026.11 or newer. Home Assistant provisions an individual encryption key and supplies its timezone.</li><li><span data-i18n="step5Before">Connect the board’s </span><strong>USB</strong><span data-i18n="step5After"> port (native USB/OTG) to the PAC as documented. Rename entities in Home Assistant if desired.</span></li></ol>
-<label><span data-i18n="equipment">Equipment</span> <select id="model"><option value="air">T.One AIR</option><option value="aquaair" data-i18n="aqua">T.One AquaAIR — experimental</option></select></label>
-<label><span data-i18n="zones">Configured zones</span> <select id="zones"><option>0</option><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
-<p data-i18n="features">Validated user controls are enabled. Developer tools, technical report acquisitions and automatic temporary K1 changes are absent. Energy readings and PAC-provided cost estimates remain available.</p>
+</header>
+<main>
+<section aria-labelledby="compatibility-title">
+<h2 id="compatibility-title" data-i18n="compatibilityTitle"></h2>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col" data-i18n="equipment"></th><th scope="col" data-i18n="compatibilityTitle"></th><th scope="col" data-i18n="features"></th></tr></thead>
+<tbody>
+<tr><th scope="row">T.One AIR</th><td><span class="status validated" data-i18n="validated"></span><sup><a href="#validation-note" style="text-decoration:none">1</a></sup></td><td data-i18n="airFeatures"></td></tr>
+<tr><th scope="row">T.One AquaAIR</th><td><span class="status experimental" data-i18n="experimental"></span></td><td data-i18n="aquaFeatures"></td></tr>
+<tr><th scope="row">T.Flow Hygro+</th><td><span class="status unimplemented" data-i18n="unimplemented"></span></td><td data-i18n="none"></td></tr>
+<tr><th scope="row">T.Flow Nano</th><td><span class="status unimplemented" data-i18n="unimplemented"></span></td><td data-i18n="none"></td></tr>
+<tr><th scope="row">InspirAIR Top</th><td><span class="status unimplemented" data-i18n="unimplemented"></span></td><td data-i18n="none"></td></tr>
+<tr><th scope="row">InspirAIR Side</th><td><span class="status unimplemented" data-i18n="unimplemented"></span></td><td data-i18n="none"></td></tr>
+</tbody></table></div>
+<p id="validation-note"><small>1. <span data-i18n="validationNote"></span></small></p>
+</section>
+<section aria-labelledby="install-title">
+<h2 id="install-title" data-i18n="installTitle"></h2>
+<p><span data-i18n="hardwareBefore"></span> <a href="https://www.amazon.fr/dp/B0DMN5T1GQ?tag=guix77-21">ESP32-S3 DevKitC-1 WROOM-1 N16R8</a> <span data-i18n="hardwareAfter"></span></p>
+<p data-i18n="requirements"></p>
+<ol><li><span data-i18n="step1Before"></span> <strong data-i18n="step1Port"></strong>.</li><li data-i18n="step2"></li><li data-i18n="step3"></li><li data-i18n="step4"></li><li><span data-i18n="step5Before"></span> <strong>USB (OTG)</strong> <span data-i18n="step5After"></span></li></ol>
+<div class="installer-card">
+<label><span data-i18n="equipment"></span> <select id="model"><option value="air">T.One AIR</option><option value="aquaair" data-i18n="aquaOption">T.One AquaAIR — experimental</option></select></label>
+<label><span data-i18n="zones"></span> <select id="zones"><option>0</option><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
 <p id="status" role="status"></p>
-<esp-web-install-button id="installer" hidden><button slot="activate" data-i18n="connect">Connect</button><span slot="unsupported" data-i18n="unsupported">This browser does not support installation. Use a supported browser.</span><span slot="not-allowed" data-i18n="notAllowed">Installation requires a secure HTTPS connection.</span></esp-web-install-button>
-<h2 data-i18n="updatesTitle">Updates and recovery</h2>
-<p data-i18n="updates">Install offered firmware updates from the device’s Firmware update entity in Home Assistant. Updates keep the same model and zone count, Wi-Fi credentials and individual API key. Installation is refused while the gateway is busy. Changing model or zone count requires another browser installation.</p>
-<p data-i18n="recovery">An erase/reinstallation can clear credentials and gateway state. Do not erase a gateway with an unresolved operation. Follow the recovery instructions before reusing a board previously running an advanced configuration.</p>
-<p data-i18n="advanced">Advanced users can use the versioned ESPHome packages and complete examples instead. Keep a backup of Home Assistant, including its encryption-key storage.</p>
-<p><a href="LICENSE" data-i18n="license">License</a> · <a href="NOTICE" data-i18n="notices">Credits and notices</a> · <a href="https://github.com/guix77/esphome-aldes-usb-gateway/blob/main/docs/references.md" data-i18n="dependencies">Dependency licenses and provenance</a></p>
+<esp-web-install-button id="installer" hidden><button slot="activate" data-i18n="connect">Connect</button><span slot="unsupported" data-i18n="unsupported"></span><span slot="not-allowed" data-i18n="notAllowed"></span></esp-web-install-button>
+</div>
+<p data-i18n="updates"></p>
+</section>
+<section aria-labelledby="advanced-title">
+<details>
+<summary><h2 id="advanced-title" data-i18n="advancedTitle"></h2></summary>
+<p><span data-i18n="advancedBefore"></span> <a href="https://github.com/guix77/esphome-aldes-usb-gateway/blob/main/docs/installation.md#versioned-esphome-packages" data-i18n="packages"></a> <span data-i18n="or"></span> <a href="https://github.com/guix77/esphome-aldes-usb-gateway/blob/main/docs/installation.md#complete-yaml-configurations" data-i18n="yaml"></a> <span data-i18n="advancedAfter"></span></p>
+<h3 data-i18n="advancedFeatures"></h3>
+<div class="table-wrap"><table><thead><tr><th scope="col" data-i18n="equipment"></th><th scope="col" data-i18n="compatibilityTitle"></th><th scope="col" data-i18n="advancedFeatures"></th></tr></thead><tbody>
+<tr><th scope="row">T.One AIR</th><td><span class="validated" data-i18n="validated"></span><sup><a href="#validation-note" style="text-decoration:none">1</a></sup></td><td data-i18n="advancedAir"></td></tr>
+<tr><th scope="row">T.One AquaAIR</th><td><span class="experimental" data-i18n="experimental"></span></td><td data-i18n="advancedAqua"></td></tr>
+<tr><th scope="row">T.Flow Hygro+</th><td><span class="unimplemented" data-i18n="unimplemented"></span></td><td data-i18n="advancedDiscovery"></td></tr>
+<tr><th scope="row">T.Flow Nano</th><td><span class="unimplemented" data-i18n="unimplemented"></span></td><td data-i18n="advancedDiscovery"></td></tr>
+<tr><th scope="row">InspirAIR Top</th><td><span class="unimplemented" data-i18n="unimplemented"></span></td><td data-i18n="advancedDiscovery"></td></tr>
+<tr><th scope="row">InspirAIR Side</th><td><span class="unimplemented" data-i18n="unimplemented"></span></td><td data-i18n="advancedDiscovery"></td></tr>
+</tbody></table></div>
+<h3>Discovery</h3>
+<p><span data-i18n="discoveryDescription"></span> <a href="https://github.com/guix77/esphome-aldes-usb-gateway/blob/main/docs/discovery.md" data-i18n="details"></a></p>
+</details>
+</section>
+<section aria-labelledby="support-title">
+<h2 id="support-title" data-i18n="supportTitle"></h2>
+<p><span data-i18n="supportBefore"></span><span class="references"><span data-i18n="predecessors"></span><sup><a href="https://github.com/guix77/homeassistant-aldes">1</a>,<a href="https://github.com/guix77/esphome-aldes-tone">2</a></sup></span><span data-i18n="supportAfter"></span></p>
+<p class="support"><a href="https://buymeacoffee.com/guix77"><img src="https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?logo=buymeacoffee&amp;logoColor=000000" alt="Buy Me a Coffee"></a></p>
+</section>
+</main>
+<footer><a href="https://github.com/guix77/esphome-aldes-usb-gateway">GitHub</a> · <a id="readme" href="https://github.com/guix77/esphome-aldes-usb-gateway/blob/main/README.md" data-i18n="documentation"></a> · <a href="https://github.com/guix77/esphome-aldes-usb-gateway/discussions">Discussions</a> · <a href="LICENSE" data-i18n="license"></a> · <a href="NOTICE" data-i18n="notices"></a> · <a href="https://github.com/guix77/esphome-aldes-usb-gateway/blob/main/docs/references.md" data-i18n="dependencies"></a></footer>
 <script type="module" src="https://unpkg.com/esp-web-tools@10.1.0/dist/web/install-button.js?module"></script>
 <script type="module" src="./site.js"></script>
 </body>

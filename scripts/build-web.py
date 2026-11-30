@@ -89,7 +89,7 @@ def build(variant, output, validate_only):
         data = yaml.safe_load(result.stdout)
         assert data['esp32']['framework']['advanced']['flash_chip'] == 'generic'
         a = data['aldes_usb']
-        assert a['allow_writes'] and not a['developer_mode'] and not a['automatic_recovery']
+        assert a['allow_writes'] and not a['developer_mode'] and a['automatic_recovery']
         assert not a['secondary_polling']['enabled'] and not a['secondary_polling']['allow_temporary_setpoint_return']
         assert a['model'] == variant.split('-')[0].upper() and len(a['zones']) == int(variant.split('-')[1])
         assert 'timezone' not in data['time'][0] and not data['api']['encryption'].get('key')

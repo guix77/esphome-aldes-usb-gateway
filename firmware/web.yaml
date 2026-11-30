@@ -51,7 +51,7 @@ aldes_usb:
   model: ${model}
   developer_mode: false
   allow_writes: true
-  automatic_recovery: false
+  automatic_recovery: true
   raw_logging: false
   energy_poll_interval: 15min
   secondary_polling:
@@ -71,6 +71,24 @@ aldes_usb:
   last_message:
     name: Last message
   diagnostics:
+    last_command:
+      name: Last command result
+    recovery_attempts:
+      name: Recovery attempts
+    usb_errors:
+      name: USB errors
+    queue_overflows:
+      name: USB queue overflows
+    frame_errors:
+      name: Frame errors
+    bus_resets:
+      name: USB bus resets
+    report26_age:
+      name: Report 26 age
+    active_page:
+      name: Active report
+    status:
+      name: Protocol status
     usb_mounted:
       name: USB mounted
     data_available:

@@ -1226,8 +1226,22 @@ static void test_web_update_admission(){
  }
  clean();
 }
+static void test_recovery_switch_runtime() {
+ clean(); {
+  Fixture f(true, true);
+  struct TestSwitch : RecoverySwitch { using RecoverySwitch::write_state; } control;
+  control.set_parent(&f.gateway);
+  control.write_state(false); assert(!control.state);
+  receive(f.gateway,frame(0x20),100);
+  assert(!fake_deferred);
+  control.write_state(true); assert(control.state);
+  receive(f.gateway,frame(0x20),200); assert(fake_deferred);
+ }
+ clean();
+}
 int main(){
  uint8_t n;driver=usbd_app_driver_get_cb(&n);
+ test_recovery_switch_runtime();
  test_logging_modes();
  test_acquisition_admission_messages();
  test_manual_acquisition_retries();

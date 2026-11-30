@@ -120,7 +120,7 @@ aldes_usb:
     name: PAC clock
   developer_mode: false
   allow_writes: false
-  automatic_recovery: false
+  automatic_recovery: true
   raw_logging: false
   zones:
   - zone: 1

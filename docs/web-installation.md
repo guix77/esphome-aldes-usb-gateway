@@ -3,7 +3,7 @@
 The Web installer distributes standard user firmware for **T.One AIR** and
 **AquaAIR**, with 0–6 configured zones selected before installation. AquaAIR is
 experimental; publication of a binary does not extend hardware qualification.
-Discovery and advanced tools remain available through the ESPHome packages.
+Discovery and advanced tools remain available through [advanced configurations](installation.md#choose-an-advanced-configuration).
 
 ## Before installation
 

@@ -2,11 +2,11 @@
 import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome import final_validate as fv, pins
-from esphome.components import esp32, climate, select, sensor, binary_sensor, text_sensor, button, time
+from esphome.components import esp32, climate, select, sensor, binary_sensor, text_sensor, button, switch, time
 from esphome.const import CONF_ID
 
 DEPENDENCIES = ["esp32"]
-AUTO_LOAD = ["climate", "select", "sensor", "binary_sensor", "text_sensor", "button", "time"]
+AUTO_LOAD = ["climate", "select", "sensor", "binary_sensor", "text_sensor", "button", "switch", "time"]
 CONFLICTS_WITH = ["tinyusb", "usb_cdc_acm", "usb_host", "tinyusb_keyboard"]
 MULTI_CONF = False
 ns = cg.esphome_ns.namespace("aldes_usb")
@@ -20,6 +20,7 @@ DebugK1Button = ns.class_("DebugK1Button", button.Button)
 PongButton = ns.class_("PongButton", button.Button)
 AckButton = ns.class_("AckButton", button.Button)
 ResetUSBButton = ns.class_("ResetUSBButton", button.Button)
+RecoverySwitch = ns.class_("RecoverySwitch", switch.Switch)
 AcquisitionButton = ns.class_("AcquisitionButton", button.Button)
 ObservedSensor = ns.class_("ObservedSensor", sensor.Sensor)
 ObservedTextSensor = ns.class_("ObservedTextSensor", text_sensor.TextSensor)
@@ -130,6 +131,23 @@ def secondary_schema(key, v):
     schema = sensor.sensor_schema(ObservedSensor, **args)
     return diagnostic_disabled(schema) if key not in USER_SECONDARY and key not in CONFIRMED_SECONDARY else schema
 
+def default_diagnostics(config):
+    # Apply mode-dependent defaults before entity schemas fill in their defaults.
+    # An explicit per-entity choice always takes precedence.
+    if not isinstance(config, dict):
+        return config
+    diagnostics = config.get("diagnostics", {})
+    if not isinstance(diagnostics, dict):
+        return config
+    developer = cv.boolean(config.get("developer_mode", False))
+    enabled_in_normal = {"usb_mounted", "data_available", "active_page", "status"}
+    updated = dict(diagnostics)
+    for key in (*USER_DIAGNOSTIC_SENSORS, *USER_DIAGNOSTIC_TEXT, *USER_DIAGNOSTIC_BINARY):
+        entity = diagnostics.get(key)
+        if isinstance(entity, dict) and "disabled_by_default" not in entity:
+            updated[key] = {**entity, "disabled_by_default": not (developer or key in enabled_in_normal)}
+    return {**config, "diagnostics": updated}
+
 def default_air_confirmed(config):
     # These mappings were confirmed on AIR; honor explicit overrides.
     if isinstance(config, dict) and str(config.get("model", "AIR")).upper() == "AIR":
@@ -148,12 +166,12 @@ def default_air_confirmed(config):
                 config["secondary"] = updated
     return config
 
-TONE_SCHEMA = cv.All(default_air_confirmed, cv.Schema({
+TONE_SCHEMA = cv.All(default_diagnostics, default_air_confirmed, cv.Schema({
     cv.GenerateID(): cv.declare_id(AldesUSB),
     cv.Optional("profile", default="TONE"): cv.one_of("TONE", upper=True),
     cv.Optional("developer_mode", default=False): cv.boolean,
     cv.Optional("allow_writes", default=False): cv.boolean,
-    cv.Optional("automatic_recovery", default=False): cv.boolean,
+    cv.Optional("automatic_recovery", default=True): cv.boolean,
     cv.Optional("model", default="AIR"): cv.one_of("AIR", "AQUAAIR", upper=True),
     cv.Optional("pac_identity"): cv.All(cv.string_strict, cv.Length(min=1,max=63)),
     cv.Optional("fallback_temperature_limits"): cv.Schema({
@@ -174,6 +192,7 @@ TONE_SCHEMA = cv.All(default_air_confirmed, cv.Schema({
     }),
     cv.Optional("energy_poll_interval", default="0s"): cv.positive_time_period_milliseconds,
     cv.Optional("secondary", default={}): cv.Schema({**{cv.Optional(k): secondary_schema(k, v) for k,v in SECONDARY_SENSORS.items()}, **{cv.Optional("program_"+p): text_sensor.text_sensor_schema(ObservedTextSensor, entity_category="diagnostic") for p in "abcd"}, **{cv.Optional("program_"+p+"_schedule"): text_sensor.text_sensor_schema(ObservedTextSensor) for p in "abcd"}}),
+    cv.Optional("recovery_switch"): switch.switch_schema(RecoverySwitch, entity_category="diagnostic"),
     cv.Optional("raw_logging", default=False): cv.boolean,
     cv.Optional("last_message", default={"name": "Last message"}): text_sensor.text_sensor_schema(entity_category="diagnostic"),
     cv.Optional("zones", default=[]): cv.ensure_list(ZONE_SCHEMA),
@@ -260,6 +279,10 @@ async def to_code(config):
     await cg.register_component(var, config)
     for key in ("developer_mode", "allow_writes", "automatic_recovery", "raw_logging"):
         cg.add(getattr(var, "set_" + key)(config[key]))
+    if config["developer_mode"] and "recovery_switch" in config:
+        ent = await switch.new_switch(config["recovery_switch"])
+        cg.add(ent.set_parent(var))
+        cg.add(var.set_recovery_switch(ent))
     cg.add(var.set_last_message(await text_sensor.new_text_sensor(config["last_message"])))
     for z in config["zones"]:
         i = z["zone"] - 1

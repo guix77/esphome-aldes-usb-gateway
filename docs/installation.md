@@ -1,8 +1,7 @@
 # Installation and updates
 
 For standard browser installation without Device Builder or CLI, see the
-[Web installation guide](web-installation.md). The package instructions below
-retain explicit permissions and optional advanced features.
+[Web installation guide](web-installation.md). The advanced methods below retain explicit permissions and optional features.
 
 
 Use ESPHome Device Builder or ESPHome CLI **2026.11.0**, the reference version
@@ -24,38 +23,59 @@ Use a data cable and verify the board's power arrangement; see the
 [hardware procedure](hardware-validation.md). Disconnect the PAC while performing
 the initial installation. No soldering is needed with suitable exposed connectors.
 
-1. In Device Builder, create a configuration using [air.yaml](../examples/air.yaml)
-   or [aquaair.yaml](../examples/aquaair.yaml). AquaAIR is experimental.
-2. Set `device_name`, `zone_count` (0–6), zone names and `pac_timezone` to match the PAC.
-   Copy the complete example, including its local `wifi`, `api` and permission blocks.
-3. Keep credentials in Device Builder's local `secrets.yaml`:
+## Choose an advanced configuration
 
-   ```yaml
-   wifi_ssid: YOUR_WIFI
-   wifi_password: YOUR_WIFI_PASSWORD
-   api_encryption_key: YOUR_UNIQUE_BASE64_KEY
-   ```
+Both methods use the same ESPHome component and offer advanced options. Choose
+one configuration per device; neither uses the Web installer's managed updates.
 
-   Generate a unique API key with `openssl rand -base64 32` or Device Builder's
-   standard key generator. Never share it or commit `secrets.yaml`.
-4. Validate and install using Device Builder's **Install** action and its normal
-   USB/UART flashing workflow. If using CLI:
+### Versioned ESPHome packages
 
-   ```sh
-   esphome config air.yaml
-   esphome run air.yaml --device /dev/YOUR_USB_UART_PORT
-   ```
+Use a small personal YAML that imports a package pinned to a release. This is the
+simpler option for most custom installations; update the version reference when
+you choose to upgrade.
 
-5. Disconnect the computer when appropriate for the board's power design; connect
-   the PAC to native OTG. Verify Wi-Fi/API discovery and `Last message` in Home
-   Assistant. Add the ESPHome integration with the local encryption key.
-6. Begin read-only. Check fresh room temperatures and settings before explicitly
-   enabling `allow_writes: true` and installing the rebuilt firmware.
+1. Start from [AIR](../examples/air.yaml), [AquaAIR](../examples/aquaair.yaml),
+   or the passive [Discovery](../examples/discovery.yaml) example. AquaAIR is
+   experimental; Discovery observes traffic and does not control equipment.
+2. Set the device name and, for T.One, the zone count and names and PAC timezone.
+   Keep the example's Wi-Fi, API and permission blocks in your local YAML.
 
 The `v0.1.0` package reference requires the public release tag to exist. During
-preparation, use the checkout-based [developer configurations](development.md)
-or the isolated package validation harness. Never substitute a moving branch
-in a published release example.
+preparation, use the complete checkout configurations below or the isolated package
+validation harness. Do not replace a release reference with a moving branch.
+
+### Complete YAML configurations
+
+Use an expanded configuration when you want direct control of the component and
+entity definitions, or are working from a local checkout. The examples load the
+component from `../components`, so keep that relative path valid.
+
+1. Clone the repository and start from [AIR](../examples/full-air.yaml),
+   [AquaAIR](../examples/full.yaml), or [Discovery](../examples/discovery-full.yaml).
+   The [developer AIR](../examples/developer-air.yaml) and
+   [developer AquaAIR](../examples/developer.yaml) examples include developer tools.
+2. Edit the device name, model, zones, timezone and entities as appropriate. Keep
+   the configuration alongside the checkout or update its local component path.
+
+### Install either configuration
+
+1. Copy [the secrets example](../examples/secrets.yaml.example) to `secrets.yaml`
+   alongside your configuration and set your Wi-Fi credentials and a unique API
+   encryption key. Generate the key with `openssl rand -base64 32` or Device
+   Builder's key generator. Never share or commit `secrets.yaml`.
+2. Validate and install using Device Builder's **Install** action and its normal
+   USB/UART flashing workflow. With the CLI, use the path to your selected YAML:
+
+   ```sh
+   esphome config examples/air.yaml
+   esphome run examples/air.yaml --device /dev/YOUR_USB_UART_PORT
+   ```
+
+3. Disconnect the computer when appropriate for the board's power design; connect
+   the PAC to native OTG. Verify Wi-Fi/API discovery and `Last message` in Home
+   Assistant. Add the ESPHome integration with the local encryption key.
+4. For T.One, begin read-only. Check fresh room temperatures and settings before
+   explicitly enabling `allow_writes: true` and installing the rebuilt firmware.
 
 ## Operation and permissions
 
@@ -67,26 +87,29 @@ return. They are refused unless AIR, `allow_writes: true` and
 and the remaining safety checks pass. Enabling that return permission alone does
 not enable periodic technical polling. See [acquisition](automatic-acquisition.md).
 
-`automatic_recovery` is a separate narrow page-recovery permission. Keeping it
-false does not disable deliberate user acquisition, configured energy polling,
+`automatic_recovery` defaults to true and permits bounded page recovery. The developer
+package exposes a runtime switch; its state resets to the configured value on reboot. Setting it
+to false does not disable deliberate user acquisition, configured energy polling,
 or permitted setting requests. `developer_mode` does not grant write permission.
 
 ## Updates and rollback
 
-Change only the remote package's `@v…` reference, review the release notes, then
-validate, compile and install over the network using Device Builder or:
+For versioned packages, change the remote package's `@v…` reference and review
+the release notes. For complete YAML configurations, review component changes and
+update the checkout and your local YAML deliberately. Then validate, compile and
+install over the network using Device Builder or:
 
 ```sh
 esphome compile air.yaml
 esphome upload air.yaml --device aldes-gateway.local
 ```
 
-Each release package pins `external_components` to its own matching tag. Do not
+For the package method, each release package pins `external_components` to its own matching tag. Do not
 independently override that source for a normal install. Keep the device name,
 entity names, secrets and a copy of the previous local YAML. To roll back, restore
-the old package tag and YAML, then compile and install that version. Rollback is
-an explicit firmware operation, not an automatic settings replay. The package
-uses ESPHome OTA encryption derived from the locally configured API key; retain
+the previous component version or package tag and YAML, then compile and install that version. Rollback is
+an explicit firmware operation, not an automatic settings replay. The reference configurations
+use ESPHome OTA encryption derived from the locally configured API key; retain
 that key for future updates. Standard precompiled variants use the separate [Web distribution](web-installation.md); the package procedure above builds your personal configuration.
 
 For updates while the PAC is connected, first use **Resume normal operation**,

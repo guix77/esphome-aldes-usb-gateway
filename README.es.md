@@ -6,7 +6,7 @@
 
 **Una pasarela USB independiente que conecta los equipos Aldes compatibles con Home Assistant en local, mediante un ESP32-S3 y ESPHome.** Consulte temperaturas y consumos y controle su instalación sin la nube de Aldes.
 
-He dedicado un centenar de horas de trabajo e invertido en material para este proyecto y sus predecesores<sup>[1](https://github.com/guix77/homeassistant-aldes),[2](https://github.com/guix77/esphome-aldes-tone)</sup>. Si desea apoyar mi trabajo y contribuir a futuros desarrollos, puede invitarme a un café.
+He dedicado cientos de horas de trabajo e invertido en material para este proyecto y sus predecesores<sup>[1](https://github.com/guix77/homeassistant-aldes),[2](https://github.com/guix77/esphome-aldes-tone)</sup>. Si desea apoyar mi trabajo y contribuir a futuros desarrollos, puede invitarme a un café.
 
 <div align="center">
 
@@ -47,7 +47,7 @@ Instale las actualizaciones propuestas mediante la entidad **Firmware update** d
 
 ## Uso avanzado y desarrollo
 
-Para personalizar la configuración o acceder a funciones avanzadas, utilice los [paquetes ESPHome](docs/installation.md). Las [opciones de configuración](docs/configuration.md) y el [catálogo de entidades](docs/entities.md) se documentan por separado.
+Para personalizar la configuración o acceder a funciones avanzadas, utilice los [paquetes ESPHome versionados](docs/installation.md#versioned-esphome-packages) o las [configuraciones YAML completas](docs/installation.md#complete-yaml-configurations). Las [opciones de configuración](docs/configuration.md) y el [catálogo de entidades](docs/entities.md) se documentan por separado.
 
 **[Discovery](docs/discovery.md)** permite observar datos USB de otros equipos Aldes sin transmisión de aplicación. Para contribuir al conocimiento del protocolo o al código, consulte el [análisis del protocolo](docs/protocol-analysis.md) y la [guía de desarrollo](docs/development.md).
 

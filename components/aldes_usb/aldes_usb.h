@@ -11,6 +11,7 @@
 #include "esphome/components/binary_sensor/binary_sensor.h"
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "esphome/components/button/button.h"
+#include "esphome/components/switch/switch.h"
 
 namespace esphome::aldes_usb {
 class AldesUSB;
@@ -49,6 +50,13 @@ class ModeSelect : public select::Select {
   void control(const std::string &value) override;
   AldesUSB *parent_{nullptr};
   bool ecs_{false};
+};
+class RecoverySwitch : public switch_::Switch {
+ public:
+  void set_parent(AldesUSB *parent) { parent_ = parent; }
+ protected:
+  void write_state(bool state) override;
+  AldesUSB *parent_{nullptr};
 };
 class VacationClearButton : public button::Button {
  public:
@@ -124,7 +132,8 @@ class AldesUSB : public Component {
   void set_last_message(text_sensor::TextSensor *value) { last_message_ = value; }
   void user_message(const std::string &message);
   void zone_message(uint8_t zone, const char *message) { protocol::Command c{}; c.kind = protocol::CommandKind::SETPOINT; c.zone = zone; command_message_(c, message); }
-  void set_automatic_recovery(bool value) { automatic_recovery_ = value; }
+  void set_automatic_recovery(bool value) { automatic_recovery_ = value; session_.set_options(persistence_ok_ && allow_writes_, persistence_ok_ && value); }
+  void set_recovery_switch(RecoverySwitch *value) { recovery_switch_ = value; }
   void set_model_aqua(bool v) { model_aqua_ = v; }
   void set_secondary_polling(bool enabled, uint32_t technical, uint32_t configuration, bool temporary) {
     secondary_polling_=enabled; technical_interval_=technical; configuration_interval_=configuration; temporary_return_=temporary;
@@ -220,6 +229,7 @@ class AldesUSB : public Component {
   time::RealTimeClock *time_source_{nullptr};
   protocol::Framer framer_{};
   protocol::Session session_{};
+  RecoverySwitch *recovery_switch_{nullptr};
   bool developer_mode_{false}, allow_writes_{false}, automatic_recovery_{false}, raw_logging_{false};
   bool published_available_{false}, persistence_ok_{false}, shutting_down_{false};
   bool published_writable_{false};

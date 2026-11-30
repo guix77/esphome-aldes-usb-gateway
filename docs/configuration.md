@@ -83,7 +83,7 @@ Defaults below are **component defaults**, not necessarily package choices.
 | `allow_writes` | `false` | Permit guarded settings and manual K1 writes |
 | `developer_mode` | `false` | Create configured developer-only entities |
 | `raw_logging` | `false` | Detailed traces only together with developer mode; DEBUG logging needed |
-| `automatic_recovery` | `false` | Bounded automatic ACK recovery on 20/25/26/27/28; not a master TX switch |
+| `automatic_recovery` | `true` | Bounded automatic ACK recovery on 20/25/26/27/28; not a master TX switch |
 | `energy_poll_interval` | `0s`; zero or ≥15 min | Periodic energy navigation; packages use `15min` |
 | `secondary_polling.enabled` | `false` | Experimental periodic secondary acquisition |
 | `secondary_polling.technical_interval` | `15min`, ≥5 min | Technical refresh interval when periodic acquisition is enabled |

@@ -184,17 +184,22 @@ records are in `build/package-validation/compiled-source-sha256.json`. Per-case
 logs are in that directory. Build-only firmware is not an installable release
 configured for a real user. No upload command is part of any test script.
 
-For a real local checkout build, copy `examples/secrets.yaml.example` to ignored
-`examples/secrets.yaml`, set your values and choose `examples/full-air.yaml` or
-`examples/full.yaml` (AquaAIR). The corresponding `developer-air.yaml` and
-`developer.yaml` are complete expanded examples. Validate/compile with ESPHome;
-initial install and OTA follow the [installation guide](installation.md).
-`scripts/compile.sh PATH` is simply a compile-only CLI helper.
+For a real local checkout build, follow the [complete YAML installation
+instructions](installation.md#complete-yaml-configurations).
+`scripts/compile.sh PATH` is a compile-only CLI helper.
 
 Developer-only buttons, raw schedules and developer-only diagnostics default to
 `disabled_by_default: false`; explicit overrides work. Existing Home Assistant
-registry choices may need one-time activation. User diagnostics retain their
-separate defaults. No standalone restart button is added by the packages because
+registry choices may need one-time activation. Operational diagnostics use these
+mode-dependent defaults (explicit `disabled_by_default` choices take precedence):
+
+| Entity | Normal | Developer |
+| --- | --- | --- |
+| Last message, USB mounted, PAC data available, Active report, Protocol status | Enabled | Enabled |
+| Writes available, Last command result, Recovery attempts, USB errors, Queue overflows, Frame errors, USB bus resets, Report 26 age | Disabled | Enabled |
+
+These defaults apply to configured entities; the developer package supplies the
+additional diagnostic entities. No standalone restart button is added by the packages because
 ESPHome's standard restart entity is not gated by this component's developer mode.
 
 ## Release checks

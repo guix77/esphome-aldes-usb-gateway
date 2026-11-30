@@ -132,7 +132,7 @@ aldes_usb:
     name: PAC clock
   developer_mode: true
   allow_writes: false
-  automatic_recovery: false
+  automatic_recovery: true
   raw_logging: true
   experimental_k1_plus:
     name: Debug K1 +0.5 °C
