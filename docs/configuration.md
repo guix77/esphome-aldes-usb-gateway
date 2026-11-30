@@ -140,5 +140,5 @@ mechanism, not a separate entity profile. See [Web installation](web-installatio
 
 `pac_clock` exposes **Device clock**, a read-only timestamp from report 0x21.
 There is no supported clock-setting action or drift sensor. The
-[clock-write investigation](../research/clock-write/README.md) records failed trials
+[clock-write investigation](../research/topics/clock-write/README.md) records failed trials
 and preserves the research code separately.

@@ -70,7 +70,7 @@ ESPHome applies them to local/UTC conversion. Device clock and vacation dates re
 unavailable before the time source is valid, so the build machine's detected
 fallback timezone is not used to publish initial timestamps. This does not write
 the PAC clock. Clock setting is not supported; see the
-[research results](../research/clock-write/README.md).
+[research results](../research/topics/clock-write/README.md).
 
 Each PAC local calendar value is converted using the rules for that date, not the
 current UTC offset. A round-trip rejects nonexistent spring-forward times.

@@ -123,14 +123,14 @@ endpoints, rearming, deferred submissions, ZLP handling, generations, deadlines,
 recovery budgets and acquisition/return protocol behavior are preserved. The
 trace queue allocation is deliberately unchanged; this cleanup removes detailed
 capture work from nominal operation without changing transport startup failure
-conditions. [Archived USB investigation](../research/usb/usb-diagnostics.md) explains the hardware
+conditions. [Archived USB investigation](../research/topics/usb-enumeration/README.md) explains the hardware
 registers and the earlier DMA/IRQ experiments.
 
 The standard operational diagnostics are status, active report, USB mounted,
 data available, writes available, last command and last message. Detailed
 counters and ages belong to the developer package. Uncertain report-21 fields
 are exposed there as raw numeric `unknown_sensor_75_76` and `unknown_sensor_83`;
-interpretations are recorded in the [byte mapping](../research/protocol/report21-protocol-analysis.md).
+interpretations are recorded in the [byte mapping](../research/reports/0x21.md).
 
 ## Home Assistant migration
 

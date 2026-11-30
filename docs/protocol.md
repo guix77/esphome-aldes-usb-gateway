@@ -1,7 +1,7 @@
 # Implemented protocol
 
 For an implementation-independent summary of observed navigation, evidence and
-open questions, see [USB navigation findings](../research/protocol/usb-navigation-findings.md).
+open questions, see [USB navigation findings](../research/topics/report-transitions/README.md).
 
 Offsets are zero-based within a **complete** frame. Layouts and masks follow
 the pinned Aldes Pilot sources, not Modbus. Binary captures and command vectors
@@ -32,7 +32,7 @@ distinction. A FA-FD21 of unknown shape is not decoded as a known local report.
 ## Main report 0x21
 
 For a byte-by-byte inventory, corpus counts, unknown fields and differential
-investigations, see [the report 21 protocol analysis audit](../research/protocol/report21-protocol-analysis.md).
+investigations, see [the report 21 protocol analysis audit](../research/reports/0x21.md).
 
 The decoder requires exactly 90 bytes, `FF FD 5A FF 21`, FE at 88 and a valid
 checksum. The report's calendar may be unset or wrong without invalidating
@@ -59,7 +59,7 @@ position. The climate shows OFF with its valid remembered target when available;
 FFFF is missing. Candidate measured temperatures 0/FFFF are suppressed as
 startup/missing values. K1/K2 agree approximately with nearby independent sensors;
 K3 became available after radio-thermostat battery replacement. Other zones
-remain unqualified. See [individual OFF](../research/protocol/individual-zone-off-plan.md).
+remain unqualified. See [individual OFF](individual-zone-off.md).
 
 | Air value | Select option |
 |---|---|
@@ -139,7 +139,7 @@ blocks stay raw; no archive dates are inferred. Costs use statistical class
 `total` because tariff changes can lower the estimate; energies use
 `total_increasing`. Live 24 becomes unavailable immediately on exit/staleness,
 whereas cumulative 26 and observed settings remain retained. See [catalogue](entities.md),
-[data policy](data-policy.md) and the [0x24 audit](../research/protocol/report24-protocol-analysis.md).
+[data policy](data-policy.md) and the [0x24 audit](../research/reports/0x24.md).
 Each decoder rejects wrong lengths/opcodes/checksums. Community sources include
 [RD13, HACF #619](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/619).
 
@@ -191,7 +191,7 @@ Owner reports on one AIR, with incomplete raw logs for several trials:
 
 This does not establish pure acknowledgements or deterministic selectors.
 Delivery delay and subsequent application reaction are different intervals.
-The [navigation synthesis](../research/protocol/usb-navigation-findings.md) includes a Mermaid graph.
+The [report transition synthesis](../research/topics/report-transitions/README.md) includes a Mermaid graph.
 
 ### Actual changes versus neutral-return experiments
 
@@ -278,7 +278,7 @@ implemented. They retain the last observations across page changes without a fix
 
 `unknown_sensor_75_76` and `unknown_sensor_83` are developer-only raw numeric
 observations of report 21 offsets 75–76 (LE16) and 83 (U8). No temperature unit
-or routing label is assigned. The [report-21 byte mapping](../research/protocol/report21-protocol-analysis.md)
+or routing label is assigned. The [report-21 byte mapping](../research/reports/0x21.md)
 records the setback and valve-routing hypotheses and their evidence limits.
 No historical month/date/period is assigned to 25/27/28.
 
@@ -459,7 +459,7 @@ See [automatic-acquisition.md](automatic-acquisition.md) for the opt-in shared c
 Possible continuations K7(25/65), K8(27/67), K9(29/69) and K10(31/71), with
 two-byte target/temperature words, remain documentation-only. No K7–K10 entity,
 climate or write is implemented. See the confidence and validation requirements
-in the [exhaustive byte map](../research/protocol/report21-protocol-analysis.md#complete-90-byte-map)
-and [hypothesis evidence](../research/protocol/report21-protocol-analysis.md#hypothetical-extra-slots-k7k10-28-november-2026).
+in the [exhaustive byte map](../research/reports/0x21.md#complete-90-byte-map)
+and [hypothesis evidence](../research/reports/0x21.md#hypothetical-extra-slots-k7k10-28-november-2026).
 The unknown55–56 word in24 likewise has no HA entity; its observations and
-pressure/temperature hypotheses remain in the [report24 audit](../research/protocol/report24-protocol-analysis.md).
+pressure/temperature hypotheses remain in the [report24 audit](../research/reports/0x24.md).

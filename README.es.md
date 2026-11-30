@@ -51,7 +51,7 @@ Instale las actualizaciones propuestas mediante la entidad **Firmware update** d
 
 Para personalizar el dispositivo y acceder a funciones adicionales, incluidas experimentales, consulte la [instalación YAML](docs/installation.md). Las [opciones de configuración](docs/configuration.md) y el [catálogo de entidades](docs/entities.md) son la referencia técnica.
 
-**[Discovery](docs/discovery.md)** permite observar datos USB de otros equipos Aldes sin transmisión de aplicación. Para contribuir al conocimiento del protocolo o al código, consulte el [análisis del protocolo](research/protocol/protocol-analysis.md) y la [guía de desarrollo](docs/development.md).
+**[Discovery](docs/discovery.md)** permite observar datos USB de otros equipos Aldes sin transmisión de aplicación. Para contribuir al conocimiento del protocolo o al código, consulte el [análisis del protocolo](research/reports/README.md) y la [guía de desarrollo](docs/development.md).
 
 ## Contribuciones y licencia
 

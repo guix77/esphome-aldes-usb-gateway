@@ -8,12 +8,12 @@ with other equipment using the Connect Box brand.
 
 1. [Architecture](../../docs/architecture.md): PAC host, emulated USB device, descriptors and task ownership.
 2. [Protocol reference](../../docs/protocol.md): framing/checksum, report layouts and masked commands.
-3. [Navigation findings](usb-navigation-findings.md): observed transitions, non-deterministic destinations,
+3. [Report transition findings](../topics/report-transitions/README.md): observed transitions, non-deterministic destinations,
    interrupted/hybrid reports, USB receipt versus application confirmation, and failed experiments.
-4. Detailed byte audits: [0x20](report20-protocol-analysis.md),
-   [0x21](report21-protocol-analysis.md), [0x24](report24-protocol-analysis.md).
+4. Detailed byte audits: [0x20](0x20.md),
+   [0x21](0x21.md), [0x24](0x24.md).
 5. [Acquisition and durable K1 return](../../docs/automatic-acquisition.md),
-   [data lifetime](../../docs/data-policy.md), [USB investigation](../usb/usb-diagnostics.md).
+   [data lifetime](../../docs/data-policy.md), [USB investigation](../topics/usb-enumeration/README.md).
 6. [Anonymized captures](../captures/README.md), [hardware evidence](../validation/validation.md),
    [community sources and licenses](../../docs/references.md).
 

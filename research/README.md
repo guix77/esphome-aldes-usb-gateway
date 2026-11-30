@@ -5,11 +5,27 @@ code belong here. [docs/](../docs/README.md) describes supported installation,
 configuration, established behaviour and known limits. Validated findings can be
 promoted there with a link to their research evidence.
 
-- [Protocol investigations](protocol/protocol-analysis.md): byte audits, navigation and individual-zone research.
-- [USB enumeration investigation](usb/usb-diagnostics.md): experiments and recovery findings.
-- [Validation and community observations](validation/validation.md): historical hardware evidence and [open validation questions](validation/community-validation.md).
-- [Anonymized captures](captures/README.md): published data and provenance.
-- [Energy history](energy-history/README.md): report blocks, existing captures, hypotheses and open questions.
-- [Clock writing](clock-write/README.md): failed USB write layouts, comparison with TOUG, sanitized traces and a reproducible code patch.
+## Topics
 
+- [Clock writing](topics/clock-write/README.md): failed USB writes and a reproducible research patch.
+- [Energy history](topics/energy-history/README.md): block periods, IHM comparisons and open questions.
+- [Report transitions](topics/report-transitions/README.md): ACKs, transitions and report interruptions.
+- [USB enumeration](topics/usb-enumeration/README.md): host startup, experiments and recovery findings.
+
+## Reports
+
+The [protocol research guide](reports/README.md) explains evidence and capture
+methods. Byte-by-byte audits are indexed by report:
+
+- [0x20 — system information](reports/0x20.md)
+- [0x21 — operating settings and measurements](reports/0x21.md)
+- [0x24 — technical monitoring](reports/0x24.md)
+
+## Shared evidence and validation
+
+- [Anonymized captures](captures/README.md): shared data and provenance.
+- [Validation record](validation/validation.md) and [community validation](validation/community-validation.md): historical hardware evidence and open questions.
+
+A shared capture is stored once and linked from the relevant topics and report
+audits. Research-only tools and extracts specific to one topic stay in that topic.
 Private originals stay under ignored `captures/`, never under this public directory.

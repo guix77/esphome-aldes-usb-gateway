@@ -22,7 +22,7 @@ Other boards need their own power, connector and memory configuration validation
 | Other Aldes application protocols / I-Bus | No implementation | Unsupported |
 
 See the [validation record](../research/validation/validation.md), [capture provenance](../research/captures/README.md)
-and [byte-level analysis](../research/protocol/protocol-analysis.md). A successful compile establishes
+and [byte-level analysis](../research/reports/README.md). A successful compile establishes
 software integration, not a device's support for a particular command.
 
 No vent position, physical damper state, compressor run-time meter or climate

@@ -6,16 +6,16 @@ introduce entities or change the component.
 
 ## Available evidence
 
-- [30 November 2026 capture](../captures/navigation-2026-11-30.json): one complete
+- [30 November 2026 capture](../../captures/navigation-2026-11-30.json): one complete
   checksum-valid frame for each of 0x25, 0x26, 0x27 and 0x28, collected on one
   three-zone T.One AIR after an electrical restart. It also contains the manual
   ACKs and four interrupted prefixes. This is one sequence, not four independent
   experiments. Energy values remain those of a pseudonymous installation.
   The original `aldes-web-air-3-developer-logs.txt` is no longer in Downloads;
   the public capture retains one complete frame per report, not the whole log.
-- [Navigation analysis](../protocol/usb-navigation-findings.md#manual-startup-navigation-on-30-november-2026): context, timing and interruption evidence. ACKs do not establish period labels.
-- [Earlier 0x26 and IHM comparison](../captures/README.md#0x26--compteurs-cumulés): the final block was compared to the AIR interface on 26 November; [write/energy capture](../captures/writes-2026-11-27.md#periodic-acquisition) records later energy cycles. Earlier frames and IHM photos are indexed in the capture directory; they are not independent samples merely because they appear in multiple files.
-- [Protocol reference](../../docs/protocol.md#experimental-0x230x28) and [decoder](../../components/aldes_usb/secondary.h): current layout and implemented cumulative values.
+- [Report transition analysis](../report-transitions/README.md#manual-startup-navigation-on-30-november-2026): context, timing and interruption evidence. ACKs do not establish period labels.
+- [Earlier 0x26 and IHM comparison](../../captures/README.md#0x26--compteurs-cumulés): the final block was compared to the AIR interface on 26 November; [write/energy capture](../../captures/writes-2026-11-27.md#periodic-acquisition) records later energy cycles. Earlier frames and IHM photos are indexed in the capture directory; they are not independent samples merely because they appear in multiple files.
+- [Protocol reference](../../../docs/protocol.md#experimental-0x230x28) and [decoder](../../../components/aldes_usb/secondary.h): current layout and implemented cumulative values.
 - [Community protocol, pinned revision](https://github.com/kikisarem/aldes-pilot-community/blob/17f6ae941552a4dd8db7d1866445fdb7361c05a8/COMMUNITY_PROTOCOL.md): reports community comparisons attributed to RD13; the monthly and archive interpretations remain explicitly tentative.
 
 ## Established observations and limits
