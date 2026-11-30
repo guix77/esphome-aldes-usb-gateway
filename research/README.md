@@ -9,6 +9,7 @@ promoted there with a link to their research evidence.
 - [USB enumeration investigation](usb/usb-diagnostics.md): experiments and recovery findings.
 - [Validation and community observations](validation/validation.md): historical hardware evidence and [open validation questions](validation/community-validation.md).
 - [Anonymized captures](captures/README.md): published data and provenance.
+- [Energy history](energy-history/README.md): report blocks, existing captures, hypotheses and open questions.
 - [Clock writing](clock-write/README.md): failed USB write layouts, comparison with TOUG, sanitized traces and a reproducible code patch.
 
 Private originals stay under ignored `captures/`, never under this public directory.

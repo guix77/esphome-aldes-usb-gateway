@@ -1,24 +1,19 @@
-# v0.1.0 release checks
+# TODO
 
-- Run the native, schema, package and five reference compilation checks on the final checkout.
-- Publish the reviewed sources only after the maintainer's release decision.
-- After the tag exists, run `tests/check_remote_packages.py` from a clean configuration directory and confirm the tag-validation workflow succeeds.
-- Require successful GitHub CI checks before merging; enable Discussions and disable Wiki in repository settings if available.
-- Publish release notes from CHANGELOG.md with the reference ESPHome version and the compatibility limits.
+## USB host initialization
 
-The preparation work does not itself publish a tag or firmware. The detailed
-[release checks](docs/development.md#release-checks) define the technical gate.
+- Find a reliable alternative to powering off the T.One AIR/AquaAIR PAC for five minutes before connecting the ESP32-S3. Investigate host startup and enumeration using the [USB investigation](research/usb/usb-diagnostics.md), then validate the replacement procedure before updating the installation guides. OTA updates do not require this shutdown.
 
-## USB host initialisation
+## Report acquisition
 
-- Find a reliable alternative to switching off the T.One AIR/AquaAIR PAC for
-  5 minutes before connecting the ESP32-S3 and restoring PAC power. This is
-  currently the only known procedure that ensures a correct initial USB-host
-  state; subsequent OTA updates do not need it. Investigate host/device startup
-  and enumeration using the [USB investigations](research/usb/usb-diagnostics.md), and
-  validate any replacement procedure before changing the installation guides.
+- Find a reliable way to request specific reports and return to report `0x21` without changing device settings. Only the energy report `0x26` currently has a validated deterministic acquisition sequence.
+- Improve on-demand acquisition and technical monitoring once deterministic sequences are established.
 
 ## Device clock
 
-- Establish a working clock-write command from the [clock-write investigation](research/clock-write/README.md); both current layouts failed. Keep further trials separate from the normal component.
-- After validation, study **Clock drift** detection and optional automatic correction in ESPHome or Home Assistant.
+- Establish a working clock-write command. Both layouts tried in the [clock-write investigation](research/clock-write/README.md) failed; keep further trials separate from the normal component.
+- Once writing is validated, study **Clock drift** detection and optional automatic correction in ESPHome or Home Assistant.
+
+## Energy history
+
+- Identify the periods and chronological order of the remaining blocks in reports `0x25`–`0x28`, and compare them with the IHM. The last `0x26` block already supplies cumulative energy and costs. See [energy-history research](research/energy-history/README.md).
