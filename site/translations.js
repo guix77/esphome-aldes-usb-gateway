@@ -1,7 +1,7 @@
 // Static interface strings; the installation dialog is provided by ESP Web Tools.
 export const translations = {
   "en": {
-    "siteTitle": "ESPHome Aldes USB gateway",
+    "siteTitle": "Home Assistant gateway for Aldes devices, powered by ESPHome",
     "disclaimer": "This project is not affiliated with, endorsed by, or sponsored by Aldes.",
     "intro": "Connect your Aldes equipment to Home Assistant with an ESP32-S3. View temperatures and energy consumption, and control your installation locally.",
     "compatibilityTitle": "Compatibility",
@@ -76,7 +76,7 @@ export const translations = {
     "powerPrecaution": "Do not connect the computer and PAC as simultaneous power sources without checking the board’s wiring and power paths."
   },
   "fr": {
-    "siteTitle": "Passerelle USB Aldes pour ESPHome",
+    "siteTitle": "Passerelle Home Assistant pour appareils Aldes, sous ESPHome",
     "disclaimer": "Ce projet n’est ni affilié, ni approuvé ou sponsorisé par Aldes.",
     "intro": "Connectez vos équipements Aldes à Home Assistant avec un ESP32-S3. Consultez les températures et consommations, et pilotez votre installation en local.",
     "compatibilityTitle": "Compatibilité",
@@ -151,7 +151,7 @@ export const translations = {
     "powerPrecaution": "Ne branchez pas l’ordinateur et la PAC comme sources d’alimentation simultanées sans vérifier le câblage et les circuits d’alimentation de la carte."
   },
   "es": {
-    "siteTitle": "Pasarela USB Aldes para ESPHome",
+    "siteTitle": "Pasarela Home Assistant para dispositivos Aldes, con ESPHome",
     "disclaimer": "Este proyecto no está afiliado, respaldado ni patrocinado por Aldes.",
     "intro": "Conecte sus equipos Aldes a Home Assistant con una ESP32-S3. Consulte temperaturas y consumos y controle su instalación en local.",
     "compatibilityTitle": "Compatibilidad",
@@ -226,7 +226,7 @@ export const translations = {
     "powerPrecaution": "No conecte el ordenador y la bomba como fuentes de alimentación simultáneas sin comprobar el cableado y los circuitos de alimentación de la placa."
   },
   "pt": {
-    "siteTitle": "Gateway USB Aldes para ESPHome",
+    "siteTitle": "Gateway Home Assistant para dispositivos Aldes, com ESPHome",
     "disclaimer": "Este projeto não é afiliado, apoiado ou patrocinado pela Aldes.",
     "intro": "Ligue os seus equipamentos Aldes ao Home Assistant com uma ESP32-S3. Consulte temperaturas e consumos e controle a instalação localmente.",
     "compatibilityTitle": "Compatibilidade",
@@ -301,7 +301,7 @@ export const translations = {
     "powerPrecaution": "Não ligue o computador e a bomba como fontes de alimentação simultâneas sem verificar a cablagem e os circuitos de alimentação da placa."
   },
   "it": {
-    "siteTitle": "Gateway USB Aldes per ESPHome",
+    "siteTitle": "Gateway Home Assistant per dispositivi Aldes, con ESPHome",
     "disclaimer": "Il progetto non è affiliato, approvato o sponsorizzato da Aldes.",
     "intro": "Collega le apparecchiature Aldes a Home Assistant con un ESP32-S3. Consulta temperature e consumi e controlla l’impianto in locale.",
     "compatibilityTitle": "Compatibilità",
