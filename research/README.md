@@ -34,9 +34,12 @@ by report:
 
 - [Anonymized captures](captures/README.md): shared data and provenance.
 - [Validation record](validation/validation.md): software checks and hardware observations, including their scope and provenance.
-- [Community validation](validation/community-validation.md): requests for evidence and open questions.
+- [Community validation](validation/community-validation.md): detailed observations to compare, organized by equipment.
 - [Sources and pinned revisions](sources.md): community evidence, dependencies and attribution.
 
 A shared capture is stored once and linked from the relevant topics and report
 audits. Research-only tools and extracts specific to one topic stay in that topic.
 Private originals stay under ignored `captures/`, never under this public directory.
+
+See the [roadmap](../TODO.md#open-protocol-research) for open fundamental research
+and [contributing](../CONTRIBUTING.md) for sharing findings through Discussions.

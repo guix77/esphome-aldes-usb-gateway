@@ -16,7 +16,10 @@ domestic hot water**, in the tested operating states, on 26–27 November 2026.
 The PAC is the USB host; the attached gateway emulates the expected peripheral.
 They do not establish behavior for AquaAIR, other Aldes families, firmware
 versions, cooling, or every installation. Some field interpretations build on
-community Pico/RD13 work; see [references](../../sources.md).
+Alexandre’s Pico implementation, djtef’s preliminary analysis of tiagfernandes’
+USB captures, and RD13’s AquaAIR observations of secondary reports, startup-only
+data and page `4A` lockups; see [references](../../sources.md). Early navigation
+hypotheses are not validated routes, and AquaAIR findings do not establish AIR behavior.
 
 Evidence labels below are deliberately narrower than “proven protocol”:
 

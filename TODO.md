@@ -1,39 +1,94 @@
 # TODO
 
-## USB host initialization
+## Open protocol research
 
-- Find a reliable alternative to powering off the T.One AIR/AquaAIR PAC for five minutes before connecting the ESP32-S3. Investigate host startup and enumeration using the [USB investigation](research/topics/usb-enumeration/README.md), then validate the replacement procedure before updating the installation guides. OTA updates do not require this shutdown.
+Hardware observations and protocol research are complementary. Questions,
+findings, anonymized captures and suggestions belong in
+[GitHub Discussions](https://github.com/guix77/esphome-aldes-usb-gateway/discussions).
+Issues track reproducible bugs and work the maintainer has decided to take on.
+Detailed experiments and negative results stay in the linked investigations;
+completed checks stay in the [validation record](research/validation/validation.md).
 
-## Report acquisition
+### USB host initialization
 
-- Find a reliable way to request specific reports and return to report `0x21` without changing device settings. Only the energy report `0x26` currently has a validated deterministic acquisition sequence.
-- Improve on-demand acquisition and technical monitoring once deterministic sequences are established.
+- **Find a reliable alternative to the preliminary five-minute electrical
+  shutdown of T.One AIR/AquaAIR.** Understand host initialization and enumeration,
+  and validate a reliable connection procedure before changing installation
+  guidance. The [USB investigation](research/topics/usb-enumeration/README.md)
+  records results, unsuccessful reset/reconnect attempts and instrumentation
+  limits; the root cause remains unresolved. Subsequent OTA updates need no shutdown.
 
-## Device clock
+### Report acquisition
 
-- Establish a working clock-write command. Both layouts tried in the [clock-write investigation](research/topics/clock-write/README.md) failed; keep further trials separate from the normal component.
-- Once writing is validated, study **Clock drift** detection and optional automatic correction in ESPHome or Home Assistant.
+- **Request different T.One reports and return to `0x21` without changing PAC
+  settings.** Only `0x26` energy acquisition currently has a validated deterministic
+  sequence on the reference AIR. Manual startup ACK observations are not a general
+  route; the guarded K1 return is an experimental setting-changing workaround,
+  and a neutral deterministic exit from `0x24` remains unknown. Review successful,
+  unsuccessful and interrupted trials in [report transitions](research/topics/report-transitions/README.md).
+- Improve on-demand acquisition and technical monitoring once deterministic
+  sequences are established; do not restore removed tools merely to repeat old trials.
 
-## Energy history
+### Unknown fields and proprietary protocols
+
+- Decode unknown fields while separating correlation, community hypotheses and
+  independent validation; retain rejected interpretations. See the
+  [report analyses](research/reports/README.md), especially
+  [0x20](research/reports/0x20.md), [0x21](research/reports/0x21.md) and
+  [0x24](research/reports/0x24.md). Known low-byte frequency duplication is not an
+  open request for a second frequency sensor.
+- Explore protocols of other Aldes equipment from passive captures after hardware
+  verification; never presume T.One/T.Flow compatibility. See
+  [T.Flow research](research/topics/tflow/README.md) and
+  [equipment observations](research/validation/community-validation.md).
+
+### Device clock
+
+- Establish a working clock-write command. Both layouts tried in the
+  [clock-write investigation](research/topics/clock-write/README.md) failed;
+  keep further trials separate from the normal component.
+- Once writing is validated, study **Clock drift** detection and optional automatic
+  correction in ESPHome or Home Assistant.
+
+### Energy history
 
 - Identify the meaning, periods and chronological order of historical energy
-  and cost blocks in reports `0x25`–`0x28`, and validate them against independent
-  data. See the [energy history investigation](research/topics/energy-history/README.md).
+  and cost blocks in reports `0x25`–`0x28`, and validate against independent data.
+  See the [energy history investigation](research/topics/energy-history/README.md).
 
 ## Hardware validation
 
+Choose any applicable subset from the detailed
+[community validation guide](research/validation/community-validation.md).
+
 ### T.One AIR
 
-- Validate K4–K6 on equipped installations and compare K7–K9 and the tenth candidate slot with independent observations; capture raw `0x21` words 25–32 and 65–72. See [0x21 research](research/reports/0x21.md) and [community validation](research/validation/community-validation.md).
-- Validate cooling, scheduled-mode behavior and other firmware versions against independent readings; expand fan/probe coverage beyond the measured AIR operating points. See [community validation](research/validation/community-validation.md).
-- Compare unknown `0x21` words 75–76 and byte 83 against independent Eco and routing observations, including transitions. See [0x21 research](research/reports/0x21.md).
+- Extend K4–K6 coverage and compare K7–K9/tenth-slot candidates, cooling,
+  scheduled modes and other hardware/software versions. Check probes, technical
+  measurements, physical states and unknown fields against independent readings.
+  See [AIR observations](research/validation/community-validation.md#tone-air).
 
 ### T.One AquaAIR
 
-- Validate USB enumeration, AIR zones and DHW modes, gauge, probes and routing against the IHM, including natural transitions. See [community validation](research/validation/community-validation.md).
-- Validate additional zones and the eight raw `0x21` candidate words on equipped installations; compare with independent settings and temperatures. See [0x21 research](research/reports/0x21.md).
-- Validate model-specific energy, report navigation and owner-initiated writes with independent readback. See [community validation](research/validation/community-validation.md).
+- Validate USB connection and common AIR features, extra zones, DHW modes/gauge/
+  probes, heating/DHW transitions, energy/costs and model-specific unknown fields.
+  See [AquaAIR observations](research/validation/community-validation.md#tone-aquaair).
 
-### T.Flow
+### T.Flow Hygro+ and Nano
 
-- Perform the first passive ESP32-S3 hardware trial: enumeration, report framing and recovery across compatible variants. Compare temperatures, operating states and energy with independent readings. See [T.Flow research](research/topics/tflow/README.md).
+- Obtain the first passive ESP32-S3 hardware results for the experimental T.Flow
+  profile, distinguishing VMC variants. Explore Nano and other unknown formats
+  with Discovery first; no model compatibility is presumed. See
+  [T.Flow observations](research/validation/community-validation.md#tflow-hygro-and-nano).
+
+### InspirAIR Top and Side
+
+- Explore each model's appropriate USB interface, enumeration and spontaneous
+  traffic with Discovery; document positive and negative outcomes. See
+  [InspirAIR observations](research/validation/community-validation.md#inspirair-top-and-side).
+
+### Other Aldes equipment
+
+- Investigate suitable ConnectBox USB interfaces after hardware verification;
+  use passive Discovery without assuming protocol compatibility. See
+  [other equipment](research/validation/community-validation.md#other-aldes-equipment).

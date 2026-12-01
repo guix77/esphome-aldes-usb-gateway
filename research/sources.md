@@ -1,7 +1,7 @@
 # Sources, pinned revisions and attribution
 
-Reviewed 24 November 2026. All research repositories are ordinary clones under
-ignored `.references/`, not Git submodules. They were left unmodified. Neither
+Initial T.One source/stack review: 24 November 2026. The T.One reference
+repositories are ordinary clones under ignored `.references/`, not Git submodules. They were left unmodified. Neither
 firmware compilation nor the standalone tests import files from them.
 
 ## Research repositories
@@ -33,39 +33,127 @@ issue-comment lists returned at review time:
 - [PR4: ECS gauge and reproduction notes](https://github.com/kikisarem/aldes-pilot-community/pull/4):
   reviewed as additional evidence; no changes made to either upstream project.
 
-## Community evidence
+## Community evidence and contributions
 
-The experimental T.Flow profile uses YannDoublet/Open-connect-box at
-`be34eefb36d84473388cc78c8bd5c6ef037bf709` and Neuvidor/Open-connect-box at
+Attributions reviewed against the supplied public HACF posts (via topic JSON),
+GitHub repositories, PRs and commits on **1 December 2026**. The pinned revisions
+above and in the [T.Flow investigation](topics/tflow/README.md#sources-and-pinned-revisions)
+identify the material used by this port; a live repository link is not a new pin.
+A public report of a working predecessor is not validation of this ESP32-S3
+firmware. Community interpretations, adapted code and local experiments are
+separate evidence, and credit does not imply endorsement.
+
+### T.One: adapted implementation and protocol evidence
+
+- **Alexandre / kikisarem:** [Aldes Pilot Community](https://github.com/kikisarem/aldes-pilot-community)
+  is the directly adapted T.One upstream: USB descriptors, class-driver behavior,
+  report layouts, command construction/masking, recovery and guards. See the
+  [pinned code](https://github.com/kikisarem/aldes-pilot-community/tree/17f6ae941552a4dd8db7d1866445fdb7361c05a8),
+  [initial investigation #581](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/581),
+  [settings #594](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/594),
+  [IHM-confirmed modes #595](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/595)
+  and [publication #597](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/597).
+  The ESP32 transport/state machine, native ESPHome integration and continuing
+  development/maintenance are this port's work; see [NOTICE](../NOTICE) for scope.
+- **tiagfernandes:** the [1 January 2026 public capture #505](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/505)
+  supplies USB descriptors, zero line coding, a complete 112-byte `0x22` and
+  partial `0x21`, with initial thermostat setpoint/temperature identifications.
+  The complete `0x22` is retained in `tests/fixtures/hacf505_report22.json`, without
+  duplicate NAK retransmissions; the partial `0x21` is not a complete report.
+  His captures underlie djtef's and Alexandre's later analyses.
+  [#586](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/586) explicitly
+  distinguishes privately shared captures from public excerpts: those private
+  captures are not redistributed here. See also
+  [#588](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/588) and his
+  [Pico 2 W adaptation and working report #599](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/599).
+- **djtef:** T.One Modbus/ESPHome development and
+  [TOUG](https://github.com/djtef/toug), plus analysis of tiagfernandes' USB
+  recordings: preliminary structures, commands and navigation hypotheses.
+  [#185](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/185) records earlier
+  Modbus work; [#437, 26 June 2025](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/437)
+  proposes replacing the gateway directly with an ESP32 under ESPHome over USB,
+  as a theoretical possibility, not a hardware validation. See
+  [#582](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/582),
+  [early interpretations #584](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/584),
+  [capture provenance #596](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/596)
+  and the [TOUG project presentation](https://forum.hacf.fr/t/defidiy25-toug-passerelle-esphome-pour-piloter-la-pac-aldes-t-one-sans-cloud-et-avec-routeur-solaire/68244).
+  Initial report labels, mode assignments and initialization/navigation claims
+  remain historical hypotheses wherever later independent evidence differs.
+- **RD13:** secondary T.One reports and IHM comparisons: weekly programs,
+  technical measurements, energy/cost blocks, startup-only readings and refresh/
+  page `4A` lockups. His [#616](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/616)
+  also describes experimental `climate`/`water_heater` entities and individual zone
+  OFF, including a zone without the expected effect. See
+  [#619](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/619) and upstream
+  [COMMUNITY_PROTOCOL](https://github.com/kikisarem/aldes-pilot-community/blob/17f6ae941552a4dd8db7d1866445fdb7361c05a8/COMMUNITY_PROTOCOL.md).
+  These AquaAIR/community comparisons are distinct from our AIR validation;
+  probe offsets and historical-period interpretations are not universal mappings.
+- **saniho:** [aldes-bridge](https://github.com/saniho/aldes-bridge) investigates
+  ConnectBox exchanges with Aldes infrastructure. Alexandre explicitly credits
+  the mode tables in [#595](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/595)
+  for helping interpret USB commands and compare their effects with the IHM.
+- **Yanis / arreus:** K5/K6 software extension integrated into Aldes Pilot
+  Community through [PR #2](https://github.com/kikisarem/aldes-pilot-community/pull/2)
+  and [merge 331c206](https://github.com/kikisarem/aldes-pilot-community/commit/331c206238be),
+  with subsequent upstream masking/REST corrections. His
+  [#612](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/612) reports a working
+  connection after changing the USB cable. The PR itself does not establish
+  physical validation of every zone or of this port; retain that distinction
+  when citing community feedback.
+
+The exchanges [#581–589](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/581)
+include framing/checksum research, USB receipt versus device response, premature
+three-second cancellation, a measured 13.587-second receipt and `41/21` returning
+Hello. [#610–620](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/610)
+include extra-zone feedback, cable sensitivity, temperature-candidate cautions
+and an ineffective K1 zero command. These are leads with installation-specific
+limits, not a deterministic navigation specification.
+
+### T.Flow: pioneering work and directly used decoding
+
+- **Yann Doublet / yanoooou:** pioneering ConnectBox USB emulation and T.Flow
+  decoding/framing/checksum investigation from October 2024, later developed
+  into the functional STM32 + Pico W control/MQTT gateway
+  [Open-connect-box](https://github.com/YannDoublet/Open-connect-box).
+  See [#220](https://forum.hacf.fr/t/passerelle-mqtt-chauffe-eau-aldes-b200-fan-t-flow-hygro/15188/220),
+  [#227](https://forum.hacf.fr/t/passerelle-mqtt-chauffe-eau-aldes-b200-fan-t-flow-hygro/15188/227),
+  [spontaneous reports #252](https://forum.hacf.fr/t/passerelle-mqtt-chauffe-eau-aldes-b200-fan-t-flow-hygro/15188/252)
+  and [successful STM32 control #257, December 2024](https://forum.hacf.fr/t/passerelle-mqtt-chauffe-eau-aldes-b200-fan-t-flow-hygro/15188/257).
+  This is also an important antecedent to the T.One USB research; early
+  initialization/Modbus hypotheses are not established protocol requirements.
+- **Neuvidor:** initiated the [T.Flow community investigation in September 2022](https://forum.hacf.fr/t/passerelle-mqtt-chauffe-eau-aldes-b200-fan-t-flow-hygro/15188/1),
+  contributed to Open-connect-box in [May 2025, PR #1](https://github.com/YannDoublet/Open-connect-box/pull/1),
+  then extended decoding in [his fork](https://github.com/Neuvidor/Open-connect-box):
+  energy counters, DHW level/setpoint, modes, electrical power, PAC/resistance
+  states, temporal counters, off-peak input and filter wear. These additions are
+  directly used by our experimental passive T.Flow profile, with unqualified
+  semantics retained as raw fields. Exact change references and mapping limits
+  are in the [T.Flow topic](topics/tflow/README.md#community-decoding-provenance).
+
+The T.Flow sources remain pinned to YannDoublet
+`be34eefb36d84473388cc78c8bd5c6ef037bf709` and Neuvidor
 `6205012a3b093ccdb9417776ef3fbc7bea4e4a3e`, under Yann Doublet's MIT license.
-Pinned source links, exact ELF identity, static-inspection limits and fixture
-provenance are recorded in the [T.Flow topic](topics/tflow/README.md).
-No STM32 executable is included or linked.
+The [T.Flow topic](topics/tflow/README.md) retains exact ELF identity, static
+inspection limits and fixture provenance. No STM32 executable is included or
+linked, and no ESP32-S3 T.Flow hardware trial is claimed.
 
-- [HACF topic](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974).
-- [#505, tiagfernandes](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/505):
-  device/configuration/string descriptors, zero line coding, full 112-byte 22
-  and partial21. The complete22 bytes are retained in
-  `tests/fixtures/hacf505_report22.json`; duplicate NAK retransmissions are
-  excluded. The partial21 is not presented as a full captured report.
-- [#581–589](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/581):
-  framing/checksum discoveries, distinction between USB receipt and response,
-  premature3 s cancellation, measured 13.587 s receipt, and41/21 returning Hello.
-- [#594–595](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/594):
-  individual 88-byte settings writes, template preservation and subsequent
-  IHM-confirmed mode offsets. Earlier speculative mode assignments are not
-  adopted.
-- [#610–620](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/610):
-  K5/K6 feedback, cable sensitivity, explicit temperature-candidate caution,
-  and discussion of a K1 zero command without effect.
-- [#619, RD13](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/619):
-  passive23–28 mappings, startup-only data and navigation lockups on 4A.
+### Additional technical and historical references
 
-The forum was read through its public topic JSON endpoint when browser fetching
-failed. No proprietary PAC firmware is included. Later owner-supplied captures are
-published only in the anonymized evidence corpus; original raw logs remain private. Community
-attributions also follow upstream NOTICE: djtef / TOUG, YannDoublet /
-Open-connect-box and saniho / aldes-bridge. Credit does not imply endorsement.
+| Contributor | Contribution and evidence limits | Reference |
+|---|---|---|
+| Yakov / yakovpakhomov | Independent AquaAIR installation: boot-only USB enumeration, clock loss, DHW gauge and HA integration, on the upstream gateway rather than this port | [Issue #3](https://github.com/kikisarem/aldes-pilot-community/issues/3), [PR #4](https://github.com/kikisarem/aldes-pilot-community/pull/4) |
+| visvic | Obtained/shared Modbus documentation and created the separate historical T.One thread | [T.One #1](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/1), [djtef's acknowledgement #185](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/185) |
+| Hugz | Early ESPHome Modbus gateway development and PCB work; requested six-zone support | [esphome-aldes-tone](https://github.com/hugz/esphome-aldes-tone), [Issue #1](https://github.com/kikisarem/aldes-pilot-community/issues/1) |
+| tikismoke | Help with early electronics and Modbus investigations; the linked first reply recommends measuring electrical characteristics before assuming a bus | [T.Flow #2](https://forum.hacf.fr/t/passerelle-mqtt-chauffe-eau-aldes-b200-fan-t-flow-hygro/15188/2), [T.One introduction](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/1) |
+| PaC | Dee Fly Cube USB/iBUS and electronics research; does not establish T.One/T.Flow compatibility | [#77](https://forum.hacf.fr/t/passerelle-mqtt-chauffe-eau-aldes-b200-fan-t-flow-hygro/15188/77) |
+| AirV | Electronics and ConnectBox firmware reverse-engineering attempts, with stated analysis limitations | [#157](https://forum.hacf.fr/t/passerelle-mqtt-chauffe-eau-aldes-b200-fan-t-flow-hygro/15188/157) |
+| AndroidDRE | Binary T.One journal analysis and internal-state flags; journal sampling does not identify a live USB damper map | [#600](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/600), [#608](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/608) |
+| ataradov | Author of usb-sniffer-lite, used for tiagfernandes' public captures | [usb-sniffer-lite](https://github.com/ataradov/usb-sniffer-lite), [capture #505](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/505) |
+
+Only public excerpts and anonymized owner-supplied evidence are published here.
+Original raw logs and privately exchanged captures remain private. No proprietary
+PAC firmware is included. This is a source/provenance index, not an exhaustive
+history of the community.
 
 ## Installed development stack
 

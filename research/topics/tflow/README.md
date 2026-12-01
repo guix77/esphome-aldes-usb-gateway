@@ -28,6 +28,29 @@ measurements. Earlier handshake hypotheses in #244–251 do not establish a
 required handshake. Nearby EasyHOME discussions do not establish T.Flow format
 or hardware compatibility.
 
+## Community decoding provenance
+
+Yann Doublet / yanoooou's October 2024 USB emulation, capture and framing work
+preceded his functional STM32 + Pico W MQTT gateway; the December control
+milestone is distinguished from the earlier passive reports above.
+Neuvidor initiated the community T.Flow thread in September 2022 and contributed
+[PR #1 in May 2025](https://github.com/YannDoublet/Open-connect-box/pull/1).
+His later fork supplies decoding used directly by this experimental profile:
+
+- [cbd2193739d8](https://github.com/Neuvidor/Open-connect-box/commit/cbd2193739d8): energy counters.
+- [9a8fe8b6dd86](https://github.com/Neuvidor/Open-connect-box/commit/9a8fe8b6dd86): DHW level.
+- [582bfd1f1d89](https://github.com/Neuvidor/Open-connect-box/commit/582bfd1f1d89): heating mode decoding.
+- [c0efc79c7a0e](https://github.com/Neuvidor/Open-connect-box/commit/c0efc79c7a0e): DHW setpoint.
+- [50174bb69cbf](https://github.com/Neuvidor/Open-connect-box/commit/50174bb69cbf): PAC electrical input power.
+- [6205012a3b09](https://github.com/Neuvidor/Open-connect-box/commit/6205012a3b09): command/active distinction and resistance feedback.
+
+The pinned decoder also contains temporal counters, off-peak input and filter
+wear. Their precise interpretation limits remain in the mapping below; upstream
+mode names, counter units and input polarity are not automatically validated by
+this port. These are community decoding adaptations under the retained MIT
+notice, not independent ESP32-S3 hardware findings. See
+[broader source attribution](../../sources.md) for links and related contributors.
+
 ## STM32 static inspection
 
 File `Software/STM32F411CEU6/blackpill_F411CEU6.elf` at the pinned Neuvidor

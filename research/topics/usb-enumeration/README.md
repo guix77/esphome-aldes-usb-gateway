@@ -422,3 +422,13 @@ the installed stack, but were not established as explanations of other people's
 failures. Speculative Modbus/pong exchanges were not treated as a validated
 initialization sequence. See the [report-transition investigation](../report-transitions/README.md)
 for the related experiments and limitations.
+
+## Community provenance
+
+Alexandre's USB emulation and tiagfernandes' public descriptor/capture evidence
+underlie the adapted T.One personality. Yakov / yakovpakhomov's upstream
+AquaAIR report provides independent boot-only enumeration and clock-loss
+observations, not validation of this ESP32 port. Yanis / arreus reports cable
+sensitivity on an earlier gateway. See [sources](../../sources.md) for the
+original reports and pinned implementation; these observations do not establish
+one universal cause for enumeration failures.

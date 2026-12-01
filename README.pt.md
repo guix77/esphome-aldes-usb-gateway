@@ -6,14 +6,6 @@
 
 **Uma gateway USB independente que liga equipamentos Aldes compatíveis ao Home Assistant localmente, com um ESP32-S3 e ESPHome.** Consulte temperaturas e consumos e controle a instalação sem a nuvem Aldes.
 
-Dediquei centenas de horas de trabalho e investi em material para este projeto e os seus predecessores<sup>[1](https://github.com/guix77/homeassistant-aldes),[2](https://github.com/guix77/esphome-aldes-tone)</sup>. Se quiser apoiar o meu trabalho e contribuir para futuros desenvolvimentos, pode oferecer-me um café.
-
-<div align="center">
-
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?logo=buymeacoffee&logoColor=000000)](https://buymeacoffee.com/guix77)
-
-</div>
-
 ## Hardware e compatibilidade
 
 É necessária uma **[ESP32-S3 DevKitC-1 com módulo WROOM-1 N16R8](https://www.amazon.fr/dp/B0DMN5T1GQ?tag=guix77-21)** (link de afiliado), com 16 MB de flash e 8 MB de PSRAM, e um cabo USB de dados.
@@ -62,8 +54,57 @@ Para personalizar o dispositivo e aceder a funcionalidades adicionais, incluindo
 
 **[Discovery](docs/discovery.md)** permite observar dados USB de outros equipamentos Aldes sem transmissão de aplicação. Para contribuir para o conhecimento do protocolo ou para o código, consulte a [análise do protocolo](research/reports/README.md) e o [guia de desenvolvimento](docs/development.md).
 
-## Contribuições e licença
+Consulte também o [registo de alterações](CHANGELOG.md), o [índice da documentação](docs/README.md) e os projetos anteriores: [homeassistant-aldes](https://github.com/guix77/homeassistant-aldes) e [esphome-aldes-tone](https://github.com/guix77/esphome-aldes-tone).
 
-Contribuições e observações são bem-vindas. Consulte as [contribuições](CONTRIBUTING.md), o [changelog](CHANGELOG.md) e o [índice documental](docs/README.md).
+## Agradecimentos
 
-Trabalho original: MIT, Copyright (c) 2026 Guillaume Duveau. O material derivado de trabalhos Apache-2.0 mantém a licença e as atribuições: [LICENSE](LICENSE), [NOTICE](NOTICE), [créditos e referências](research/sources.md).
+Este projeto dá continuidade a vários anos de investigação e desenvolvimento realizados pela comunidade em torno dos equipamentos Aldes.
+
+Um grande obrigado a:
+
+- **[Alexandre (kikisarem)](https://github.com/kikisarem/aldes-pilot-community)**, cujos trabalhos sobre a gateway USB T.One e o controlo local constituem uma base essencial desta implementação ESPHome.
+- **[tiagfernandes](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/505)**, pelas capturas USB de referência e pelas primeiras identificações dos dados dos termóstatos.
+- **[djtef](https://github.com/djtef/toug)**, pelos trabalhos de engenharia inversa dos protocolos USB e Modbus da T.One.
+- **[RD13](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/619)**, pelas investigações sobre os relatórios de programação, as medições técnicas e os consumos energéticos.
+- **[Yann Doublet](https://github.com/YannDoublet/Open-connect-box)**, pelos trabalhos pioneiros sobre a comunicação USB e a descodificação do T.Flow.
+- **[Neuvidor](https://github.com/Neuvidor/Open-connect-box)**, impulsionador das investigações comunitárias sobre o T.Flow, pelas muitas descobertas adicionais sobre o seu protocolo.
+- **[saniho](https://github.com/saniho/aldes-bridge)**, pelos trabalhos sobre as comunicações com a infraestrutura Aldes e as correspondências entre modos de funcionamento.
+- **[Yanis (arreus)](https://github.com/kikisarem/aldes-pilot-community/pull/2)**, por alargar o suporte às zonas K5 e K6.
+
+Obrigado também a todos os participantes do [fórum HACF](https://forum.hacf.fr/) que partilharam observações, experiências e conhecimentos ao longo dos anos.
+
+As contribuições e as respetivas fontes estão detalhadas na [documentação de investigação](research/sources.md).
+
+Trabalho original: MIT, Copyright (c) 2026 Guillaume Duveau. As adaptações de Aldes Pilot Community mantêm Apache-2.0 e as de Open-connect-box, MIT; o firmware compilado inclui o runtime ESPHome sob GPLv3 e as licenças das dependências. Consulte [LICENSE](LICENSE), [NOTICE](NOTICE) e as [licenças de terceiros](licenses/).
+
+## Contribuir para o projeto
+
+### Teste o seu equipamento
+
+Tem um equipamento Aldes? Ajude a validar as funcionalidades existentes e a alargar a compatibilidade a novos modelos.
+
+[Ver o que precisa de validação](research/validation/community-validation.md)
+
+### Participe nas investigações
+
+Continuam em aberto vários desafios técnicos: conectividade USB, aquisição de relatórios, descodificação de protocolos e exploração de novos equipamentos.
+
+[Descobrir as investigações em curso](TODO.md#open-protocol-research)
+
+### Uma pergunta, uma observação ou um resultado para partilhar?
+
+Junte-se à comunidade no GitHub para conversar sobre as suas instalações, partilhar experiências e fazer avançar as investigações.
+
+[Participar nas discussões](https://github.com/guix77/esphome-aldes-usb-gateway/discussions)
+
+As formas de participação, incluindo contribuições para o código, estão no [guia de contribuição](CONTRIBUTING.md).
+
+### Apoiar o meu trabalho
+
+Dedico muito tempo ao desenvolvimento, aos testes de hardware e à manutenção desta gateway. Se quiser apoiar o meu trabalho e contribuir para futuros desenvolvimentos, pode oferecer-me um café.
+
+<div align="center">
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?logo=buymeacoffee&logoColor=000000)](https://buymeacoffee.com/guix77)
+
+</div>
