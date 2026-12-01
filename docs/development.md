@@ -15,7 +15,8 @@ commands below. Native tests use a C++17 compiler with AddressSanitizer and
 UndefinedBehaviorSanitizer support; the CI native job uses Clang.
 
 The tracked root device configurations, `aldes-tone-air.yaml`,
-`aldes-tone-aquaair.yaml` and `aldes-discovery.yaml`, use the **local checkout's**
+`aldes-tone-aquaair.yaml`, `aldes-discovery.yaml` and experimental
+`aldes-tflow.yaml`, use the **local checkout's**
 component and packages. They are for project development and tests. The AIR and
 AquaAIR configurations declare six zones by default. User-facing package and
 firmware references are in [firmware/](../firmware/).
@@ -71,9 +72,9 @@ python3 -B tests/check_release.py
 
 | Check | Scope |
 |---|---|
-| `scripts/test.sh` | Native protocol, command vectors, actual USB transport with tracing on/off, T.One adapter, Discovery TX prohibition and capture export. Uses sanitizers and test doubles. |
-| `scripts/check-config.sh` | Component schema and resolved package cases, including both models, developer mode, zones, overrides and Discovery restrictions. |
-| `tests/compile_configs.py` | Compiles five checkout-backed ESP32-S3/ESP-IDF configurations: AIR and AquaAIR with and without developer tools, plus Discovery. Checks generated registration and build defines. |
+| `scripts/test.sh` | Native protocol, command vectors, actual USB transport with tracing on/off, T.One adapter, Discovery passivity/export, and T.Flow decoding, final RX loss without a successor and TX prohibition. Uses sanitizers and test doubles. |
+| `scripts/check-config.sh` | Component schema and resolved packages, including both T.One models, developer mode, zones, Discovery restrictions and T.Flow minimal/all-entity registrations and forbidden controls. |
+| `tests/compile_configs.py` | Compiles seven checkout-backed ESP32-S3/ESP-IDF configurations: AIR and AquaAIR with and without developer tools, Discovery, and minimal/all-entity experimental T.Flow. Checks generated registration and build defines. |
 | `tests/check_release.py` | Checks versions, selected captures and redaction, internal Markdown links and anchors, entity-key coverage, README structure and private-file exclusion. It does not check remote links. |
 
 The schema and build checks stage packages under ignored `build/package-validation`
@@ -132,7 +133,7 @@ docker compose run --rm --entrypoint /bin/sh esphome -c '
 '
 ```
 
-Compile the five checkout-backed reference configurations separately:
+Compile the seven checkout-backed reference configurations separately:
 
 ```sh
 docker compose run --rm --entrypoint /bin/sh esphome -c \
@@ -210,7 +211,7 @@ are removed. Follow the [capture and contribution guidance](../research/reports/
 ## Release checks
 
 On the reviewed final checkout, run the applicable checks above, including the
-five reference builds and the Web validation checks for a distribution change.
+seven reference builds and the Web validation checks for a distribution change.
 Review source hashes, release notes, public capture redaction, attribution and
 license material, and avoid staging personal configurations or private logs.
 GitHub Actions must be checked on the actual commit; a local pass does not prove a

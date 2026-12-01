@@ -1,0 +1,99 @@
+# Experimental checkout-only reader. No application TX, polling or controls.
+# component_source must point to a checkout containing the TFLOW profile.
+substitutions:
+  device_name: aldes-tflow
+packages:
+  base: !include base.yaml
+esphome:
+  friendly_name: Aldes T.Flow Experimental
+logger:
+  level: DEBUG
+  boot_log_buffer_size: 16kB
+  boot_log_level: DEBUG
+  boot_logs:
+    aldes_usb: DEBUG
+api:
+  on_client_connected:
+  - delay: 2s
+  - logger.replay_boot_logs: {}
+ota:
+- platform: esphome
+  encryption: {}
+aldes_usb:
+  profile: TFLOW
+  id: tflow_gateway
+  dhw_setpoint:
+    name: Observed hot water setpoint
+  hp_temperature:
+    name: Heat pump temperature
+  evaporator_temperature:
+    name: Evaporator temperature
+  dhw_top_temperature:
+    name: Hot water top temperature
+  dhw_bottom_temperature:
+    name: Hot water bottom temperature
+  hp_power:
+    name: Heat pump electrical power
+  hp_energy:
+    name: Heat pump energy experimental
+  resistance_energy:
+    name: Resistance energy experimental
+  dhw_energy:
+    name: Hot water energy experimental
+  total_energy:
+    name: Total energy experimental
+  resistance_request:
+    name: Resistance request
+  hp_request:
+    name: Heat pump request
+  resistance_active:
+    name: Resistance logical feedback experimental
+  hp_active:
+    name: Heat pump active experimental
+  heating_mode_code:
+    name: Heating mode code
+  dhw_level_raw:
+    name: Hot water level raw
+  software:
+    name: Software raw hex
+  diagnostics:
+    status:
+      name: T.Flow reception status
+    capture_status:
+      name: USB capture status
+    usb_mounted:
+      name: USB mounted
+    data_available:
+      name: Data available
+    report_age:
+      name: Last T.Flow report age
+    valid_frames:
+      name: Valid T.Flow reports
+    invalid_frames:
+      name: Rejected T.Flow candidates
+    truncated_frames:
+      name: Abandoned T.Flow fragments
+    rx_packets:
+      name: USB RX packets
+    usb_errors:
+      name: USB errors
+    queue_overflows:
+      name: USB queue overflows
+    trace_drops:
+      name: Dropped USB diagnostic traces
+    bus_resets:
+      name: USB bus resets
+    device_descriptors:
+      name: USB device descriptor requests
+    configuration_descriptors:
+      name: USB configuration descriptor requests
+    string_descriptors:
+      name: USB string descriptor requests
+    get_line_coding:
+      name: USB CDC get line coding requests
+    set_line_coding:
+      name: USB CDC set line coding requests
+    set_control_line_state:
+      name: USB CDC set control line state requests
+    send_break:
+      name: USB CDC send break requests

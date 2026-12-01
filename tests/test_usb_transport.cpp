@@ -243,7 +243,11 @@ int main(int argc, char **) {
  driver->reset(0);expect(usb::EventKind::RESET);driver->xfer_cb(0,0x81,0,8);drain();
  // Queue pressure never blocks immediate OUT rearming and is counted.
  open_interfaces();for(unsigned i=0;i<40;i++)driver->xfer_cb(0,1,0,64);
- assert(usb::stats().overflows>=8);drain();
+ assert(usb::stats().overflows>=8);
+ usb::Event queued, last;while(usb::pop(queued))last=queued;
+ driver->xfer_cb(0,1,0,0);
+ const auto after_loss=expect(usb::EventKind::PACKET);
+ assert(after_loss.continuity==last.continuity+9U);
  // Full uninstall destroys pending deferred work and pending buffers; restart never resubmits.
  assert(usb::submit(data,8));assert(usb::stop() && fake_uninstalls==1);assert(!usb::running() && fake_deferred==nullptr);
  const auto stop_count=fake_transfers.size();assert(usb::start());assert(fake_transfers.size()==stop_count);

@@ -1,0 +1,153 @@
+# T.Flow passive telemetry
+
+Evidence for the experimental `TFLOW` profile. Current installation and behavior
+are documented in [docs/tflow.md](../../../docs/tflow.md). No T.Flow hardware
+trial with this ESP32-S3 gateway has been performed.
+
+## Sources and pinned revisions
+
+Reviewed 1 December 2026:
+
+| Source | Revision | Material examined |
+|---|---|---|
+| [Neuvidor/Open-connect-box](https://github.com/Neuvidor/Open-connect-box/tree/6205012a3b093ccdb9417776ef3fbc7bea4e4a3e) | `6205012a3b093ccdb9417776ef3fbc7bea4e4a3e` | Pico `ualdes.py`, `main.py`, `config.py`, MIT license and STM32 ELF |
+| [YannDoublet/Open-connect-box](https://github.com/YannDoublet/Open-connect-box/tree/be34eefb36d84473388cc78c8bd5c6ef037bf709) | `be34eefb36d84473388cc78c8bd5c6ef037bf709` | Pico decoder, main loop, configuration and MIT license |
+| [HACF topic 15188, page 13](https://forum.hacf.fr/t/passerelle-mqtt-chauffe-eau-aldes-b200-fan-t-flow-hygro/15188?page=13) | Posts 252–261, October–December 2024 | Spontaneous USB reports, reading before successful commands, collective model without integrated VMC |
+
+The Pico reads UART and decodes each field from the same byte array. Its only
+application `uart.write()` occurs in the MQTT command callback, not startup or
+acquisition. `client.ping()` maintains MQTT. The configured 60-second publication
+interval is not a heater request cadence. The Python decoder's checksum-only
+validation and assumption that `uart.read()` returns a report are not reproduced.
+
+HACF #252 reports spontaneous USB output every ten seconds. #253–255 describe
+temperature acquisition on a directly connected Pico while commands did not
+work. #257 later reports successful commands with an STM32; #261 identifies
+Yann's collective variant without VMC. These are community reports, not ESP32
+measurements. Earlier handshake hypotheses in #244–251 do not establish a
+required handshake. Nearby EasyHOME discussions do not establish T.Flow format
+or hardware compatibility.
+
+## STM32 static inspection
+
+File `Software/STM32F411CEU6/blackpill_F411CEU6.elf` at the pinned Neuvidor
+revision: 37764 bytes, ELF32 little-endian ARM, with symbols.
+Git blob `2b7143eabb8bd168be1bf965bf496279b85d7cf9`;
+SHA-256 `14b95f349dd65d5017f26005dbee4723cacf0fc2b31443d4d36f871f4a038b42`.
+
+REA could not access the local file path in its connected environment. These
+observations came from local `objdump -t`, `objdump -s -j .data`, `objdump -d`
+and direct ELF section byte extraction, not REA decompilation or runtime tracing:
+
+- `main`, `0x08000578`, loops over ten-byte UART receive attempts (500 ms
+  timeout), tests the first buffered byte and calls `CDC_Transmit_FS` at
+  `0x0800067C` when nonzero, then clears the buffer. This is consistent with
+  forwarding Pico commands to the USB host, not autonomous polling.
+- `USB_CDC_RxHandler`, `0x080006B0`, ends with a **tail branch** at `0x080006CC`
+  to `HAL_UART_Transmit`, passing the received buffer/length and 100 ms timeout.
+  Looking only for Thumb `BL` instructions would miss it.
+- `CDC_Receive_FS`, `0x0800351C`, rearms USB reception and invokes that handler.
+  `CDC_Init_FS`, `0x08003550`, sets TX/RX buffers. `CDC_Control_FS`,
+  `0x08003514`, returns zero without an application command.
+- The 18-byte `USBD_FS_DeviceDesc` at `0x200000C8` and 67-byte
+  `USBD_CDC_CfgDesc` at `0x2000000C` match our descriptor arrays byte for byte.
+  Manufacturer/product strings also match `STMicroelectronics` and
+  `STM32 Virtual ComPort`. The serial descriptor routine at `0x080035E8`
+  derives characters from STM32 hardware UID words; our serial is fixed.
+  Not every descriptor/control-request behavior was proven equivalent.
+
+No autonomous application initialization was identified in these paths. Indirect
+calls, interrupts and the entire binary have not been exhaustively audited.
+This supports a passive trial with the current personality; it does not prove
+ESP32-S3 compatibility. Descriptors, CDC control behavior and IRQ/no-DMA operation
+were not changed. No STM32 executable is included or linked.
+
+## Format and fixtures
+
+Only the known 77-byte report is accepted: prefix `33 FF 4C 33`, byte 75 `32`,
+and sum of all bytes modulo 256 equal to zero. The presumed length field `4C`
+is total length minus checksum. Start/stop naming and generalization to other
+formats remain hypotheses. Checksum alone is insufficient identification.
+
+[fixtures.json](fixtures.json) stores two reports with provenance:
+
+- `python-example`: `example_serial_input` in the pinned community `main.py`
+  files; not a new capture, exact device unknown.
+- `hacf-252`: complete report posted by yanoooou on 20 October 2024. The author
+  later describes a collective model without VMC; the exact originating model
+  and firmware of this report are not independently established.
+
+These are different byte sequences and sources, not proof of different physical
+devices. [tflow_reports.h](../../../tests/fixtures/tflow_reports.h) is a native
+test projection checked byte-for-byte against this corpus, not another capture
+store. Original bytes are retained without checksum repair.
+
+Independent arithmetic expectations:
+
+| Fixture | Setpoint | Tank top/bottom | PAC raw W·min | Resistance raw W·min | Total kWh |
+|---|---|---|---:|---:|---:|
+| Python example | 56 °C | 53.5 / 49.5 °C | 19711873 | 3726000 | 390.6312166667 |
+| HACF #252 | 55 °C | 55 / 53.5 °C | 25055722 | 3088500 | 469.0703666667 |
+
+Both VMC energy words are zero. Tests use integer expectations before conversion
+and do not round component values before summing.
+
+## Community mapping
+
+Zero-based offsets; `u16le`/`u32le` are unsigned little-endian integers. Physical
+labels derive from community interpretation, not manufacturer documentation.
+
+| Source | Offset | Conversion / qualification |
+|---|---:|---|
+| `Soft` | 4 | Two hexadecimal characters |
+| `Etat` | 6 | Raw composite byte |
+| `Mode_chauffe` | 6 | `b & 7`; no mode labels |
+| `Resistance_commande` | 6 | Mask `0x40` |
+| `PAC_commande` | 6 | Nonzero mask `0x30`; individual bits unknown |
+| `T_consigne` | 8 | `b / 2 - 20` °C; observed setting only |
+| `ECS_niveau` | 9 | `b & 3`; not percent |
+| `Resistance_active` | 9 | Mask `0x08`; supposed logical feedback |
+| `Compteur_1_min` | 18–19 | `u16le`; role unknown, no minute unit assigned |
+| `Compteur_2_min` | 23–24 | Same reservation |
+| `Entree_HC` | 25 | Raw; polarity unknown |
+| `PAC_active` | 27 | `00` active, `FF` stopped, otherwise unknown; raw also available |
+| `Comp_C`, `Comp_R` | 28, 29 | `b / 2`; unit/physical meaning unqualified |
+| `Pac_Puissance_Elec` | 30 | `b * 2` W; PAC only according to source |
+| `T_hp`, `T_vmc`, `T_evap` | 32, 33, 34 | `b / 2 - 20` °C |
+| `T_haut`, `T_bas` | 36, 37 | `b / 2 - 20` °C |
+| `DP` | 38 | Raw; no Pa unit assigned |
+| `Ventil_flow` | 39 | `b * 2 - 1`; unit unqualified |
+| `Ventil_rpm` | 40 | `b * 10`; presumed rpm |
+| `Conso_vmc` | 41–44 | `u32le / 60000` kWh |
+| `Conso_pac` | 49–52 | Same conversion |
+| `Conso_resistance` | 57–60 | Same conversion |
+| `Conso_totale`, `Conso_eau` | Derived | VMC + PAC + resistance; PAC + resistance |
+| `Filtre_usure` | 65 | 0–100 percent, community physical-reset observation |
+
+Raw `FF` temperatures, flow `00`/`FF`, speed `FF`, and filter wear above 100 are
+conservatively withheld. These are provisional field-specific rules, not proven
+sentinel semantics. Zero RPM is accepted. No blanket `FF` exclusion applies to
+raw diagnostics or energy integers. Byte 31, byte 35 and other unmapped bytes
+remain uninterpreted. The filter progression estimate is not an Aldes maintenance
+interval. Counter resets/rollovers remain unqualified; no `total_increasing`
+class or persistent correction is synthesized. The decoder has no command encoder.
+
+## Validation boundaries
+
+Native tests cover both fixtures, structural corruption with repaired checksums,
+all two-part cuts, chunks 1–64, consecutive reports, noise, partial timeout and
+rollover, sentinels, flags, LE counters and sums beyond 32 bits. Adapter tests
+use the actual USB transport with HAL doubles: final loss without a successor,
+counter-only rearm loss without a queued event, loss during USB installation or logging, old backlog
+rejection, continuity gaps, reset/generation, raw capture, unknown fields,
+freshness, trace-loss separation, CDC responses, no NVS changes and TX prohibition
+with a conflicting TX define. YAML/code-generation and firmware compile checks
+cover minimal/all-entity T.Flow and existing T.One/Discovery configurations.
+Use [development checks](../../../docs/development.md#checks-without-device-access)
+and report results for the actual reviewed checkout.
+
+Hardware trial outstanding: model/variant/software identification, enumeration
+and spontaneous first reports at cold startup, cadence/losses, comparison against
+heater displays, optional VMC fields, sentinel codes and counter resets. No other
+variant is declared compatible without evidence. If silent, investigate USB/CDC
+passively; do not improvise application commands.

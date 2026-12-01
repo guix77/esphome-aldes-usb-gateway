@@ -35,6 +35,13 @@ issue-comment lists returned at review time:
 
 ## Community evidence
 
+The experimental T.Flow profile uses YannDoublet/Open-connect-box at
+`be34eefb36d84473388cc78c8bd5c6ef037bf709` and Neuvidor/Open-connect-box at
+`6205012a3b093ccdb9417776ef3fbc7bea4e4a3e`, under Yann Doublet's MIT license.
+Pinned source links, exact ELF identity, static-inspection limits and fixture
+provenance are recorded in the [T.Flow topic](topics/tflow/README.md).
+No STM32 executable is included or linked.
+
 - [HACF topic](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974).
 - [#505, tiagfernandes](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/505):
   device/configuration/string descriptors, zero line coding, full 112-byte 22

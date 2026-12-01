@@ -9,6 +9,9 @@ struct Event {
   EventKind kind{EventKind::PACKET};
   uint32_t at{0};
   uint32_t generation{0};
+  // Assigned before enqueue, including failed enqueue attempts. Capture log
+  // sequence numbers remain consumer-local and retain their existing format.
+  uint32_t continuity{0};
   uint8_t size{0};
   bool initial_reset{false};
   uint8_t data[64]{};

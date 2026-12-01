@@ -11,6 +11,11 @@ the controls and diagnostics exposed by the component, see the current
 [entity catalogue](entities.md). Discovery uses a different, passive profile:
 see its [configuration guide](discovery.md).
 
+The experimental `TFLOW` profile requires a checkout containing that prototype;
+it is not in the published `v0.1.0` references. Use its separate
+[T.Flow guide](tflow.md) for local sources, readings and hardware qualification
+limits. Do not mix its package with T.One or developer packages.
+
 ## Choose a reference and identify the device
 
 The [firmware references](../firmware/) include AIR and AquaAIR variants for zero
@@ -134,7 +139,7 @@ overridden under `aldes_usb:` in your personal YAML.
 
 | Option | Component default / accepted values | Purpose |
 |---|---|---|
-| `profile` | `TONE`; `TONE` or `DISCOVERY` | Selects the adapter; Discovery accepts a separate, restricted schema. |
+| `profile` | `TONE`; `TONE`, `DISCOVERY` or experimental `TFLOW` | Selects the adapter; passive profiles accept separate restricted schemas. T.Flow requires the experimental checkout. |
 | `id` | Generated | Component ID; project packages use `gateway`. |
 | `model` | `TONE_AIR`; `TONE_AIR` or `TONE_AQUAAIR` | Selects model-specific behavior; no model detection. |
 | `developer_mode` | `false` | Permits developer entities and advanced acquisitions. |

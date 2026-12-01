@@ -4,6 +4,8 @@
 // ESP-IDF's TinyUSB task, bounded queues and deferred submission.
 #include "usb_transport.h"
 #include "usb_descriptors.h"
+// Profile guards must also work when ESPHome disables precompiled headers.
+#include "esphome/core/defines.h"
 #include <atomic>
 #include <cstring>
 #include "freertos/FreeRTOS.h"
@@ -28,6 +30,7 @@ namespace {
 QueueHandle_t events{nullptr};
 QueueHandle_t traces{nullptr};  // Independent queue: trace loss must not invalidate PAC data.
 std::atomic<uint32_t> bus_generation{0}, rx_packets{0}, rx_errors{0}, rearm_errors{0}, overflows{0};
+std::atomic<uint32_t> event_continuity{0};
 std::atomic<uint32_t> get_lc{0}, set_lc{0}, set_cls{0}, send_break{0}, other_control{0};
 struct EnumerationCounters {
   uint32_t device_descriptors{0}, configuration_descriptors{0}, string_descriptors{0}, trace_drops{0}, bus_resets{0};
@@ -158,6 +161,7 @@ void device_event(tinyusb_event_t *event, void *) {
 
 void push(EventKind kind, const uint8_t *p = nullptr, uint8_t n = 0, bool initial_reset = false) {
   Event event{}; event.kind = kind; event.at = now_ms(); event.generation = bus_generation.load(); event.size = n;
+  event.continuity = event_continuity.fetch_add(1);
   event.initial_reset = initial_reset;
   if (p != nullptr && n) std::memcpy(event.data, p, n);
   if (events == nullptr || xQueueSend(events, &event, 0) != pdTRUE) overflows.fetch_add(1);
@@ -230,7 +234,7 @@ bool transfer(uint8_t rhport, uint8_t endpoint, xfer_result_t result, uint32_t s
 }
 
 void deferred_submit(void *) {
-#if !defined(USE_ALDES_USB_APPLICATION_TX) || defined(USE_ALDES_USB_DISCOVERY)
+#if !defined(USE_ALDES_USB_APPLICATION_TX) || defined(USE_ALDES_USB_DISCOVERY) || defined(USE_ALDES_USB_TFLOW)
   tx_phase.store(0); push(EventKind::TX_FAILED); return;
 #endif
   if (!installed.load() || tx_generation != bus_generation.load() || !tud_mounted() || tud_suspended() || ep_in == 0 ||
@@ -313,7 +317,7 @@ bool stop() {
   tx_phase.store(0); bus_generation.fetch_add(1); xQueueReset(events); return true;
 }
 bool submit(const uint8_t *data, size_t size) {
-#if !defined(USE_ALDES_USB_APPLICATION_TX) || defined(USE_ALDES_USB_DISCOVERY)
+#if !defined(USE_ALDES_USB_APPLICATION_TX) || defined(USE_ALDES_USB_DISCOVERY) || defined(USE_ALDES_USB_TFLOW)
   (void)data; (void)size;
   return false;
 #endif

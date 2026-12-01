@@ -111,8 +111,8 @@ ns={}
 for node in module.body:
     if isinstance(node,(ast.Assign,ast.AnnAssign)):
         targets=node.targets if isinstance(node,ast.Assign) else [node.target]
-        if len(targets)==1 and isinstance(targets[0],ast.Name) and targets[0].id in ('DIAGNOSTIC_SENSORS','DIAGNOSTIC_TEXT','DIAGNOSTIC_BINARY','SECONDARY_SENSORS','ACQUISITION_BUTTONS','LIMIT_KEYS','DISCOVERY_SENSORS'):
-            ns[targets[0].id]=eval(compile(ast.Expression(node.value),'schema inventory','eval'), {'dict':dict,'enumerate':enumerate}, {})
+        if len(targets)==1 and isinstance(targets[0],ast.Name) and targets[0].id in ('DIAGNOSTIC_SENSORS','DIAGNOSTIC_TEXT','DIAGNOSTIC_BINARY','SECONDARY_SENSORS','ACQUISITION_BUTTONS','LIMIT_KEYS','DISCOVERY_SENSORS','TFLOW_SENSORS','TFLOW_FLAGS','TFLOW_COUNTERS'):
+            ns[targets[0].id]=eval(compile(ast.Expression(node.value),'schema inventory','eval'), {'dict':dict,'enumerate':enumerate}, ns)
 entities=set()
 for registry in ('DIAGNOSTIC_SENSORS','DIAGNOSTIC_TEXT','DIAGNOSTIC_BINARY'):
     entities.update('diagnostics.'+k for k in ns[registry])
@@ -121,6 +121,8 @@ entities.update('secondary.program_'+p+suffix for p in 'abcd' for suffix in ('',
 entities.update(ns['ACQUISITION_BUTTONS'])
 entities.update('discovery.'+k for k in ns['DISCOVERY_SENSORS'])
 entities.update(('discovery.capture_status','discovery.usb_mounted','web.firmware_update'))
+entities.update('tflow.'+k for k in (*ns['TFLOW_SENSORS'], *ns['TFLOW_FLAGS'], 'software'))
+entities.update('tflow.diagnostics.'+k for k in (*ns['TFLOW_COUNTERS'], 'status', 'capture_status', 'usb_mounted', 'data_available'))
 entities.update('effective_'+k for k in ns['LIMIT_KEYS'])
 def optional_key(node):
     if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)

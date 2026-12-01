@@ -14,14 +14,15 @@ reception and command handling do not depend on a Home Assistant connection or l
 subscriber. The reference board uses ESP-IDF and owns native USB on GPIO19/20;
 serial flashing uses the separate USB/UART connection.
 
-The component has two mutually exclusive build-time profiles:
+The component has three mutually exclusive build-time profiles:
 
 | Profile | Adapter | Responsibility |
 |---|---|---|
 | `TONE` | `AldesUSB` | T.One AIR/AquaAIR session, decoding, entities, commands, acquisition and bounded recovery. Model selection is explicit. |
 | `DISCOVERY` | `DiscoveryUSB` | Raw transport observation and diagnostics for exploring other equipment. It does not instantiate the T.One session or application controls. |
+| `TFLOW` | `TFlowUSB` | Experimental passive T.Flow capture/decoding and readings; no T.One session or application TX. Hardware unqualified. |
 
-Both profiles share the USB transport and device descriptors. Discovery does not
+All profiles share the USB transport and device descriptors. Discovery does not
 provide automatic model detection or establish compatibility with another device.
 See [Discovery](discovery.md) for capture and export behavior.
 
@@ -30,7 +31,7 @@ PAC USB host
     ↕ native USB
 TinyUSB class driver and bounded event queues       shared transport
     ↕
-T.One session and controller  OR  Discovery adapter build-time selection
+T.One session/controller OR Discovery adapter OR T.Flow reader (build-time selection)
     ↕                                   ↕
 ESPHome entities / native API       ESPHome diagnostics and capture logs
     ↕
@@ -46,6 +47,7 @@ Key implementation files:
 | `protocol.h`, `protocol.cpp`, `secondary.h`, `schedule_format.h` | T.One framing, decoding, command construction and session state. |
 | `aldes_usb.h`, `aldes_usb.cpp` | ESPHome adapter, entity publication, acquisition, persistence and recovery. |
 | `discovery.h`, `discovery.cpp`, `usb_diagnostics.cpp` | Discovery adapter and shared USB diagnostics. |
+| `tflow_protocol.h/.cpp`, `tflow.h/.cpp` | Experimental passive T.Flow framing, decoding and publication. |
 | `packages/`, `firmware/` | Reusable configurations and published model/zone variants. |
 
 Paths in the table are relative to the repository's `components/aldes_usb/`
@@ -86,6 +88,15 @@ and observed old-generation events in capture output and does not load T.One
 recovery or restoration journals.
 
 ## Framing, reports and session state
+
+The experimental [T.Flow profile](tflow.md) has its own `tflow_protocol` framer,
+decoder and `TFlowUSB` adapter, independent of T.One sessions and NVS journals.
+It shares transport/capture helpers with Discovery but does not change Discovery's
+generic capture contract. `USE_ALDES_USB_TFLOW` overrides application TX in both
+submission paths. Events also carry a pre-enqueue continuity number. T.Flow checks
+RX/rearm/overflow counters even without new events, invalidates on loss, and logs
+the queued backlog without decoding until it drains. Diagnostic trace loss alone
+does not invalidate readings. See [availability](tflow.md#freshness-and-transport-losses).
 
 The T.One framer assembles USB packets into bounded application frames. It checks
 signature, declared length, terminator and additive checksum before decoding. A

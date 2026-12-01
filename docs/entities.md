@@ -240,3 +240,73 @@ Raw payloads and boot replay are logs, not HA entities; see the [Discovery guide
 | `web.firmware_update` <!-- entity: web.firmware_update --> | Web firmware only; native HA Update entity using the ESPHome HTTP updater. An update can interrupt an Aldes operation; K1 journal recovery applies after reboot. |
 
 Web and model packages expose the same standard 0x21 controls, 0x26 energy/cost data and operational diagnostics. The developer package adds acquisition buttons, technical reports and detailed diagnostics. Distribution adds the stock firmware update entity until adoption.
+
+## Experimental T.Flow readings
+
+These keys apply only to `profile: TFLOW`. See [T.Flow configuration and limits](tflow.md)
+and the [community mapping](../research/topics/tflow/README.md#community-mapping).
+All report readings start unknown and expire after >60 seconds or immediately on
+observed USB/RX trust loss. Diagnostics are local. Ventilation fields are omitted
+from the default package. No entity is a control; no developer mode is required.
+Energy counters deliberately have no state class pending reset/rollover evidence.
+
+| Key | Interpretation | Unit; category |
+|---|---|---|
+| `dhw_setpoint` <!-- entity: tflow.dhw_setpoint --> | Observed ECS setpoint | °C; normal |
+| `hp_temperature` <!-- entity: tflow.hp_temperature --> | Heat-pump temperature | °C; normal |
+| `vmc_temperature` <!-- entity: tflow.vmc_temperature --> | Optional ventilation temperature | °C; diagnostic |
+| `evaporator_temperature` <!-- entity: tflow.evaporator_temperature --> | Evaporator temperature | °C; normal |
+| `dhw_top_temperature` <!-- entity: tflow.dhw_top_temperature --> | Tank top temperature | °C; normal |
+| `dhw_bottom_temperature` <!-- entity: tflow.dhw_bottom_temperature --> | Tank bottom temperature | °C; normal |
+| `hp_power` <!-- entity: tflow.hp_power --> | PAC electrical power | W; normal |
+| `state_raw` <!-- entity: tflow.state_raw --> | Composite state byte | None; diagnostic |
+| `heating_mode_code` <!-- entity: tflow.heating_mode_code --> | Mode code; no label | None; diagnostic |
+| `dhw_level_raw` <!-- entity: tflow.dhw_level_raw --> | Raw level 0–3; not percent | None; diagnostic |
+| `counter_1_raw` <!-- entity: tflow.counter_1_raw --> | Unidentified LE16 counter | None; diagnostic |
+| `counter_2_raw` <!-- entity: tflow.counter_2_raw --> | Unidentified LE16 counter | None; diagnostic |
+| `off_peak_input_raw` <!-- entity: tflow.off_peak_input_raw --> | HC input byte; polarity unknown | None; diagnostic |
+| `comp_c` <!-- entity: tflow.comp_c --> | Community C value / 2; unit unknown | None; diagnostic |
+| `comp_r` <!-- entity: tflow.comp_r --> | Community R value / 2; unit unknown | None; diagnostic |
+| `dp_raw` <!-- entity: tflow.dp_raw --> | Raw DP; unit unknown | None; diagnostic |
+| `ventilation_flow` <!-- entity: tflow.ventilation_flow --> | Optional community flow; unit unknown | None; diagnostic |
+| `ventilation_speed` <!-- entity: tflow.ventilation_speed --> | Optional presumed ventilation speed | rpm; diagnostic |
+| `vmc_energy` <!-- entity: tflow.vmc_energy --> | Optional VMC energy counter | kWh; diagnostic |
+| `hp_energy` <!-- entity: tflow.hp_energy --> | PAC energy counter | kWh; normal |
+| `resistance_energy` <!-- entity: tflow.resistance_energy --> | Resistance energy counter | kWh; normal |
+| `total_energy` <!-- entity: tflow.total_energy --> | Sum VMC + PAC + resistance | kWh; normal |
+| `dhw_energy` <!-- entity: tflow.dhw_energy --> | Sum PAC + resistance | kWh; normal |
+| `filter_wear` <!-- entity: tflow.filter_wear --> | Optional filter wear; no replacement-interval claim | %; diagnostic |
+| `hp_active_raw` <!-- entity: tflow.hp_active_raw --> | Raw PAC-active byte | None; diagnostic |
+| `resistance_request` <!-- entity: tflow.resistance_request --> | Resistance request bit 0x40 | Boolean; diagnostic |
+| `hp_request` <!-- entity: tflow.hp_request --> | PAC request mask 0x30 | Boolean; diagnostic |
+| `resistance_active` <!-- entity: tflow.resistance_active --> | Supposed resistance logical feedback, bit 0x08 | Boolean; diagnostic |
+| `hp_active` <!-- entity: tflow.hp_active --> | PAC active: 00/FF; other codes unknown | Boolean; diagnostic |
+| `software` <!-- entity: tflow.software --> | Raw software version as two hexadecimal characters | Text; diagnostic |
+
+### T.Flow diagnostics
+
+Keys are nested under `diagnostics` in this profile. Capture loss is cumulative;
+fresh-report availability and the current reception status are separate.
+
+| Key | Function |
+|---|---|
+| `rx_packets` <!-- entity: tflow.diagnostics.rx_packets --> | Same USB transport counter as Discovery |
+| `usb_errors` <!-- entity: tflow.diagnostics.usb_errors --> | Same USB transport counter as Discovery |
+| `queue_overflows` <!-- entity: tflow.diagnostics.queue_overflows --> | Same USB transport counter as Discovery |
+| `trace_drops` <!-- entity: tflow.diagnostics.trace_drops --> | Same USB transport counter as Discovery |
+| `bus_resets` <!-- entity: tflow.diagnostics.bus_resets --> | Same USB transport counter as Discovery |
+| `device_descriptors` <!-- entity: tflow.diagnostics.device_descriptors --> | Same USB transport counter as Discovery |
+| `configuration_descriptors` <!-- entity: tflow.diagnostics.configuration_descriptors --> | Same USB transport counter as Discovery |
+| `string_descriptors` <!-- entity: tflow.diagnostics.string_descriptors --> | Same USB transport counter as Discovery |
+| `get_line_coding` <!-- entity: tflow.diagnostics.get_line_coding --> | Same USB transport counter as Discovery |
+| `set_line_coding` <!-- entity: tflow.diagnostics.set_line_coding --> | Same USB transport counter as Discovery |
+| `set_control_line_state` <!-- entity: tflow.diagnostics.set_control_line_state --> | Same USB transport counter as Discovery |
+| `send_break` <!-- entity: tflow.diagnostics.send_break --> | Same USB transport counter as Discovery |
+| `valid_frames` <!-- entity: tflow.diagnostics.valid_frames --> | Structurally valid reconstructions; publication may be withheld after a fault |
+| `invalid_frames` <!-- entity: tflow.diagnostics.invalid_frames --> | Rejected structural/checksum candidates |
+| `truncated_frames` <!-- entity: tflow.diagnostics.truncated_frames --> | Abandoned partial reconstructions |
+| `report_age` <!-- entity: tflow.diagnostics.report_age --> | Age of last accepted report in seconds; unknown until first report |
+| `status` <!-- entity: tflow.diagnostics.status --> | Current reception state |
+| `capture_status` <!-- entity: tflow.diagnostics.capture_status --> | Cumulative USB capture health |
+| `usb_mounted` <!-- entity: tflow.diagnostics.usb_mounted --> | Current USB mounted and not suspended |
+| `data_available` <!-- entity: tflow.diagnostics.data_available --> | Fresh valid report; individual fields may be unknown |

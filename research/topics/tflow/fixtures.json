@@ -1,0 +1,14 @@
+[
+  {
+    "id": "python-example",
+    "source": "https://github.com/Neuvidor/Open-connect-box/blob/6205012a3b093ccdb9417776ef3fbc7bea4e4a3e/Software/Raspberry%20Pico%20W/uAldes/main.py",
+    "context": "example_serial_input, also present in YannDoublet be34eefb36d84473388cc78c8bd5c6ef037bf709; not an ESP32 capture; exact device unknown",
+    "hex": "33FF4C332600010198030000880000289503000000000000000000FF0000000056565600938BFF0300000000000000000081C72C0100000000B0DA38000000000040000000000000000000327A"
+  },
+  {
+    "id": "hacf-252",
+    "source": "https://forum.hacf.fr/t/passerelle-mqtt-chauffe-eau-aldes-b200-fan-t-flow-hygro/15188/252",
+    "context": "yanoooou, 2024-10-20; spontaneous USB report every 10 seconds; author later describes a collective model without integrated VMC; exact firmware unknown",
+    "hex": "33FF4C332600030196030000870000289F05000000000000000000FF000000004F4E4E009693FF03000000000000000000EA517E010000000074202F00000000002C0100000000000000003248"
+  }
+]

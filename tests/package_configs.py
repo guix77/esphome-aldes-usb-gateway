@@ -43,7 +43,7 @@ def prepare():
 def config(model, developer=False, zones=3):
     data = yaml.load((ROOT / f'{model}.yaml').read_text(), Loader=Loader)
     data['packages'] = {'gateway': f'__INCLUDE__packages/{model}.yaml'}
-    if model != 'aldes-discovery':
+    if model not in ('aldes-discovery', 'aldes-tflow'):
         data['substitutions']['zone_count'] = str(zones)
     if developer:
         data['packages']['developer'] = '__INCLUDE__packages/developer.yaml'

@@ -18,6 +18,17 @@ Community protocol research: djtef / TOUG, YannDoublet / Open-connect-box,
 saniho / aldes-bridge. Passive page observations #619: RD13.
 These acknowledgements do not imply their endorsement of this port.
 
+Experimental T.Flow mapping and example report are adapted from
+Yann DOUBLET / Open-connect-box, Copyright (c) 2025 Yann DOUBLET, MIT License,
+with decoding additions by Neuvidor / Open-connect-box.
+Reference commits: YannDoublet be34eefb36d84473388cc78c8bd5c6ef037bf709;
+Neuvidor 6205012a3b093ccdb9417776ef3fbc7bea4e4a3e.
+https://github.com/YannDoublet/Open-connect-box
+https://github.com/Neuvidor/Open-connect-box
+The C++ framer, passive adapter and validation are new implementations; no Pico
+networking, MQTT service, command encoder or STM32 firmware is linked.
+Preserve licenses/Open-connect-box-MIT.txt with derived mapping and fixtures.
+
 Third-party components retain their own copyrights and licenses.
 Original independent work: Copyright (c) 2026 Guillaume Duveau, MIT License.
 Upstream-derived files and vectors retain Apache-2.0; see

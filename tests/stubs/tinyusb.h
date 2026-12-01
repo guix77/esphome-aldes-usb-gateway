@@ -3,6 +3,7 @@
 #include "esp_err.h"
 #include "esp_timer.h"
 #include "device/usbd_pvt.h"
+#include <functional>
 constexpr int TINYUSB_PORT_FULL_SPEED_0=0;
 enum {TINYUSB_EVENT_ATTACHED,TINYUSB_EVENT_DETACHED,TINYUSB_EVENT_SUSPENDED,TINYUSB_EVENT_RESUMED};
 struct tinyusb_event_t {int id;uint8_t rhport;struct{bool remote_wakeup;}suspended;};
@@ -20,11 +21,13 @@ inline int fake_install_result{ESP_OK},fake_uninstall_result{ESP_OK};
 inline uint32_t fake_uninstall_delay_ms{0};
 inline int64_t fake_install_at{0},fake_uninstall_done_at{0};
 inline bool fake_mount_during_install{false};
+inline std::function<void()> fake_install_hook;
 inline int tinyusb_driver_install(const tinyusb_config_t *c) {
  fake_config=*c;fake_installs++;fake_install_at=esp_timer_get_time()/1000;
  if(fake_install_result!=ESP_OK)return fake_install_result;
  uint8_t n;usbd_app_driver_get_cb(&n)->init();
  if(fake_mount_during_install){tinyusb_event_t event{};event.id=TINYUSB_EVENT_ATTACHED;c->event_cb(&event,c->event_arg);}
+ if(fake_install_hook){auto hook=std::move(fake_install_hook);fake_install_hook=nullptr;hook();}
  return ESP_OK;
 }
 inline int tinyusb_driver_uninstall() {

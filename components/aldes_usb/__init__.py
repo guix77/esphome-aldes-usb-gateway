@@ -12,6 +12,9 @@ MULTI_CONF = False
 ns = cg.esphome_ns.namespace("aldes_usb")
 AldesUSB = ns.class_("AldesUSB", cg.Component)
 DiscoveryUSB = ns.class_("DiscoveryUSB", cg.Component)
+TFlowUSB = ns.class_("TFlowUSB", cg.Component)
+TFlowSensor = ns.class_("TFlowSensor", sensor.Sensor)
+TFlowTextSensor = ns.class_("TFlowTextSensor", text_sensor.TextSensor)
 ZoneClimate = ns.class_("ZoneClimate", climate.Climate)
 ModeSelect = ns.class_("ModeSelect", select.Select)
 VacationClearButton = ns.class_("VacationClearButton", button.Button)
@@ -218,10 +221,92 @@ DISCOVERY_SCHEMA = cv.All(cv.Schema({
 }).extend(cv.COMPONENT_SCHEMA), cv.only_on_esp32, cv.only_with_framework("esp-idf"),
     esp32.only_on_variant(supported=[esp32.VARIANT_ESP32S3]))
 
+# Order matches tflow::Field; units and classifications only where supported.
+TFLOW_SENSORS = {
+    "dhw_setpoint": ("°C", 1, "temperature", "measurement", False),
+    "hp_temperature": ("°C", 1, "temperature", "measurement", False),
+    "vmc_temperature": ("°C", 1, "temperature", "measurement", True),
+    "evaporator_temperature": ("°C", 1, "temperature", "measurement", False),
+    "dhw_top_temperature": ("°C", 1, "temperature", "measurement", False),
+    "dhw_bottom_temperature": ("°C", 1, "temperature", "measurement", False),
+    "hp_power": ("W", 0, "power", "measurement", False),
+    "state_raw": (None, 0, None, None, True),
+    "heating_mode_code": (None, 0, None, None, True),
+    "dhw_level_raw": (None, 0, None, None, True),
+    "counter_1_raw": (None, 0, None, None, True),
+    "counter_2_raw": (None, 0, None, None, True),
+    "off_peak_input_raw": (None, 0, None, None, True),
+    "comp_c": (None, 1, None, None, True),
+    "comp_r": (None, 1, None, None, True),
+    "dp_raw": (None, 0, None, None, True),
+    "ventilation_flow": (None, 0, None, None, True),
+    "ventilation_speed": ("rpm", 0, None, "measurement", True),
+    "vmc_energy": ("kWh", 3, "energy", None, True),
+    "hp_energy": ("kWh", 3, "energy", None, False),
+    "resistance_energy": ("kWh", 3, "energy", None, False),
+    "total_energy": ("kWh", 3, "energy", None, False),
+    "dhw_energy": ("kWh", 3, "energy", None, False),
+    "filter_wear": ("%", 0, None, "measurement", True),
+    "hp_active_raw": (None, 0, None, None, True),
+}
+TFLOW_FLAGS = ("resistance_request", "hp_request", "resistance_active", "hp_active")
+TFLOW_COUNTERS = (*DISCOVERY_SENSORS, "valid_frames", "invalid_frames", "truncated_frames", "report_age")
+
+def tflow_sensor_schema(spec):
+    unit, decimals, device_class, state_class, diagnostic = spec
+    args = {"accuracy_decimals": decimals}
+    if unit: args["unit_of_measurement"] = unit
+    if device_class: args["device_class"] = device_class
+    if state_class: args["state_class"] = state_class
+    if diagnostic: args["entity_category"] = "diagnostic"
+    return sensor.sensor_schema(TFlowSensor, **args)
+
+TFLOW_SCHEMA = cv.All(cv.Schema({
+    cv.GenerateID(): cv.declare_id(TFlowUSB),
+    cv.Required("profile"): cv.one_of("TFLOW", upper=True),
+    **{cv.Optional(k): tflow_sensor_schema(v) for k, v in TFLOW_SENSORS.items()},
+    **{cv.Optional(k): binary_sensor.binary_sensor_schema(entity_category="diagnostic") for k in TFLOW_FLAGS},
+    cv.Optional("software"): text_sensor.text_sensor_schema(TFlowTextSensor, entity_category="diagnostic"),
+    cv.Optional("diagnostics", default={}): cv.Schema({
+        **{cv.Optional(k): sensor.sensor_schema(accuracy_decimals=1 if k == "report_age" else 0,
+              **({"unit_of_measurement": "s"} if k == "report_age" else {}), entity_category="diagnostic")
+           for k in TFLOW_COUNTERS},
+        **{cv.Optional(k): text_sensor.text_sensor_schema(entity_category="diagnostic")
+           for k in ("status", "capture_status")},
+        **{cv.Optional(k): binary_sensor.binary_sensor_schema(entity_category="diagnostic")
+           for k in ("usb_mounted", "data_available")},
+    }),
+}).extend(cv.COMPONENT_SCHEMA), cv.only_on_esp32, cv.only_with_framework("esp-idf"),
+    esp32.only_on_variant(supported=[esp32.VARIANT_ESP32S3]))
+
+async def tflow_to_code(config):
+    cg.add_define("USE_ALDES_USB_TFLOW")
+    var = cg.new_Pvariable(config[CONF_ID])
+    await cg.register_component(var, config)
+    for index, key in enumerate(TFLOW_SENSORS):
+        if key in config:
+            cg.add(var.set_sensor(index, await sensor.new_sensor(config[key])))
+    for index, key in enumerate(TFLOW_FLAGS):
+        if key in config:
+            cg.add(var.set_flag(index, await binary_sensor.new_binary_sensor(config[key])))
+    if "software" in config:
+        cg.add(var.set_software(await text_sensor.new_text_sensor(config["software"])))
+    d = config["diagnostics"]
+    for index, key in enumerate(TFLOW_COUNTERS):
+        if key in d:
+            cg.add(var.set_counter(index, await sensor.new_sensor(d[key])))
+    for key in ("status", "capture_status"):
+        if key in d:
+            cg.add(getattr(var, "set_" + key)(await text_sensor.new_text_sensor(d[key])))
+    for key, setter in (("usb_mounted", "set_mounted"), ("data_available", "set_available")):
+        if key in d:
+            cg.add(getattr(var, setter)(await binary_sensor.new_binary_sensor(d[key])))
+    configure_usb_stack()
+
 def CONFIG_SCHEMA(config):
-    profile = cv.one_of("TONE", "DISCOVERY", upper=True)(config.get("profile", "TONE"))
+    profile = cv.one_of("TONE", "DISCOVERY", "TFLOW", upper=True)(config.get("profile", "TONE"))
     config = dict(config, profile=profile)
-    return (DISCOVERY_SCHEMA if profile == "DISCOVERY" else TONE_SCHEMA)(config)
+    return {"DISCOVERY": DISCOVERY_SCHEMA, "TFLOW": TFLOW_SCHEMA, "TONE": TONE_SCHEMA}[profile](config)
 
 async def discovery_to_code(config):
     cg.add_define("USE_ALDES_USB_DISCOVERY")
@@ -240,12 +325,12 @@ def final_validate(config):
     logger = fv.full_config.get().get("logger", {})
     if logger.get("hardware_uart") in ("USB_CDC", "USB_SERIAL_JTAG"):
         raise cv.Invalid("aldes_usb owns the native USB PHY: use logger.hardware_uart: UART0 (baud_rate: 0 for network-only logs)")
-    if config["profile"] == "DISCOVERY":
+    if config["profile"] in ("DISCOVERY", "TFLOW"):
         verbose = {"DEBUG", "VERBOSE", "VERY_VERBOSE"}
         if logger.get("level", "DEBUG") not in verbose or logger.get("initial_level", logger.get("level", "DEBUG")) not in verbose:
-            raise cv.Invalid("Discovery requires DEBUG or more verbose logging")
+            raise cv.Invalid(f"{config['profile']} requires DEBUG or more verbose logging")
         if logger.get("logs", {}).get("aldes_usb", "DEBUG") not in verbose:
-            raise cv.Invalid("Discovery requires DEBUG aldes_usb logs")
+            raise cv.Invalid(f"{config['profile']} requires DEBUG aldes_usb logs")
     for pin in (19, 20):
         if pins.PIN_SCHEMA_REGISTRY.get_count("esp32", "esp32", pin):
             raise cv.Invalid(f"GPIO{pin} is reserved for aldes_usb native USB D-/D+")
@@ -253,6 +338,9 @@ def final_validate(config):
 FINAL_VALIDATE_SCHEMA = final_validate
 
 async def to_code(config):
+    if config["profile"] == "TFLOW":
+        await tflow_to_code(config)
+        return
     if config["profile"] == "DISCOVERY":
         await discovery_to_code(config)
         return

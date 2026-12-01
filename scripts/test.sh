@@ -29,3 +29,16 @@ for DISCOVERY_FLAGS in "" "-DUSE_ALDES_USB_APPLICATION_TX -DUSE_ALDES_USB_DISCOV
   "$ROOT/build/tests/discovery"
 done
 python3 -B "$ROOT/tests/test_discovery_export.py"
+"${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+  -I "$ROOT/components/aldes_usb" "$ROOT/components/aldes_usb/tflow_protocol.cpp" \
+  "$ROOT/tests/test_tflow_protocol.cpp" -o "$ROOT/build/tests/tflow_protocol"
+"$ROOT/build/tests/tflow_protocol"
+python3 -B "$ROOT/tests/test_tflow_vectors.py"
+for TFLOW_FLAGS in "-DUSE_ALDES_USB_TFLOW" "-DUSE_ALDES_USB_TFLOW -DUSE_ALDES_USB_APPLICATION_TX"; do
+  "${CXX:-c++}" $TFLOW_FLAGS -std=c++17 -Wall -Wextra -Werror -Wno-missing-field-initializers -g -fsanitize=address,undefined \
+    -I "$ROOT/tests/stubs" -I "$ROOT/components/aldes_usb" \
+    "$ROOT/components/aldes_usb/usb_transport.cpp" "$ROOT/components/aldes_usb/usb_diagnostics.cpp" \
+    "$ROOT/components/aldes_usb/tflow_protocol.cpp" "$ROOT/components/aldes_usb/tflow.cpp" \
+    "$ROOT/tests/test_tflow.cpp" -o "$ROOT/build/tests/tflow"
+  "$ROOT/build/tests/tflow"
+done
