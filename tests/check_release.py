@@ -102,7 +102,11 @@ for name in ('README.md','README.fr.md','README.es.md','README.pt.md','README.it
     require('<div align="center">\n\n[![Buy Me a Coffee]' in body, f'{name}: centered funding badge')
     require('Buy_Me_a_Coffee-FFDD00?' in body, f'{name}: funding badge style')
     require(len(sections) == 6, f'{name}: entry point hierarchy')
-    navigation = [body.find('docs/installation.md#'+anchor) for anchor in ('web-installation', 'adoption-into-esphome', 'esphome-packages-installation')]
+    navigation = [body.find(target) for target in (
+        'https://guix77.github.io/esphome-aldes-usb-gateway/',
+        'docs/installation.md#adoption-into-esphome',
+        'docs/installation.md#esphome-packages-installation',
+    )]
     require(all(position >= 0 for position in navigation) and navigation == sorted(navigation), f'{name}: installation navigation order')
     links = set(re.findall(r'\]\(([^)]+)\)',body))
     if readme_links is None: readme_links = links
