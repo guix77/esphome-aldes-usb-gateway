@@ -11,7 +11,7 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('directory',type=Path,nargs='?',default=ROOT/'build/web-site')
 args=parser.parse_args()
 output=args.directory
-variants={f'{model}-{zones}' for model in ('aldes-tone-air','aldes-tone-aquaair') for zones in range(7)}
+variants={f'{model}-{zones}' for model in ('aldes-tone-air','aldes-tone-aquaair') for zones in range(1, 7)}
 assert {p.parent.name for p in (output/'firmware').glob('*/manifest.json')} == variants
 for variant in sorted(variants):
     path=output/'firmware'/variant/'manifest.json'
@@ -37,4 +37,4 @@ assert (output/'licenses/dependencies/ESPHome-LICENSE').is_file()
 assert (output/'licenses/dependencies/ESP-IDF-LICENSE').is_file()
 for site_file in ('index.html', 'site.js', 'translations.js'):
     assert (output/site_file).read_bytes()==(ROOT/'site'/site_file).read_bytes(), site_file
-print('PASS: fourteen Web manifests, factory/OTA image correspondence, checksums, source hashes, notices and current site')
+print('PASS: twelve Web manifests, factory/OTA image correspondence, checksums, source hashes, notices and current site')

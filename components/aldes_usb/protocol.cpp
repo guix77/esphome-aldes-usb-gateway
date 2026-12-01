@@ -112,8 +112,12 @@ bool decode21(const Frame &f, Report21 &out) {
     out.candidate_valid[i] = raw != 0xFFFF && raw != 0;
   }
   out.departure = le32(p + 5); out.return_date = le32(p + 9); out.clock = le32(p + 77);
-  out.unknown_sensor_75_76 = le16(p + 75);
-  out.unknown_sensor_83 = p[83];
+  for (size_t i = 0; i < 4; i++) {
+    out.unknown_words[i] = le16(p + 25 + i * 2);
+    out.unknown_words[i + 4] = le16(p + 65 + i * 2);
+  }
+  out.unknown_75_76 = le16(p + 75);
+  out.unknown_83 = p[83];
   out.air = p[81]; out.ecs = p[82]; out.ecs_level = p[73];
   return true;
 }

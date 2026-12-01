@@ -31,7 +31,7 @@ for label, model, developer, zones in cases:
     generated = (ROOT / 'build/compile-validation/src/main.cpp').read_text()
     registrations = '\n'.join(line for line in generated.splitlines() if 'App.register_' in line)
     assert ('ESPHOME_PSTR("Debug K1' in registrations) == developer
-    for name in ('Top version', 'Program A schedule', 'Outside temperature', 'Unknown sensor 83', 'Refresh system information'):
+    for name in ('Top version', 'Program A schedule', 'Outside temperature', 'Unknown 83', 'Refresh system information'):
         assert (f'ESPHOME_PSTR("{name}")' in registrations) == developer, name
     if model in ('aldes-discovery', 'aldes-tflow'):
         cls = 'TFlowUSB' if model == 'aldes-tflow' else 'DiscoveryUSB'

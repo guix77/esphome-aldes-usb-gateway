@@ -25,7 +25,7 @@ combine power supplies without checking the wiring.
 
 ## Web installation
 
-The Web installer provides standard AIR and AquaAIR firmware for 0–6 configured
+The Web installer provides standard AIR and AquaAIR firmware for 1–6 configured
 thermostats. It does not automatically detect the model or the number of zones.
 You need Chrome or Edge on a computer and Home Assistant **2026.11 or newer**;
 ESPHome Device Builder and the command line are not required.
@@ -127,7 +127,7 @@ notes and install the compiled configuration through Device Builder or native OT
 If changing the API key, update the Home Assistant connection accordingly. To
 return to stock firmware, reinstall the chosen Web variant and recheck provisioning.
 
-Adoption YAML has automated configuration checks for all fourteen variants, but
+Adoption YAML has automated configuration checks for all twelve variants, but
 adoption and native OTA have not yet been qualified on hardware. See the
 [validation record](../research/validation/validation.md).
 

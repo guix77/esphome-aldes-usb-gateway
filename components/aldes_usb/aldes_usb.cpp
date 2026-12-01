@@ -1104,13 +1104,18 @@ void AldesUSB::publish_(uint32_t now) {
     if (r != nullptr && r->ecs_level <= 100) publish_changed(ecs_level_, float(r->ecs_level));
     else ecs_level_->invalidate();
   }
-  if (unknown_sensor_75_76_ != nullptr) {
-    if (r != nullptr) publish_changed(unknown_sensor_75_76_, float(r->unknown_sensor_75_76));
-    else unknown_sensor_75_76_->invalidate();
+  for (size_t i = 0; i < unknown_words_.size(); i++) {
+    if (unknown_words_[i] == nullptr) continue;
+    if (r != nullptr) publish_changed(unknown_words_[i], float(r->unknown_words[i]));
+    else unknown_words_[i]->invalidate();
   }
-  if (unknown_sensor_83_ != nullptr) {
-    if (r != nullptr) publish_changed(unknown_sensor_83_, float(r->unknown_sensor_83));
-    else unknown_sensor_83_->invalidate();
+  if (unknown_75_76_ != nullptr) {
+    if (r != nullptr) publish_changed(unknown_75_76_, float(r->unknown_75_76));
+    else unknown_75_76_->invalidate();
+  }
+  if (unknown_83_ != nullptr) {
+    if (r != nullptr) publish_changed(unknown_83_, float(r->unknown_83));
+    else unknown_83_->invalidate();
   }
   publish_timestamp_(pac_clock_, r != nullptr ? r->clock : 0);
   if(r) {publish_timestamp_(vacation_departure_,r->departure);publish_timestamp_(vacation_return_,r->return_date);}

@@ -95,7 +95,7 @@ python3 -B tests/test_adoption.py
 python3 -B tests/test_native_time.py
 ```
 
-The Web policy check resolves all fourteen model/zone variants. Entity tests check
+The Web policy check resolves all twelve model/zone variants. Entity tests check
 generated registrations; adoption tests resolve generated Device Builder YAML;
 the time test exercises ESPHome's calendar conversion implementation. These are
 software checks, not a browser flash, real adoption or hardware OTA test.
@@ -140,7 +140,7 @@ docker compose run --rm --entrypoint /bin/sh esphome -c \
   'python3 -B tests/compile_configs.py'
 ```
 
-For the complete Web release artifact check, build all fourteen variants and then
+For the complete Web release artifact check, build all twelve variants and then
 check the assembled site. This is substantially longer than schema validation:
 
 ```sh
@@ -229,7 +229,7 @@ checkout. It needs network access and a published tag matching `VERSION`; use th
 checkout corresponding to that tag. Package references, component source and
 release metadata must agree.
 
-`python3 -B scripts/build-web.py` compiles the fourteen variants and assembles a
+`python3 -B scripts/build-web.py` compiles the twelve variants and assembles a
 local site under ignored `build/web-site`; it does not upload to hardware. The Web
 release workflow builds the variants, verifies the assembled artifacts and deploys
 Pages on a version-tag push. Manual workflow dispatch creates artifacts without

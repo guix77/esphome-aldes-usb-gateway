@@ -38,8 +38,16 @@ AquaAIR and K4–K6 remain experimental even if an entity is enabled by default.
 | `air_mode` <!-- entity: air_mode --> | Global Air mode: Off, heating or cooling modes | Standard + developer; Normal; yes | P21; guarded mode change affects all zones. |
 | `ecs_mode` <!-- entity: ecs_mode --> | AquaAIR domestic hot water mode: Off / On / Boost | Standard + developer; Normal; yes | P21; guarded mode change; omitted from AIR packages. |
 | `ecs_level` <!-- entity: ecs_level --> | AquaAIR domestic hot water gauge; % | Standard + developer; Normal; yes | P21; not a temperature or measured volume. |
-| `unknown_sensor_75_76` <!-- entity: unknown_sensor_75_76 --> | Unidentified report 21 word; raw numeric value | Developer; Diagnostic; yes | P21; no unit or semantic label; see the report 21 research. |
-| `unknown_sensor_83` <!-- entity: unknown_sensor_83 --> | Unidentified report 21 byte; raw numeric value | Developer; Diagnostic; yes | P21; no semantic label or vent-position claim; see the report 21 research. |
+| `unknown_25_26` <!-- entity: unknown_25_26 --> | Unidentified report 21 word at offsets 25–26; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
+| `unknown_27_28` <!-- entity: unknown_27_28 --> | Unidentified report 21 word at offsets 27–28; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
+| `unknown_29_30` <!-- entity: unknown_29_30 --> | Unidentified report 21 word at offsets 29–30; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
+| `unknown_31_32` <!-- entity: unknown_31_32 --> | Unidentified report 21 word at offsets 31–32; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
+| `unknown_65_66` <!-- entity: unknown_65_66 --> | Unidentified report 21 word at offsets 65–66; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
+| `unknown_67_68` <!-- entity: unknown_67_68 --> | Unidentified report 21 word at offsets 67–68; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
+| `unknown_69_70` <!-- entity: unknown_69_70 --> | Unidentified report 21 word at offsets 69–70; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
+| `unknown_71_72` <!-- entity: unknown_71_72 --> | Unidentified report 21 word at offsets 71–72; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
+| `unknown_75_76` <!-- entity: unknown_75_76 --> | Unidentified report 21 word; raw numeric value | Developer; Diagnostic; yes | P21; no unit or semantic label; see the report 21 research. |
+| `unknown_83` <!-- entity: unknown_83 --> | Unidentified report 21 byte; raw numeric value | Developer; Diagnostic; yes | P21; no semantic label or vent-position claim; see the report 21 research. |
 | `pac_clock` <!-- entity: pac_clock --> | PAC local clock as UTC ISO8601 timestamp | Standard + developer; Diagnostic; yes | P21; requires time_id and a valid time source/timezone; invalid or nonexistent local dates are unavailable. Read-only. |
 | `vacation_departure` <!-- entity: vacation_departure --> | Vacation departure as UTC timestamp | Standard + developer; none; yes | Retained; zero or invalid field clears it. Requires time_id and a valid time source. |
 | `vacation_return` <!-- entity: vacation_return --> | Vacation return as UTC timestamp | Standard + developer; none; yes | Retained independently of departure; zero or invalid field clears it. Requires time_id and a valid time source. |
@@ -231,7 +239,7 @@ from NVS. A disconnected API independently makes them unavailable in HA.
 | `set_control_line_state` <!-- entity: discovery.set_control_line_state --> | USB driver: CDC SET_CONTROL_LINE_STATE requests; integer, no unit/device/statistical class | Session counter; Diagnostic, enabled; reset on firmware reboot, no lifetime-history claim |
 | `send_break` <!-- entity: discovery.send_break --> | USB driver: CDC SEND_BREAK requests; integer, no unit/device/statistical class | Session counter; Diagnostic, enabled; reset on firmware reboot, no lifetime-history claim |
 
-Raw payloads and boot replay are logs, not HA entities; see the [Discovery guide](discovery.md). Unknown K7–K10 words and report24 55–56 have no entities. Their hypotheses remain in the report byte maps.
+Raw payloads and boot replay are logs, not HA entities; see the [Discovery guide](discovery.md). The eight candidate report 21 words are exposed raw only in developer mode; report 24 bytes 55–56 have no entities. Their hypotheses remain in the report byte maps.
 
 ## Web firmware update
 

@@ -156,8 +156,9 @@ class AldesUSB : public Component {
   void set_ecs_level(ObservedSensor *ent) { ecs_level_ = ent; }
   void set_time_source(time::RealTimeClock *source) { time_source_ = source; }
   void set_pac_clock(ObservedTextSensor *sensor) { pac_clock_ = sensor; }
-  void set_unknown_sensor_75_76(ObservedSensor *sensor) { unknown_sensor_75_76_ = sensor; }
-  void set_unknown_sensor_83(ObservedSensor *sensor) { unknown_sensor_83_ = sensor; }
+  void set_unknown_word(uint8_t index, ObservedSensor *sensor) { unknown_words_[index] = sensor; }
+  void set_unknown_75_76(ObservedSensor *sensor) { unknown_75_76_ = sensor; }
+  void set_unknown_83(ObservedSensor *sensor) { unknown_83_ = sensor; }
   void set_vacation_departure(ObservedTextSensor *ent) { vacation_departure_ = ent; }
   void set_vacation_return(ObservedTextSensor *ent) { vacation_return_ = ent; }
   void set_diagnostic_sensor(uint8_t i, sensor::Sensor *ent) { diagnostic_sensors_[i] = ent; }
@@ -219,8 +220,9 @@ class AldesUSB : public Component {
   text_sensor::TextSensor *last_message_{nullptr};
   bool recovering_message_{false}, startup_message_{true}, connection_seen_{false};
   ObservedSensor *ecs_level_{nullptr};
-  ObservedSensor *unknown_sensor_75_76_{nullptr};
-  ObservedSensor *unknown_sensor_83_{nullptr};
+  std::array<ObservedSensor *, 8> unknown_words_{};
+  ObservedSensor *unknown_75_76_{nullptr};
+  ObservedSensor *unknown_83_{nullptr};
   ObservedTextSensor *vacation_departure_{nullptr}, *vacation_return_{nullptr}, *pac_clock_{nullptr};
   time::RealTimeClock *time_source_{nullptr};
   protocol::Framer framer_{};

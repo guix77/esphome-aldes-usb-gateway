@@ -80,6 +80,8 @@ for href in re.findall(r'href="([^"]+)"', site):
     if dest.is_file() and dest.suffix == '.md' and fragment:
         require(fragment in anchors(dest), f'site/index.html: missing anchor {href}')
 translations_source = (ROOT / 'site/translations.js').read_text()
+zone_select = re.search(r'<select id="zones">(.*?)</select>', site, re.S)
+require(zone_select is not None and re.findall(r'<option(?:\s+selected)?>(\d+)</option>', zone_select.group(1)) == list('123456'), 'Web zone selector must offer exactly 1–6 zones')
 translation_json = translations_source.split('export const translations = ', 1)[1].strip().removesuffix(';')
 translations = json.loads(translation_json)
 site_keys = set(re.findall(r'data-i18n="([^"]+)"', site)) | {'checking', 'unavailable', 'version'}

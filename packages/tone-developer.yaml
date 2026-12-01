@@ -89,10 +89,26 @@ aldes_usb:
       name: Dropped USB diagnostic traces
     bus_resets:
       name: USB bus resets
-  unknown_sensor_75_76:
-    name: Unknown sensor 75-76
-  unknown_sensor_83:
-    name: Unknown sensor 83
+  unknown_25_26:
+    name: Unknown 25-26
+  unknown_27_28:
+    name: Unknown 27-28
+  unknown_29_30:
+    name: Unknown 29-30
+  unknown_31_32:
+    name: Unknown 31-32
+  unknown_65_66:
+    name: Unknown 65-66
+  unknown_67_68:
+    name: Unknown 67-68
+  unknown_69_70:
+    name: Unknown 69-70
+  unknown_71_72:
+    name: Unknown 71-72
+  unknown_75_76:
+    name: Unknown 75-76
+  unknown_83:
+    name: Unknown 83
   temperature_limits_source:
     name: Temperature limits source
   effective_heating_min:

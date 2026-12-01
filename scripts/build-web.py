@@ -12,7 +12,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 URL = 'https://guix77.github.io/esphome-aldes-usb-gateway'
 VERSION = (ROOT / 'VERSION').read_text().strip()
-VARIANTS = [f'{model}-{zones}' for model in ('aldes-tone-air', 'aldes-tone-aquaair') for zones in range(7)]
+VARIANTS = [f'{model}-{zones}' for model in ('aldes-tone-air', 'aldes-tone-aquaair') for zones in range(1, 7)]
 
 def source_hashes():
     paths = [p for folder, pattern in [('components/aldes_usb','*'),('packages','*.yaml'),('firmware','*.yaml')]

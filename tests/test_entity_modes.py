@@ -26,7 +26,9 @@ for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
         if dev:
             assert all('disabled_by_default' not in line for line in entries.values())
         for name in ('Top version', 'Program A schedule', 'Outside temperature',
-                     'Unknown sensor 75-76', 'Unknown sensor 83', 'Refresh system information',
+                     'Unknown 25-26', 'Unknown 27-28', 'Unknown 29-30', 'Unknown 31-32',
+                     'Unknown 65-66', 'Unknown 67-68', 'Unknown 69-70', 'Unknown 71-72',
+                     'Unknown 75-76', 'Unknown 83', 'Refresh system information',
                      'Debug reconnect USB', 'Debug reset USB stack'):
             assert (name in entries) == dev, (model, mode, name)
         for name in ('Cooling cost', 'Heating cost', 'Total cost'):

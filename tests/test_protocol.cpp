@@ -94,6 +94,11 @@ static void test_framing() {
 static void test_decoding() {
   Report21 r; auto f = report(); assert(decode21(f, r));
   assert(r.setpoints[0] == 2200 && r.setpoints[5] == 2250 && r.candidates[0] == 1981 && r.ecs_level == 75);
+  const unsigned offsets[] = {25,27,29,31,65,67,69,71};
+  const uint16_t words[] = {0, 0xffff, 0x8000, 0x1234, 1, 0xff00, 0x00ff, 0xabcd};
+  for (size_t i = 0; i < 8; ++i) { f.bytes[offsets[i]] = words[i] & 255; f.bytes[offsets[i]+1] = words[i] >> 8; }
+  seal(f.bytes.data(), f.size); assert(decode21(f,r));
+  for (size_t i = 0; i < 8; ++i) assert(r.unknown_words[i] == words[i]);
   f.bytes[13] = f.bytes[14] = 0; f.bytes[53] = f.bytes[54] = 0xFF;
   f.bytes[55] = f.bytes[56] = 0; f.bytes[57] = 0x9C; f.bytes[58] = 0xFF;
   seal(f.bytes.data(), f.size); assert(decode21(f,r));

@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory(prefix='adoption-', dir=ROOT / 'build') as dire
     directory = Path(directory)
     (directory / 'secrets.yaml').write_text('wifi_ssid: validation\nwifi_password: validation-password\n')
     for model, expected in (('aldes-tone-air', 'TONE_AIR'), ('aldes-tone-aquaair', 'TONE_AQUAAIR')):
-        for zones in range(7):
+        for zones in range(1, 7):
             variant = f'{model}-{zones}'
             name = f'{variant}-a1b2c3'
             url = f'github://guix77/esphome-aldes-usb-gateway/firmware/{variant}.yaml@v{VERSION}'

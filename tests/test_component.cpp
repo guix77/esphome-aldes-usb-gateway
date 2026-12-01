@@ -1062,9 +1062,9 @@ static void test_air_probe_sensors() {
   }
  }
 }
-static void test_unknown_sensor_83() {
+static void test_unknown_83() {
  clean(); {Fixture f;f.gateway.set_developer_mode(false);ObservedSensor routing;
-  f.gateway.set_unknown_sensor_83(&routing);
+  f.gateway.set_unknown_83(&routing);
   const uint8_t values[]={0,1,2,3,4,5,6,255};
   for(unsigned i=0;i<8;i++) {
    auto r=frame();r.bytes[83]=values[i];seal(r.bytes.data(),r.size);receive(f.gateway,r,1100+i*1100);
@@ -1075,9 +1075,21 @@ static void test_unknown_sensor_83() {
   receive(f.gateway,frame(0x20),11100);assert(!routing.has_state());
  }
 }
+static void test_unknown_words() {
+ clean(); {Fixture f; ObservedSensor sensors[8];
+  for (unsigned i=0;i<8;i++) f.gateway.set_unknown_word(i,&sensors[i]);
+  auto r=frame(); const unsigned offsets[]={25,27,29,31,65,67,69,71};
+  const uint16_t words[]={0,65535,32768,4660,1,65280,255,43981};
+  for (unsigned i=0;i<8;i++) {r.bytes[offsets[i]]=words[i]&255;r.bytes[offsets[i]+1]=words[i]>>8;}
+  seal(r.bytes.data(),r.size);receive(f.gateway,r,1100);
+  for (unsigned i=0;i<8;i++) assert(sensors[i].has_state() && sensors[i].state==words[i]);
+  auto bad=r;bad.bytes[25]^=1;receive(f.gateway,bad,2200);
+  for (auto &sensor:sensors) assert(!sensor.has_state());
+ }
+}
 static void test_new_diagnostic_sensors() {
  clean(); {Fixture f;f.gateway.set_developer_mode(false);
-  ObservedSensor setback,peak,offpeak;f.gateway.set_unknown_sensor_75_76(&setback);
+  ObservedSensor setback,peak,offpeak;f.gateway.set_unknown_75_76(&setback);
   f.gateway.set_secondary_sensor(20,&peak);f.gateway.set_secondary_sensor(21,&offpeak);
   auto report=frame();report.bytes[75]=0xC8;report.bytes[76]=0;seal(report.bytes.data(),report.size);
   receive(f.gateway,report,1100);assert(setback.has_state() && std::fabs(setback.state-200.0f)<0.0001f);
@@ -1204,7 +1216,7 @@ int main(){
  test_manual_acquisition_retries();
  test_acquisition_stabilization_priority();
  test_monitoring_ten_minute_budget();
- test_requested_monitoring();test_data_policy_and_limits();test_automatic_secondary();test_startup_and_feedback();test_individual_off();test_individual_mode_compatibility();test_spontaneous_navigation_and_expiry();test_indoor_fan_speed();test_air_probe_sensors();test_unknown_sensor_83();test_new_diagnostic_sensors();test_debug_k1();test_developer_write_serialization();test_schedule_entities();test_optimistic_controls();test_optimistic_rollback();
+ test_requested_monitoring();test_data_policy_and_limits();test_automatic_secondary();test_startup_and_feedback();test_individual_off();test_individual_mode_compatibility();test_spontaneous_navigation_and_expiry();test_indoor_fan_speed();test_air_probe_sensors();test_unknown_83();test_unknown_words();test_new_diagnostic_sensors();test_debug_k1();test_developer_write_serialization();test_schedule_entities();test_optimistic_controls();test_optimistic_rollback();
  test_fast_write_partial_timeout();
  test_fast_successive_writes_and_status();
  test_diagnostic_classification_and_age_cadence();
