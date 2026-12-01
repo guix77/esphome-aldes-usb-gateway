@@ -33,8 +33,9 @@ for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
             assert 'disabled_by_default' not in entries[name]
         for name in ('Writes available', 'Last command result'):
             assert ('disabled_by_default' in entries[name]) == (not dev)
-        for name in ('Vacation departure', 'Vacation return', 'Clear vacation'):
-            assert 'category:config' in entries[name], entries[name]
+        for name in ('Vacation departure', 'Vacation return'):
+            assert 'category:config' not in entries[name], entries[name]
+        assert 'category:config' in entries['Clear vacation'], entries['Clear vacation']
         if mode == 'standard': standard[model] = entries
         if mode == 'distribution':
             entries.pop('Firmware update')
