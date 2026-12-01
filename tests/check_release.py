@@ -92,16 +92,16 @@ for language, values in translations.items():
 navigation = [site.find('docs/installation.md#'+anchor) for anchor in ('web-installation', 'adoption-into-esphome', 'esphome-packages-installation')]
 require(all(position >= 0 for position in navigation) and navigation == sorted(navigation), 'Site installation navigation must follow Web, adoption, packages')
 require(all((ROOT/name).exists() for name in ('README.md','README.fr.md','README.es.md','README.pt.md','README.it.md')), 'Five first-level READMEs required')
-# Keep the five user entry points aligned and the funding badge above hardware.
+# Keep the five user entry points aligned and the funding badge in the contribution section.
 readme_links = None
 for name in ('README.md','README.fr.md','README.es.md','README.pt.md','README.it.md'):
     body = (ROOT/name).read_text()
     badge = re.search(r'\[!\[Buy Me a Coffee\]\(https://img\.shields\.io/[^)]+\)\]\(https://buymeacoffee\.com/guix77\)', body)
-    first_section = body.find('\n## ')
-    require(badge is not None and 0 < badge.start() < first_section, f'{name}: funding badge position')
+    sections = list(re.finditer(r'^## ', body, re.M))
+    require(badge is not None and sections and sections[-1].start() < badge.start(), f'{name}: funding badge position')
     require('<div align="center">\n\n[![Buy Me a Coffee]' in body, f'{name}: centered funding badge')
     require('Buy_Me_a_Coffee-FFDD00?' in body, f'{name}: funding badge style')
-    require(len(re.findall(r'^## ',body,re.M)) == 5, f'{name}: entry point hierarchy')
+    require(len(sections) == 6, f'{name}: entry point hierarchy')
     navigation = [body.find('docs/installation.md#'+anchor) for anchor in ('web-installation', 'adoption-into-esphome', 'esphome-packages-installation')]
     require(all(position >= 0 for position in navigation) and navigation == sorted(navigation), f'{name}: installation navigation order')
     links = set(re.findall(r'\]\(([^)]+)\)',body))
