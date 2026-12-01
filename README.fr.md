@@ -22,11 +22,15 @@ Il vous faut une **[ESP32-S3 DevKitC-1 équipée du module WROOM-1 N16R8](https:
 - **T.One AquaAIR :** expérimental. Le refroidissement et K4–K6 ne disposent pas non plus d’une validation matérielle équivalente.
 - **Autres équipements Aldes, dont T.Flow :** exploration possible avec Discovery ; aucun pilotage annoncé.
 
-Voir la [compatibilité détaillée](docs/compatibility.md).
+Discovery a reçu des trames et fourni ses diagnostics sur la T.One AIR de référence ; les autres modèles restent à explorer.
+
+Voir le [dossier de validation matérielle](research/validation/validation.md).
 
 ## Installation
 
-L’installation se fait depuis un ordinateur avec Chrome ou Edge, sans ESPHome Device Builder ni ligne de commande. Home Assistant 2026.11 ou ultérieur est nécessaire.
+[Guide d’installation Web](docs/installation.md#web-installation) · [Adopter dans ESPHome](docs/installation.md#adoption-into-esphome) · [Installer avec les packages ESPHome](docs/installation.md#esphome-packages-installation)
+
+Pour l’installation Web, utilisez un ordinateur avec Chrome ou Edge, sans ESPHome Device Builder ni ligne de commande. Home Assistant 2026.11 ou ultérieur est nécessaire.
 
 1. Laissez la PAC débranchée de la carte. Reliez l’ordinateur au port **COM** (USB/UART) de la carte conseillée.
 2. Ouvrez l’[installateur Web](https://guix77.github.io/esphome-aldes-usb-gateway/), choisissez AIR ou AquaAIR et le nombre de thermostats configurés.
@@ -37,15 +41,19 @@ L’installation se fait depuis un ordinateur avec Chrome ou Edge, sans ESPHome 
 
 C’est actuellement la seule procédure connue qui garantit un état initial correct de l’hôte USB de la PAC. Les mises à jour suivantes se font en OTA depuis Home Assistant, sans éteindre la PAC ni répéter cette procédure.
 
-Ne combinez pas plusieurs alimentations sans vérifier le câblage. Voir les [précautions d’alimentation](docs/hardware-validation.md#usb-and-power). En cas de difficulté ou pour réinstaller, consultez le [guide Web détaillé](docs/web-installation.md).
+Ne combinez pas plusieurs alimentations sans vérifier le câblage. Voir les [précautions d’alimentation](docs/troubleshooting.md#usb-connections-and-power). En cas de difficulté ou pour réinstaller, consultez le [guide Web détaillé](docs/installation.md#web-installation).
 
 ## Utilisation et mises à jour
 
 Le firmware Web permet les commandes utilisateur, les températures de zone, le mode Air, les informations et l’annulation des vacances, ainsi que les consommations et coûts fournis par la PAC. Les relevés énergétiques sont demandés toutes les 15 minutes. Les coûts sont des estimations de la PAC, pas des factures historiques.
 
+AquaAIR expose également le mode et le niveau d’eau chaude sanitaire ; sa prise en charge reste expérimentale.
+
 Les commandes sont activées avec les protections du contrôleur. Le firmware Web ne propose ni outils développeur, ni acquisitions techniques avancées, ni modification temporaire automatique de K1.
 
-Installez les mises à jour proposées par l’entité **Firmware update** dans Home Assistant. Elles conservent le modèle, le nombre de zones, le Wi-Fi et la clé API. Si la passerelle est occupée, attendez avant de réessayer. Pour changer de modèle ou de nombre de zones, utilisez à nouveau l’installateur Web.
+Installez les mises à jour proposées par l’entité **Firmware update** dans Home Assistant. Elles conservent le modèle, le nombre de zones, le Wi-Fi et la clé API. La mise à jour ne vérifie pas les opérations en cours : attendez la fin des commandes et acquisitions avant de la lancer. Pour changer de modèle ou de nombre de zones, utilisez à nouveau l’installateur Web.
+
+Consultez le [guide d’utilisation](docs/usage.md) pour les commandes et les données au quotidien.
 
 ## Usage avancé et développement
 
@@ -57,4 +65,4 @@ Pour personnaliser votre appareil et accéder à des fonctionnalités supplémen
 
 Les contributions et observations sont bienvenues. Voir les [contributions](CONTRIBUTING.md), le [changelog](CHANGELOG.md) et l’[index documentaire](docs/README.md).
 
-Travail original sous MIT, Copyright (c) 2026 Guillaume Duveau. Les éléments issus de travaux Apache-2.0 conservent leur licence et leurs attributions : [LICENSE](LICENSE), [NOTICE](NOTICE), [crédits et références](docs/references.md).
+Travail original sous MIT, Copyright (c) 2026 Guillaume Duveau. Les éléments issus de travaux Apache-2.0 conservent leur licence et leurs attributions : [LICENSE](LICENSE), [NOTICE](NOTICE), [crédits et références](research/sources.md).

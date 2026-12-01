@@ -1,3 +1,6 @@
+# This configuration is intended for project development and testing.
+# For user installations using ESPHome packages, use the reference
+# configurations provided in the firmware/ directory.
 # Local six-zone model. Use an ignored *.local.yaml for personal changes.
 substitutions:
   component_source:

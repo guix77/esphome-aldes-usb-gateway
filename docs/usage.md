@@ -1,0 +1,183 @@
+# Using the gateway
+
+This guide covers the standard T.One AIR and AquaAIR entities in Home Assistant,
+whether the gateway was installed from the browser or with ESPHome. Entity names
+can differ if you renamed or customized them. The optional developer package adds
+[technical readings and actions](#technical-readings-and-actions).
+
+Before using a control, check that the gateway is online, **USB mounted** and
+**Data available** indicate a connection and received data, and the zone readings
+are current. These diagnostics are on the gateway's device page under **Settings →
+Devices & services → ESPHome**. If the device or its readings are unavailable, see
+the [hardware checks](troubleshooting.md).
+
+## Zones and global air mode
+
+Each configured thermostat has a climate entity and, in the standard packages, a
+separate PAC temperature sensor. The climate shows the current temperature, the
+requested temperature and an Off, Heat or Cool mode. Its current temperature is
+normally the PAC's zone reading; an ESPHome configuration can instead use an
+[external sensor](configuration.md#select-zones-and-an-external-temperature-sensor).
+
+Use **Global air mode** to choose the mode for the whole installation: Off,
+heating comfort, eco or program A/B, or cooling comfort, boost or program C/D.
+Only select modes your equipment supports. Changing it affects all zones; it is
+not a per-room setting. An individual climate follows the global heating or
+cooling mode. Home Assistant may display both Heat and Cool as choices, but a
+request that conflicts with the current global mode is refused rather than changing
+the whole installation. Select the appropriate global mode first.
+
+To change a room's target, select its climate entity and set a temperature in
+0.5 °C steps. Requests outside the current effective limits are refused. Change
+the zone mode and target separately; a combined request is refused. A climate's
+mode and target do not tell you whether a damper is physically open or whether the
+PAC is actively heating or cooling that room.
+
+### Stop and restart one zone
+
+Choose **Off** on the zone's climate entity. This stops that individual zone without
+changing **Global air mode** or the other zones' settings. While it is individually
+off, its displayed target is the last valid nonzero target remembered by the
+gateway, if one is available; it is not a request for a room temperature of 0 °C.
+
+To turn the zone back on:
+
+1. Check that the global air mode is in the desired heating or cooling mode.
+2. Select the matching **Heat** or **Cool** mode on the zone. The gateway requests
+   its remembered target if that target is still within the current limits.
+3. Wait for confirmation, then adjust the target separately if needed.
+
+If there is no remembered target, set a suitable temperature on the physical
+thermostat and wait for the gateway to observe it before trying again. If the
+remembered target is outside the current limits, set a valid target on the
+thermostat. A change of global mode does not automatically reactivate a zone that
+was individually stopped. Global Off also makes climates display Off, but does not
+by itself mean each zone was individually stopped.
+
+The gateway keeps a confirmed nonzero target for each zone so a deliberate
+reactivation can restore it. A sudden loss of power can lose a recent saved value;
+renaming a climate can affect its saved target. No target is sent automatically
+when the gateway restarts.
+
+## Domestic hot water on AquaAIR
+
+The standard AquaAIR configuration provides **DHW mode** and **DHW level**.
+Use **DHW mode** to select **Off**, **On** or **Boost** for domestic hot water.
+The request follows the same confirmation and availability rules as other controls;
+check **Last message** after making a change. The displayed mode may change before
+the PAC confirms it.
+
+**DHW level** is the PAC-reported hot-water gauge as a percentage. It is not a
+water temperature or a measured volume of hot water available. The mode and gauge
+need current PAC data and can become unavailable if communication is interrupted.
+The gateway does not provide a domestic-hot-water temperature setting. The AquaAIR
+implementation, including these controls, has not received equivalent hardware
+validation to the reference AIR installation.
+
+## Check the result of a command
+
+The gateway accepts one ordinary command at a time. It can refuse a request when
+the connection or current PAC data is unavailable, the requested mode or target is
+invalid, or another operation is in progress. Consult **Last message** on the
+gateway's device page for human-readable feedback: it identifies the request and
+can explain a refusal or report a connection or acquisition event. It shows the
+latest relevant message, which can later be replaced by another event.
+
+An accepted target or mode may appear immediately in Home Assistant while the
+gateway waits for delivery and confirmation. This display is provisional:
+
+- **Request accepted** or **Sent** means the operation is in progress.
+- **Change confirmed** means a later PAC report matched the requested setting.
+- **Not sent** means the request was refused or could not be submitted; read the
+  message, correct the cause and retry when appropriate.
+- **Sent but not confirmed** or **Delivery uncertain** means the result is
+  unknown. Check the physical thermostat or PAC interface before requesting another
+  change. The gateway does not automatically retry ordinary settings.
+
+For a more detailed view of the current or most recent transaction, consult
+**Last command result**. It is a diagnostic entity disabled by default in the
+standard configuration; enable it on the device's entity page if needed. The
+developer package enables it by default, subject to existing Home Assistant entity
+settings. Its status codes include `usb_pending` (waiting for delivery),
+`awaiting_readback` (delivered, waiting for confirmation),
+`confirmed_by_readback`, `rejected`, `unconfirmed_no_retry` and
+`delivery_unknown_no_retry`. These are transaction states, not explanations of
+connection or acquisition events. A new request can change the displayed result.
+
+If a command fails or times out, the provisional display is rolled back to the
+last observed value when available. Do not treat the initial display change as
+confirmation. A later external change through the PAC or another controller can
+still change the setting after confirmation.
+
+## Energy and costs
+
+The standard gateway exposes PAC-provided heating, cooling and total energy and
+cost values; AquaAIR additionally exposes domestic hot water energy and cost.
+The standard packages request energy data every 15 minutes. A request can be delayed
+by other activity, so this interval is not a guarantee of an exact update time.
+
+Energy values are cumulative PAC readings. Costs are PAC estimates and can change
+when tariffs change, including decreasing; they are not historical bills. A total
+may remain visible after communication is interrupted: it is the last received
+value, not proof of a current connection. Home Assistant's history and retention
+are controlled by Home Assistant; the gateway does not delete that history.
+
+## Vacation dates and device clock
+
+**Vacation departure** and **Vacation return** show the dates received from the
+PAC. They are read-only and can retain the last observed values during a connection
+interruption. Use **Clear vacation** only when you want to clear both dates on the
+PAC. It is a command subject to the same availability and confirmation rules as
+other settings. Creating or editing vacation dates is not supported by the gateway.
+
+**Device clock** shows the PAC's reported clock; it does not set or synchronize
+it. The configured timezone must match the PAC's local clock for clock and vacation
+dates to be interpreted correctly. See the [installation guide](installation.md)
+and [timezone configuration](configuration.md#usb-and-timezone-constraints).
+
+## Understand missing or retained readings
+
+Live zone temperatures, targets and modes become unavailable when the gateway no
+longer has sufficiently fresh and trusted PAC data. A temporary change while the
+gateway requests energy or technical data can also make them unavailable until
+normal observations resume. An external temperature sensor follows its own source.
+
+Energy, cost and vacation values may instead retain the last valid observation
+across a PAC disconnection or report change. These retained values are not restored
+from the gateway after its restart; they appear again after new PAC data arrives.
+Home Assistant may still show its own previous history. Use the connection
+diagnostics alongside retained values when deciding whether information is current.
+
+## Technical readings and actions
+
+The optional [developer package](configuration.md#developer-package) adds system
+information, tariffs, limits, schedules, technical measurements and acquisition
+buttons. These additions are intended for a user who understands their effect on
+the installation. They are not included in the standard Web firmware. Technical
+measurements require the corresponding PAC data and can become unavailable when
+monitoring ends; retained configuration values may instead show the last reading.
+
+The developer actions can request system information, tariffs and limits, weekly
+schedules or technical monitoring. Monitor **Last message** for progress and use
+**Resume normal operation** to request an early return. A request can be refused,
+produce only partial data or temporarily make normal controls unavailable; a
+return is attempted, not guaranteed by the PAC.
+
+On AIR, an acquisition may need a temporary 0.5 °C change to K1 to return to
+normal operation, followed by restoration of its original target. The gateway
+checks the observed state before doing so. If the result or restoration is
+uncertain, inspect K1 on the physical thermostat or PAC interface before another
+operation. Automatic temporary return is not supported on AquaAIR. Periodic
+technical acquisition is off by default; enabling it can cause repeated temporary
+K1 changes. Read the [acquisition architecture](architecture.md#acquisition-and-return-to-normal-operation) before enabling
+or using these features.
+
+## Hardware validation limits
+
+Standard AIR zone readings and selected controls have been checked on one
+installation with three thermostats. Individual Off and restore were checked on K1
+in heating, including a software restart. Cooling, K4–K6 and AquaAIR have not had
+equivalent hardware validation. The technical acquisition and K1 return behavior
+has software tests and owner-reported AIR observations; this does not establish
+behavior for every installation. See [compatibility](../README.md#hardware-and-compatibility) and the
+[validation record](../research/validation/validation.md) for their scope.

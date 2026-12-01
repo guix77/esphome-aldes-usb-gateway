@@ -22,11 +22,15 @@ You need an **[ESP32-S3 DevKitC-1 with a WROOM-1 N16R8 module](https://www.amazo
 - **T.One AquaAIR:** experimental. Cooling and K4–K6 also lack equivalent hardware validation.
 - **Other Aldes equipment, including T.Flow:** exploration with Discovery; no control support claimed.
 
-See [detailed compatibility](docs/compatibility.md).
+Discovery has received frames and reported diagnostics on the reference AIR; other models remain to be explored.
+
+See the [hardware validation record](research/validation/validation.md).
 
 ## Installation
 
-Install from a computer using Chrome or Edge, without ESPHome Device Builder or command-line tools. Home Assistant 2026.11 or newer is required.
+[Web installation guide](docs/installation.md#web-installation) · [Adopt into ESPHome](docs/installation.md#adoption-into-esphome) · [Install with ESPHome packages](docs/installation.md#esphome-packages-installation)
+
+For Web installation, use a computer with Chrome or Edge; ESPHome Device Builder and command-line tools are not required. Home Assistant 2026.11 or newer is required.
 
 1. Leave the PAC disconnected from the board. Connect your computer to the recommended board’s **COM** port (USB/UART).
 2. Open the [Web installer](https://guix77.github.io/esphome-aldes-usb-gateway/), select AIR or AquaAIR and the number of configured thermostats.
@@ -37,15 +41,19 @@ Install from a computer using Chrome or Edge, without ESPHome Device Builder or 
 
 This is currently the only known procedure that ensures a correct initial state of the PAC’s USB host. Subsequent firmware updates use OTA from Home Assistant; switching off the PAC and repeating this procedure are not necessary.
 
-Do not combine power supplies without checking the wiring. See the [power precautions](docs/hardware-validation.md#usb-and-power). For troubleshooting or reinstallation, see the [detailed Web guide](docs/web-installation.md).
+Do not combine power supplies without checking the wiring. See the [power precautions](docs/troubleshooting.md#usb-connections-and-power). For troubleshooting or reinstallation, see the [detailed Web guide](docs/installation.md#web-installation).
 
 ## Use and updates
 
 Web firmware provides user controls, zone temperatures, Air mode, vacation information and cancellation, plus PAC-provided energy and cost readings. Energy readings are requested every 15 minutes. Costs are PAC estimates, not historical bills.
 
+AquaAIR also exposes domestic hot water mode and level; its support remains experimental.
+
 Controls are enabled with the controller’s safety checks. Web firmware includes no developer tools, advanced technical acquisitions or automatic temporary K1 changes.
 
-Install offered updates through the **Firmware update** entity in Home Assistant. They preserve model, zone count, Wi-Fi and API key. If the gateway is busy, wait before trying again. To change model or zone count, use the Web installer again.
+Install offered updates through the **Firmware update** entity in Home Assistant. They preserve model, zone count, Wi-Fi and API key. The updater does not check for an ongoing operation; wait until commands and acquisitions are complete before updating. To change model or zone count, use the Web installer again.
+
+See the [usage guide](docs/usage.md) for daily controls and readings.
 
 ## Advanced use and development
 
@@ -57,4 +65,4 @@ For device customisation and additional features, including experimental feature
 
 Contributions and observations are welcome. See [contributing](CONTRIBUTING.md), the [changelog](CHANGELOG.md) and the [documentation index](docs/README.md).
 
-Original work: MIT, Copyright (c) 2026 Guillaume Duveau. Material derived from Apache-2.0 work retains its license and attribution: [LICENSE](LICENSE), [NOTICE](NOTICE), [credits and references](docs/references.md).
+Original work: MIT, Copyright (c) 2026 Guillaume Duveau. Material derived from Apache-2.0 work retains its license and attribution: [LICENSE](LICENSE), [NOTICE](NOTICE), [credits and references](research/sources.md).

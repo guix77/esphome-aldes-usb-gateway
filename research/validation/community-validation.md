@@ -17,10 +17,10 @@ The experimental K1 ±0.5 °C buttons require fresh evidence
 and effective limits. Leave all navigation/write tools unused during passive tests;
 also disable energy polling explicitly when a no-TX capture is required.
 
-Before connecting or testing, see [hardware validation](../../docs/hardware-validation.md).
+Before connecting or testing, see [hardware validation](../../docs/troubleshooting.md).
 Offsets below are zero-based within complete frames, including the header.
 Detailed evidence, protocol limitations and already attempted sequences are in
-[protocol.md](../../docs/protocol.md), the [report 0x21 audit](../reports/0x21.md),
+[protocol.md](../reports/README.md), the [report 0x21 audit](../reports/0x21.md),
 the [report 0x24 audit](../reports/0x24.md), and
 [capture notes](../captures/README.md). Do not infer a successful setting change
 from USB delivery alone: record an independent observation and valid readback.
@@ -51,7 +51,7 @@ from USB delivery alone: record an independent observation and valid readback.
 | **P1 / advanced** | **AIR/AquaAIR with IHM technical readouts.** `0x24` 37–38 does not directly equal IHM fan target (275 vs 290, then 282 vs 290). Fields 69–76 are strongly related but lack a validated physical meaning; 75–76 does not track compressor outlet on AIR. | Compare natural changes in actual/target fan speed, airflow, static pressure, compressor outlet, current and EEV1. Seek independent variation to distinguish correlated fields. No additional numeric sensor is justified by a single equality. | Contemporaneous full `0x24`, separately labeled IHM targets/measurements, units, polling intervals and multiple operating points. Include failed matches and unchanged fields. |
 | **P2 / advanced** | **AIR and AquaAIR with known probes/options.** 47/49/57/65 contain `60 F0` (signed −4000) in all 70 local complete frames. 61/63 take three coupled values satisfying `S16LE(61) = 23 × S16LE(63) + 1226`. | Compare probe-equipped variants and naturally varying data to distinguish absent-probe markers from actual measurements and related representations. Do not interpret 61/63 as physical negative temperatures or add a universal −40 filter to unknown fields. | Model/options, probe presence, complete valid frames and independent IHM readings. For linked fields, retain all bytes and test both grouped and separate encodings. |
 | **P2 / easy–advanced** | **T.One with IHM duration/defrost readouts.** Compressor ON/OFF time, defrost, protection and outdoor-unit fault are not mapped in `0x24`. Numerous zero fields do not identify any one of them. | Observe natural start/stop or defrost and record the displayed duration format and units. Do not provoke a protection or fault for validation. | Timestamped IHM sequence, complete reports, exact state encoding and duration units, before/during/after a natural transition. |
-| **P3 / advanced** | **Any variant exposing `0x20`, `0x22`, `0x25`, `0x27` or `0x28`.** Fields and historical-period interpretations remain incomplete. | Compare known IHM settings, versions and energy data with passive or already validated captures; investigate one change at a time. | Full frames, checksums, source report, IHM values, timing and provenance; see [protocol layouts](../../docs/protocol.md). |
+| **P3 / advanced** | **Any variant exposing `0x20`, `0x22`, `0x25`, `0x27` or `0x28`.** Fields and historical-period interpretations remain incomplete. | Compare known IHM settings, versions and energy data with passive or already validated captures; investigate one change at a time. | Full frames, checksums, source report, IHM values, timing and provenance; see [protocol layouts](../reports/README.md). |
 
 ## Local 0x24 findings and Home Assistant evidence limits
 
@@ -103,7 +103,7 @@ No polling additions, register writes or test modes are requested by this audit.
 
 | Priority / difficulty | Equipment and current evidence | Hypothesis and proposed validation | Useful evidence |
 |---|---|---|---|
-| **P1 / advanced** | **T.One systems able to observe `0x24`.** Two real K1 setpoint changes via USB returned to `0x21` on the reference AIR; a spontaneous return also occurred after about 13 min 40 s. ACKs and USB resets were not reliable. | Find a reproducible, non-intrusive return that does not change thermal settings. The setpoint change is an experimental workaround, not an official navigation command. Review [previous trials](../../docs/protocol.md#observations-de-navigation-sur-la-tone-air) before designing a new one. | Continuous timestamped TX/RX including the starting page, delivery and every valid/rejected/interrupted frame, independently observed settings, duration and outcome. A negative result needs a defined observation window. |
+| **P1 / advanced** | **T.One systems able to observe `0x24`.** Two real K1 setpoint changes via USB returned to `0x21` on the reference AIR; a spontaneous return also occurred after about 13 min 40 s. ACKs and USB resets were not reliable. | Find a reproducible, non-intrusive return that does not change thermal settings. The setpoint change is an experimental workaround, not an official navigation command. Review [previous trials](../topics/report-transitions/README.md#observations-de-navigation-sur-la-tone-air) before designing a new one. | Continuous timestamped TX/RX including the starting page, delivery and every valid/rejected/interrupted frame, independently observed settings, duration and outcome. A negative result needs a defined observation window. |
 | **P1 / advanced** | **Multiple T.One installations.** Automatic `0x21 → 0x26 → 0x21` energy cycles were validated locally; guarded AIR K1 return has owner-reported confirmation, while a neutral deterministic `0x24` exit remains unknown. | Compare documented, already validated secondary-report sequences across versions, always following reports actually received. Record starting and final state, without assuming the next page. | Full timeline and raw TX/RX, initial/final report and settings, equipment/version, timeouts, interruptions and any recovery. Distinguish submission, USB delivery and readback. |
 
 ## How to submit a useful result

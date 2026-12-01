@@ -1,3 +1,6 @@
+# This configuration is intended for project development and testing.
+# For user installations using ESPHome packages, use the reference
+# configurations provided in the firmware/ directory.
 # Discovery observes the existing Connect Box USB device personality; no model support implied.
 substitutions:
   component_source:

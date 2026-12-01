@@ -1,233 +1,236 @@
-# Technical analysis and architecture
+# Architecture and operating invariants
 
-Current application acquisition: see [automatic acquisition](automatic-acquisition.md).
-Current primitive tools and opt-in USB instrumentation: see [development](development.md).
-The historical research notes below describe the original design; the automatic
-controller now owns secondary/energy excursions and a durable K1 return journal.
-Hardware observations are maintained in [validation](../research/validation/validation.md).
+This document describes the current component and the constraints that changes
+must preserve. For installation and user-visible behavior, see [installation](installation.md)
+and [usage](usage.md). For byte-level mappings, observations and their evidence,
+start with the [protocol research guide](../research/reports/README.md).
 
-Research and first software validation: 24 November 2026. No ESP32 or PAC was
-connected during development. The target installation is a T.One AIR with
-three outlets; component configuration permits any documented K1–K6 subset.
-Pinned sources and links are listed in [references](references.md).
+## System boundaries
 
-## Why a custom class driver
+The PAC is the USB host. An ESP32-S3 acts as the Connect Box USB device, decodes
+the PAC's messages and exposes observations and controls through ESPHome's native
+API. Home Assistant is an API client; it is not in the USB data path. USB startup,
+reception and command handling do not depend on a Home Assistant connection or log
+subscriber. The reference board uses ESP-IDF and owns native USB on GPIO19/20;
+serial flashing uses the separate USB/UART connection.
 
-The working Pico firmware supplies literal descriptors and an application class
-driver through `usbd_app_driver_get_cb()`, with `CFG_TUD_CDC=0`. Its USB identity
-is the captured STM32 ConnectBox, not a generic composite CDC device:
+The component has two mutually exclusive build-time profiles:
 
-| Property | Observed value |
+| Profile | Adapter | Responsibility |
+|---|---|---|
+| `TONE` | `AldesUSB` | T.One AIR/AquaAIR session, decoding, entities, commands, acquisition and bounded recovery. Model selection is explicit. |
+| `DISCOVERY` | `DiscoveryUSB` | Raw transport observation and diagnostics for exploring other equipment. It does not instantiate the T.One session or application controls. |
+
+Both profiles share the USB transport and device descriptors. Discovery does not
+provide automatic model detection or establish compatibility with another device.
+See [Discovery](discovery.md) for capture and export behavior.
+
+```text
+PAC USB host
+    ↕ native USB
+TinyUSB class driver and bounded event queues       shared transport
+    ↕
+T.One session and controller  OR  Discovery adapter build-time selection
+    ↕                                   ↕
+ESPHome entities / native API       ESPHome diagnostics and capture logs
+    ↕
+Home Assistant
+```
+
+Key implementation files:
+
+| File | Role |
 |---|---|
-| VID / PID | `0483:5740` |
-| bcdUSB / bcdDevice | `0200` / `0200` |
-| Device class/subclass/protocol | `02 / 02 / 00` |
-| Configuration | 67 bytes, two interfaces, no IAD, `C0`, 100 mA |
-| Interface0 | CDC control `02/02/01`, notification `82`, interrupt8, interval16 |
-| Interface1 | CDC data `0A`, OUT01 bulk64, IN81 bulk64 |
-| Strings | `STMicroelectronics`, `STM32 Virtual ComPort`, `00000000001A`, lang0409 |
-| GET_LINE_CODING | seven zero bytes |
+| `components/aldes_usb/__init__.py` | ESPHome schemas, validation, entity registration, build flags and USB dependencies. |
+| `usb_descriptors.h`, `usb_transport.cpp` | USB identity, class driver, transport, event and trace queues. |
+| `protocol.h`, `protocol.cpp`, `secondary.h`, `schedule_format.h` | T.One framing, decoding, command construction and session state. |
+| `aldes_usb.h`, `aldes_usb.cpp` | ESPHome adapter, entity publication, acquisition, persistence and recovery. |
+| `discovery.h`, `discovery.cpp`, `usb_diagnostics.cpp` | Discovery adapter and shared USB diagnostics. |
+| `packages/`, `firmware/` | Reusable configurations and published model/zone variants. |
 
-SET_LINE_CODING receives seven bytes into a separate buffer, leaving the GET
-reply unchanged. SET_CONTROL_LINE_STATE and SEND_BREAK complete their status
-stage. Other class requests stall. Standard requests stay in TinyUSB's USB
-core. The notification endpoint is opened but no speculative notifications
-are emitted. Bulk IN needs no DTR gate.
+Paths in the table are relative to the repository's `components/aldes_usb/`
+directory except where a top-level directory is named. See [development](development.md)
+for building and testing.
 
-Both interfaces are opened separately. Without an IAD and with built-in CDC
-disabled, consuming both in one `open()` can leave interface1 unassociated in
-TinyUSB's interface-to-driver map. The upstream code explicitly documents this
-otherwise silent control-request stall.
+## USB transport and ownership
 
-## What failed, and what is not established
+The component uses ESP-IDF's `esp_tinyusb` and a custom application class driver.
+The USB descriptors and CDC behavior reproduce the expected device personality;
+the generic ESPHome USB components do not provide all required identity and class
+behavior. TinyUSB owns standard control handling, PHY and task lifecycle; the
+project supplies its class callbacks and application transport. It does not fork
+the ESPHome or TinyUSB stack. The driver opens the control and data interfaces
+separately so both are associated with the class driver. The implementation and
+the [USB investigation](../research/topics/usb-enumeration/README.md) provide the
+descriptor details and evidence.
 
-The evidence does not establish that all earlier ESP32 failures had one cause.
-No controlled ESP32 A/B capture is available in the reviewed references.
+The TinyUSB callback copies received packets and transport events into a bounded
+32-entry queue and rearms reception. It does not run the application parser,
+ESPHome callbacks, network logging or persistent storage. The ESPHome loop drains
+events, processes frames, advances the controller and publishes entities. USB IN
+submission is deferred to the USB task; only one transfer owns its staging buffer.
+USB tracing uses a separate bounded queue, so losing diagnostic traces does not
+itself invalidate received PAC data.
 
-| Finding | Evidence and implication |
-|---|---|
-| Standard CDC has a different initial line coding | Pico driver analysis and installed TinyUSB `cdc_device.c`: default 115200/8N1 vs the captured seven zeros. A concrete incompatibility; necessity of zeros is not independently proven by this port. |
-| Standard descriptors differ | Pico descriptor source and HACF #505: generic macros add an IAD and use a different device class. Identity fidelity is justified; it is not proof that every difference independently prevents enumeration. |
-| A 3-second TX timeout was too short | HACF #587 records USB completion after 13.587 s; #589 records4.860 s/4.250 s. An established cause of premature cancellation on the Pico. Retain90 s; do not confuse host polling delay with firmware malfunction. |
-| USB receipt is not application success | #594 reports an acknowledged group write without visible change, while individual masked writes worked. A new matching state is required. |
-| `41 21` is not a safe poll | #589 and upstream REPRODUCTION/VALIDATION describe a return to Hello, including truncated page 25. Use it only to enter an explicitly enabled, bounded technical excursion; never as a periodic 21 poll. |
-| Framing assumptions were incomplete | Pico firmware's FA-only counter misses local FF-FD21; upstream Python raw reader accepts both. The embedded framer follows the latter. Header-like energy payload bytes are not independent reports. |
-| A guessed CRC was wrong | The CRC8-DARC hypothesis fits one Hello but not the112-byte public22; additive complement fits both. The public22 capture is a regression fixture here. |
-| Host enumeration can depend on PAC boot | Issue #3 reports an AquaAIR that did not enumerate on hotplug but did after a power cycle. This is installation-specific, not a rule for all PACs. |
-| Cable/power problems exist | HACF #612 reports a cable working on PC but not PAC. Supply current and ESP32 Wi-Fi peaks remain a hardware question; firmware cannot prove one-cable reliability. |
-| Other pages are not safe periodic telemetry | RD13 #619 reports startup-only data and page 4A lockups while trying to refresh. Automatic traversal is now explicitly opt-in; see the acquisition guide for guards and limits. |
+Events carry a receive timestamp and USB generation. A reset changes the generation:
+old events and deferred sends cannot authorize new-session actions. Queue loss,
+receive errors, invalid frames and disconnects invalidate the relevant session
+evidence. A suspended device is treated as unmounted. Timers use the same monotonic
+millisecond clock as receive events and use rollover-safe unsigned differences.
 
-An ESP32 standard-CDC attempt can additionally collide with the native console,
-USB host component or pin usage. Those are architectural conflicts verified
-against the installed source, not retroactively established explanations of
-other people's failures. Earlier forum summaries also describe speculative
-Modbus/pong exchanges; successful USB transfer did not make them a validated
-initialization sequence. No such commands enter this implementation.
+For Discovery, application transmission is disabled at both transport submission
+and deferred submission. `USE_ALDES_USB_DISCOVERY` overrides the T.One transmission
+define. Standard USB enumeration and class-control responses still occur; Discovery
+is an emulated device, not a passive electrical tap. It preserves packet boundaries
+and observed old-generation events in capture output and does not load T.One
+recovery or restoration journals.
 
-## ESPHome and ESP-IDF reuse
+## Framing, reports and session state
 
-The installed ESPHome is 2026.11.0. Its `tinyusb` component uses
-`espressif/esp_tinyusb`2.2.1 and the default IDF task configuration. The class is
-`final`; its descriptor setters cannot configure all required device-class and
-version bytes, and its final validation requires a built-in class component.
-`usb_cdc_acm` wraps the built-in CDC class and ring-buffer UART path; changing
-line coding callbacks does not replace the initial GET response.
+The T.One framer assembles USB packets into bounded application frames. It checks
+signature, declared length, terminator and additive checksum before decoding. A
+short packet or zero-length packet ends a USB transfer: an incomplete frame is
+discarded at that boundary. Incomplete frames also expire after 1.5 seconds. The
+framer handles a new valid frame at a packet boundary without treating arbitrary
+header-like bytes inside an invalid payload as a separate observation.
 
-Consequently this component reuses **esp_tinyusb directly**, including PHY
-initialization, its FreeRTOS task, descriptor/string callbacks, USB core, DWC2
-driver and shutdown API. It does not fork or patch ESPHome, IDF or TinyUSB.
-The small class driver is adapted from the working Pico implementation.
-The wrapper is pinned to 2.2.1 and TinyUSB to 0.21.0~6, the versions actually
-resolved by the installed build. The four-argument Pico transfer call becomes
-the five-argument API in this TinyUSB revision (`is_isr=false`).
+`Session` holds real observations, the active report, write readiness and the
+current transaction. Report `0x21` supplies the ordinary zone and mode state;
+other reports supply energy and optional technical data. A mounted bus alone is
+not enough to authorize writes. A current, trusted `0x21`, transport readiness,
+healthy persistence, valid mode and limits, and absence of conflicting work are
+also required. Detailed report layouts and confidence levels belong in
+[research/reports](../research/reports/README.md), not in a second mapping here.
 
-The class driver owns the native USB PHY on GPIO19/20. YAML validation rejects
-USB host, native tinyusb/CDC/keyboard components, USB console backends and
-explicit use of those pins. `logger.hardware_uart: UART0`, `baud_rate: 0`
-keeps network logging available without a native USB console. No USB-serial
-JTAG console is needed or enabled by the example.
+At a clean startup, a fresh `0x21` can establish write readiness. After a genuine
+fault, fresh observations must re-establish stability; the recovery path uses three
+valid `0x21` reports. Normal navigation on a stabilized connection and an
+acquisition departure have their own readiness checks. `Data available` reports
+recent valid traffic, while `Writes available` also includes the write and
+transport guards; neither should be substituted for the other.
 
-USB is installed at ESPHome BUS setup priority, before Wi-Fi association.
-Unlike the Pico's blocking CYW43 initialization, the ESP32 USB worker can run
-independently of later ESPHome setup and network activity. Association, API
-clients and log readers have no role in receiving or decoding PAC data.
-Exact enumeration timing still requires a hardware capture.
+## Settings transactions
 
-## Small ownership model
+One controller arbitrates ordinary settings, recovery, acquisitions, manual
+controls and K1 restoration. It does not queue or automatically replay ordinary
+user settings. Commands are constructed for the requested field and admitted
+only against current state. The settings path distinguishes:
 
-1. **TinyUSB task:** owns class-driver endpoints and transfer staging. OUT64
-   completion copies into a 32-entry FreeRTOS queue and immediately rearms OUT.
-   No parser, logger, NVS write or ESPHome callback runs there. Buffers are
-   static, aligned internal data; settings fit in one 88-byte IN transfer.
-2. **ESPHome loop:** drains packets with their receive time and bus generation,
-   validates frames, runs the pure session state machine, publishes entities
-   and commits bounded-recovery reservations. IN submission is deferred to the
-   USB task with `usbd_defer_func`; only one request owns its buffer at a time.
-3. **Pure C++ protocol:** has no ESP-IDF or ESPHome dependency. Command builders,
-   framing, report layouts and state transitions are tested on the host under
-   ASan/UBSan. The actual class-driver source is also compiled with a fake HAL.
+1. **USB pending:** the command is admitted and awaits USB completion, with a
+   90-second delivery deadline.
+2. **Awaiting readback:** USB completion is not application confirmation. A newer
+   matching `0x21` after delivery is required, with a 60-second readback deadline.
+3. **Confirmed or uncertain:** a matching report confirms the setting; timeout,
+   transport failure or disconnect can leave it unconfirmed or delivery unknown.
+   No ordinary setting is automatically resent.
 
-Bus reset changes the generation; old packets and deferred sends cannot become
-new-session data. Queue loss or RX errors discard buffered packets and
-invalidate observations. Bad framing/checksum invalidates the current session
-until new complete reports rebuild confidence. Suspend is treated as unmounted
-because a bus-powered board without VBUS monitoring may otherwise retain a
-misleading mounted state after cable removal. Electrical detach detection is
-still part of hardware qualification.
+The adapter may project an accepted target or mode into the affected climate or
+select while the transaction is pending. This is presentation only: real reports
+remain separate and alone govern admission, limits and confirmation. Failure or
+expiry publishes the real observation or a cached rollback, then normal freshness
+rules apply. Sensor measurements are not optimistic. **Last message** provides
+human-readable feedback; **Last command result** exposes transaction status.
 
-## Timing and guards
+Zone Off uses the zone's special zero setting. Reactivation is an explicit request
+to restore a confirmed nonzero target saved in ESPHome preferences, subject to
+current mode and limits. It never sends a target at boot. An incompatible global
+mode, missing memory or an out-of-range target causes refusal. Preferences can be
+flushed later, so a software restart test does not establish abrupt-power-loss
+durability.
 
-| Bound | Rationale |
-|---|---|
-| Short USB packet/ZLP ends a transfer | Incomplete frames are discarded; they cannot swallow the next complete report. |
-| 1.5 s incomplete-frame expiry | Conservative resynchronization boundary, matching the upstream freshness guard for recovery; not a new PAC timing specification. USB packets of one transfer should arrive much closer together. |
-| 60 s report freshness | Upstream reader bound, retained independently of logging/network. |
-| Write readiness | One fresh 21 at clean startup; three after genuine faults; one after normal navigation on a stabilized connection. Acquisition departure still requires three. |
-| 90 s USB receipt | Upstream experimentally justified host polling allowance, no resubmission. |
-| 60 s readback after receipt | Up to three nominal20 s report cycles; timeout means unconfirmed, never an optimistic success. Needs measurement on this target. |
-| No fixed45 s cooldown | That was an observation/UI guard. A serialized request remains pending until post-delivery matching readback or expiry. Removing it does not shorten USB or freshness guards. |
-| Recovery on a page at most 1.5 s old | Retains upstream send guard; uses actual RX timestamp, not a log-file timestamp. |
-| Five controls per episode, ten/hour, ten-minute episode | Only 20/25/26/27/28 can reserve one attempt each. Three 21 reports finish the episode; unknown pages/failures stop recovery. |
-| USB restart after 30 s, at most three per hour | Counterpart of usbguard; restarts an explicitly stopped stack, not a running but quiet PAC. No settings or recovery frame is replayed. |
+## Acquisition and return to normal operation
 
-Recovery masks, attempt counts and USB restart counts are committed to NVS
-before transmission/restart. They survive reset. No trusted clock is assumed:
-restored hourly counts are held for a full hour of new uptime. An unfinished
-episode found at boot is blocked: its previous ten-minute deadline cannot be
-verified. Three fresh 21 reports can clear that episode; rebooting cannot extend
-it. Hourly counters reset after one uninterrupted hour, but that does not clear
-an unfinished blocked episode. Already-reserved pages remain used.
-This conservative behavior can require intervention; it prevents reboot loops
-from becoming a blind navigation retry mechanism. NVS failure disables TX.
+T.One packages request energy at a 15-minute interval. Technical reports are
+available through developer actions; periodic technical acquisition is opt-in.
+The controller follows the report actually received rather than assuming an ACK
+selects a specific destination. It serializes navigation with ordinary settings
+and limits manual access to six controls or six minutes. Technical monitoring has
+a configurable duration and attempts a return; the PAC's response is not
+guaranteed. See [technical readings](usage.md#technical-readings-and-actions) for
+the exposed actions.
 
-User settings are intentionally never persisted as a desired state or queue.
-Ordinary user settings are never reconciled. Only the explicit temporary K1 return has a durable restoration journal. The authenticated
-ESPHome API replaces TCP AUTH/ARM/SEND/STOP: a validated API action authorizes
-one bounded send, and the request is consumed immediately. The Pico's TCP
-arm expiry and monotonically increasing transport IDs are not retained as a
-second remote protocol because there is no companion connection to police.
+A manual request can wait up to six minutes for a stable `0x21` before departure;
+it needs three valid reports and the shared five-second ACK spacing. Setting
+requests can cancel a waiting acquisition when safe. Navigation uses at most six
+controls or six minutes, and each ACK has a 90-second USB delivery and 180-second
+observation deadline. The energy excursion has a 180-second overall limit and
+stops on an unexpected page. These are client limits, not PAC timing guarantees.
 
-The adapter maintains a presentation-only cache of the last valid observed
-setpoints and Air/ECS modes. One shared control-display projection overlays the
-accepted command during USB_PENDING and AWAITING_READBACK. It is applied only to
-the affected native climate/select publications, never to Session::report or any
-protocol input. Measurements and diagnostics retain their actual availability.
-Terminal transactions publish their real readback or cached rollback immediately,
-before recovery can start another transaction. Subsequent publications resume the
-normal freshness rules, including unavailability when no current report exists.
-The cache and requested display are volatile and never authorize transmission.
+Technical monitoring starts its configurable 1–60 minute interval on the first
+valid `0x24`. An exit attempt follows the interval or an explicit resume request;
+the 90-second exit-initiation window does not override the transaction and journal
+guards. Periodic technical polling is opt-in and can cause frequent real K1
+changes: a 15-minute interval allows up to 96 variations plus 96 restorations per
+day. Acquisition results can be partial and the return is not guaranteed.
 
-On timeout or a transfer error, the component uninstalls TinyUSB. The wrapper
-stops its task, calls `tusb_deinit()` and destroys the PHY, removing pending
-controller data. Clearing a software busy flag alone would be unsafe. A failed
-shutdown is fatal to the component and requires physical investigation. Even
-a successful cancellation cannot undo partial receipt; its result stays
-`delivery_unknown_no_retry`.
+An AIR technical excursion may require a temporary K1 variation to return to
+ordinary observations. Before submission, the controller requires suitable
+current K1, global mode, effective limits, transport and persistence, and commits
+the original and temporary targets to a journal. It rechecks evidence after the
+commit. Restoration is conditional on fresh observations still matching the
+temporary target and mode; a different observed target is preserved. An uncertain
+already-submitted restoration is not blindly replayed, including after reboot.
+The protocol has no conditional write, so an external change during transmission
+or to the exact temporary value cannot always be distinguished. AquaAIR automatic
+temporary return is not supported.
 
-## Validation limits
+## Availability and persistence
 
-The design initially had no ESP32/PAC proof. Subsequent AIR hardware trials are
-recorded in [validation](../research/validation/validation.md); the [compatibility matrix](compatibility.md)
-is the current statement of support. AquaAIR, cooling, K4–K6, other boards and
-arbitrary electrical/power-loss behaviour are not inferred from AIR success.
-The implementation favors an observable blocked state over an invented fallback.
+Live zone, mode, clock and technical readings depend on the appropriate current
+report, freshness and trusted USB session. For `0x21` and `0x24`, freshness is
+60 seconds; technical values also become unavailable on exit. Energy, costs,
+vacation dates and selected configuration observations retain their last valid
+value across page changes and connection loss while the gateway runs. They are
+not restored from Home Assistant history after a gateway restart. The
+[entity catalogue](entities.md) lists the detailed publication rules.
 
-Protocol timing in the adapter uses esp_timer_get_time()/1000, matching the RX
-event clock rather than assuming ESPHome millis() has the same origin. Expiry
-and publication sample after RX draining; no pre-drain snapshot may age newly
-received records. All intervals retain uint32 modulo subtraction for rollover.
+`Data available` uses 100 seconds for the slower report `0x20` and 60 seconds
+for other reports; it is not the write-readiness predicate. Observed PAC limits
+are persisted only when a configured identity and model bind them; YAML fallbacks
+and built-in limits are not cached as observations. ESPHome preferences can defer
+flushing remembered climate targets. `0x24` measurements and retained energy,
+cost, date, schedule and tariff values are not periodically stored in device flash.
 
-Manual developer USB stack resets do not consume the persisted automatic USB
-restart budget. They require an idle component, healthy persistence and no
-automatic restart waiting, and have a five-second volatile cooldown between
-accepted requests. Application-page recovery reservations remain unchanged.
+Persistent data has distinct purposes:
 
-## Acquisition controller invariants
+- Confirmed nonzero zone targets support explicit individual reactivation.
+- Coherent PAC temperature limits may be cached only with the configured
+  `pac_identity` and model; it is an installer-provided identity, not automatic
+  serial verification. Effective limits use PAC observations, the bound cache,
+  YAML fallbacks and built-in limits in that order.
+- Recovery and USB restart reservations limit retries across restarts. An
+  unfinished recovery episode cannot be extended by rebooting.
+- The K1 journal supports constrained reconciliation of a temporary return; it is
+  not a persistent desired-state queue.
 
-The existing adapter owns the shared acquisition phase, deadlines, observed-page
-navigation, monitoring and durable K1 return. It intentionally retains its tested
-structure for v0.1.0. Protocol complexity includes uncertain ACK destinations,
-slow host polling, hybrid reports and distinguishing USB receipt from application
-readback. Its implementation uses coupled adapter state because all traffic must
-share transport ownership, NVS reservations and current evidence.
+Home Assistant Recorder manages its own history. The component does not delete it
+or periodically persist raw telemetry as a replacement for Recorder. Wi-Fi and API
+credentials are managed by ESPHome separately from the Aldes controller data.
 
-- Receive events drain before deadlines, eligibility and deferred submission.
-- One ordinary write/ACK/acquisition/return owns the transport; requests are consumed once.
-- A generation change invalidates old observations and deferred work.
-- Acquisition follows the report actually received, with bounded access budgets.
-- A fresh 24 and mode/limits authorize K1 return; the journal commits before TX.
-- Restoration requires matching current temporary value and mode; external changes win.
-- An uncertain restoration is never a blind settings retry, including after reboot.
-- Live 24 publication ends immediately on exit; retained counters/configuration use different rules.
+## Recovery and update boundaries
 
-The [acquisition guide](automatic-acquisition.md) and [entity data policy](data-policy.md)
-provide the current transitions, bounds and failure behaviour. Pure protocol tests
-and adapter tests with a fake USB/preferences environment provide regression
-coverage without turning hardware observations into simulated proof.
+Automatic application recovery is limited to fresh reports `0x20`, `0x25`, `0x26`,
+`0x27` and `0x28`, with durable reservations before sending: at most one per page,
+five per episode, ten per hour and a ten-minute episode limit. Unsupported pages, stale evidence, persistence failure or a
+transport fault block the relevant action. After an uncertain transfer, the
+component stops the USB stack rather than clearing only a software busy flag. A
+bounded restart can follow; it never replays the uncertain setting. A failed stack
+shutdown marks the component failed. Manual developer reset has a separate
+cooldown and does not consume the automatic restart budget.
 
-## Compilation-time adapter selection
+The Web firmware's HTTP update entity is provided by ESPHome's updater, outside
+the Aldes command arbiter. It does **not** check for an active command,
+acquisition or K1 restoration. A restart during an operation can leave its result
+uncertain; the K1 journal remains subject to the reconciliation rules above.
+Native OTA and manual restart likewise must not be assumed to serialize with Aldes
+operations.
 
-`profile: TONE` (default) instantiates the existing AIR/AquaAIR adapter, with its
-session, pure protocol and unchanged acquisition/restoration controller.
-`profile: DISCOVERY` instantiates `DiscoveryUSB`, which consumes transport events
-without linking its behaviour to a PAC report. Only one component instance and
-one event/trace consumer are allowed. No runtime protocol registry or equipment
-autodetection is introduced.
+## Verification boundaries
 
-Transport implementation and descriptors remain shared. The trace-formatting
-function formerly inside AldesUSB is now a shared helper; its content and bounded
-USB instrumentation remain available to T.One. T.One's raw-frame logging and
-tracing gates are unchanged. Discovery always enables transport instrumentation.
-
-Application transmission is fail-closed at compile time: T.One code generation
-explicitly defines `USE_ALDES_USB_APPLICATION_TX`; without it `usb::submit` and
-its deferred callback refuse. `USE_ALDES_USB_DISCOVERY` always overrides that
-permission. This lock has no runtime setter and survives USB stop/start/reset.
-Enumeration/control EP0 responses remain available. Discovery has no T.One NVS
-load, command API, framer, acquisition or K1 reconciliation path.
-
-RX events already carry timestamp, generation and up to64 raw payload bytes.
-Discovery logs them directly, retaining queued old generations and invalid
-application data instead of applying T.One's conservative gap/generation filters.
-Neither adapter logs or parses inside the timing-sensitive USB callback.
-See [Discovery capture limits and export](discovery.md).
+Native tests exercise protocol/session behavior, the USB driver and the ESPHome
+adapter with test doubles. Schema, package and firmware build checks cover the
+configuration boundaries; see [development checks](development.md#checks-without-device-access).
+These tests establish behavior within their simulated or build scope, not physical
+USB timing, power behavior or compatibility on every PAC. Hardware observations
+and their limits are recorded in [compatibility](../README.md#hardware-and-compatibility) and
+[research validation](../research/validation/validation.md).

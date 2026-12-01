@@ -22,11 +22,15 @@ Dediquei centenas de horas de trabalho e investi em material para este projeto e
 - **T.One AquaAIR:** experimental. O arrefecimento e K4–K6 também não têm validação física equivalente.
 - **Outros equipamentos Aldes, incluindo T.Flow:** exploração com Discovery; sem suporte de controlo anunciado.
 
-Consulte a [compatibilidade detalhada](docs/compatibility.md).
+O Discovery recebeu tramas e apresentou diagnósticos na instalação AIR de referência; os outros modelos continuam por explorar.
+
+Consulte o [registo de validação física](research/validation/validation.md).
 
 ## Instalação
 
-Instale a partir de um computador com Chrome ou Edge, sem ESPHome Device Builder ou ferramentas de linha de comandos. É necessário Home Assistant 2026.11 ou posterior.
+[Guia de instalação Web](docs/installation.md#web-installation) · [Adotar no ESPHome](docs/installation.md#adoption-into-esphome) · [Instalar com pacotes ESPHome](docs/installation.md#esphome-packages-installation)
+
+Para a instalação Web, utilize um computador com Chrome ou Edge, sem ESPHome Device Builder ou ferramentas de linha de comandos. É necessário Home Assistant 2026.11 ou posterior.
 
 1. Mantenha a bomba desligada da placa. Ligue o computador à porta **COM** (USB/UART) da placa recomendada.
 2. Abra o [instalador Web](https://guix77.github.io/esphome-aldes-usb-gateway/), escolha AIR ou AquaAIR e o número de termóstatos configurados.
@@ -37,15 +41,19 @@ Instale a partir de um computador com Chrome ou Edge, sem ESPHome Device Builder
 
 Este é atualmente o único procedimento conhecido que garante um estado inicial correto do anfitrião USB da bomba. As atualizações seguintes são feitas por OTA pelo Home Assistant, sem desligar a bomba nem repetir este procedimento.
 
-Não combine fontes de alimentação sem verificar a cablagem. Consulte as [precauções de alimentação](docs/hardware-validation.md#usb-and-power). Para resolver problemas ou reinstalar, consulte o [guia Web detalhado](docs/web-installation.md).
+Não combine fontes de alimentação sem verificar a cablagem. Consulte as [precauções de alimentação](docs/troubleshooting.md#usb-connections-and-power). Para resolver problemas ou reinstalar, consulte o [guia Web detalhado](docs/installation.md#web-installation).
 
 ## Utilização e atualizações
 
 O firmware Web disponibiliza comandos de utilizador, temperaturas das zonas, modo Air, informações e cancelamento de férias, além das leituras de energia e custos da bomba. As leituras energéticas são pedidas a cada 15 minutos. Os custos são estimativas da bomba, não faturas históricas.
 
+AquaAIR também disponibiliza o modo e o nível de água quente sanitária; o suporte continua experimental.
+
 Os comandos estão ativados com as proteções do controlador. O firmware Web não inclui ferramentas de desenvolvimento, aquisições técnicas avançadas nem alterações temporárias automáticas de K1.
 
-Instale as atualizações propostas pela entidade **Firmware update** no Home Assistant. Conservam o modelo, o número de zonas, o Wi-Fi e a chave API. Se a gateway estiver ocupada, aguarde antes de tentar novamente. Para mudar de modelo ou de número de zonas, utilize novamente o instalador Web.
+Instale as atualizações propostas pela entidade **Firmware update** no Home Assistant. Conservam o modelo, o número de zonas, o Wi-Fi e a chave API. A atualização não verifica operações em curso; aguarde pelo fim dos comandos e aquisições antes de a iniciar. Para mudar de modelo ou de número de zonas, utilize novamente o instalador Web.
+
+Consulte o [guia de utilização](docs/usage.md) para comandos e dados do dia a dia.
 
 ## Utilização avançada e desenvolvimento
 
@@ -57,4 +65,4 @@ Para personalizar o dispositivo e aceder a funcionalidades adicionais, incluindo
 
 Contribuições e observações são bem-vindas. Consulte as [contribuições](CONTRIBUTING.md), o [changelog](CHANGELOG.md) e o [índice documental](docs/README.md).
 
-Trabalho original: MIT, Copyright (c) 2026 Guillaume Duveau. O material derivado de trabalhos Apache-2.0 mantém a licença e as atribuições: [LICENSE](LICENSE), [NOTICE](NOTICE), [créditos e referências](docs/references.md).
+Trabalho original: MIT, Copyright (c) 2026 Guillaume Duveau. O material derivado de trabalhos Apache-2.0 mantém a licença e as atribuições: [LICENSE](LICENSE), [NOTICE](NOTICE), [créditos e referências](research/sources.md).

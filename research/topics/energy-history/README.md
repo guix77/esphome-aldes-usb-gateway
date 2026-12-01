@@ -15,7 +15,7 @@ introduce entities or change the component.
   the public capture retains one complete frame per report, not the whole log.
 - [Report transition analysis](../report-transitions/README.md#manual-startup-navigation-on-30-november-2026): context, timing and interruption evidence. ACKs do not establish period labels.
 - [Earlier 0x26 and IHM comparison](../../captures/README.md#0x26--compteurs-cumulés): the final block was compared to the AIR interface on 26 November; [write/energy capture](../../captures/writes-2026-11-27.md#periodic-acquisition) records later energy cycles. Earlier frames and IHM photos are indexed in the capture directory; they are not independent samples merely because they appear in multiple files.
-- [Protocol reference](../../../docs/protocol.md#experimental-0x230x28) and [decoder](../../../components/aldes_usb/secondary.h): current layout and implemented cumulative values.
+- [Protocol reference](../../reports/README.md#other-reports) and [decoder](../../../components/aldes_usb/secondary.h): current layout and implemented cumulative values.
 - [Community protocol, pinned revision](https://github.com/kikisarem/aldes-pilot-community/blob/17f6ae941552a4dd8db7d1866445fdb7361c05a8/COMMUNITY_PROTOCOL.md): reports community comparisons attributed to RD13; the monthly and archive interpretations remain explicitly tentative.
 
 ## Established observations and limits
@@ -38,6 +38,25 @@ corresponding PAC cost estimates in thousandths of a euro. On the reference AIR,
 cooling/heating and totals were compared with the IHM; DHW remains unqualified.
 The values are PAC estimates and tariff changes may recalculate costs; they are
 not independently validated historical invoices.
+
+The final `0x26` block starts at byte 149 of the complete frame:
+
+| Offset | Implemented cumulative value | Unit |
+|---:|---|---|
+| 149 | Domestic hot water energy | kWh |
+| 153 | Cooling energy | kWh |
+| 157 | Heating energy | kWh |
+| 161 | Domestic hot water cost | Raw value / 1000 EUR |
+| 165 | Cooling cost | Raw value / 1000 EUR |
+| 169 | Heating cost | Raw value / 1000 EUR |
+
+Each value is an unsigned little-endian 32-bit word. The component computes the
+energy and cost totals by adding their respective three values; zero is a valid
+energy reading. Energy entities use Home Assistant's `total_increasing` state
+class and cost entities use `total`, since tariff changes can lower the estimate.
+AIR configurations omit the DHW entities; the total is still computed from all
+three PAC-provided values. The [entity catalogue](../../../docs/entities.md) describes
+the published entities and their availability.
 
 For 30 November, this final block decodes to raw words
 `[0, 119, 3160, 0, 25466, 676240]`. The six-word block

@@ -1,33 +1,59 @@
-# Configuration reference
+# ESPHome configuration
 
-This reference describes ESPHome 2026.11.0 and component v0.1.0. Entity-specific
-schemas, visibility and behaviour are exhaustively listed in the
-[entity catalogue](entities.md). Standard ESPHome entity fields such as `name`,
-`id`, `icon`, `disabled_by_default`, filters and internal visibility remain usable.
+This reference is for a gateway managed with ESPHome Device Builder or your own
+YAML. Start with [installation](installation.md) for a new device or to adopt
+Web firmware. Changes below take effect after validating, compiling and installing
+the configuration; they do not modify the running gateway on their own.
 
-## Package structure and overrides
+The examples use the public `v0.1.0` references and ESPHome 2026.11.0. Use the
+same published version for all project packages in a device configuration. For
+the controls and diagnostics exposed by the component, see the current
+[entity catalogue](entities.md). Discovery uses a different, passive profile:
+see its [configuration guide](discovery.md).
 
-- `packages/base.yaml`: N16R8/ESP-IDF, USB-safe logger, Wi-Fi/API/OTA and the version-pinned external component.
-- `packages/common.yaml`: T.One time, native OTA, standard report 0x21/0x26 entities and operational diagnostics.
-- `packages/aldes-discovery.yaml`: independent passive USB adapter, DEBUG instrumentation and bounded boot-log replay.
-- `packages/zones.yaml`: typed zone list, three thermostats by default.
-- `packages/aldes-tone-air.yaml` / `aldes-tone-aquaair.yaml`: include common/zones; only AquaAIR adds ECS controls and DHW energy/cost.
-- `packages/developer.yaml`: optional complete developer entity set, model-specific technical probes and DEBUG/raw logging.
-- `packages/distribution.yaml`: provisioning, adoption and published updates, using the same common/zones entities.
-- `firmware/aldes-tone-air-0.yaml` through `-6.yaml` and AquaAIR equivalents:
-  public firmware variants used for installation and adoption.
-- `firmware/aldes-discovery.yaml`: public Discovery configuration, not distributed by the Web installer.
-- Root YAML files: tracked six-zone models; ignored `*.local.yaml` files hold personal device overrides.
+## Choose a reference and identify the device
 
-| Substitution | Package default | Purpose |
-|---|---|---|
-| `device_name` | `aldes-gateway` | Stable ESPHome network identity |
-| `pac_timezone` | `Europe/Paris` | Set explicitly to the PAC's local timezone |
-| `zone_count` | `"3"` | Integer 0–6; creates K1 through the selected count; zero creates no zones |
-| `zone_1_name` … `zone_6_name` | `K1` … `K6` | Climate name; separate sensor appends ` temperature` |
-| `configured_zones` | Typed slice of `default_zones` | Complete replacement list for advanced zone configuration |
+The [firmware references](../firmware/) include AIR and AquaAIR variants for zero
+through six configured thermostats. For example, `aldes-tone-air-3.yaml` selects
+AIR and zones K1–K3. The distribution variant also defines provisioning, adoption
+and the stock update channel; an adopted or personal configuration uses its own
+builds instead. The reference itself does not establish hardware qualification:
+consult [compatibility](../README.md#hardware-and-compatibility).
 
-Local dictionaries override package fields. For example:
+Keep the model-and-zone reference aligned with your equipment. When a personal
+configuration uses a different number of zones, choose the corresponding reference
+and check its resulting configuration before installing. Changing a substitution
+alone does not change the variant's advertised adoption and stock update channel.
+Customizing or replacing zone definitions does not detect connected thermostats.
+
+| Substitution | Purpose |
+|---|---|
+| `name` | Device Builder uses the adopted device name. In distribution configurations, a non-empty value suppresses stock **Firmware update** offers. It is not the network-name setting. |
+| `device_name` | Base ESPHome network name; choose a different one for each gateway. Firmware references provide a model-and-zone default and enable a MAC suffix. |
+| `zone_1_name` … `zone_6_name` | Zone climate name; the default PAC temperature sensor appends ` temperature`. |
+| `configured_zones` | Replaces the complete list of configured zone definitions. |
+| `component_source` | External component source. The published packages pin it to their release tag; update an explicit override when changing versions. |
+
+The underlying `packages/aldes-tone-air.yaml` and `packages/aldes-tone-aquaair.yaml`
+are also available for custom configurations. Their `zone_count` defaults to three
+and accepts `0`–`6`; their `pac_timezone` defaults to `Europe/Paris`. Unlike those
+model packages, the `firmware/` distribution variants receive timezone rules from
+Home Assistant and do not use `pac_timezone`. See [installation and updates](installation.md)
+before switching between configuration types.
+
+## Names and entity options
+
+Add substitutions to your personal or adopted YAML. This example changes the
+network base name and two room names:
+
+```yaml
+substitutions:
+  device_name: aldes-upstairs
+  zone_1_name: Living room
+  zone_2_name: Bedroom
+```
+
+Local dictionaries can override individual package entity settings. For example:
 
 ```yaml
 aldes_usb:
@@ -38,8 +64,18 @@ aldes_usb:
       disabled_by_default: true
 ```
 
-ESPHome normally concatenates lists. **Do not append `aldes_usb.zones` to a model
-package**: that can duplicate zone numbers. Replace the typed substitution instead:
+ESPHome entity options such as `name`, `id`, `icon`, `disabled_by_default` and
+supported filters apply to the corresponding entity schema. `disabled_by_default`
+controls the initial Home Assistant registry state; changing it does not override
+an existing registry choice. Renaming a climate can affect its remembered target
+used to restore an individually stopped zone; check the target after a rename.
+
+## Select zones and an external temperature sensor
+
+By default, the variant creates consecutive zones from K1. For a nonconsecutive
+installation or an external current-temperature source, replace `configured_zones`
+in your personal YAML. Do not append `aldes_usb.zones`: ESPHome merges lists and
+duplicate zone numbers are rejected.
 
 ```yaml
 substitutions:
@@ -56,89 +92,89 @@ substitutions:
     - zone: 6
       temperature:
         name: K6 PAC temperature
+
+sensor:
+  - platform: homeassistant
+    id: office_temperature
+    entity_id: sensor.office_temperature
 ```
 
-Here `office_temperature` must be the `id` of a separately declared ESPHome sensor.
-This preserves nonconsecutive zones, optional climate/sensor creation and external
-current-temperature sources. It does not validate K6 on hardware.
+Every zone number must be unique and between 1 and 6. A zone can declare a
+`climate`, a PAC `temperature` sensor, or both. `temperature_sensor` references
+an existing ESPHome sensor ID for that zone's climate display; it does not create
+the external sensor. In this example, K3 uses a Home Assistant sensor, and K6
+exposes only the PAC reading. K6 has not received equivalent hardware validation
+on the reference installation.
 
-To add developer tools, add a second package at the **same tag**:
+## Developer package
+
+Add the developer package to the existing personal configuration, alongside its
+firmware reference. For example:
 
 ```yaml
 packages:
-  gateway: github://guix77/esphome-aldes-usb-gateway/packages/aldes-tone-air.yaml@v0.1.0
+  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/aldes-tone-air-3.yaml@v0.1.0
   developer: github://guix77/esphome-aldes-usb-gateway/packages/developer.yaml@v0.1.0
 ```
 
-This turns on detailed instrumentation; manual acquisition may require a guarded
-temporary K1 return. Existing HA entity registry choices are retained across updates.
+It enables developer mode and DEBUG/raw logging and adds technical entities and
+manual acquisition tools. Periodic technical acquisition remains disabled unless
+explicitly configured. A manual acquisition can require a guarded temporary K1
+change and restoration; automatic temporary return is not supported on AquaAIR.
+See [acquisition behavior](architecture.md#acquisition-and-return-to-normal-operation) and [developer tools](development.md)
+before using these actions. Raw logs can contain sensitive data; review them before
+sharing.
 
-## Complete component options
+## Component options
 
-Defaults below are **component defaults**, not necessarily package choices.
+These are **component defaults**, which may differ from the selected package.
+For example, the component defaults to no periodic energy acquisition, whereas
+the T.One packages set it to 15 minutes. Durations and fallback limits can be
+overridden under `aldes_usb:` in your personal YAML.
 
-| Key | Default / accepted values | Meaning |
+| Option | Component default / accepted values | Purpose |
 |---|---|---|
-| `profile` | `TONE`; `TONE` or `DISCOVERY`, case-insensitive | Compilation-time adapter selection; Discovery rejects T.One fields |
-| `id` | Generated | Component ID; packages use `gateway` |
-| `model` | `TONE_AIR`; `TONE_AIR` or `TONE_AQUAAIR`, case-insensitive | Static decoder/model selection, no autodetection |
-| `developer_mode` | `false` | Permit developer entities and advanced acquisitions; the developer package supplies their declarations |
-| `raw_logging` | `false` | Detailed traces only together with developer mode; DEBUG logging needed |
-| `automatic_recovery` | `true` | Bounded automatic ACK recovery on 20/25/26/27/28; not a master TX switch |
-| `energy_poll_interval` | `0s`; zero or ≥15 min | Periodic energy navigation; packages use `15min` |
-| `secondary_polling.enabled` | `false` | Developer-only experimental periodic secondary acquisition |
-| `secondary_polling.technical_interval` | `15min`, ≥5 min | Technical refresh interval when periodic acquisition is enabled |
-| `secondary_polling.configuration_interval` | `6h`, ≥15 min | Configuration refresh interval when enabled |
-| `technical_monitoring_duration` | `10min`, 1–60 min | Monitoring measured from first valid 0x24, then attempts a guarded exit |
-| `pac_identity` | Absent; nonempty 1–63 characters | Installer-declared binding for persistent PAC limits; change on PAC replacement |
-| `fallback_temperature_limits.heating_min` | `16`, range 5–35 °C | Local validation fallback |
-| `fallback_temperature_limits.heating_max` | `24`, range 5–35 °C | Local validation fallback |
-| `fallback_temperature_limits.cooling_min` | `22`, range 5–35 °C | Local validation fallback |
-| `fallback_temperature_limits.cooling_max` | `31`, range 5–35 °C | Local validation fallback |
-| `time_id` | Absent | Standard ESPHome time source, required for any clock/vacation timestamp entity |
-| `zones` | `[]` | Unique zone dictionaries, `zone` required in 1–6 |
-| `zones[].climate` | Absent | Native climate schema |
-| `zones[].temperature` | Absent | Read-only PAC zone temperature sensor schema |
-| `zones[].temperature_sensor` | Absent | ID of external sensor for climate current temperature; not a new entity |
-| `secondary` | `{}` | Energy/cost in standard mode; other reports require developer mode; probes must match model |
-| `diagnostics` | `{}` | Operational state in standard mode; counters/research diagnostics require developer mode |
-| Entity keys | Mostly absent | Every root, secondary and diagnostic key is listed in the catalogue |
-| Standard component options | ESPHome defaults | Schema extends `cv.COMPONENT_SCHEMA` |
+| `profile` | `TONE`; `TONE` or `DISCOVERY` | Selects the adapter; Discovery accepts a separate, restricted schema. |
+| `id` | Generated | Component ID; project packages use `gateway`. |
+| `model` | `TONE_AIR`; `TONE_AIR` or `TONE_AQUAAIR` | Selects model-specific behavior; no model detection. |
+| `developer_mode` | `false` | Permits developer entities and advanced acquisitions. |
+| `raw_logging` | `false` | Enables raw traces with developer mode and DEBUG logging. |
+| `automatic_recovery` | `true` | Enables bounded application recovery; it is not a master transmission switch. |
+| `energy_poll_interval` | `0s`; zero or at least `15min` | Periodic energy acquisition; T.One packages use `15min`. |
+| `secondary_polling.enabled` | `false` | Enables experimental periodic technical acquisition; requires developer mode. |
+| `secondary_polling.technical_interval` | `15min`; at least `5min` | Technical acquisition interval when enabled. |
+| `secondary_polling.configuration_interval` | `6h`; at least `15min` | Configuration acquisition interval when enabled. |
+| `technical_monitoring_duration` | `10min`; `1min`–`60min` | Duration from the first valid technical report before attempting an exit. |
+| `pac_identity` | Absent; 1–63 characters | Installer-declared identity binding for cached PAC limits; change it if replacing the PAC. |
+| `fallback_temperature_limits.heating_min` / `heating_max` | `16` / `24` °C | Local heating limits used when higher-priority limits are unavailable. |
+| `fallback_temperature_limits.cooling_min` / `cooling_max` | `22` / `31` °C | Local cooling limits used when higher-priority limits are unavailable. |
+| `time_id` | Absent | ESPHome time source required by clock and vacation timestamp entities. |
+| `zones` | `[]` | Zone definitions; project variants supply them through `configured_zones`. |
+| `secondary` | `{}` | Optional energy, cost and developer measurements. |
+| `diagnostics` | `{}` | Optional operational and developer diagnostics. |
 
-Each pair of fallback limits must be strictly increasing and all values use
-0.5 °C steps. Effective priority: coherent observed 0x22 → identity/model-bound
-persistent PAC limits → YAML fallback → built-in 16–24 heating / 22–31 cooling.
-Neither fallback nor the cache writes limits to the PAC. Both current and requested
-K1 must pass the applicable limits during a temporary return.
+Each fallback value must be in the range 5–35 °C, in 0.5 °C steps, and each
+minimum must be lower than its maximum. The gateway uses coherent PAC limits when
+available, then an identity/model-bound persistent cache, then YAML fallback
+limits, then the built-in values. A fallback changes local command validation; it
+does not change the PAC's settings. `pac_identity` is supplied by the installer,
+not automatically verified against a PAC serial number.
 
-`last_message` is created by default. All other entities require declarations.
-The model packages declare the standard set; the developer package declares the
-additional set and enables `developer_mode`. Declaring developer entities,
-raw logging or periodic technical acquisition without developer mode is rejected.
-No developer entities are silently ignored. Standard entity overrides remain usable.
-The [catalogue](entities.md) lists presence, category and initial HA activation.
+`last_message` is created by default. Other entities require declarations; the
+model and developer packages supply their respective sets. Developer-only entities,
+raw logging and periodic technical acquisition are rejected without developer
+mode. Periodic secondary acquisition is not available for AquaAIR. See the
+[entity catalogue](entities.md) for the available entity keys and defaults.
 
-Native USB is exclusively owned: ESP32-S3, ESP-IDF only; rejects `tinyusb`,
-`usb_cdc_acm`, `usb_host`, `tinyusb_keyboard`, native USB console and other use of
-GPIO19/20. Use `logger.hardware_uart: UART0`; `baud_rate: 0` leaves network logs.
-The periodic polling configuration does not change at runtime.
+## USB and timezone constraints
 
-See official [packages](https://esphome.io/components/packages/),
-[substitutions](https://esphome.io/components/substitutions/) and
-[external components](https://esphome.io/components/external_components/).
+The component requires an ESP32-S3 with ESP-IDF and owns native USB on GPIO19/20.
+It cannot share those pins or the native USB controller with ESPHome's USB host,
+TinyUSB/CDC/keyboard components or a native USB console. Use the board's separate
+USB/UART connector for serial flashing and logging.
 
-Discovery configuration uses only `profile`, `id`, `capture_status`, `usb_mounted`, its USB counter keys and standard component options. See the [complete entity list](entities.md#discovery-only-usb-diagnostics) and [profile guide](discovery.md). It cannot be combined with an AIR/AquaAIR or developer package.
-
-## Distributed firmware
-
-`distribution.yaml` adds provisioning, adoption and published HTTP updates to the
-same standard Aldes entities used by model packages. Its timezone comes from
-Home Assistant; custom YAML retains `pac_timezone`. Distribution is an installation
-mechanism, not a separate entity profile. See [Web installation](web-installation.md).
-
-## Device clock
-
-`pac_clock` exposes **Device clock**, a read-only timestamp from report 0x21.
-There is no supported clock-setting action or drift sensor. The
-[clock-write investigation](../research/topics/clock-write/README.md) records failed trials
-and preserves the research code separately.
+Distribution variants receive timezone rules from Home Assistant. Model packages
+instead set the Home Assistant time source's timezone explicitly from
+`pac_timezone`. In both cases the timezone must match the PAC's local clock; the
+gateway does not set that clock. See [installation](installation.md#web-installation)
+for the Home Assistant timezone procedure.

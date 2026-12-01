@@ -28,4 +28,4 @@ Files retaining SPDX-License-Identifier: Apache-2.0, adapted Aldes Pilot
 Community material and tests/fixtures/upstream_vectors.json remain covered
 by Apache-2.0 (licenses/Apache-2.0.txt), with attribution in NOTICE.
 Other dependencies retain their licenses in licenses/ and their distributions.
-See docs/references.md for provenance and firmware redistribution obligations.
+See NOTICE and the dependency licenses for attribution and redistribution scope.

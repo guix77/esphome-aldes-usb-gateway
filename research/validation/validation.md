@@ -4,7 +4,7 @@ Chronological record beginning 24 November 2026. The initial sections describe
 software-only work; later sections record AIR hardware trials and owner reports.
 Old counts, artifact paths and procedures are historical, **not** final-release
 evidence. Current reproducible commands are in [development](../../docs/development.md),
-and the current support statement is [compatibility](../../docs/compatibility.md).
+and the current support statement is [compatibility](../../README.md#hardware-and-compatibility).
 
 ## Standalone tests
 
@@ -113,7 +113,7 @@ existing ESPHome secrets automatically. A later source change requires another
 compile; the source manifest can detect an outdated artifact.
 
 At that original software-only stage, remaining acceptance work was the sequence in
-[hardware-validation.md](../../docs/hardware-validation.md): PC enumeration, PAC bus and
+[archived hardware procedure](#archived-hardware-validation-procedure): PC enumeration, PAC bus and
 power, passive readback, bounded recovery, one reversible command with IHM
 confirmation, all zones, optional AquaAIR functions, interruption behavior,
 native Home Assistant UI/services and endurance. Later entries below supersede that initial pending status.
@@ -590,7 +590,7 @@ A stale suspension message could remain after normal return. USB events during
 NVS commit now defer submission with rechecking; permanent refusals have distinct
 reasons and normal return clears suspension feedback. These changes are native-tested.
 Daily v0.1.0 policy is 21 normal,26 automatic, technical on demand; see
-[acquisition](../../docs/automatic-acquisition.md) and [data policy](../../docs/data-policy.md).
+[acquisition](../../docs/architecture.md#acquisition-and-return-to-normal-operation) and [data policy](../../docs/architecture.md#availability-and-persistence).
 
 ## Component cleanup — 27 November 2026
 
@@ -685,8 +685,8 @@ files, 116 entity-key markers, versions, README structure and private-note exclu
 K7–K10 and report24 bytes 55–56 are documented hypotheses, not HA entities.
 
 No device was contacted, flashed or otherwise written during these checks. Existing
-AIR hardware results are retained; Discovery has **not** been qualified on hardware
-or on T.Flow. A targeted check of enumeration, raw capture/export, reconnect and
+AIR hardware results are retained; at this checkpoint Discovery had **not** been
+qualified on hardware or on T.Flow. A targeted check of enumeration, raw capture/export, reconnect and
 capture-loss reporting remains necessary before claiming that qualification.
 GitHub Actions execution and resolution of the real public release tag also remain
 publication checks; local compilation does not satisfy those external checks.
@@ -728,3 +728,293 @@ individual keys, OTA credential persistence, interrupted OTA, reconnect behaviou
 and the actual PAC session still require targeted hardware qualification. No device
 was contacted or flashed. Public-tag resolution and GitHub Actions execution remain
 external publication checks.
+
+
+## Discovery: owner-reported T.One AIR hardware observation
+
+The owner reports that Discovery was tested on the reference T.One AIR, with
+regular frame reception and functioning diagnostics. The report does not include
+a raw capture, exact test date or separate evidence for every counter, export,
+reconnect or loss scenario. It does not establish hardware qualification on T.Flow
+or other equipment.
+
+## Historical developer tools and Home Assistant migration
+
+The following notes preserve the developer-tool removal and entity migration record. They describe the changes at that development checkpoint, not a current migration requirement for every installation.
+
+### Retired tools
+
+Remove these YAML blocks; they are no longer accepted:
+
+- `navigation_test`, `advance_page22`, `advance_page23`.
+- `rewrite_current_setpoint`.
+- `experimental_k6_16`, `experimental_k6_zero`.
+
+Advance 0x22/0x23 sent the same bytes as the corresponding ACK with different
+freshness/repetition guards. Advance 0x21 added an old multi-step 0x21/0x20
+navigation experiment. Its separate state machine has been removed; individual
+ACKs remain for research and functional sequences belong to the acquisition
+controller. No artificial Advance coverage for 0x20–0x28 is added.
+
+K6's zero action sent zero rather than restoring an observed original value.
+The unchanged-K1 rewrite could not establish causation from an already-equal
+readback. Historical observations and capture fixtures remain in the protocol
+and validation documents; those notes do not describe currently supported tools.
+
+### Home Assistant migration
+
+Names use sentence case, including after `Debug`, while preserving acronyms and
+technical references such as USB, CDC, PAC, ACK, DHW, K1 and 0x4A. Unknown mappings
+retain `(unconfirmed)`. No `Debug` prefix is added to the five user actions.
+Entity YAML keys, explicit ESPHome IDs, diagnostic indices and the device name
+are preserved. These are distinct from the name-derived native API identity.
+
+The installed ESPHome 2026.11 implementation computes the entity object-ID hash
+from `sanitize(snake_case(name))`; `snake_case` replaces spaces and lowercases.
+A casing-only rename therefore preserves that hash. Adding `Debug`, inserting
+`0x` or adding descriptive words changes it. An explicit YAML `id` does not
+freeze the name-derived hash. The standard entity schema has no `object_id`
+override; this component does not patch ESPHome's private identity machinery.
+
+| Previous reference name | New reference name | Name-derived identity |
+|---|---|---|
+| `Indoor Fan Speed` | `Indoor fan speed` | Preserved |
+| `Dhw Energy` | `DHW energy` | Preserved |
+| `ACK 0x20` … `ACK 0x28` | `Debug ACK 0x20` … `Debug ACK 0x28` | Changes; the old 0x24 suffix `experimental` is also removed |
+| `Pong 0x13` | `Debug pong 0x13` | Changes |
+| `Experimental K1 +0.5 C` / `-0.5 C` | `Debug K1 +0.5 °C` / `-0.5 °C` | Changes |
+| `Reconnect USB`, `Reset USB stack`, `Restart ESPHome` | Corresponding `Debug reconnect/reset/restart …` names | Changes |
+| `Program A` … `Program D` | `Debug program A raw schedule` … `D` | Changes |
+| `Report 21 age`, `Report 21 fresh` | `Report 0x21 age`, `Report 0x21 fresh` | Changes |
+| `GET LINE CODING` and other CDC counters | `USB CDC get line coding requests`, etc. | Changes |
+| The five user action names | Unchanged | Preserved |
+
+Before a future firmware update, record enabled developer entities and their HA
+entity IDs. For renamed identities, inspect newly discovered entities and update
+cards, automations and explicit Recorder rules that reference old IDs. Preserve
+old registry/history entries until their references have been reviewed; no
+registry deletion, history purge or HA write is performed by this cleanup.
+Disabled-by-default changes do not disable entities already enabled in HA.
+The K1–K6 climate names are unchanged, preserving their name-based preference
+identity and remembered nonzero settings.
+
+Air-mode option strings also change to sentence case, e.g. `Heating Comfort` →
+`Heating comfort`, `Heating Program A` → `Heating program A`. Their numeric
+protocol indices are unchanged. Update automations comparing or selecting these
+literal strings. Valve-routing labels likewise use `Domestic hot water` and
+`Safety standby`; stable protocol/status tokens are not renamed.
+
+
+The following write and readiness notes are preserved as a historical development checkpoint. For current behavior consult the architecture and entity references; for evidence use the linked hardware records.
+
+## Write validation and availability update
+
+The owner validated the read-only entities on AIR after OTA, and the energy
+loop twice, including increasing energy/cost values. Package energy polling is
+15 min; periodic technical polling is disabled in the daily reference configuration. Native tests remain separate from the hardware write evidence recorded below.
+
+Settings writes keep the observed masked88-byte template: only the targeted
+setpoint/mode or vacation dates change. No RX frame is copied into a write.
+AIR rejects ECS writes; AquaAIR accepts configured ECS entities. Valid22 bounds, bound persistent cache, optional YAML limits and finally
+mode-specific Aldes fallback are applied, with half-degree steps. USB completion only starts readback
+waiting; only a newer matching21 can confirm the setting. Consultations and
+writes are serialized; no automatic retry occurs on uncertain delivery.
+
+The former unchanged-K1 rewrite and experimental K6 write tools have been
+retired, along with the three Advance buttons. Manual Debug K1 ±0.5 °C remain
+available with fresh K1 evidence and mode-specific
+effective limits. See [current developer tools](../../docs/development.md) for their guards
+and the distinction between elementary commands and acquisition orchestration.
+Historical experiments below retain their original observations.
+
+USB mounted, recent valid PAC communication, fresh21, and write readiness
+are separate diagnostics. Report age is now labelled Report 21 age; last valid
+report age includes secondary pages. Valid communication never bypasses the
+21 readiness requirement for writing.
+
+A spontaneous 24→21 return with unchanged observed setpoints has now been
+reported after about 13 min 40 s (see the hardware validation). Its trigger and
+repeatability remain unknown, including the possibility of a same-value internal
+notification. Earlier spontaneous setpoint changes also predate the USB gateway.
+No automatic navigation or corrective heuristic is justified by this occurrence.
+
+## Write readiness and diagnostic refinements after the 27 November trials
+
+A clean initial connection earns session-local transport stabilization on its
+first valid fresh21 report. A genuine transport fault, disconnect or subsequent
+USB reset revokes it and requires three fresh21 reports.
+After normal navigation, it survives valid secondary reports and recognized
+interruptions: the first new valid, fresh21 restores write availability. A
+secondary page never itself authorizes a write. The separate recovery readiness and its budgets retain
+their three-report rule. Admission is also snapshotted across a settings write,
+so a matching readback can restore aptitude after an isolated checksum rejection.
+The rejected frame is never accepted or repaired: TX_DONE and a newer, valid,
+matching21 are still required.
+
+The initial enumeration reset is distinguished from later USB resets. Native
+tests exercise this distinction. Fast startup and a confirmed write before the
+third report were validated on the reference hardware; recovery after an actual
+disconnect remains to be validated. See the [hardware record](validation.md#fast-startup-and-feedback-hardware-check).
+No configuration option changes these rules.
+
+Only one checksum rejection after TX_DONE qualifies for fast restoration. A
+second rejection, another framing fault, stale origin report, timeout, transport
+fault, reset or disconnect revokes eligibility. A secondary report during a
+pending write revokes pending restoration eligibility; it cannot confirm a
+write. A recognized interruption is not treated as a transport fault. The
+energy loop finishes on the first fresh21 after its return command, while the
+normal transaction and USB-idle guards continue to apply. No retry or command
+replay is added, and write aptitude does not reset recovery budgets or blocks.
+
+Writes available, actual settings admission, and Protocol status use a shared
+readiness predicate covering write enable, persistence, live USB/generation,
+queued events, shutdown/reset/reconnect, freshness and all concurrent operations.
+`ready` means writes are available, including through the readback aptitude;
+while pending, status is `usb_pending` or `awaiting_readback`. Active manual or
+energy transactions report `protocol_transaction`. `Last command result` still
+reports application confirmation separately. Ordinary diagnostics retain their
+one-second cadence; age publication does not delay them.
+
+Diagnostic counters are cumulative since boot and do not change frame acceptance:
+
+| YAML key / entity name | Meaning |
+|---|---|
+| `invalid_frames` / Invalid frames | Existing aggregate, invalid + truncated, including recognized interruptions. Key, name and entity generation remain unchanged to preserve HA identity/history. |
+| `recognized_interruptions` / Recognized report interruptions | Partial reports replaced by a complete, length/terminator/checksum-valid frame at a USB packet boundary. |
+| `frame_errors` / Frame errors | Existing aggregate minus recognized interruptions: checksum, framing and incomplete-frame errors. |
+
+The captured energy/write sequence therefore yields5 /2 /3 respectively. An
+unverified prefix or mere header resemblance never counts as a recognized
+interruption. Existing rejected-frame logs, validation and resynchronization
+rules remain in effect.
+
+Report 21 age (`report_age`) and Last valid report age (`last_report_age`) are
+sampled for publication initially and at most once per10 seconds thereafter,
+including diagnostic publications triggered by buttons/settings requests.
+Unchanged values are suppressed as before. Internal clocks, the60-second
+freshness threshold, transaction deadlines and binary availability checks are
+unchanged; age display can lag the internal state by up to one sampling period.
+All elapsed-time calculations retain unsigned rollover handling.
+
+The owner subsequently validated successive K2 and K3 writes, rapid readiness,
+the two error counters and 10-second age publication on the T.One AIR. See the
+[hardware results](validation.md#hardware-validation-of-successive-writes-and-diagnostics).
+Hardware validation of the recognized-interruption counter remains pending a
+future energy cycle.
+
+
+The noon27 November session corroborates four AIR probes and a spontaneous
+24→21 return without an established cause, plus roughly80 s report 20 intervals;
+see [validation](validation.md#noon-ihm-session27-november). Grouped log timestamps
+do not guarantee actual receive times.
+
+
+## Archived hardware validation procedure
+
+The following procedure is preserved as a research record. It may describe earlier preparation or controls; use the current installation, troubleshooting and developer guides for present-day procedures.
+
+### Prepare away from the PAC
+
+Record board/module, PAC model and IHM/TOP/BOT firmware, thermostats, cable and
+power arrangement. Identify USB/UART separately from native OTG (GPIO19/20).
+Use the [installation guide](../../docs/installation.md) or local standard/developer configurations,
+with local ignored secrets. Validate/compile the **current sources**, not an old
+`build/artifacts` binary. Initial flashing uses the board's USB/UART connector
+with PAC disconnected; subsequent OTA uses Wi-Fi. Confirm API, network logs and
+connectivity first. Wi-Fi/API `reboot_timeout: 0s` keeps PAC operation independent
+of a client/log subscriber. No desired settings are sent at boot.
+
+For a fully passive capture, use developer/raw logging and DEBUG, settings and
+automatic recovery false, **energy_poll_interval: 0 s**, secondary polling false,
+and do not press acquisition/ACK/Pong buttons or issue setting commands. Use
+the Discovery profile for a passive capture enforced by the USB transport.
+
+### USB and power
+
+A PC-host enumeration check may compare `usb_descriptors.h`: VID/PID0483:5740,
+67-byte configuration, no IAD, bulk OUT01/IN81 at 64 bytes and interrupt82/8 bytes.
+GET_LINE_CODING returns seven zeros even after SET. A PC may bind a CDC serial
+driver; no report 21 is expected there and arbitrary serial traffic is not useful.
+PC enumeration establishes only compatibility with that host, not the PAC.
+Detailed logs cover control requests and lifecycle events, not every electrical
+ACK/NAK; use a USB analyzer for bus-level conclusions.
+
+For the first connection on **T.One AIR and AquaAIR**, **switch off the PAC’s
+electrical supply, wait 5 minutes, connect the ESP32-S3 native OTG port to the
+PAC’s USB port, then restore power to the PAC**. This is currently the only known
+procedure that ensures a correct initial state of the PAC’s USB host. Subsequent
+OTA updates leave the PAC powered on and the gateway connected; they do not
+require repeating this procedure. See the [USB investigations](../topics/usb-enumeration/README.md).
+
+Connect the PAC host to native OTG with a known-good data cable. Check supply
+stability through ESP32 boot/Wi-Fi peaks. The cloned descriptor advertises100 mA
+and self-powered; it does not measure real board consumption or PAC capacity.
+No external USB host shield, VBUS monitor or extra PCB is required by the reference
+design, but alternative boards/power paths need electrical verification. Avoid
+unverified simultaneous supplies. USB suspend is treated as unmounted to avoid a
+misleading bus-powered state without VBUS sensing.
+
+If no requests arrive, check port, cable, power and the initial five-minute
+shutdown/connection sequence above. Upstream issue3 reports an AquaAIR requiring
+PAC startup for enumeration; HACF612 reports cable-specific failure. These
+observations do not establish the underlying host/device cause. Follow the PAC’s
+shutdown/start procedure and check its clock afterward. The gateway never
+power-cycles the PAC.
+
+### Passive observations and narrow recovery
+
+Inspect mounted state, RX packets, complete frames, errors/queue loss, active page
+and ages. Compare zone mapping and global mode with IHM. A quiet bus alone does
+not prove an ESP32 write fault. Stop diagnosis at persistent RX loss, brownout or
+teardown failure rather than expanding retries.
+
+If known startup pages repeat, `automatic_recovery: true` permits only bounded
+fresh20/25/26/27/28 recovery controls while settings remain false. Reservations
+persist; repeated ESP32 restarts do not renew them. Unsupported23/24/4A stop
+this narrow recovery; use the acquisition guide for a deliberate authorized
+excursion, not a guessed reset/ACK sequence. A fresh21 restores normal observation;
+clean-start writing and recovery stabilization have different readiness rules.
+
+### Deliberate setting roundtrip
+
+After stable readings, explicitly enable writes. Choose one reversible in-range
+half-degree target and record the original. Submit once, then distinguish:
+
+1. `usb_pending`: accepted request display may be optimistic; real reports remain separate.
+2. `awaiting_readback`: USB delivered, not yet application confirmation.
+3. `confirmed_by_readback`: newer matching21 after USB completion.
+4. Independent IHM/thermostat confirmation, followed by a separate explicit restore.
+
+Nonmatching observations never falsely confirm. Failure/expiry rolls the display
+back to real values, then normal freshness rules apply. USB receipt waits90 s;
+readback60 s. USB timeout stops the stack and leaves delivery unknown; a bounded
+restart may follow30 s later, never replaying the setting. Inspect actual IHM state
+before any new request. Observe untargeted zones/modes as well as the chosen field.
+Global Air mode affects all rooms. ECS needs separate AquaAIR qualification.
+Vacation clear is only appropriate when the owner wants those dates removed;
+creation is not implemented. Individual OFF/restore follows its [specific design](../../docs/usage.md#stop-and-restart-one-zone).
+
+### Interruption and integration checks
+
+Confirm API/log disconnection does not interrupt USB. At an appropriate time,
+check board restart, cable reconnect and Wi-Fi loss, preserving evidence of
+budgets, invalidation and absence of replay. Do not interrupt an unresolved K1
+restoration to perform an unrelated test. Native HA clients may display both
+HEAT/COOL due to static traits; incompatible requests are refused. No vent opening,
+fan mode or climate action is invented.
+
+Live21/24 stale values should become unavailable within 60 s;24 also invalidates
+immediately on another page/exit. This differs from retained energy/configuration
+observations. Compare IHM readings with their actual time and source, not a flat
+HA statistic assumed to be a new measurement. Long-run power/memory/cadence
+observations qualify that installation only.
+
+### Evidence
+
+Retain exact source/build hashes and ESPHome version, sanitized YAML flags,
+board/PAC versions, cable/power context, complete timestamped RX/TX, command
+submission/completion/readback and independent IHM values. Clearly label reported
+versus replayable captures and failures. [Debug tools](../../docs/development.md) send one
+primitive, not a deterministic page selector: ACK24 can lead to Ping4A and Pong
+back to 24; neither is a guaranteed21 return. The [report transition record](../topics/report-transitions/README.md)
+retains successful and failed experiments, including spontaneous transitions.

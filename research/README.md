@@ -1,9 +1,16 @@
 # Research
 
-Hypotheses, investigations, negative results, sanitized captures and research-only
-code belong here. [docs/](../docs/README.md) describes supported installation,
-configuration, established behaviour and known limits. Validated findings can be
-promoted there with a link to their research evidence.
+This directory contains protocol analyses, detailed mappings, captures,
+experiments, evidence, hypotheses and investigations, whether completed or open.
+[docs/](../docs/README.md) describes the project's current installation, use,
+configuration, operation and development.
+
+A finding belongs in general documentation when it helps someone use, understand
+or develop the current project; validation alone does not determine its location.
+Detailed evidence and research can remain here, with a concise explanation and a
+link from general documentation where useful. Distinguish an independently checked
+observation from an owner's or community report, an interpretation and an untested
+hypothesis. Do not treat repeated copies of one capture as independent evidence.
 
 ## Topics
 
@@ -14,8 +21,9 @@ promoted there with a link to their research evidence.
 
 ## Reports
 
-The [protocol research guide](reports/README.md) explains evidence and capture
-methods. Byte-by-byte audits are indexed by report:
+The [protocol research guide](reports/README.md) explains framing, settings,
+reports 0x22/0x23, evidence and capture methods. Byte-by-byte audits are indexed
+by report:
 
 - [0x20 — system information](reports/0x20.md)
 - [0x21 — operating settings and measurements](reports/0x21.md)
@@ -24,7 +32,9 @@ methods. Byte-by-byte audits are indexed by report:
 ## Shared evidence and validation
 
 - [Anonymized captures](captures/README.md): shared data and provenance.
-- [Validation record](validation/validation.md) and [community validation](validation/community-validation.md): historical hardware evidence and open questions.
+- [Validation record](validation/validation.md): software checks and hardware observations, including their scope and provenance.
+- [Community validation](validation/community-validation.md): requests for evidence and open questions.
+- [Sources and pinned revisions](sources.md): community evidence, dependencies and attribution.
 
 A shared capture is stored once and linked from the relevant topics and report
 audits. Research-only tools and extracts specific to one topic stay in that topic.

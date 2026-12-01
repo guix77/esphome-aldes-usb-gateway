@@ -69,6 +69,26 @@ for path in markdown:
         require(dest.exists(), f'{path.relative_to(ROOT)}: missing {target}')
         if dest.is_file() and dest.suffix=='.md' and fragment:
             require(fragment in anchors(dest),f'{path.relative_to(ROOT)}: missing anchor {target}')
+# Check repository documentation links and translated labels in the static site.
+site = (ROOT / 'site/index.html').read_text()
+site_prefix = 'https://github.com/guix77/esphome-aldes-usb-gateway/blob/main/'
+for href in re.findall(r'href="([^"]+)"', site):
+    if not href.startswith(site_prefix): continue
+    name, _, fragment = unquote(href[len(site_prefix):]).partition('#')
+    dest = ROOT / name
+    require(dest.is_file(), f'site/index.html: missing {href}')
+    if dest.is_file() and dest.suffix == '.md' and fragment:
+        require(fragment in anchors(dest), f'site/index.html: missing anchor {href}')
+translations_source = (ROOT / 'site/translations.js').read_text()
+translation_json = translations_source.split('export const translations = ', 1)[1].strip().removesuffix(';')
+translations = json.loads(translation_json)
+site_keys = set(re.findall(r'data-i18n="([^"]+)"', site)) | {'checking', 'unavailable', 'version'}
+require(set(translations) == {'en', 'fr', 'es', 'pt', 'it'}, 'Site languages differ from README languages')
+for language, values in translations.items():
+    for key in site_keys:
+        require(isinstance(values.get(key), str) and bool(values[key]), f'Site: missing {language}.{key}')
+navigation = [site.find('docs/installation.md#'+anchor) for anchor in ('web-installation', 'adoption-into-esphome', 'esphome-packages-installation')]
+require(all(position >= 0 for position in navigation) and navigation == sorted(navigation), 'Site installation navigation must follow Web, adoption, packages')
 require(all((ROOT/name).exists() for name in ('README.md','README.fr.md','README.es.md','README.pt.md','README.it.md')), 'Five first-level READMEs required')
 # Keep the five user entry points aligned and the funding badge above hardware.
 readme_links = None
@@ -80,6 +100,8 @@ for name in ('README.md','README.fr.md','README.es.md','README.pt.md','README.it
     require('<div align="center">\n\n[![Buy Me a Coffee]' in body, f'{name}: centered funding badge')
     require('Buy_Me_a_Coffee-FFDD00?' in body, f'{name}: funding badge style')
     require(len(re.findall(r'^## ',body,re.M)) == 5, f'{name}: entry point hierarchy')
+    navigation = [body.find('docs/installation.md#'+anchor) for anchor in ('web-installation', 'adoption-into-esphome', 'esphome-packages-installation')]
+    require(all(position >= 0 for position in navigation) and navigation == sorted(navigation), f'{name}: installation navigation order')
     links = set(re.findall(r'\]\(([^)]+)\)',body))
     if readme_links is None: readme_links = links
     require(links == readme_links, f'{name}: entry point links differ')

@@ -1,7 +1,7 @@
 # Entity catalogue
 
-Keys below are relative to `aldes_usb`; offsets are zero-based in a complete
-frame. This catalogue includes optional, experimental and developer entities.
+Keys below are relative to `aldes_usb`. This catalogue describes current entity
+behavior. Detailed protocol mappings and evidence are in [research](../research/reports/README.md).
 The configuration [reference](configuration.md) covers scalar settings.
 
 ## How to read this catalogue
@@ -14,38 +14,37 @@ Existing HA registry choices take precedence over firmware defaults; explicit
 `disabled_by_default` overrides are supported. Optional schema entities not
 supplied by a package are identified in the descriptions below.
 
-**P21** means refreshed on a valid active report 21 (nominal observed cadence
-about 20 s, not a polling promise), unavailable on page change, trust/USB loss or
+**P21** means refreshed on a valid active report 21, unavailable on page change, trust/USB loss or
 age >60 s. **P24** means live report 24 only, immediately NaN on leaving the page,
 explicit monitoring exit, communication/freshness loss (>60 s). **Retained** means
 last received valid value remains in RAM between reports and PAC disconnection,
 without TTL or flash copy, and starts unknown after ESP32 reboot. **Local** means
 controller/USB state; recalculated about once per second and on events, changed
 publications only; age fields at most once per 10 s. These are publication rules,
-not HA Recorder retention; see [data policy](data-policy.md).
+not HA Recorder retention; see [availability and persistence](architecture.md#availability-and-persistence).
 
 All values use actual observations. Only accepted settings get a bounded climate/
 select display overlay; true report values still exclusively authorize writes and
 confirm readback. Command buttons are stateless, never a persistent queue.
-**AIR evidence** is limited to the [compatibility matrix](compatibility.md).
+**AIR evidence** is limited to the [validation record](../research/validation/validation.md).
 AquaAIR and K4–K6 remain experimental even if an entity is enabled by default.
 
-## Normal controls and report 21 fields
+## Normal controls and readings
 
-| Key | Function / source / unit | Mode; category; enabled by default | Availability / action / evidence |
+| Key | Function / source / unit | Mode; category; enabled by default | Availability / action |
 |---|---|---|---|
-| `zones.climate` <!-- entity: zones.climate --> | K1–K6 target: 21[13+2i] LE16 /100 °C; global mode 21[81]; current temperature 21[53+2i] S16 /100 or external sensor | Standard + developer; Normal; yes | P21; guarded setting/individual OFF and restore. One confirmed nonzero target in preferences. AIR K1–K3 writes, K1 OFF/software restart checked; incompatible global mode refused. |
-| `zones.temperature` <!-- entity: zones.temperature --> | K1–K6 PAC temperature, 21[53+2i] S16 /100 °C | Standard + developer; Normal; yes | P21; zero/FFFF invalidated; AIR compared with local sensors, unused zones unqualified. |
-| `air_mode` <!-- entity: air_mode --> | 21[81], Off / Heating comfort, eco, program A/B / Cooling comfort, boost, program C/D | Standard + developer; Normal; yes | P21; guarded masked 0x10 write, affects all zones. Selected AIR heating/global modes checked; cooling not qualified. |
-| `ecs_mode` <!-- entity: ecs_mode --> | AquaAIR 21[82], Off/On/Boost | Standard + developer; Normal; yes | P21; guarded masked 0x10 write; AquaAIR hardware unqualified. Omitted from AIR packages. |
-| `ecs_level` <!-- entity: ecs_level --> | AquaAIR 21[73], 0–100 % raw gauge | Standard + developer; Normal; yes | P21; not a temperature, raw 24 valid; community/IHM interpretation. |
-| `unknown_sensor_75_76` <!-- entity: unknown_sensor_75_76 --> | 21[75–76], LE16 raw numeric value; no unit | Developer; Diagnostic; yes | P21; AIR raw 0→200→0; setback interpretation remains a hypothesis in the byte mapping. |
-| `unknown_sensor_83` <!-- entity: unknown_sensor_83 --> | 21[83], U8 raw numeric value; no semantic labels | Developer; Diagnostic; yes | P21; unconfirmed USB mapping, constant 2 on tested AIR; not a vent position. |
-| `pac_clock` <!-- entity: pac_clock --> | 21[77–80], FAT LE32 local clock → UTC ISO8601 timestamp | Standard + developer; Diagnostic; yes | P21; requires time_id/PAC timezone, no network sync required to decode; invalid/nonexistent local dates unavailable; ambiguous fall-back uses ESPHome choice. Read-only; [clock-write trials](../research/topics/clock-write/README.md) did not establish a working command. |
-| `vacation_departure` <!-- entity: vacation_departure --> | 21[5–8], FAT LE32 → UTC timestamp | Standard + developer; Configuration; yes | Retained; new zero/invalid field clears it. Requires time_id; AIR owner checked winter dates. |
-| `vacation_return` <!-- entity: vacation_return --> | 21[9–12], FAT LE32 → UTC timestamp | Standard + developer; Configuration; yes | Retained; independent of departure. Same timezone rules; no vacation creation. |
-| `clear_vacation` <!-- entity: clear_vacation --> | One masked settings 0x10 command clearing both vacation fields | Standard + developer; Configuration; yes | fresh write-ready P21, idle/healthy persistence; one send, matching post-delivery readback, no replay; owner-reported AIR confirmation. |
-| `last_message` <!-- entity: last_message --> | Local connection/request/refusal/result feedback; default name Last message | Standard + developer; Diagnostic; yes | Retained until next relevant event; not live telemetry or a success proof. No NVS. |
+| `zones.climate` <!-- entity: zones.climate --> | Zone target and current temperature; PAC or external temperature source | Standard + developer; Normal; yes | P21; guarded setting and individual Off/restore; one confirmed nonzero target saved in preferences. Incompatible global mode is refused. |
+| `zones.temperature` <!-- entity: zones.temperature --> | PAC zone temperature; °C | Standard + developer; Normal; yes | P21; zero and FFFF readings are unavailable. |
+| `air_mode` <!-- entity: air_mode --> | Global Air mode: Off, heating or cooling modes | Standard + developer; Normal; yes | P21; guarded mode change affects all zones. |
+| `ecs_mode` <!-- entity: ecs_mode --> | AquaAIR domestic hot water mode: Off / On / Boost | Standard + developer; Normal; yes | P21; guarded mode change; omitted from AIR packages. |
+| `ecs_level` <!-- entity: ecs_level --> | AquaAIR domestic hot water gauge; % | Standard + developer; Normal; yes | P21; not a temperature or measured volume. |
+| `unknown_sensor_75_76` <!-- entity: unknown_sensor_75_76 --> | Unidentified report 21 word; raw numeric value | Developer; Diagnostic; yes | P21; no unit or semantic label; see the report 21 research. |
+| `unknown_sensor_83` <!-- entity: unknown_sensor_83 --> | Unidentified report 21 byte; raw numeric value | Developer; Diagnostic; yes | P21; no semantic label or vent-position claim; see the report 21 research. |
+| `pac_clock` <!-- entity: pac_clock --> | PAC local clock as UTC ISO8601 timestamp | Standard + developer; Diagnostic; yes | P21; requires time_id and a valid time source/timezone; invalid or nonexistent local dates are unavailable. Read-only. |
+| `vacation_departure` <!-- entity: vacation_departure --> | Vacation departure as UTC timestamp | Standard + developer; Configuration; yes | Retained; zero or invalid field clears it. Requires time_id and a valid time source. |
+| `vacation_return` <!-- entity: vacation_return --> | Vacation return as UTC timestamp | Standard + developer; Configuration; yes | Retained independently of departure; zero or invalid field clears it. Requires time_id and a valid time source. |
+| `clear_vacation` <!-- entity: clear_vacation --> | Clear both vacation dates | Standard + developer; Configuration; yes | Fresh write-ready P21 and idle/healthy persistence; one send, matching post-delivery readback, no replay. |
+| `last_message` <!-- entity: last_message --> | Connection, request, refusal and result feedback | Standard + developer; Diagnostic; yes | Retained until the next relevant event; not live telemetry. No NVS. |
 
 Ordinary settings require mounted current USB generation, healthy persistence,
 fresh active 21, admissible mode/target and no competing operation.
@@ -58,80 +57,82 @@ steps and effective mode limits. Special zero is only individual OFF.
 
 Developer-only Diagnostic buttons, enabled when configured. Read-request
 navigation can require a guarded temporary K1 return
-because the destination is not deterministic. All share the same serialization,
-six-control/six-minute access budget and fresh-evidence checks described in
-[acquisition](automatic-acquisition.md). Results do not replace missing evidence.
+because the destination is not deterministic. All share the serialization, access budget and fresh-evidence checks described in
+[architecture](architecture.md#acquisition-and-return-to-normal-operation).
 
-| Key | Target / effect | Mode; category; enabled by default | Behaviour / validation |
+| Key | Target / effect | Mode; category; enabled by default | Behavior |
 |---|---|---|---|
-| `refresh_system_information` <!-- entity: refresh_system_information --> | Request new 0x20 | Developer; Diagnostic; yes | One bounded request; Last message progress/partial result. 24 monitoring has 1–60 min timer, then guarded return attempt. AIR owner-reported checks; not deterministic page selection. |
-| `refresh_tariffs_and_limits` <!-- entity: refresh_tariffs_and_limits --> | Request new 0x22 | Developer; Diagnostic; yes | One bounded request; Last message progress/partial result. 24 monitoring has 1–60 min timer, then guarded return attempt. AIR owner-reported checks; not deterministic page selection. |
-| `refresh_weekly_schedules` <!-- entity: refresh_weekly_schedules --> | Request new 0x23 | Developer; Diagnostic; yes | One bounded request; Last message progress/partial result. 24 monitoring has 1–60 min timer, then guarded return attempt. AIR owner-reported checks; not deterministic page selection. |
-| `start_technical_monitoring` <!-- entity: start_technical_monitoring --> | Request new 0x24 | Developer; Diagnostic; yes | One bounded request; Last message progress/partial result. 24 monitoring has 1–60 min timer, then guarded return attempt. AIR owner-reported checks; not deterministic page selection. |
-| `resume_normal_operation` <!-- entity: resume_normal_operation --> | Request new 0x21 / return to normal operation | Developer; Diagnostic; yes | One bounded request; Last message progress/partial result. 24 monitoring has 1–60 min timer, then guarded return attempt. AIR owner-reported checks; not deterministic page selection. |
+| `refresh_system_information` <!-- entity: refresh_system_information --> | Request new 0x20 | Developer; Diagnostic; yes | Bounded request; check Last message. A requested destination or return is not guaranteed. |
+| `refresh_tariffs_and_limits` <!-- entity: refresh_tariffs_and_limits --> | Request new 0x22 | Developer; Diagnostic; yes | Bounded request; check Last message. A requested destination or return is not guaranteed. |
+| `refresh_weekly_schedules` <!-- entity: refresh_weekly_schedules --> | Request new 0x23 | Developer; Diagnostic; yes | Bounded request; check Last message. A requested destination or return is not guaranteed. |
+| `start_technical_monitoring` <!-- entity: start_technical_monitoring --> | Request new 0x24 | Developer; Diagnostic; yes | Bounded request; check Last message. A requested destination or return is not guaranteed. |
+| `resume_normal_operation` <!-- entity: resume_normal_operation --> | Request new 0x21 / return to normal operation | Developer; Diagnostic; yes | Bounded request; check Last message. A requested destination or return is not guaranteed. |
 
 ## Effective local limits
 
-| Key | Source / unit | Mode; category; enabled by default | Availability / evidence |
+| Key | Source / unit | Mode; category; enabled by default | Availability |
 |---|---|---|---|
-| `effective_heating_min` <!-- entity: effective_heating_min --> | PAC22 → identity-bound cache → YAML → built-in; °C, temperature | Developer; Diagnostic; yes | Local; effective heating min; available without 22, no PAC limit write. Change-sensitive publication, functional cache only for PAC limits. |
-| `effective_heating_max` <!-- entity: effective_heating_max --> | PAC22 → identity-bound cache → YAML → built-in; °C, temperature | Developer; Diagnostic; yes | Local; effective heating max; available without 22, no PAC limit write. Change-sensitive publication, functional cache only for PAC limits. |
-| `effective_cooling_min` <!-- entity: effective_cooling_min --> | PAC22 → identity-bound cache → YAML → built-in; °C, temperature | Developer; Diagnostic; yes | Local; effective cooling min; available without 22, no PAC limit write. Change-sensitive publication, functional cache only for PAC limits. |
-| `effective_cooling_max` <!-- entity: effective_cooling_max --> | PAC22 → identity-bound cache → YAML → built-in; °C, temperature | Developer; Diagnostic; yes | Local; effective cooling max; available without 22, no PAC limit write. Change-sensitive publication, functional cache only for PAC limits. |
-| `temperature_limits_source` <!-- entity: temperature_limits_source --> | Text report_22 / persistent / yaml / builtin | Developer; Diagnostic; yes | Local; follows effective limit resolution; software checks, observed AIR limits 16–24 /22–31. |
+| `effective_heating_min` <!-- entity: effective_heating_min --> | PAC22 → identity-bound cache → YAML → built-in; °C, temperature | Developer; Diagnostic; yes | Local effective limit; no PAC limit write. |
+| `effective_heating_max` <!-- entity: effective_heating_max --> | PAC22 → identity-bound cache → YAML → built-in; °C, temperature | Developer; Diagnostic; yes | Local effective limit; no PAC limit write. |
+| `effective_cooling_min` <!-- entity: effective_cooling_min --> | PAC22 → identity-bound cache → YAML → built-in; °C, temperature | Developer; Diagnostic; yes | Local effective limit; no PAC limit write. |
+| `effective_cooling_max` <!-- entity: effective_cooling_max --> | PAC22 → identity-bound cache → YAML → built-in; °C, temperature | Developer; Diagnostic; yes | Local effective limit; no PAC limit write. |
+| `temperature_limits_source` <!-- entity: temperature_limits_source --> | Text report_22 / persistent / yaml / builtin | Developer; Diagnostic; yes | Local effective limit; no PAC limit write. |
 
 ## Secondary numeric entities
 
 All are read-only. The unit, device class and statistical class below are schema
 metadata; no state class is implied when `—` is shown. Numeric accuracy is two
-decimals except tariffs (three) and fan speed (one). Values refresh only on the
+decimals except tariffs (three) and fan speed (one). Energy and cost totals are
+PAC-provided cumulative readings; totals sum the DHW, cooling and heating values,
+and cost estimates can decrease. Values refresh only on the
 corresponding valid report; periodic energy is 15 min in packages, technical
-acquisition is developer-only and remains on demand by default.
+acquisition is developer-only and remains on demand by default. Report 24 values
+of −40 are unavailable; zero fan speed is valid. AIR packages omit DHW entities.
 
-| Key | Field / encoding; unit / device class / state class | Mode; category; enabled by default | Lifetime / evidence |
+| Key | Function; unit / device class / state class | Mode; category; enabled by default | Lifetime |
 |---|---|---|---|
-| `secondary.top_version` <!-- entity: secondary.top_version --> | 20[5–6] LE16 raw version; — / — / — | Developer; Diagnostic; yes | Retained; versions/limits/tariffs observed AIR. TOP corroborated by Modbus; unknown subversion bits not decoded. |
-| `secondary.bottom_version` <!-- entity: secondary.bottom_version --> | 20[9–10] LE16 raw version; — / — / — | Developer; Diagnostic; yes | Retained; versions/limits/tariffs observed AIR. TOP corroborated by Modbus; unknown subversion bits not decoded. |
-| `secondary.heating_minimum` <!-- entity: secondary.heating_minimum --> | 22[9–10] LE16 /100; °C / temperature / measurement | Developer; Diagnostic; yes | Retained; versions/limits/tariffs observed AIR. TOP corroborated by Modbus; unknown subversion bits not decoded. |
-| `secondary.heating_maximum` <!-- entity: secondary.heating_maximum --> | 22[11–12] LE16 /100; °C / temperature / measurement | Developer; Diagnostic; yes | Retained; versions/limits/tariffs observed AIR. TOP corroborated by Modbus; unknown subversion bits not decoded. |
-| `secondary.cooling_minimum` <!-- entity: secondary.cooling_minimum --> | 22[13–14] LE16 /100; °C / temperature / measurement | Developer; Diagnostic; yes | Retained; versions/limits/tariffs observed AIR. TOP corroborated by Modbus; unknown subversion bits not decoded. |
-| `secondary.cooling_maximum` <!-- entity: secondary.cooling_maximum --> | 22[15–16] LE16 /100; °C / temperature / measurement | Developer; Diagnostic; yes | Retained; versions/limits/tariffs observed AIR. TOP corroborated by Modbus; unknown subversion bits not decoded. |
-| `secondary.peak_energy_tariff` <!-- entity: secondary.peak_energy_tariff --> | 22[87–88] LE16 /1000; €/kWh / — / — | Developer; Diagnostic; yes | Retained; versions/limits/tariffs observed AIR. TOP corroborated by Modbus; unknown subversion bits not decoded. |
-| `secondary.off_peak_energy_tariff` <!-- entity: secondary.off_peak_energy_tariff --> | 22[89–90] LE16 /1000; €/kWh / — / — | Developer; Diagnostic; yes | Retained; versions/limits/tariffs observed AIR. TOP corroborated by Modbus; unknown subversion bits not decoded. |
-| `secondary.outside_temperature` <!-- entity: secondary.outside_temperature --> | 24[45–46] S16 /100; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AIR IHM comparison; fan and four named probes confirmed; no vent state inferred. |
-| `secondary.indoor_fan_speed` <!-- entity: secondary.indoor_fan_speed --> | 24[39–40] U16 /10; rpm / — / measurement | Developer; Diagnostic; yes | P24; AIR IHM comparison; fan and four named probes confirmed; no vent state inferred. |
-| `secondary.air_coil_th5_temperature` <!-- entity: secondary.air_coil_th5_temperature --> | AIR 24[51–52] S16 /100; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AIR IHM comparison; fan and four named probes confirmed; no vent state inferred. |
-| `secondary.air_coil_th6_temperature` <!-- entity: secondary.air_coil_th6_temperature --> | AIR 24[53–54] S16 /100; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AIR IHM comparison; fan and four named probes confirmed; no vent state inferred. |
-| `secondary.gas_line_th3_temperature` <!-- entity: secondary.gas_line_th3_temperature --> | AIR 24[59–60] S16 /100; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AIR IHM comparison; fan and four named probes confirmed; no vent state inferred. |
-| `secondary.outdoor_exchanger_thor1_temperature` <!-- entity: secondary.outdoor_exchanger_thor1_temperature --> | AIR 24[67–68] S16 /100; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AIR IHM comparison; fan and four named probes confirmed; no vent state inferred. |
-| `secondary.compressor_target_frequency` <!-- entity: secondary.compressor_target_frequency --> | AIR 24[41–42] U16 /10; Hz / frequency / measurement | Developer; Diagnostic; yes | P24; AIR IHM comparison; fan and four named probes confirmed; no vent state inferred. |
-| `secondary.compressor_frequency` <!-- entity: secondary.compressor_frequency --> | AIR 24[43–44] U16 /10; Hz / frequency / measurement | Developer; Diagnostic; yes | P24; AIR IHM comparison; fan and four named probes confirmed; no vent state inferred. |
-| `secondary.dhw_top_temperature` <!-- entity: secondary.dhw_top_temperature --> | AquaAIR 24[47–48] S16 /100; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR community mapping, unqualified on hardware. |
-| `secondary.dhw_bottom_temperature` <!-- entity: secondary.dhw_bottom_temperature --> | AquaAIR 24[49–50] S16 /100; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR community mapping, unqualified on hardware. |
-| `secondary.gas_temperature` <!-- entity: secondary.gas_temperature --> | AquaAIR 24[57–58] S16 /100; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR community mapping, unqualified on hardware. |
-| `secondary.outside_exchanger_temperature` <!-- entity: secondary.outside_exchanger_temperature --> | AquaAIR 24[61–62] S16 /100; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR community mapping, unqualified on hardware. |
-| `secondary.compressor_outlet_temperature` <!-- entity: secondary.compressor_outlet_temperature --> | AquaAIR 24[75–76] S16 /100; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR community mapping, unqualified on hardware. |
-| `secondary.dhw_energy` <!-- entity: secondary.dhw_energy --> | 26[149–152] U32; kWh / energy / total_increasing | Standard + developer; Normal; yes | Retained; AIR totals/IHM checks; DHW not qualified. Costs are PAC estimates recalculated at changed tariffs, not historic bills. |
-| `secondary.cooling_energy` <!-- entity: secondary.cooling_energy --> | 26[153–156] U32; kWh / energy / total_increasing | Standard + developer; Normal; yes | Retained; AIR totals/IHM checks; DHW not qualified. Costs are PAC estimates recalculated at changed tariffs, not historic bills. |
-| `secondary.heating_energy` <!-- entity: secondary.heating_energy --> | 26[157–160] U32; kWh / energy / total_increasing | Standard + developer; Normal; yes | Retained; AIR totals/IHM checks; DHW not qualified. Costs are PAC estimates recalculated at changed tariffs, not historic bills. |
-| `secondary.total_energy` <!-- entity: secondary.total_energy --> | 26 sum of DHW+cooling+heating; kWh / energy / total_increasing | Standard + developer; Normal; yes | Retained; AIR totals/IHM checks; DHW not qualified. Costs are PAC estimates recalculated at changed tariffs, not historic bills. |
-| `secondary.dhw_cost` <!-- entity: secondary.dhw_cost --> | 26[161–164] U32 /1000; EUR / monetary / total | Standard + developer; Normal; yes | Retained; AIR totals/IHM checks; DHW not qualified. Costs are PAC estimates recalculated at changed tariffs, not historic bills. |
-| `secondary.cooling_cost` <!-- entity: secondary.cooling_cost --> | 26[165–168] U32 /1000; EUR / monetary / total | Standard + developer; Normal; yes | Retained; AIR totals/IHM checks; DHW not qualified. Costs are PAC estimates recalculated at changed tariffs, not historic bills. |
-| `secondary.heating_cost` <!-- entity: secondary.heating_cost --> | 26[169–172] U32 /1000; EUR / monetary / total | Standard + developer; Normal; yes | Retained; AIR totals/IHM checks; DHW not qualified. Costs are PAC estimates recalculated at changed tariffs, not historic bills. |
-| `secondary.total_cost` <!-- entity: secondary.total_cost --> | 26 sum of DHW+cooling+heating; EUR / monetary / total | Standard + developer; Normal; yes | Retained; AIR totals/IHM checks; DHW not qualified. Costs are PAC estimates recalculated at changed tariffs, not historic bills. |
+| `secondary.top_version` <!-- entity: secondary.top_version --> | Top version; — / — / — | Developer; Diagnostic; yes | Retained; PAC-provided value. |
+| `secondary.bottom_version` <!-- entity: secondary.bottom_version --> | Bottom version; — / — / — | Developer; Diagnostic; yes | Retained; PAC-provided value. |
+| `secondary.heating_minimum` <!-- entity: secondary.heating_minimum --> | Heating minimum; °C / temperature / measurement | Developer; Diagnostic; yes | Retained; PAC-provided value. |
+| `secondary.heating_maximum` <!-- entity: secondary.heating_maximum --> | Heating maximum; °C / temperature / measurement | Developer; Diagnostic; yes | Retained; PAC-provided value. |
+| `secondary.cooling_minimum` <!-- entity: secondary.cooling_minimum --> | Cooling minimum; °C / temperature / measurement | Developer; Diagnostic; yes | Retained; PAC-provided value. |
+| `secondary.cooling_maximum` <!-- entity: secondary.cooling_maximum --> | Cooling maximum; °C / temperature / measurement | Developer; Diagnostic; yes | Retained; PAC-provided value. |
+| `secondary.peak_energy_tariff` <!-- entity: secondary.peak_energy_tariff --> | Peak energy tariff; €/kWh / — / — | Developer; Diagnostic; yes | Retained; PAC-provided value. |
+| `secondary.off_peak_energy_tariff` <!-- entity: secondary.off_peak_energy_tariff --> | Off peak energy tariff; €/kWh / — / — | Developer; Diagnostic; yes | Retained; PAC-provided value. |
+| `secondary.outside_temperature` <!-- entity: secondary.outside_temperature --> | Outside temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; model availability as configured. |
+| `secondary.indoor_fan_speed` <!-- entity: secondary.indoor_fan_speed --> | Indoor fan speed; rpm / — / measurement | Developer; Diagnostic; yes | P24; model availability as configured. |
+| `secondary.air_coil_th5_temperature` <!-- entity: secondary.air_coil_th5_temperature --> | Air coil TH5 temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AIR only. |
+| `secondary.air_coil_th6_temperature` <!-- entity: secondary.air_coil_th6_temperature --> | Air coil TH6 temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AIR only. |
+| `secondary.gas_line_th3_temperature` <!-- entity: secondary.gas_line_th3_temperature --> | Gas line TH3 temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AIR only. |
+| `secondary.outdoor_exchanger_thor1_temperature` <!-- entity: secondary.outdoor_exchanger_thor1_temperature --> | Outdoor exchanger ThoR1 temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AIR only. |
+| `secondary.compressor_target_frequency` <!-- entity: secondary.compressor_target_frequency --> | Compressor target frequency; Hz / frequency / measurement | Developer; Diagnostic; yes | P24; AIR only. |
+| `secondary.compressor_frequency` <!-- entity: secondary.compressor_frequency --> | Compressor frequency; Hz / frequency / measurement | Developer; Diagnostic; yes | P24; AIR only. |
+| `secondary.dhw_top_temperature` <!-- entity: secondary.dhw_top_temperature --> | DHW top temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR only; hardware unqualified. |
+| `secondary.dhw_bottom_temperature` <!-- entity: secondary.dhw_bottom_temperature --> | DHW bottom temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR only; hardware unqualified. |
+| `secondary.gas_temperature` <!-- entity: secondary.gas_temperature --> | Gas temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR only; hardware unqualified. |
+| `secondary.outside_exchanger_temperature` <!-- entity: secondary.outside_exchanger_temperature --> | Outside exchanger temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR only; hardware unqualified. |
+| `secondary.compressor_outlet_temperature` <!-- entity: secondary.compressor_outlet_temperature --> | Compressor outlet temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR only; hardware unqualified. |
+| `secondary.dhw_energy` <!-- entity: secondary.dhw_energy --> | DHW energy; kWh / energy / total_increasing | Standard + developer; Normal; yes | Retained; PAC-provided value. |
+| `secondary.cooling_energy` <!-- entity: secondary.cooling_energy --> | Cooling energy; kWh / energy / total_increasing | Standard + developer; Normal; yes | Retained; PAC-provided value. |
+| `secondary.heating_energy` <!-- entity: secondary.heating_energy --> | Heating energy; kWh / energy / total_increasing | Standard + developer; Normal; yes | Retained; PAC-provided value. |
+| `secondary.total_energy` <!-- entity: secondary.total_energy --> | Total energy; kWh / energy / total_increasing | Standard + developer; Normal; yes | Retained; sum of PAC-provided values. |
+| `secondary.dhw_cost` <!-- entity: secondary.dhw_cost --> | DHW cost; EUR / monetary / total | Standard + developer; Normal; yes | Retained; PAC-provided value. |
+| `secondary.cooling_cost` <!-- entity: secondary.cooling_cost --> | Cooling cost; EUR / monetary / total | Standard + developer; Normal; yes | Retained; PAC-provided value. |
+| `secondary.heating_cost` <!-- entity: secondary.heating_cost --> | Heating cost; EUR / monetary / total | Standard + developer; Normal; yes | Retained; PAC-provided value. |
+| `secondary.total_cost` <!-- entity: secondary.total_cost --> | Total cost; EUR / monetary / total | Standard + developer; Normal; yes | Retained; sum of PAC-provided values. |
 
 ## Weekly schedules
 
-| Key | Source / encoding | Mode; category; enabled by default | Lifetime / evidence |
+| Key | Function | Mode; category; enabled by default | Lifetime |
 |---|---|---|---|
-| `secondary.program_a` <!-- entity: secondary.program_a --> | 23[5–32], seven LE32 days, low 24 bits hour flags (LSB=00:00); seven raw hex masks | Developer; Diagnostic; yes | Retained; read-only. Monday-first community interpretation, one Monday interval changed by owner; all weekday alignments not qualified. Upper byte unknown. |
-| `secondary.program_a_schedule` <!-- entity: secondary.program_a_schedule --> | 23[5–32], seven LE32 days, low 24 bits hour flags (LSB=00:00); formatted Comfort periods | Developer; Diagnostic; yes | Retained; read-only. Monday-first community interpretation, one Monday interval changed by owner; all weekday alignments not qualified. Upper byte unknown. |
-| `secondary.program_b` <!-- entity: secondary.program_b --> | 23[33–60], seven LE32 days, low 24 bits hour flags (LSB=00:00); seven raw hex masks | Developer; Diagnostic; yes | Retained; read-only. Monday-first community interpretation, one Monday interval changed by owner; all weekday alignments not qualified. Upper byte unknown. |
-| `secondary.program_b_schedule` <!-- entity: secondary.program_b_schedule --> | 23[33–60], seven LE32 days, low 24 bits hour flags (LSB=00:00); formatted Comfort periods | Developer; Diagnostic; yes | Retained; read-only. Monday-first community interpretation, one Monday interval changed by owner; all weekday alignments not qualified. Upper byte unknown. |
-| `secondary.program_c` <!-- entity: secondary.program_c --> | 23[61–88], seven LE32 days, low 24 bits hour flags (LSB=00:00); seven raw hex masks | Developer; Diagnostic; yes | Retained; read-only. Monday-first community interpretation, one Monday interval changed by owner; all weekday alignments not qualified. Upper byte unknown. |
-| `secondary.program_c_schedule` <!-- entity: secondary.program_c_schedule --> | 23[61–88], seven LE32 days, low 24 bits hour flags (LSB=00:00); formatted Comfort periods | Developer; Diagnostic; yes | Retained; read-only. Monday-first community interpretation, one Monday interval changed by owner; all weekday alignments not qualified. Upper byte unknown. |
-| `secondary.program_d` <!-- entity: secondary.program_d --> | 23[89–116], seven LE32 days, low 24 bits hour flags (LSB=00:00); seven raw hex masks | Developer; Diagnostic; yes | Retained; read-only. Monday-first community interpretation, one Monday interval changed by owner; all weekday alignments not qualified. Upper byte unknown. |
-| `secondary.program_d_schedule` <!-- entity: secondary.program_d_schedule --> | 23[89–116], seven LE32 days, low 24 bits hour flags (LSB=00:00); formatted Comfort periods | Developer; Diagnostic; yes | Retained; read-only. Monday-first community interpretation, one Monday interval changed by owner; all weekday alignments not qualified. Upper byte unknown. |
+| `secondary.program_a` <!-- entity: secondary.program_a --> | Program A; raw hourly schedule | Developer; Diagnostic; yes | Retained; read-only. Weekday interpretation is not universally qualified. |
+| `secondary.program_a_schedule` <!-- entity: secondary.program_a_schedule --> | Program A schedule; formatted Comfort periods | Developer; Diagnostic; yes | Retained; read-only. Weekday interpretation is not universally qualified. |
+| `secondary.program_b` <!-- entity: secondary.program_b --> | Program B; raw hourly schedule | Developer; Diagnostic; yes | Retained; read-only. Weekday interpretation is not universally qualified. |
+| `secondary.program_b_schedule` <!-- entity: secondary.program_b_schedule --> | Program B schedule; formatted Comfort periods | Developer; Diagnostic; yes | Retained; read-only. Weekday interpretation is not universally qualified. |
+| `secondary.program_c` <!-- entity: secondary.program_c --> | Program C; raw hourly schedule | Developer; Diagnostic; yes | Retained; read-only. Weekday interpretation is not universally qualified. |
+| `secondary.program_c_schedule` <!-- entity: secondary.program_c_schedule --> | Program C schedule; formatted Comfort periods | Developer; Diagnostic; yes | Retained; read-only. Weekday interpretation is not universally qualified. |
+| `secondary.program_d` <!-- entity: secondary.program_d --> | Program D; raw hourly schedule | Developer; Diagnostic; yes | Retained; read-only. Weekday interpretation is not universally qualified. |
+| `secondary.program_d_schedule` <!-- entity: secondary.program_d_schedule --> | Program D schedule; formatted Comfort periods | Developer; Diagnostic; yes | Retained; read-only. Weekday interpretation is not universally qualified. |
 
 Formatted schedules group equal consecutive days. Non-Comfort means Eco in A/B
 and Off in C/D. When ranges exceed 255 characters, a complete 24-character timeline
@@ -147,35 +148,35 @@ transport [investigation](../research/topics/usb-enumeration/README.md) for desc
 
 | Key | Exact meaning / source | Mode; category; enabled by default | Update / lifetime |
 |---|---|---|---|
-| `diagnostics.report_age` <!-- entity: diagnostics.report_age --> | Age of last valid report 21 (s), NaN before report 21 | Developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.rx_packets` <!-- entity: diagnostics.rx_packets --> | RX packets copied by USB driver | Developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.valid_frames` <!-- entity: diagnostics.valid_frames --> | Complete checksum-valid assembled frames | Developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.invalid_frames` <!-- entity: diagnostics.invalid_frames --> | Legacy aggregate rejected + truncated, includes recognized interruptions | Developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.usb_errors` <!-- entity: diagnostics.usb_errors --> | USB RX errors plus rearm errors | Developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.queue_overflows` <!-- entity: diagnostics.queue_overflows --> | USB receive-queue losses | Developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.get_line_coding` <!-- entity: diagnostics.get_line_coding --> | Host CDC GET_LINE_CODING requests, not a command | Developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.set_line_coding` <!-- entity: diagnostics.set_line_coding --> | Host CDC SET_LINE_CODING requests | Developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.set_control_line_state` <!-- entity: diagnostics.set_control_line_state --> | Host CDC SET_CONTROL_LINE_STATE requests | Developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.send_break` <!-- entity: diagnostics.send_break --> | Host CDC SEND_BREAK requests | Developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.recovery_attempts` <!-- entity: diagnostics.recovery_attempts --> | Session recovery reservations / safety budget | Developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.device_descriptors` <!-- entity: diagnostics.device_descriptors --> | USB device-descriptor requests | Developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.configuration_descriptors` <!-- entity: diagnostics.configuration_descriptors --> | USB configuration-descriptor requests | Developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.string_descriptors` <!-- entity: diagnostics.string_descriptors --> | USB string-descriptor requests | Developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.trace_drops` <!-- entity: diagnostics.trace_drops --> | Bounded USB trace queue drops | Developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.bus_resets` <!-- entity: diagnostics.bus_resets --> | Observed USB bus resets | Developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.last_report_age` <!-- entity: diagnostics.last_report_age --> | Age of last valid report of any type (s) | Developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.recognized_interruptions` <!-- entity: diagnostics.recognized_interruptions --> | Incomplete report replaced by complete valid frame at packet boundary | Developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.frame_errors` <!-- entity: diagnostics.frame_errors --> | Rejected + truncated minus recognized interruptions | Developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.report24_age` <!-- entity: diagnostics.report24_age --> | Age since last valid report 24 (s) | Developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.report26_age` <!-- entity: diagnostics.report26_age --> | Age since last valid report 26 (s) | Developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.status` <!-- entity: diagnostics.status --> | Current protocol/controller status token | Standard + developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.active_page` <!-- entity: diagnostics.active_page --> | Last active report as 0xNN, or none | Standard + developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.last_command` <!-- entity: diagnostics.last_command --> | Current/last session transaction status, not Last message | Standard + developer; Diagnostic; no in standard; yes in developer | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.usb_mounted` <!-- entity: diagnostics.usb_mounted --> | Current mounted USB bus state | Standard + developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.data_available` <!-- entity: diagnostics.data_available --> | Any current valid report; 100 s on 20, 60 s elsewhere | Standard + developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.command_pending` <!-- entity: diagnostics.command_pending --> | Session ordinary setting transaction pending | Developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.report21_fresh` <!-- entity: diagnostics.report21_fresh --> | Session report 21 availability/freshness, not write permission | Developer; Diagnostic; yes | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
-| `diagnostics.writes_available` <!-- entity: diagnostics.writes_available --> | Current setting aptitude including limits/session/transport/persistence/serialization | Standard + developer; Diagnostic; no in standard; yes in developer | Local; ages ≤one publication/10 s, other values on changes/events and loop diagnostics. No NVS state replay; safety budget separately persisted. |
+| `diagnostics.report_age` <!-- entity: diagnostics.report_age --> | Age of last valid report 21 (s), NaN before report 21 | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.rx_packets` <!-- entity: diagnostics.rx_packets --> | RX packets copied by USB driver | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.valid_frames` <!-- entity: diagnostics.valid_frames --> | Complete checksum-valid assembled frames | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.invalid_frames` <!-- entity: diagnostics.invalid_frames --> | Aggregate rejected + truncated, includes recognized interruptions | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.usb_errors` <!-- entity: diagnostics.usb_errors --> | USB RX errors plus rearm errors | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.queue_overflows` <!-- entity: diagnostics.queue_overflows --> | USB receive-queue losses | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.get_line_coding` <!-- entity: diagnostics.get_line_coding --> | Host CDC GET_LINE_CODING requests, not a command | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.set_line_coding` <!-- entity: diagnostics.set_line_coding --> | Host CDC SET_LINE_CODING requests | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.set_control_line_state` <!-- entity: diagnostics.set_control_line_state --> | Host CDC SET_CONTROL_LINE_STATE requests | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.send_break` <!-- entity: diagnostics.send_break --> | Host CDC SEND_BREAK requests | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.recovery_attempts` <!-- entity: diagnostics.recovery_attempts --> | Session recovery reservations / safety budget | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.device_descriptors` <!-- entity: diagnostics.device_descriptors --> | USB device-descriptor requests | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.configuration_descriptors` <!-- entity: diagnostics.configuration_descriptors --> | USB configuration-descriptor requests | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.string_descriptors` <!-- entity: diagnostics.string_descriptors --> | USB string-descriptor requests | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.trace_drops` <!-- entity: diagnostics.trace_drops --> | Bounded USB trace queue drops | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.bus_resets` <!-- entity: diagnostics.bus_resets --> | Observed USB bus resets | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.last_report_age` <!-- entity: diagnostics.last_report_age --> | Age of last valid report of any type (s) | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.recognized_interruptions` <!-- entity: diagnostics.recognized_interruptions --> | Incomplete report replaced by complete valid frame at packet boundary | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.frame_errors` <!-- entity: diagnostics.frame_errors --> | Rejected + truncated minus recognized interruptions | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.report24_age` <!-- entity: diagnostics.report24_age --> | Age since last valid report 24 (s) | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.report26_age` <!-- entity: diagnostics.report26_age --> | Age since last valid report 26 (s) | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.status` <!-- entity: diagnostics.status --> | Current protocol/controller status token | Standard + developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.active_page` <!-- entity: diagnostics.active_page --> | Last active report as 0xNN, or none | Standard + developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.last_command` <!-- entity: diagnostics.last_command --> | Current/last session transaction status, not Last message | Standard + developer; Diagnostic; no in standard; yes in developer | Local; session state or counter. |
+| `diagnostics.usb_mounted` <!-- entity: diagnostics.usb_mounted --> | Current mounted USB bus state | Standard + developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.data_available` <!-- entity: diagnostics.data_available --> | Any current valid report; 100 s on 20, 60 s elsewhere | Standard + developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.command_pending` <!-- entity: diagnostics.command_pending --> | Session ordinary setting transaction pending | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.report21_fresh` <!-- entity: diagnostics.report21_fresh --> | Session report 21 availability/freshness, not write permission | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.writes_available` <!-- entity: diagnostics.writes_available --> | Current setting aptitude including limits/session/transport/persistence/serialization | Standard + developer; Diagnostic; no in standard; yes in developer | Local; session state or counter. |
 
 ## Debug commands
 
@@ -202,8 +203,7 @@ research primitives, not guaranteed navigation or automatically undone operation
 
 Manual ACK/Pong spacing is five seconds. Logging never relaxes safety guards.
 Developer mode creates tools; detailed traces
-also require `raw_logging` and DEBUG level. Removed Advance, unchanged-K1 and K6
-write tools are historical observations only; see [migration](development.md).
+also require `raw_logging` and DEBUG level. See [developer tools](development.md#developer-tools) for the current tool set.
 
 ## Discovery-only USB diagnostics
 

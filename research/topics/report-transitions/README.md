@@ -12,7 +12,7 @@ domestic hot water**, in the tested operating states, on 26–27 November 2026.
 The PAC is the USB host; the attached gateway emulates the expected peripheral.
 They do not establish behavior for AquaAIR, other Aldes families, firmware
 versions, cooling, or every installation. Some field interpretations build on
-community Pico/RD13 work; see [references](../../../docs/references.md).
+community Pico/RD13 work; see [references](../../sources.md).
 
 Evidence labels below are deliberately narrower than “proven protocol”:
 
@@ -28,7 +28,7 @@ Evidence labels below are deliberately narrower than “proven protocol”:
 The [capture index](../../captures/README.md) explains provenance and anonymization.
 In particular, timestamps can be delayed or grouped and the public JSONL is
 not a complete TX/RX transaction log. [Hardware validation](../../validation/validation.md)
-contains the chronology; [protocol reference](../../../docs/protocol.md) and the report
+contains the chronology; [protocol reference](../../reports/README.md) and the report
 investigations contain the detailed field layouts.
 
 ## Manual startup navigation on 30 November 2026
@@ -88,7 +88,7 @@ and model-specific confidence are detailed in the linked references.
 A typical PAC-to-device frame starts `FA FD`, with local `0x21` observed as
 `FF FD`; byte 2 is total length, the penultimate byte is `FE`, and the sum of
 all bytes including checksum is zero modulo 256. Device-to-PAC commands start
-`FD FA`. These describe the examined frames; see the [framing reference](../../../docs/protocol.md#framing).
+`FD FA`. These describe the examined frames; see the [framing reference](../../reports/README.md#framing).
 
 For report number `p` from `0x20` to `0x28`, the eight-byte control commonly
 called **ACK p** has bytes `FD FA 08 FF (p+0x20) p FE checksum`. For example,
@@ -103,7 +103,7 @@ a setting or a particular next report.
 The arrow label describes the event preceding the next observed report. It is
 not a promise that the event alone caused the transition. Different outcomes
 in one row are separate observations, not an ordered sequence. Full sources:
-[reported navigation](../../../docs/protocol.md#observations-de-navigation-sur-la-tone-air),
+[reported navigation](README.md#observations-de-navigation-sur-la-tone-air),
 [passive trial](../../validation/validation.md#passive-return-from-report-24--27-november-2026),
 [energy capture](../../captures/README.md#0x26--compteurs-cumulés), and
 [afternoon record](../../validation/validation.md#afternoon-automatic-acquisitions27-november).
@@ -207,7 +207,7 @@ restart did not guarantee a return. Rewriting K1 with the same value did not
 produce an observed return. An attempted K6 write was delivered over USB but
 neither an effective K6 change nor readback was established. These failures
 are limited observations, not universal impossibility proofs.
-[Detailed trials](../../../docs/protocol.md#observations-de-navigation-sur-la-tone-air).
+[Detailed trials](README.md#observations-de-navigation-sur-la-tone-air).
 
 **Reported effective changes:** two USB-only K1 changes from `0x24`, 18 →
 18.5 °C and 18 → 17.5 °C, were followed by valid `0x21`; restorations to
@@ -223,7 +223,7 @@ an admissible ±0.5 °C variation, confirm the resulting setting in a new
 `0x21`, and restore only if the current setting and mode still match the
 expected temporary state. External concurrent changes and uncertain delivery
 must not be overwritten or blindly replayed. The repository's durable return
-strategy is described in [automatic acquisition](../../../docs/automatic-acquisition.md#limits-and-transactional-k1-return);
+strategy is described in [automatic acquisition](../../../docs/architecture.md#acquisition-and-return-to-normal-operation);
 its automated K1 return was not established as hardware validated in the
 recorded evidence. A matching readback confirms the observed value, not why
 the report changed.
@@ -244,7 +244,7 @@ owner-reported results; a complete raw capture for this session is not linked.
 The exact moment of the PAC's internal temperature updates is unknown, so this
 observation neither proves nor disproves an event-triggered navigation rule.
 The ten-minute interval is the configured client monitoring duration, not an
-inferred PAC timeout. [Controller details](../../../docs/automatic-acquisition.md).
+inferred PAC timeout. [Controller details](../../../docs/architecture.md#acquisition-and-return-to-normal-operation).
 
 ## Interrupted and hybrid frames
 
@@ -254,7 +254,7 @@ and later an incomplete `0x26` prefix followed by a valid `0x21`. These are
 separate from the invalid-checksum case below. Length, framing and checksum
 validation are needed before treating a candidate as a report; arbitrary
 header-like payload bytes are not sufficient. [Capture](../../captures/writes-2026-11-27.md#periodic-acquisition),
-[framing discussion](../../../docs/protocol.md#framing).
+[framing discussion](../../reports/README.md#framing).
 
 **Mixed-page frames:** the two reported USB K1 exit trials produced rejected
 frames containing the first 64 bytes of `0x24` and a portion of `0x21` before
@@ -293,3 +293,76 @@ fixtures](../../captures/writes-2026-11-27.md#direct-byte-comparison-of-individu
 For reproducibility, retain model and firmware information, sanitized complete
 RX/TX bytes, event timestamps and IHM observations, change one condition at a
 time, and record whether each result is a raw capture or an owner report.
+
+
+The following observations preserve the original owner-reported navigation record. References to implementation behavior describe that checkpoint; consult the current architecture and developer guides for the current behavior.
+
+<a id="observations-de-navigation-sur-la-tone-air"></a>
+## Navigation observations on T.One AIR
+
+Owner reports on one AIR, with incomplete raw logs for several trials:
+
+- ACK21 from 21 led to 20,22 or23; ACK22 from 22 to 23 or24; ACK23 from 23 to 24.
+- ACK24 from 24 led to exact Ping4A. Pong13 returned to 24, or21 when a setting
+  had changed. 24→ACK24→4A→ACK21 stayed on 4A for >3 min; Pong returned to 24.
+- ACK25 from 24 led to 26 twice; ACK26 returned to 21 or24 depending on prior page.
+  ACK27 from 24 led to 28; ACK28 from 28 returned24. ACK20/21/22/23/26/28 on 24
+  did not leave24 during those observation windows.
+- The 21→ACK25→26→ACK26→21 loop was subsequently checked manually and
+  automatically without setpoint change. ACK23/22 on 21 separately delivered
+  but yielded 21 after recognized interruptions. ACK21 yielded 20; ACK20 delivered
+  after 67.8 s then20 immediately21; another ACK21 yielded 23, ACK23 yielded 24.
+
+This does not establish pure acknowledgements or deterministic selectors.
+Delivery delay and subsequent application reaction are different intervals.
+The [transition synthesis above](#observed-transitions) includes a Mermaid graph.
+
+### Actual changes versus neutral-return experiments
+
+An unchanged-K1 USB rewrite from 24 did not return21. An actual Modbus K1 change
+preceded21 by13.5 s; interface and value both changed, so causation was not isolated.
+HP tariff22[87–88], LE16 milli-EUR/kWh, changed `0E01`→`0F01` (0.270→0.271)
+with the independent tariff change. A tariff change from 20 preceded22 without
+ACK20; 22→ACK22→20 was also reported. This is compatible with category-dependent
+notifications, not a general navigation rule or a USB tariff-write implementation.
+
+Two actual **USB-only** K1 changes from 24 returned21:
+
+| Request | USB completion | First valid21 | Target |
+|---|---|---|---|
+| 03:42:36 | 03:42:51.141 | 03:42:51.293 | 18→18.5 °C |
+| 03:47:15 | 03:47:31.124 | 03:47:31.273 | 18→17.5 °C |
+
+Both had a rejected hybrid containing the first 64 bytes of 24 and a21 suffix
+before the valid21. Restore to 18 was reported confirmed with other targets and
+Air mode preserved. These are actual regulation changes, not official navigation.
+Complete raw logs are not published for these trials; receipt alone is not readback.
+
+Soft reconnect, full TinyUSB reset and ESP32 restart did not guarantee21.
+Historical K6-to 16 from 24 (request03:26:18.750, delivered03:26:31.446) yielded
+24 at 03:26:31.452 and03:26:51.443, with no confirmed21/K6 readback. K4–K6 were
+reported absent/zero; this neither establishes safe writes to missing zones nor
+that the PAC ignores them. Those K6 and unchanged-K1 tools have been removed.
+
+### Manual K1 primitives at the checkpoint
+
+`experimental_k1_plus` / `experimental_k1_minus` now require developer mode **and**
+configured active K1, ≤60 s same-generation 21/24 setting and
+known active heating/cooling mode from 21 on that generation. Current/requested
+values must fit effective mode limits and exact half-degree steps; USB, persistence
+and serialization guards apply. Evidence is rechecked immediately before admission.
+They send once, have no automatic undo/journal, and need a newer matching21 for
+confirmation. The [developer reference](../../../docs/development.md) replaces historical,
+now-obsolete descriptions of stale or permission-independent debug writes.
+
+A passive trial received41 report 24 s then21 without gateway TX. First 24→first 21
+was13min39.977 s; last 24→21 was20.010 s, targets18.5/18/16 and Heating comfort
+unchanged. It contradicts a universal six-minute timeout, not every possible
+internal notification hypothesis. Later spontaneous returns occurred after 4 min,
+2min20 s and60 s. A ten-minute monitoring session did **not** spontaneously return
+despite changed temperatures; see [evidence](../../validation/validation.md#reported-follow-up--manual-acquisitions-and-technical-monitoring).
+The journaled automatic K1 return is a different mechanism described in
+[acquisition](../../../docs/architecture.md#acquisition-and-return-to-normal-operation).
+
+The 26 final block matched IHM heating3145 kWh /849.15 EUR, cooling119 kWh /32.13 EUR,
+total 3264 kWh /881.28 EUR. Byte evidence is in [captures](../../captures/README.md).

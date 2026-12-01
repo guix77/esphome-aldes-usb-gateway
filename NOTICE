@@ -21,7 +21,14 @@ These acknowledgements do not imply their endorsement of this port.
 Third-party components retain their own copyrights and licenses.
 Original independent work: Copyright (c) 2026 Guillaume Duveau, MIT License.
 Upstream-derived files and vectors retain Apache-2.0; see
-licenses/Apache-2.0.txt, file-level notices, LICENSE and docs/references.md.
+licenses/Apache-2.0.txt, file-level notices and LICENSE.
+The compiled firmware links ESPHome runtime code under GPLv3; its license is
+included in licenses/ESPHome-LICENSE.txt. Preserve applicable source and license
+material when redistributing the combined firmware. TinyUSB is MIT licensed;
+its notice is in licenses/TinyUSB-MIT.txt. ESP-IDF, esp_tinyusb and other linked
+dependencies retain their own licenses and notices, including those collected from
+the actual firmware build. Research sources and pinned revisions are recorded in
+research/sources.md in the source repository.
 
 Independent community project; not affiliated with or endorsed by Aldes.
 Product names identify the equipment studied and remain their owners' property.

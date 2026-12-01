@@ -95,7 +95,7 @@ published. Log times remain to compare timelines/photos; unknown fields can stil
 contain unidentified sensitive information. Original logs stay local in ignored
 `captures/`. See the [research guide](../reports/README.md) before sharing new data.
 
-Daily release defaults are documented in [acquisition](../../docs/automatic-acquisition.md),
+Daily release defaults are documented in [acquisition](../../docs/architecture.md#acquisition-and-return-to-normal-operation),
 not determined by historical notes saying polling/writes were disabled during a trial.
 
 ## Navigation manuelle du 30 novembre 2026

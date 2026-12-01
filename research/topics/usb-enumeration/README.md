@@ -391,3 +391,30 @@ cooldown, independently of the persistent automatic restart budget. A full ESPHo
 retains its active report; no particular report after restart is guaranteed.
 Use these controls only while the gateway is idle. The native restart button is
 not governed by the component's USB transaction guards or restart budget.
+
+## Historical design evidence
+
+The initial architecture review was performed on 24 November 2026 without an
+ESP32 or PAC connected. The findings below preserve the scope of that review;
+they do not independently establish a cause for earlier ESP32 failures. Sources
+and pinned references are listed in [references](../../sources.md).
+
+| Finding | Evidence and implication at review |
+|---|---|
+| Standard CDC has a different initial line coding | Pico driver analysis and installed TinyUSB `cdc_device.c`: default 115200/8N1 versus the captured seven zeros. This is a concrete difference; the necessity of zeros was not independently established by this port. |
+| Standard descriptors differ | Pico descriptor source and HACF #505: generic macros add an IAD and use a different device class. Fidelity was a design reason, not proof that each difference independently prevents enumeration. |
+| A 3-second TX timeout was too short | HACF #587 records USB completion after 13.587 s; #589 records 4.860 s and 4.250 s. This established premature cancellation on the Pico, not a universal host timing bound. |
+| USB receipt is not application success | #594 reports an acknowledged group write without visible change, while individual masked writes worked. A newer matching state is needed for confirmation. |
+| `41 21` is not a safe poll | #589 and upstream REPRODUCTION/VALIDATION describe a return to Hello, including truncated page 25. It must not be interpreted as a routine 21 poll. |
+| Framing assumptions were incomplete | The Pico firmware's FA-only counter misses local FF-FD21; the upstream Python raw reader accepts both. Header-like energy payload bytes are not independent reports. |
+| A guessed CRC was wrong | The CRC8-DARC hypothesis fits one Hello but not the 112-byte public 22; additive complement fits both. The public 22 is a regression fixture. |
+| Host enumeration can depend on PAC boot | Issue #3 reports an AquaAIR that did not enumerate on hotplug but did after a power cycle. This is installation-specific evidence. |
+| Cable and power problems exist | HACF #612 reports a cable working on a PC but not the PAC. Supply current and ESP32 Wi-Fi peaks remained a hardware question. |
+| Other pages are not safe periodic telemetry | RD13 #619 reports startup-only data and page 4A lockups during refresh attempts. |
+
+The review also identified possible conflicts between native USB and an ESP32
+console, host component or pin assignments. Those conflicts were verified against
+the installed stack, but were not established as explanations of other people's
+failures. Speculative Modbus/pong exchanges were not treated as a validated
+initialization sequence. See the [report-transition investigation](../report-transitions/README.md)
+for the related experiments and limitations.

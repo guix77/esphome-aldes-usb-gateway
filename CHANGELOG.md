@@ -35,6 +35,6 @@ First public release, prepared against ESPHome 2026.11.0.
 - Original work under MIT; Apache-2.0 notices and upstream-derived materials retained.
 
 Hardware qualification is limited to one AIR installation with K1–K3 and the
-[documented scenarios](docs/compatibility.md). Cooling, K4–K6 and AquaAIR do not
+[documented scenarios](README.md#hardware-and-compatibility). Cooling, K4–K6 and AquaAIR do not
 have equivalent validation. Publication requires the release checks and public
 tag-resolution check; this preparation entry does not assert a tag already exists.
