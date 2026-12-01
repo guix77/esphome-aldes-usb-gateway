@@ -1,4 +1,5 @@
 # Public precompiled firmware: no credentials or per-device API key in this file.
+# T.One AIR/AquaAIR assembly: includes T.One readings, zones and PAC time.
 substitutions:
   # Device Builder supplies name when adopting an individual device.
   name: ''
@@ -10,8 +11,8 @@ substitutions:
   release_version: 0.1.0
   distribution_url: https://guix77.github.io/esphome-aldes-usb-gateway
 packages:
-  common: !include common.yaml
-  zones: !include zones.yaml
+  common: !include tone-common.yaml
+  zones: !include tone-zones.yaml
 esphome:
   friendly_name: ${friendly_name}
   name_add_mac_suffix: true

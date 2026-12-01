@@ -1,8 +1,8 @@
 substitutions:
   model: TONE_AQUAAIR
 packages:
-  common: !include common.yaml
-  zones: !include zones.yaml
+  common: !include tone-common.yaml
+  zones: !include tone-zones.yaml
 aldes_usb:
   model: ${model}
   ecs_mode:

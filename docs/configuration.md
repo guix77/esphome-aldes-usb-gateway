@@ -11,10 +11,16 @@ the controls and diagnostics exposed by the component, see the current
 [entity catalogue](entities.md). Discovery uses a different, passive profile:
 see its [configuration guide](discovery.md).
 
-The experimental `TFLOW` profile requires a checkout containing that prototype;
-it is not in the published `v0.1.0` references. Use its separate
+The experimental `TFLOW` profile uses a checkout-based reference. Use its separate
 [T.Flow guide](tflow.md) for local sources, readings and hardware qualification
 limits. Do not mix its package with T.One or developer packages.
+
+In the current checkout, `base.yaml` is shared by all profiles on the reference
+board. The T.One-only packages are [tone-common.yaml](../packages/tone-common.yaml)
+(AIR/AquaAIR readings and controls), [tone-zones.yaml](../packages/tone-zones.yaml)
+(K1–K6 climates), and [tone-developer.yaml](../packages/tone-developer.yaml)
+(T.One technical tools). `distribution.yaml` remains the T.One Web firmware
+assembly, including provisioning, adoption and updates.
 
 ## Choose a reference and identify the device
 
@@ -113,13 +119,17 @@ on the reference installation.
 
 ## Developer package
 
+This package is specific to T.One AIR/AquaAIR. In a local checkout, add
+`developer: !include packages/tone-developer.yaml` alongside the existing local
+device package.
+
 Add the developer package to the existing personal configuration, alongside its
 firmware reference. For example:
 
 ```yaml
 packages:
   gateway: github://guix77/esphome-aldes-usb-gateway/firmware/aldes-tone-air-3.yaml@v0.1.0
-  developer: github://guix77/esphome-aldes-usb-gateway/packages/developer.yaml@v0.1.0
+  developer: github://guix77/esphome-aldes-usb-gateway/packages/tone-developer.yaml@v0.1.0
 ```
 
 It enables developer mode and DEBUG/raw logging and adds technical entities and

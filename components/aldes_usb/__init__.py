@@ -144,7 +144,7 @@ def default_diagnostics(config):
         if config.get("secondary_polling", {}).get("enabled") or config.get("raw_logging"):
             forbidden.add("secondary_polling/raw_logging")
         if forbidden:
-            raise cv.Invalid("Requires developer_mode: true (add packages/developer.yaml): " + ", ".join(sorted(forbidden)))
+            raise cv.Invalid("Requires developer_mode: true (add packages/tone-developer.yaml): " + ", ".join(sorted(forbidden)))
     config = dict(config)
     config["diagnostics"] = {key: {"disabled_by_default": not developer and key in ("writes_available", "last_command"), **entity}
         for key, entity in config.get("diagnostics", {}).items()}

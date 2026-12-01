@@ -33,7 +33,10 @@ def source_hashes():
 def prepare():
     OUTPUT.mkdir(parents=True, exist_ok=True)
     target = OUTPUT / 'packages'
-    shutil.copytree(ROOT / 'packages', target, dirs_exist_ok=True)
+    # Mirror the checkout: stale files can hide a broken include after a rename.
+    if target.exists():
+        shutil.rmtree(target)
+    shutil.copytree(ROOT / 'packages', target)
     path = target / 'base.yaml'
     common = yaml.safe_load(path.read_text())
     common['external_components'] = [{'source': {'type': 'local', 'path': str(ROOT / 'components')}, 'components': ['aldes_usb']}]
@@ -46,7 +49,7 @@ def config(model, developer=False, zones=3):
     if model not in ('aldes-discovery', 'aldes-tflow'):
         data['substitutions']['zone_count'] = str(zones)
     if developer:
-        data['packages']['developer'] = '__INCLUDE__packages/developer.yaml'
+        data['packages']['developer'] = '__INCLUDE__packages/tone-developer.yaml'
     return data
 
 def write(label, data):

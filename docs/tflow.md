@@ -15,15 +15,15 @@ a USB device and the heater is the host. This is not an electrical tap.
 ## Install from an experimental checkout
 
 Use a complete checkout containing this profile, ESPHome **2026.11.0** or newer,
-and the project's ESP32-S3 DevKitC-1 N16R8 / ESP-IDF configuration. T.Flow is not
-a Web installer variant and is not in the existing published `v0.1.0` package.
+and the project's ESP32-S3 DevKitC-1 N16R8 / ESP-IDF configuration. T.Flow uses
+the checkout-based reference below and is not a Web installer variant.
 
 [aldes-tflow.yaml](../aldes-tflow.yaml) is the local development configuration.
 [firmware/aldes-tflow.yaml](../firmware/aldes-tflow.yaml) is a checkout-based
 user reference with relative paths to the component and package: keep it in that
 checkout instead of copying the file alone into Device Builder. Both use
 [packages/aldes-tflow.yaml](../packages/aldes-tflow.yaml). Do not combine with
-T.One, Discovery, `common.yaml` or `developer.yaml`.
+T.One, Discovery, `tone-common.yaml` or `tone-developer.yaml`.
 
 Create an ignored root `aldes-tflow.local.yaml` for personal settings:
 

@@ -30,7 +30,7 @@ and keep it private. Put personal configuration changes in an ignored
 packages:
   device: !include aldes-tone-air.yaml
   # Optional: enable developer entities and detailed logging.
-  # developer: !include packages/developer.yaml
+  # developer: !include packages/tone-developer.yaml
 substitutions:
   zone_count: "3"
 ```
