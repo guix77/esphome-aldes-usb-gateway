@@ -123,7 +123,7 @@ and identify that transformation. Check photos visually and strip metadata. Unkn
 fields can still contain sensitive data: review each new corpus, not only these
 known offsets. Keep original raw logs private; see [capture notes](../captures/README.md).
 
-Share evidence and its limits in [GitHub Discussions](https://github.com/guix77/esphome-aldes-usb-gateway/discussions).
+Share protocol research evidence and its limits in [Research & Discovery](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/categories/research-discovery).
 Use Issues for reproducible bugs or work accepted by the maintainer, and PRs for
 focused changes; see [contributing](../../CONTRIBUTING.md). Firmware writes,
 clock/vacation creation, schedule writing, physical vent state, and unknown fields

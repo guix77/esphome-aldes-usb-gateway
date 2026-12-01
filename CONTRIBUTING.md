@@ -1,7 +1,8 @@
 # Contributing
 
-Focused contributions, reproducible observations and corrections are welcome in
-any language. Keep shared technical documentation, code, comments and logs in English.
+English is the reference language for Discussions to support international exchange;
+contributions in other languages are also welcome. Keep shared technical documentation,
+code, comments and logs in English.
 
 The current priorities are [hardware observations by equipment](research/validation/community-validation.md)
 and [open protocol research](TODO.md#open-protocol-research), especially USB
@@ -9,10 +10,12 @@ initialization and neutral report acquisition. A contribution can cover just one
 observation; code contributions and documentation corrections are also welcome.
 
 [GitHub Discussions](https://github.com/guix77/esphome-aldes-usb-gateway/discussions)
-is the community entry point for questions, experience reports, hardware results,
-anonymized captures, technical observations, exploratory research, new equipment,
-suggestions and improvement proposals. Use the existing Research & Discovery or
-Ideas & Improvements categories where appropriate. Issues are reserved for
+is the community entry point. Share hardware compatibility, test results and installation
+observations in [Hardware Testing & Validation](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/categories/hardware-testing-validation);
+USB connectivity, report acquisition, protocol research and exploration of new
+equipment in [Research & Discovery](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/categories/research-discovery);
+and questions, experiences, feedback and suggestions in
+[Questions & Feedback](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/categories/questions-feedback). Issues are reserved for
 reproducible bugs and actions or work the maintainer has decided to take on.
 There is no guaranteed response time or individual support commitment.
 

@@ -42,4 +42,5 @@ audits. Research-only tools and extracts specific to one topic stay in that topi
 Private originals stay under ignored `captures/`, never under this public directory.
 
 See the [roadmap](../TODO.md#open-protocol-research) for open fundamental research
-and [contributing](../CONTRIBUTING.md) for sharing findings through Discussions.
+and share protocol findings in [Research & Discovery](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/categories/research-discovery).
+See [contributing](../CONTRIBUTING.md) for other ways to participate.

@@ -231,11 +231,12 @@ negative connection outcomes, with identifiers removed.
 
 ## How to share a useful result
 
-1. Start or join a relevant [GitHub Discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions).
-   Describe the observation and whether it is repeatable. Questions, partial or
-   inconclusive results, captures, exploratory research and suggestions all fit
-   Discussions. Issues are reserved for reproducible bugs and work the maintainer
-   has decided to take on; a validation does not require an Issue.
+1. Share hardware observations and results in [Hardware Testing & Validation](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/categories/hardware-testing-validation).
+   Describe the observation and whether it is repeatable; partial or inconclusive
+   results are welcome. Share exploratory USB and protocol research in
+   [Research & Discovery](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/categories/research-discovery), and questions or suggestions in
+   [Questions & Feedback](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/categories/questions-feedback). Issues are reserved for reproducible
+   bugs and work the maintainer has decided to take on; a validation does not require an Issue.
 2. Identify the exact equipment and model/reference, PAC TOP/BOTTOM and other
    available firmware versions, gateway board/firmware, and installed zone and
    probe/DHW configuration. Do not include personal room names unless necessary.

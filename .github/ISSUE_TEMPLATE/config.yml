@@ -1,8 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Ideas & Improvements
-    url: https://github.com/guix77/esphome-aldes-usb-gateway/discussions/categories/ideas-improvements
-    about: Suggest new features and improvements to the project.
+  - name: Hardware Testing & Validation
+    url: https://github.com/guix77/esphome-aldes-usb-gateway/discussions/categories/hardware-testing-validation
+    about: Share hardware compatibility, test results and observations from installations.
   - name: Research & Discovery
     url: https://github.com/guix77/esphome-aldes-usb-gateway/discussions/categories/research-discovery
-    about: Explore Aldes protocols, expand device compatibility and deepen support for existing devices through new findings.
+    about: Explore USB connectivity, report acquisition, protocols and new Aldes equipment.
+  - name: Questions & Feedback
+    url: https://github.com/guix77/esphome-aldes-usb-gateway/discussions/categories/questions-feedback
+    about: Ask questions or share experiences, feedback and improvement proposals.

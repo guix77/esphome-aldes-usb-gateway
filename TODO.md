@@ -2,9 +2,10 @@
 
 ## Open protocol research
 
-Hardware observations and protocol research are complementary. Questions,
-findings, anonymized captures and suggestions belong in
-[GitHub Discussions](https://github.com/guix77/esphome-aldes-usb-gateway/discussions).
+Hardware observations and protocol research are complementary. Share protocol
+findings and anonymized captures in [Research & Discovery](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/categories/research-discovery),
+hardware results in [Hardware Testing & Validation](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/categories/hardware-testing-validation),
+and questions and suggestions in [Questions & Feedback](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/categories/questions-feedback).
 Issues track reproducible bugs and work the maintainer has decided to take on.
 Detailed experiments and negative results stay in the linked investigations;
 completed checks stay in the [validation record](research/validation/validation.md).
