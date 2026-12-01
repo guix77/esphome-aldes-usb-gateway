@@ -4,7 +4,7 @@
 
 <sub>This project is not affiliated with, endorsed by, or sponsored by Aldes.</sub>
 
-**An independent USB gateway connecting supported Aldes equipment to Home Assistant locally, using an ESP32-S3 and ESPHome.** Read temperatures and energy consumption, and control your installation without the Aldes cloud.
+**An independent USB gateway connecting supported Aldes equipment to Home Assistant locally, using an ESP32-S3 and ESPHome. Read temperatures and energy consumption, and control your installation without the Aldes cloud.**
 
 ## Hardware and compatibility
 
