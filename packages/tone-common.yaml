@@ -7,7 +7,7 @@ time:
 aldes_usb:
   id: gateway
   time_id: pac_time
-  energy_poll_interval: 15min
+  energy_poll_interval: 1h
   last_message:
     name: Last message
   pac_clock:

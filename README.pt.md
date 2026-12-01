@@ -45,7 +45,7 @@ Não combine fontes de alimentação sem verificar a cablagem. Consulte as [prec
 
 ## Utilização e atualizações
 
-O firmware Web disponibiliza comandos de utilizador, temperaturas das zonas, modo Air, informações e cancelamento de férias, além das leituras de energia e custos da bomba. As leituras energéticas são pedidas a cada 15 minutos. Os custos são estimativas da bomba, não faturas históricas.
+O firmware Web disponibiliza comandos de utilizador, temperaturas das zonas, modo Air, informações e cancelamento de férias, além das leituras de energia e custos da bomba. As leituras energéticas são pedidas a cada hora. Os custos são estimativas da bomba, não faturas históricas.
 
 AquaAIR também disponibiliza o modo e o nível de água quente sanitária; o suporte continua experimental.
 

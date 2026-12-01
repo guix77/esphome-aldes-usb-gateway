@@ -127,7 +127,7 @@ limits. For a persistent problem, collect the context described below.
   trusted data is missing; a temporary acquisition can also interrupt them.
 - **An energy or cost total remains visible:** it may be the last received value
   rather than a fresh measurement. Standard configurations request energy every
-  15 minutes, subject to other activity. PAC cost values are estimates and may
+  one hour, subject to other activity. PAC cost values are estimates and may
   decrease after a tariff change.
 - **A clock or vacation date looks wrong or is unavailable:** compare the PAC's
   own clock with local time. Web/distribution configurations use the Home Assistant

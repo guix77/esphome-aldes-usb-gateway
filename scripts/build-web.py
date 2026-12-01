@@ -88,6 +88,7 @@ def build(variant, output, validate_only):
         a = data['aldes_usb']
         assert not a['developer_mode'] and a['automatic_recovery']
         assert not a['secondary_polling']['enabled']
+        assert a['energy_poll_interval'] == '1h'
         assert a['model'] == ('TONE_AIR' if variant.rsplit('-', 1)[0] == 'aldes-tone-air' else 'TONE_AQUAAIR') and len(a['zones']) == int(variant.rsplit('-', 1)[1])
         assert 'timezone' not in data['time'][0] and not data['api']['encryption'].get('key')
         assert 'ssid' not in data['wifi'] and 'password' not in data['wifi']

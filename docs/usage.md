@@ -113,7 +113,7 @@ still change the setting after confirmation.
 
 The standard gateway exposes PAC-provided heating, cooling and total energy and
 cost values; AquaAIR additionally exposes domestic hot water energy and cost.
-The standard packages request energy data every 15 minutes. A request can be delayed
+The standard packages request energy data every hour. A request can be delayed
 by other activity, so this interval is not a guarantee of an exact update time.
 
 Energy values are cumulative PAC readings. Costs are PAC estimates and can change

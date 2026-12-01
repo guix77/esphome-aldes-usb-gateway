@@ -93,7 +93,7 @@ metadata; no state class is implied when `—` is shown. Numeric accuracy is two
 decimals except tariffs (three) and fan speed (one). Energy and cost totals are
 PAC-provided cumulative readings; totals sum the DHW, cooling and heating values,
 and cost estimates can decrease. Values refresh only on the
-corresponding valid report; periodic energy is 15 min in packages, technical
+corresponding valid report; periodic energy is 1 hour in packages, technical
 acquisition is developer-only and remains on demand by default. Report 24 values
 of −40 are unavailable; zero fan speed is valid. AIR packages omit DHW entities.
 

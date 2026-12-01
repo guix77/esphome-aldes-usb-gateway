@@ -671,7 +671,7 @@ static void test_data_policy_and_limits() {
   f.gateway.request_setpoint(0,31);assert(fake_deferred);
  }
  clean();{
-  Fixture f;f.gateway.set_pac_identity("test-unit");f.gateway.set_fallback_limits(17,23,23,30);assert(f.gateway.reload_limits());
+  Fixture f;f.gateway.set_fallback_limits(17,23,23,30);assert(f.gateway.reload_limits());
   assert(f.gateway.temperature_limits()[0]==17);
   receive(f.gateway,captured_limits(),100);assert(f.gateway.temperature_limits()[0]==16);
   assert(fake_nvs_durable.count("limits"));const auto commits=fake_nvs_commits;
@@ -680,9 +680,17 @@ static void test_data_policy_and_limits() {
   receive(f.gateway,invalid,300);assert(f.gateway.temperature_limits()[0]==16 && fake_nvs_commits==commits);
  }
  fake_transfers.clear();fake_deferred=nullptr;time_at(0);
- {Fixture f;f.gateway.set_pac_identity("test-unit");assert(f.gateway.reload_limits());assert(f.gateway.temperature_limits()[0]==16);}
+ {Fixture f;assert(f.gateway.reload_limits());assert(f.gateway.temperature_limits()[0]==16);
+  const auto commits=fake_nvs_commits;receive(f.gateway,captured_limits(),100);assert(fake_nvs_commits==commits);}
+ clean();{Fixture f;fake_nvs_commit_ok=false;receive(f.gateway,captured_limits(),100);
+  assert(!fake_nvs_durable.count("limits"));fake_nvs_commit_ok=true;
+  receive(f.gateway,captured_limits(),200);assert(fake_nvs_durable.count("limits"));}
+ clean();{fake_nvs_durable["limits"]={1,2,3};Fixture f;f.gateway.set_fallback_limits(18,23,23,30);
+  assert(f.gateway.reload_limits());assert(f.gateway.temperature_limits()[0]==18);}
+ clean();{Fixture f;receive(f.gateway,captured_limits(),100);}
+
  fake_transfers.clear();fake_deferred=nullptr;time_at(0);
- {Fixture f;f.gateway.set_pac_identity("different-unit");f.gateway.set_fallback_limits(18,23,23,30);assert(f.gateway.reload_limits());assert(f.gateway.temperature_limits()[0]==18);}
+ {Fixture f;f.gateway.set_model_aqua(true);f.gateway.set_fallback_limits(18,23,23,30);assert(f.gateway.reload_limits());assert(f.gateway.temperature_limits()[0]==18);}
 }
 static void complete_poll_tx(Fixture &f,uint32_t at,unsigned size=8) {
  deferred();driver->xfer_cb(0,0x81,0,size);time_at(at);f.gateway.loop();

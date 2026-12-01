@@ -146,7 +146,6 @@ TONE_SCHEMA = cv.All(default_diagnostics, cv.Schema({
     cv.Optional("developer_mode", default=False): cv.boolean,
     cv.Optional("automatic_recovery", default=True): cv.boolean,
     cv.Optional("model", default="TONE_AIR"): cv.one_of("TONE_AIR", "TONE_AQUAAIR", upper=True),
-    cv.Optional("pac_identity"): cv.All(cv.string_strict, cv.Length(min=1,max=63)),
     cv.Optional("fallback_temperature_limits"): cv.Schema({
         cv.Optional("heating_min",default=16): cv.float_range(min=5,max=35),
         cv.Optional("heating_max",default=24): cv.float_range(min=5,max=35),
@@ -398,7 +397,6 @@ async def to_code(config):
         if key in config:
             ent=await button.new_button(config[key]); cg.add(ent.set_parent(var)); cg.add(ent.set_action(action))
     cg.add(var.set_monitoring_duration(config["technical_monitoring_duration"].total_milliseconds))
-    if "pac_identity" in config: cg.add(var.set_pac_identity(config["pac_identity"]))
     if "fallback_temperature_limits" in config:
         cg.add(var.set_fallback_limits(*[config["fallback_temperature_limits"][k] for k in LIMIT_KEYS]))
     for i,k in enumerate(LIMIT_KEYS):

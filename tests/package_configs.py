@@ -79,7 +79,7 @@ if __name__ == '__main__':
                 assert a['model'] == ('TONE_AIR' if model == 'aldes-tone-air' else 'TONE_AQUAAIR') and len(a['zones']) == zones
                 assert a['automatic_recovery'] is True
                 assert a['secondary_polling']['enabled'] is False
-                assert a['energy_poll_interval'] == '15min'
+                assert a['energy_poll_interval'] == '1h'
                 assert a['developer_mode'] == developer
                 normal_enabled = {"usb_mounted", "data_available", "active_page", "status"}
                 operational = normal_enabled | {"writes_available", "last_command",

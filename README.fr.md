@@ -45,7 +45,7 @@ Ne combinez pas plusieurs alimentations sans vérifier le câblage. Voir les [pr
 
 ## Utilisation et mises à jour
 
-Le firmware Web permet les commandes utilisateur, les températures de zone, le mode Air, les informations et l’annulation des vacances, ainsi que les consommations et coûts fournis par la PAC. Les relevés énergétiques sont demandés toutes les 15 minutes. Les coûts sont des estimations de la PAC, pas des factures historiques.
+Le firmware Web permet les commandes utilisateur, les températures de zone, le mode Air, les informations et l’annulation des vacances, ainsi que les consommations et coûts fournis par la PAC. Les relevés énergétiques sont demandés toutes les heures. Les coûts sont des estimations de la PAC, pas des factures historiques.
 
 AquaAIR expose également le mode et le niveau d’eau chaude sanitaire ; sa prise en charge reste expérimentale.
 

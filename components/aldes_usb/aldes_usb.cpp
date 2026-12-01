@@ -249,7 +249,7 @@ bool AldesUSB::save_return_() {
 void AcquisitionButton::press_action() { parent_->request_acquisition(action_); }
 namespace {
 struct LimitsCache {
-  uint32_t version{1}; char identity[64]{}; uint8_t aqua{0}; std::array<float,4> values{};
+  uint32_t version{2}; uint8_t aqua{0}; std::array<float,4> values{};
 };
 }
 bool AldesUSB::valid_limits_(const std::array<float,4> &v) {
@@ -258,15 +258,13 @@ bool AldesUSB::valid_limits_(const std::array<float,4> &v) {
 }
 bool AldesUSB::load_limits_() {
   if(fallback_limits_set_) {setpoint_limits_=fallback_limits_;limits_source_="yaml";}
-  if(pac_identity_.empty() || pac_identity_.size()>63) return true;
   nvs_handle_t handle;
   if(nvs_open("aldes_usb",NVS_READWRITE,&handle)!=ESP_OK) return false;
   LimitsCache cache;size_t size=sizeof(cache);
   auto result=nvs_get_blob(handle,"limits",&cache,&size);nvs_close(handle);
   if(result==ESP_ERR_NVS_NOT_FOUND) return true;
-  if(result!=ESP_OK || size!=sizeof(cache) || cache.version!=1 || cache.aqua!=model_aqua_ ||
-     std::memcmp(cache.identity,pac_identity_.c_str(),pac_identity_.size()+1)!=0 || !valid_limits_(cache.values)) return true;
-  setpoint_limits_=cache.values;limits_source_="persistent";return true;
+  if(result!=ESP_OK || size!=sizeof(cache) || cache.version!=2 || cache.aqua!=model_aqua_ || !valid_limits_(cache.values)) return true;
+  setpoint_limits_=cache.values;limits_source_="persistent";saved_limits_=cache.values;saved_limits_valid_=true;return true;
 }
 void AldesUSB::invalidate_technical_() {
   for(unsigned i=6;i<secondary_sensors_.size();i++)
@@ -274,10 +272,9 @@ void AldesUSB::invalidate_technical_() {
 }
 void AldesUSB::observe_limits_(const std::array<float,4> &values) {
   if(!valid_limits_(values)) {ESP_LOGW(TAG,"Invalid report 0x22 temperature limits ignored");return;}
-  const bool changed=(std::strcmp(limits_source_,"persistent")!=0 && !limits_seen_) || setpoint_limits_!=values;
   setpoint_limits_=values;limits_seen_=true;limits_source_="report_22";
-  if(!changed || pac_identity_.empty() || pac_identity_.size()>63 || !persistence_ok_) return;
-  LimitsCache cache;std::memcpy(cache.identity,pac_identity_.c_str(),pac_identity_.size()+1);
+  if((saved_limits_valid_ && saved_limits_==values) || !persistence_ok_) return;
+  LimitsCache cache;
   cache.aqua=model_aqua_;cache.values=values;
   nvs_handle_t handle;
   if(nvs_open("aldes_usb",NVS_READWRITE,&handle)!=ESP_OK) {ESP_LOGW(TAG,"Cannot persist PAC temperature limits");return;}
@@ -285,6 +282,7 @@ void AldesUSB::observe_limits_(const std::array<float,4> &values) {
   if(result==ESP_OK) result=nvs_commit(handle);
   nvs_close(handle);
   if(result!=ESP_OK) ESP_LOGW(TAG,"Cannot persist PAC temperature limits; current limits retained");
+  else {saved_limits_=values;saved_limits_valid_=true;}
 }
 bool AldesUSB::request_acquisition(uint8_t page) {
   const uint32_t now=now_ms();

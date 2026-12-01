@@ -45,7 +45,7 @@ Non combinare alimentazioni senza verificare il cablaggio. Consulta le [precauzi
 
 ## Uso e aggiornamenti
 
-Il firmware Web offre comandi utente, temperature di zona, modalità Air, informazioni e annullamento delle ferie, oltre alle letture di energia e costi della pompa. Le letture energetiche vengono richieste ogni 15 minuti. I costi sono stime della pompa, non fatture storiche.
+Il firmware Web offre comandi utente, temperature di zona, modalità Air, informazioni e annullamento delle ferie, oltre alle letture di energia e costi della pompa. Le letture energetiche vengono richieste ogni ora. I costi sono stime della pompa, non fatture storiche.
 
 AquaAIR espone anche la modalità e il livello dell’acqua calda sanitaria; il supporto rimane sperimentale.
 

@@ -197,7 +197,7 @@ not restored from Home Assistant history after a gateway restart. The
 
 `Data available` uses 100 seconds for the slower report `0x20` and 60 seconds
 for other reports; it is not the write-readiness predicate. Observed PAC limits
-are persisted only when a configured identity and model bind them; YAML fallbacks
+are persisted with the configured model; YAML fallbacks
 and built-in limits are not cached as observations. ESPHome preferences can defer
 flushing remembered climate targets. `0x24` measurements and retained energy,
 cost, date, schedule and tariff values are not periodically stored in device flash.
@@ -205,9 +205,8 @@ cost, date, schedule and tariff values are not periodically stored in device fla
 Persistent data has distinct purposes:
 
 - Confirmed nonzero zone targets support explicit individual reactivation.
-- Coherent PAC temperature limits may be cached only with the configured
-  `pac_identity` and model; it is an installer-provided identity, not automatic
-  serial verification. Effective limits use PAC observations, the bound cache,
+- Coherent PAC temperature limits are cached by model, not individual device.
+  Effective limits use PAC observations, the model-bound cache,
   YAML fallbacks and built-in limits in that order.
 - Recovery and USB restart reservations limit retries across restarts. An
   unfinished recovery episode cannot be extended by rebooting.

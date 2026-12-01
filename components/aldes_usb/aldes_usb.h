@@ -123,7 +123,6 @@ class AldesUSB : public Component {
   }
   bool request_acquisition(uint8_t page);
   void set_monitoring_duration(uint32_t v) { monitoring_duration_=v; }
-  void set_pac_identity(const std::string &v) { pac_identity_=v; }
   void set_fallback_limits(float a,float b,float c,float d) { fallback_limits_={{a,b,c,d}};fallback_limits_set_=true; }
   void set_effective_limit(uint8_t i,ObservedSensor *v) { effective_limit_sensors_[i]=v; }
   void set_limits_source(ObservedTextSensor *v) { limits_source_sensor_=v; }
@@ -230,10 +229,11 @@ class AldesUSB : public Component {
   bool model_aqua_{false};
   std::array<float,4> setpoint_limits_{{16,24,22,31}}, fallback_limits_{{16,24,22,31}};
   bool fallback_limits_set_{false};
-  std::string pac_identity_{};
   const char *limits_source_{"builtin"};
   std::array<ObservedSensor *,4> effective_limit_sensors_{};
   ObservedTextSensor *limits_source_sensor_{nullptr};
+  std::array<float,4> saved_limits_{};
+  bool saved_limits_valid_{false};
   bool load_limits_();
   void invalidate_technical_();
   void observe_limits_(const std::array<float,4> &values);

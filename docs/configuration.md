@@ -144,7 +144,7 @@ sharing.
 
 These are **component defaults**, which may differ from the selected package.
 For example, the component defaults to no periodic energy acquisition, whereas
-the T.One packages set it to 15 minutes. Durations and fallback limits can be
+the T.One packages set it to one hour. Durations and fallback limits can be
 overridden under `aldes_usb:` in your personal YAML.
 
 | Option | Component default / accepted values | Purpose |
@@ -155,12 +155,11 @@ overridden under `aldes_usb:` in your personal YAML.
 | `developer_mode` | `false` | Permits developer entities and advanced acquisitions. |
 | `raw_logging` | `false` | Enables raw traces with developer mode and DEBUG logging. |
 | `automatic_recovery` | `true` | Enables bounded application recovery; it is not a master transmission switch. |
-| `energy_poll_interval` | `0s`; zero or at least `15min` | Periodic energy acquisition; T.One packages use `15min`. |
+| `energy_poll_interval` | `0s`; zero or at least `15min` | Periodic energy acquisition; T.One packages use `1h`. |
 | `secondary_polling.enabled` | `false` | Enables experimental periodic technical acquisition; requires developer mode. |
 | `secondary_polling.technical_interval` | `15min`; at least `5min` | Technical acquisition interval when enabled. |
 | `secondary_polling.configuration_interval` | `6h`; at least `15min` | Configuration acquisition interval when enabled. |
 | `technical_monitoring_duration` | `10min`; `1min`–`60min` | Duration from the first valid technical report before attempting an exit. |
-| `pac_identity` | Absent; 1–63 characters | Installer-declared identity binding for cached PAC limits; change it if replacing the PAC. |
 | `fallback_temperature_limits.heating_min` / `heating_max` | `16` / `24` °C | Local heating limits used when higher-priority limits are unavailable. |
 | `fallback_temperature_limits.cooling_min` / `cooling_max` | `22` / `31` °C | Local cooling limits used when higher-priority limits are unavailable. |
 | `time_id` | Absent | ESPHome time source required by clock and vacation timestamp entities. |
@@ -170,10 +169,11 @@ overridden under `aldes_usb:` in your personal YAML.
 
 Each fallback value must be in the range 5–35 °C, in 0.5 °C steps, and each
 minimum must be lower than its maximum. The gateway uses coherent PAC limits when
-available, then an identity/model-bound persistent cache, then YAML fallback
+available, then a model-bound persistent cache, then YAML fallback
 limits, then the built-in values. A fallback changes local command validation; it
-does not change the PAC's settings. `pac_identity` is supplied by the installer,
-not automatically verified against a PAC serial number.
+does not change the PAC's settings. The cache is not tied to an individual PAC.
+Before moving the gateway to another PAC of the same model, erase its flash and
+reinstall the firmware; this also clears other stored settings and Wi-Fi credentials.
 
 `last_message` is created by default. Other entities require declarations; the
 model and developer packages supply their respective sets. Developer-only entities,

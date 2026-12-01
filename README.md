@@ -45,7 +45,7 @@ Do not combine power supplies without checking the wiring. See the [power precau
 
 ## Use and updates
 
-Web firmware provides user controls, zone temperatures, Air mode, vacation information and cancellation, plus PAC-provided energy and cost readings. Energy readings are requested every 15 minutes. Costs are PAC estimates, not historical bills.
+Web firmware provides user controls, zone temperatures, Air mode, vacation information and cancellation, plus PAC-provided energy and cost readings. Energy readings are requested every hour. Costs are PAC estimates, not historical bills.
 
 AquaAIR also exposes domestic hot water mode and level; its support remains experimental.
 
