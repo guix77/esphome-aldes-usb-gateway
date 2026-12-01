@@ -1,5 +1,7 @@
 # Experimental T.Flow reader
 
+Share trial results in the [T.Flow discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/2).
+
 `profile: TFLOW` receives the known 77-byte Aldes T.Flow report, logs raw USB
 events and exposes community-decoded values through ESPHome's native Home
 Assistant API. **This gateway has not been validated on T.Flow hardware.**

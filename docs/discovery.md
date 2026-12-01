@@ -1,5 +1,7 @@
 # Discovery: observe USB communication
 
+Share exploration results in the [Discovery discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/5).
+
 Discovery helps contributors collect USB traffic from Aldes equipment for which
 the project has no qualified T.One mapping or dedicated reader. It emulates the
 existing Connect Box USB device personality and records what the equipment sends.

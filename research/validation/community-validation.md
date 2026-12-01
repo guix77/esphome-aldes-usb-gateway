@@ -42,6 +42,8 @@ cover fundamental research, hypotheses and previous experiments.
 
 ## T.One AIR
 
+Share installation feedback in the [T.One AIR and AquaAIR discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/1).
+
 Use the **T.One AIR** profile with the installed thermostat count; see
 [installation](../../docs/installation.md). K1–K3 have local hardware evidence.
 K4–K6 still need checks with this ESP32-S3 firmware, even where an earlier gateway
@@ -65,6 +67,8 @@ These are candidates, not supported extra zone controls. See the
 fields, use the [shared observations](#shared-tone-observations).
 
 ## T.One AquaAIR
+
+Share installation feedback in the [T.One AIR and AquaAIR discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/1).
 
 Use the experimental **T.One AquaAIR** profile with the installed thermostat
 count. Begin with enumeration and passive reports, then compare shared AIR
@@ -173,6 +177,8 @@ sequences actually received. Fundamental work on neutral navigation belongs in
 
 ## T.Flow Hygro+ and Nano
 
+Share gateway trial results in the [T.Flow discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/2).
+
 The **first hardware validation of this ESP32-S3 T.Flow profile is still
 outstanding**. It is experimental, read-only and available from a repository
 checkout, **not the Web installer**. Follow the [T.Flow guide](../../docs/tflow.md)
@@ -209,6 +215,8 @@ STM32/Pico MQTT operation do not establish ESP32-S3 hardware compatibility.
 
 ## InspirAIR Top and Side
 
+Share exploration results in the [Discovery discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/5).
+
 These are **compatibility explorations**, not validation of an existing mapping.
 Identify **Top** or **Side**, exact product/reference and firmware separately.
 First verify the existence, connector, electrical role and characteristics of
@@ -221,6 +229,8 @@ connection outcomes, including no enumeration, silence and other negative result
 Do not assume either model uses T.One or T.Flow framing or commands.
 
 ## Other Aldes equipment
+
+Share exploration results in the [Discovery discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/5).
 
 Exploration is welcome for other products with an appropriate ConnectBox USB
 interface, subject to hardware verification. Product-level ConnectBox support

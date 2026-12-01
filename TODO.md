@@ -18,6 +18,7 @@ completed checks stay in the [validation record](research/validation/validation.
   guidance. The [USB investigation](research/topics/usb-enumeration/README.md)
   records results, unsuccessful reset/reconnect attempts and instrumentation
   limits; the root cause remains unresolved. Subsequent OTA updates need no shutdown.
+  [Join the USB connection discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/3).
 
 ### Report acquisition
 
@@ -27,6 +28,7 @@ completed checks stay in the [validation record](research/validation/validation.
   route; the guarded K1 return is an experimental setting-changing workaround,
   and a neutral deterministic exit from `0x24` remains unknown. Review successful,
   unsuccessful and interrupted trials in [report transitions](research/topics/report-transitions/README.md).
+  [Join the report acquisition discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/4).
 - Improve on-demand acquisition and technical monitoring once deterministic
   sequences are established; do not restore removed tools merely to repeat old trials.
 
@@ -60,7 +62,9 @@ completed checks stay in the [validation record](research/validation/validation.
 ## Hardware validation
 
 Choose any applicable subset from the detailed
-[community validation guide](research/validation/community-validation.md).
+[community validation guide](research/validation/community-validation.md). Share results in
+the [T.One AIR and AquaAIR](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/1), [T.Flow](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/2),
+or [Discovery](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/5) discussions, as appropriate.
 
 ### T.One AIR
 

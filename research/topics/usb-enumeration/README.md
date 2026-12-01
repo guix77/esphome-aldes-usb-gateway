@@ -27,6 +27,8 @@ removed. Timestamped SETUP, descriptor, CDC and EP0 traces remain available.
 
 # USB enumeration investigation — November 2026
 
+Share observations and ideas in the [USB connection discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/3).
+
 This section summarizes investigation on one T.One AIR installation with an
 ESP32-S3. It is observational: the exact cause of the intermittent failure
 was not established. The notes below describe experimental builds as well as

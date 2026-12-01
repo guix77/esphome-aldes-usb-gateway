@@ -1,5 +1,7 @@
 # Aldes USB report transitions: observed behavior and open questions
 
+Share findings and captures in the [report acquisition discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/4).
+
 Current tooling: direct Debug K1 buttons, periodic secondary polling and the
 monitoring duration setting used in historical trials below have been removed.
 The internal journaled K1 return and the ACK/Pong research buttons remain.
