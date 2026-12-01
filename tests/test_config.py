@@ -24,6 +24,8 @@ def case(name, expected, change):
     cases.append((name, expected, value))
 
 case('developer package', True, lambda c: None)
+for key in ('experimental_k1_plus','experimental_k1_minus','technical_poll_interval','technical_monitoring_duration','secondary_polling'):
+    case('removed '+key,False,lambda c,key=key:c['aldes_usb'].update({key:{}}))
 for key in ('reconnect_usb','reset_usb'):
     case('removed '+key,False,lambda c,key=key:c['aldes_usb'].update({key:{'name':'removed'}}))
 for key in ('device_descriptors','configuration_descriptors','string_descriptors','get_line_coding',
@@ -42,7 +44,7 @@ case('removed PAC identity', False, lambda c: c['aldes_usb'].update(pac_identity
 case('passive minimal', True, lambda c: c.update(aldes_usb={}))
 for key in ('navigation_test','advance_page22','advance_page23','rewrite_current_setpoint','experimental_k6_16','experimental_k6_zero','active_temperature_setback','valve_routing'):
     case('removed '+key,False,lambda c,key=key:c['aldes_usb'].update({key:{'name':'obsolete'}}))
-for key in ('unknown_25_26','unknown_27_28','unknown_29_30','unknown_31_32','unknown_65_66','unknown_67_68','unknown_69_70','unknown_71_72','unknown_75_76','unknown_83','refresh_system_information','ack_21'):
+for key in ('unknown_25_26','unknown_27_28','unknown_29_30','unknown_31_32','unknown_65_66','unknown_67_68','unknown_69_70','unknown_71_72','unknown_75_76','unknown_83','report_system_information','ack_21'):
     def forbidden(c, key=key):
         c['aldes_usb']={'developer_mode':False,key:{'name':'forbidden'}}
     case('standard rejects '+key,False,forbidden)

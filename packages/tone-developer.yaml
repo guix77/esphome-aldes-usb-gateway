@@ -6,10 +6,6 @@ aldes_usb:
     name: Automatic recovery
   developer_mode: true
   raw_logging: true
-  experimental_k1_plus:
-    name: Debug K1 +0.5 °C
-  experimental_k1_minus:
-    name: Debug K1 -0.5 °C
   pong_13:
     name: Debug pong 0x13
   ack_20:
@@ -91,16 +87,16 @@ aldes_usb:
     name: Effective cooling minimum
   effective_cooling_max:
     name: Effective cooling maximum
-  refresh_system_information:
-    name: Refresh system information
-  refresh_tariffs_and_limits:
-    name: Refresh tariffs and limits
-  refresh_weekly_schedules:
-    name: Refresh weekly schedules
-  start_technical_monitoring:
-    name: Start technical monitoring
-  resume_normal_operation:
-    name: Resume normal operation
+  report_system_information:
+    name: "Report: System information (0x20)"
+  report_tariffs_and_limits:
+    name: "Report: Tariffs and limits (0x22)"
+  report_weekly_schedules:
+    name: "Report: Weekly schedules (0x23)"
+  report_switch_to_technical_monitoring:
+    name: "Report: Switch to technical monitoring (0x24)"
+  report_switch_to_normal_monitoring:
+    name: "Report: Switch to normal monitoring (0x21)"
 substitutions:
   developer_secondary_common:
     top_version:

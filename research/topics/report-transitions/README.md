@@ -1,5 +1,9 @@
 # Aldes USB report transitions: observed behavior and open questions
 
+Current tooling: direct Debug K1 buttons, periodic secondary polling and the
+monitoring duration setting used in historical trials below have been removed.
+The internal journaled K1 return and the ACK/Pong research buttons remain.
+
 This is a protocol-oriented synthesis for people investigating Aldes USB,
 as an implementation-independent reference. It describes observations, not a vendor
 specification. Detailed offsets, original context and fixtures remain in the

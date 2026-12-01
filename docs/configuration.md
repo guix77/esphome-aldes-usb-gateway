@@ -133,8 +133,8 @@ packages:
 ```
 
 It enables developer mode and DEBUG/raw logging and adds technical entities and
-manual acquisition tools. Periodic technical acquisition remains disabled unless
-explicitly configured. A manual acquisition can require a guarded temporary K1
+manual acquisition tools. Energy is the only periodic acquisition. A manual
+acquisition can require a guarded temporary K1
 change and restoration; automatic temporary return is not supported on AquaAIR.
 See [acquisition behavior](architecture.md#acquisition-and-return-to-normal-operation) and [developer tools](development.md)
 before using these actions. Raw logs can contain sensitive data; review them before
@@ -144,7 +144,7 @@ sharing.
 
 These are **component defaults**, which may differ from the selected package.
 For example, the component defaults to no periodic energy acquisition, whereas
-the T.One packages set it to one hour. Durations and fallback limits can be
+the T.One packages set it to one hour. The energy interval and fallback limits can be
 overridden under `aldes_usb:` in your personal YAML.
 
 | Option | Component default / accepted values | Purpose |
@@ -156,10 +156,6 @@ overridden under `aldes_usb:` in your personal YAML.
 | `raw_logging` | `false` | Enables raw traces with developer mode and DEBUG logging. |
 | `automatic_recovery` | `true` | Enables bounded application recovery; it is not a master transmission switch. |
 | `energy_poll_interval` | `0s`; zero or at least `15min` | Periodic energy acquisition; T.One packages use `1h`. |
-| `secondary_polling.enabled` | `false` | Enables experimental periodic technical acquisition; requires developer mode. |
-| `secondary_polling.technical_interval` | `15min`; at least `5min` | Technical acquisition interval when enabled. |
-| `secondary_polling.configuration_interval` | `6h`; at least `15min` | Configuration acquisition interval when enabled. |
-| `technical_monitoring_duration` | `10min`; `1min`–`60min` | Duration from the first valid technical report before attempting an exit. |
 | `fallback_temperature_limits.heating_min` / `heating_max` | `16` / `24` °C | Local heating limits used when higher-priority limits are unavailable. |
 | `fallback_temperature_limits.cooling_min` / `cooling_max` | `22` / `31` °C | Local cooling limits used when higher-priority limits are unavailable. |
 | `time_id` | Absent | ESPHome time source required by clock and vacation timestamp entities. |
@@ -177,8 +173,7 @@ reinstall the firmware; this also clears other stored settings and Wi-Fi credent
 
 `last_message` is created by default. Other entities require declarations; the
 model and developer packages supply their respective sets. Developer-only entities,
-raw logging and periodic technical acquisition are rejected without developer
-mode. Periodic secondary acquisition is not available for AquaAIR. See the
+raw logging are rejected without developer mode. Temporary K1 return is not supported on AquaAIR. See the
 [entity catalogue](entities.md) for the available entity keys and defaults.
 
 ## USB and timezone constraints

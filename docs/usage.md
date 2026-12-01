@@ -159,7 +159,7 @@ monitoring ends; retained configuration values may instead show the last reading
 
 The developer actions can request system information, tariffs and limits, weekly
 schedules or technical monitoring. Monitor **Last message** for progress and use
-**Resume normal operation** to request an early return. A request can be refused,
+**Report: Switch to normal monitoring (0x21)** to end technical monitoring and request a return. A request can be refused,
 produce only partial data or temporarily make normal controls unavailable; a
 return is attempted, not guaranteed by the PAC.
 
@@ -167,10 +167,9 @@ On AIR, an acquisition may need a temporary 0.5 °C change to K1 to return to
 normal operation, followed by restoration of its original target. The gateway
 checks the observed state before doing so. If the result or restoration is
 uncertain, inspect K1 on the physical thermostat or PAC interface before another
-operation. Automatic temporary return is not supported on AquaAIR. Periodic
-technical acquisition is off by default; enabling it can cause repeated temporary
-K1 changes. Read the [acquisition architecture](architecture.md#acquisition-and-return-to-normal-operation) before enabling
-or using these features.
+operation. Automatic temporary return is not supported on AquaAIR. Technical monitoring stays on 0x24 without a duration limit until explicitly
+ended or interrupted by changed/stale reports or USB loss. Periodic energy is
+suspended during the session and resumes after normal operation stabilizes. Read the [acquisition architecture](architecture.md#acquisition-and-return-to-normal-operation) before using these features.
 
 ## Hardware validation limits
 

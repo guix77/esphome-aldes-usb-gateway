@@ -151,28 +151,28 @@ durability.
 
 ## Acquisition and return to normal operation
 
-T.One packages request energy at a 15-minute interval. Technical reports are
-available through developer actions; periodic technical acquisition is opt-in.
-The controller follows the report actually received rather than assuming an ACK
-selects a specific destination. It serializes navigation with ordinary settings
-and limits manual access to six controls or six minutes. Technical monitoring has
-a configurable duration and attempts a return; the PAC's response is not
-guaranteed. See [technical readings](usage.md#technical-readings-and-actions) for
-the exposed actions.
+T.One packages request energy hourly (configurable). Energy is the only periodic
+acquisition. Reports 0x20, 0x22 and 0x23 are requested once using developer
+buttons; every recognized report is also decoded opportunistically. The controller
+follows received reports rather than assuming an ACK selects a destination.
+Navigation is serialized with settings and limited to six controls or six minutes;
+each ACK retains its 90-second delivery and 180-second observation deadlines.
+Waiting for stable 0x21 is bounded to six minutes; an energy excursion to three
+minutes. These bounds do not guarantee a PAC response.
 
-A manual request can wait up to six minutes for a stable `0x21` before departure;
-it needs three valid reports and the shared five-second ACK spacing. Setting
-requests can cancel a waiting acquisition when safe. Navigation uses at most six
-controls or six minutes, and each ACK has a 90-second USB delivery and 180-second
-observation deadline. The energy excursion has a 180-second overall limit and
-stops on an unexpected page. These are client limits, not PAC timing guarantees.
+A requested valid 0x24 starts an indefinite monitoring session. Periodic energy
+and application recovery cannot deliberately leave this session. The normal
+monitoring button starts a bounded return attempt (90 seconds to initiate), followed
+by the existing guarded K1 transaction and journal reconciliation where needed.
+Transaction safety can leave an unresolved journal requiring fresh evidence or
+manual attention; deadlines never authorize replay or overwriting external changes.
 
-Technical monitoring starts its configurable 1–60 minute interval on the first
-valid `0x24`. An exit attempt follows the interval or an explicit resume request;
-the 90-second exit-initiation window does not override the transaction and journal
-guards. Periodic technical polling is opt-in and can cause frequent real K1
-changes: a 15-minute interval allows up to 96 variations plus 96 restorations per
-day. Acquisition results can be partial and the return is not guaranteed.
+A spontaneous valid 0x21 ends monitoring, then normal stabilization permits energy
+acquisition again. A different report, stale 0x24, or USB loss suspends monitoring
+without initiating further navigation. Normal 0x21 readings expire normally.
+A reboot does not resume monitoring; a pending K1 journal still takes precedence.
+No initial or periodic 0x22 acquisition is introduced. See
+[technical readings](usage.md#technical-readings-and-actions).
 
 An AIR technical excursion may require a temporary K1 variation to return to
 ordinary observations. Before submission, the controller requires suitable

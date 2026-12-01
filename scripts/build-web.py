@@ -87,7 +87,7 @@ def build(variant, output, validate_only):
         assert data['esp32']['framework']['advanced']['flash_chip'] == 'generic'
         a = data['aldes_usb']
         assert not a['developer_mode'] and a['automatic_recovery']
-        assert not a['secondary_polling']['enabled']
+        assert 'secondary_polling' not in a
         assert a['energy_poll_interval'] == '1h'
         assert a['model'] == ('TONE_AIR' if variant.rsplit('-', 1)[0] == 'aldes-tone-air' else 'TONE_AQUAAIR') and len(a['zones']) == int(variant.rsplit('-', 1)[1])
         assert 'timezone' not in data['time'][0] and not data['api']['encryption'].get('key')
@@ -97,7 +97,7 @@ def build(variant, output, validate_only):
         assert data['dashboard_import']['package_import_url'].endswith(f'/firmware/{variant}.yaml@v{VERSION}')
         assert data['http_request']['verify_ssl']
         assert len(data['update']) == 1 and data['update'][0]['id'] == 'firmware_update'
-        for key in ('refresh_system_information','refresh_tariffs_and_limits','refresh_weekly_schedules','start_technical_monitoring','resume_normal_operation'):
+        for key in ('report_system_information','report_tariffs_and_limits','report_weekly_schedules','report_switch_to_technical_monitoring','report_switch_to_normal_monitoring'):
             assert key not in a
         assert set(a['secondary']) <= {'dhw_energy','cooling_energy','heating_energy','total_energy','dhw_cost','cooling_cost','heating_cost','total_cost'}
         print(f'PASS Web schema: {variant}', flush=True); return
@@ -105,7 +105,7 @@ def build(variant, output, validate_only):
     defines = (build_path/'src/esphome/core/defines.h').read_text()
     assert 'set_developer_mode(false)' in generated
     assert 'AcquisitionButton' not in generated and 'DebugK1Button' not in generated
-    assert 'set_secondary_polling(false' in generated and 'HttpRequestUpdate' in generated
+    assert 'set_secondary_polling' not in generated and 'HttpRequestUpdate' in generated
     assert '#define USE_HOMEASSISTANT_TIMEZONE' in defines
     assert '#define USE_API_NOISE_PSK_FROM_YAML' not in defines
     assert '#define USE_OTA_ENCRYPTION_PROVISIONED' in defines

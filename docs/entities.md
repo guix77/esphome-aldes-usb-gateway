@@ -70,11 +70,11 @@ because the destination is not deterministic. All share the serialization, acces
 
 | Key | Target / effect | Mode; category; enabled by default | Behavior |
 |---|---|---|---|
-| `refresh_system_information` <!-- entity: refresh_system_information --> | Request new 0x20 | Developer; Diagnostic; yes | Bounded request; check Last message. A requested destination or return is not guaranteed. |
-| `refresh_tariffs_and_limits` <!-- entity: refresh_tariffs_and_limits --> | Request new 0x22 | Developer; Diagnostic; yes | Bounded request; check Last message. A requested destination or return is not guaranteed. |
-| `refresh_weekly_schedules` <!-- entity: refresh_weekly_schedules --> | Request new 0x23 | Developer; Diagnostic; yes | Bounded request; check Last message. A requested destination or return is not guaranteed. |
-| `start_technical_monitoring` <!-- entity: start_technical_monitoring --> | Request new 0x24 | Developer; Diagnostic; yes | Bounded request; check Last message. A requested destination or return is not guaranteed. |
-| `resume_normal_operation` <!-- entity: resume_normal_operation --> | Request new 0x21 / return to normal operation | Developer; Diagnostic; yes | Bounded request; check Last message. A requested destination or return is not guaranteed. |
+| `report_system_information` <!-- entity: report_system_information --> | Request new 0x20 | Developer; Diagnostic; yes | Bounded request; check Last message. A requested destination or return is not guaranteed. |
+| `report_tariffs_and_limits` <!-- entity: report_tariffs_and_limits --> | Request new 0x22 | Developer; Diagnostic; yes | Bounded request; check Last message. A requested destination or return is not guaranteed. |
+| `report_weekly_schedules` <!-- entity: report_weekly_schedules --> | Request new 0x23 | Developer; Diagnostic; yes | Bounded request; check Last message. A requested destination or return is not guaranteed. |
+| `report_switch_to_technical_monitoring` <!-- entity: report_switch_to_technical_monitoring --> | Switch to 0x24 monitoring | Developer; Diagnostic; yes | Bounded acquisition, then indefinite residence while reports remain fresh; explicit normal-monitoring command exits. A destination or return is not guaranteed. |
+| `report_switch_to_normal_monitoring` <!-- entity: report_switch_to_normal_monitoring --> | Request new 0x21 / return to normal operation | Developer; Diagnostic; yes | Bounded request; check Last message. A requested destination or return is not guaranteed. |
 
 ## Effective local limits
 
@@ -186,8 +186,6 @@ research primitives, not guaranteed navigation or automatically undone operation
 | `ack_27` <!-- entity: ack_27 --> | One 8-byte ACK control: opcode 0x47, report byte 0x27 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
 | `ack_28` <!-- entity: ack_28 --> | One 8-byte ACK control: opcode 0x48, report byte 0x28 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
 | `pong_13` <!-- entity: pong_13 --> | One 7-byte Pong opcode 0x13 | Developer; Diagnostic; yes | Exact valid Ping 0x4A first, busy/freshness/spacing guards. Not a reliable return from 24; no speculative automatic Pong. |
-| `experimental_k1_plus` <!-- entity: experimental_k1_plus --> | One masked K1 +0.5 °C write | Developer; Diagnostic; yes | Configured K1, ≤60 s same-generation 21/24 K1, known active 21 heating/cooling mode, half-degree current and target in effective limits, persistence healthy and idle. No return journal or automatic undo. New matching 21 confirms readback, not causation. |
-| `experimental_k1_minus` <!-- entity: experimental_k1_minus --> | One masked K1 −0.5 °C write | Developer; Diagnostic; yes | Configured K1, ≤60 s same-generation 21/24 K1, known active 21 heating/cooling mode, half-degree current and target in effective limits, persistence healthy and idle. No return journal or automatic undo. New matching 21 confirms readback, not causation. |
 
 Manual ACK/Pong spacing is five seconds. Logging never relaxes safety guards.
 Developer mode creates tools; detailed traces

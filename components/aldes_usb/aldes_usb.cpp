@@ -185,7 +185,6 @@ void ModeSelect::invalidate() {
 }
 void RecoverySwitch::write_state(bool state) { parent_->set_automatic_recovery(state); publish_state(state); }
 void VacationClearButton::press_action() { parent_->request_vacation_clear(); }
-void DebugK1Button::press_action() { parent_->request_debug_k1(increase_); }
 void PongButton::press_action() { parent_->user_message(parent_->request_ack(0x4A) ? "Connection check requested." : "Connection check: Not sent. Wait and try again."); }
 void AckButton::press_action() { parent_->user_message(parent_->request_ack(page_) ? "Diagnostic request accepted." : "Diagnostic request: Not sent. Wait and try again."); }
 // NVS atomically commits the reservation before any recovery or USB restart.
@@ -289,7 +288,7 @@ bool AldesUSB::request_acquisition(uint8_t page) {
   if(page==0x21) {
     if(return_journal_.phase) {user_message("Return transaction in progress. Waiting for confirmation.");return true;}
     if(acquisition_phase_==WAIT_STABLE) {finish_acquisition_(now);user_message("Queued acquisition cancelled. Normal operation active.");return true;}
-    if(acquisition_phase_==TECHNICAL) {stop_monitoring_=true;invalidate_technical_();user_message("Return to normal operation requested.");return true;}
+    if(acquisition_phase_==TECHNICAL || acquisition_phase_==MONITORING) {acquisition_phase_=TECHNICAL;acquisition_started_=now;stop_monitoring_=true;invalidate_technical_();user_message("Return to normal operation requested.");return true;}
     if(session_.available(now)) {user_message("Normal operation active.");return true;}
     if(acquisition_phase_) {user_message("Another operation is in progress. Try again.");return false;}
   }
@@ -432,9 +431,18 @@ void AldesUSB::service_acquisition_(uint32_t now) {
     if(!submit_return_(return_journal_.original,true,now) && !return_deferred_) {acquisition_suspended_=true;user_message(std::string("Restoration refused: ")+return_failure_);}
     return;
   }
-  const bool monitoring_timeout=requested_page_==0x24 && technical24_seen_;
+  if(acquisition_phase_==MONITORING) {
+    if(session_.active_page==0x21 && session_.available(now)) {
+      finish_acquisition_(now);
+    } else if(!usb::mounted() || !last_valid_ || !report_seen_[3] || now-report_seen_at_[3]>60000) {
+      return_failure_="technical report stale or USB unavailable";finish_acquisition_(now,true);
+    } else if(session_.active_page!=0x24) {
+      return_failure_="technical monitoring interrupted by another report";finish_acquisition_(now,true);
+    }
+    return;
+  }
   if(acquisition_phase_ && !session_.pending() && !manual_tx_pending_ &&
-     (!usb::mounted() || (monitoring_timeout ? now-technical24_at_>=monitoring_duration_+90000 : now-acquisition_started_>=540000U))) {
+     (!usb::mounted() || now-acquisition_started_>=(stop_monitoring_ ? 90000U : 540000U))) {
     finish_acquisition_(now,true);return;
   }
   if(acquisition_phase_) {
@@ -478,14 +486,13 @@ void AldesUSB::service_acquisition_(uint32_t now) {
     }
     if(session_.active_page==0x24) {
       if(!technical24_seen_) return;
-      if(requested_page_==0x24 && !stop_monitoring_ && now-technical24_at_<monitoring_duration_) return;
       if(!stop_monitoring_ && now-technical24_at_<20000) return;
       uint16_t current=0,target=0;
       return_failure_="fresh K1 or admissible variation unavailable";
       if(!session_.report24_k1(now,current) || !return_target_(current,target)) {finish_acquisition_(now,true);return;}
       if(!submit_return_(target,false,now)) {
         ESP_LOGW(TAG,"Return refused: %s",return_failure_);
-        if(!return_deferred_ || now-technical24_at_>=monitoring_duration_+90000) finish_acquisition_(now,true);
+        if(!return_deferred_ || now-acquisition_started_>=90000) finish_acquisition_(now,true);
       }
       return;
     }
@@ -500,21 +507,15 @@ void AldesUSB::service_acquisition_(uint32_t now) {
     } else finish_acquisition_(now,true);
     return;
   }
-  if(!idle || manual_hold_ || !session_.ready(now) || (secondary_polling_ && now-user_activity_at_<60000) ||
+  if(!idle || manual_hold_ || !session_.ready(now) ||
      (acquisition_finished_valid_ && now-acquisition_finished_<60000)) return;
-  auto due=[&](unsigned i,uint32_t interval){return !report_seen_[i] || (interval && now-report_seen_at_[i]>=interval);};
-  // Energy retains its existing opt-in interval. Initial energy is immediate with secondary polling enabled.
+  // Energy is the only periodic acquisition; first request follows stabilization.
   if(energy_interval_ && ((!report_seen_[4] && !energy_attempted_) || now-energy_last_>=energy_interval_) &&
      (!report_seen_[4] || now-report_seen_at_[4]>=energy_interval_)) {
     if(request_ack(0x25,AckOrigin::CONTROLLER)) {energy_attempted_=true;acquisition_phase_=ENERGY_REQUESTED;energy_last_=now;acquisition_started_=now;}
     return;
   }
-  uint16_t target=0;
-  if(!acquisition_suspended_ && secondary_polling_ && (!technical_attempted_ || now-technical_attempt_at_>=technical_interval_) && session_.age(now)<=FRESH_MS &&
-     (due(0,0) || due(1,configuration_interval_) || due(2,configuration_interval_) || due(3,technical_interval_)) &&
-     return_target_(session_.report.setpoints[0],target)) {
-    if(request_ack(0x21,AckOrigin::CONTROLLER)) {technical_attempted_=true;technical_attempt_at_=now;acquisition_phase_=TECHNICAL;acquisition_started_=now;acquisition_controls_=1;technical24_seen_=false;}
-  }
+
 }
 
 void AldesUSB::setup() {
@@ -609,7 +610,8 @@ void AldesUSB::on_frame_(const Frame &frame) {
     const uint8_t pages[]={0x20,0x22,0x23,0x24,0x26};
     for(unsigned i=0;i<5;i++) if(frame.opcode()==pages[i]) {report_seen_[i]=true;report_seen_at_[i]=frame_at_;}
     if(acquisition_phase_==TECHNICAL && frame.opcode()==0x24 && !technical24_seen_) {technical24_seen_=true;technical24_at_=frame_at_;}
-    if(requested_page_==frame.opcode()) {requested_seen_=true;user_message(requested_page_==0x24?"Technical monitoring active. Use Resume normal operation to exit.":"Requested report received. Returning to normal operation.");}
+    if(acquisition_phase_==TECHNICAL && requested_page_==0x24 && frame.opcode()==0x24 && !stop_monitoring_) acquisition_phase_=MONITORING;
+    if(requested_page_==frame.opcode()) {requested_seen_=true;user_message(requested_page_==0x24?"Technical monitoring active. Use Report: Switch to normal monitoring (0x21) to exit.":"Requested report received. Returning to normal operation.");}
     if(secondary.page==0x22) {std::array<float,4> limits;for(unsigned i=0;i<4;i++)limits[i]=float(secondary.values[i]);observe_limits_(limits);}
     const unsigned base=secondary.page==0x20?0:secondary.page==0x22?2:secondary.page==0x24?6:12;
     for(unsigned i=0;i<secondary.count;i++) {
@@ -646,9 +648,6 @@ void AldesUSB::on_frame_(const Frame &frame) {
   const auto before_status=session_.status;
   const auto before_sequence = session_.report_sequence;
   session_.observe(frame, frame_at_);
-  uint16_t observed_k1=0; uint8_t k1_source=0; uint32_t k1_at=0;
-  if (session_.observed_k1(observed_k1,k1_source,k1_at) && k1_source==frame.opcode() && k1_at==frame_at_)
-    debug_k1_generation_=transport_generation_;
   if (frame.opcode() == 0x21 && !last_valid_) {
     recovering_message_ = true; user_message("Connection problem. Waiting for recovery checks.");
   }
@@ -658,7 +657,6 @@ void AldesUSB::on_frame_(const Frame &frame) {
   }
   update_transaction_message_(before_status);
   if (session_.report_sequence != before_sequence) {
-    debug_mode_generation_=transport_generation_;
     control_display_.observe(session_.report);
     if (session_.report.air <= 8) for (size_t i=0;i<zones_.size();i++) {
       if (zones_[i].enabled && zones_[i].climate &&
@@ -855,54 +853,8 @@ void AldesUSB::loop() {
     publish_diagnostics_(now); last_diagnostics_ = now;
   }
 }
-void AldesUSB::request_debug_k1(bool increase) {
-  const uint32_t now = now_ms();
-  uint16_t current=0; uint8_t source=0; uint32_t observed_at=0;
-  if (!developer_mode_ || !zones_[0].enabled || !persistence_ok_ ||
-      shutting_down_ || restart_waiting_ || !usb::mounted() || !usb::idle() || usb::pending_events() ||
-      usb::generation() != transport_generation_ || session_.pending() || ack_active_ ||
-      manual_tx_pending_ || acquisition_phase_ || !last_valid_) {
-    zone_message(0, "Not sent. Enable debug writes and wait for an idle connection.");
-    ESP_LOGW(TAG, "Debug K1 refused: permissions, persistence or transport unavailable"); return;
-  }
-  // A fresh K1 may come from 0x21 or 0x24. Mode must have been observed in
-  // 0x21; do not infer heating from a default/unknown mode on a 0x24-only boot.
-  if (!session_.observed_k1(current,source,observed_at) || now-observed_at > FRESH_MS ||
-      debug_k1_generation_!=transport_generation_ || debug_mode_generation_!=transport_generation_ ||
-      !current || current%50 || !session_.report_sequence || session_.report.air<1 || session_.report.air>8) {
-    zone_message(0, "Not sent. Waiting for a fresh K1 setting and a known active air mode.");
-    ESP_LOGW(TAG, "Debug K1 refused: stale/invalid setting or unknown/off air mode"); return;
-  }
-  const unsigned index=session_.report.air>=5 ? 2 : 0;
-  const float minimum=setpoint_limits_[index], maximum=setpoint_limits_[index+1];
-  const int target=int(current)+(increase?50:-50);
-  Command command;
-  if (current<minimum*100 || current>maximum*100 ||
-      !setpoint_command(0,target/100.0f,command,minimum,maximum)) {
-    zone_message(0, "Not sent. Temperature is outside the applicable limits.");
-    ESP_LOGW(TAG, "Debug K1 refused: effective limits %.1f..%.1f C",minimum,maximum); return;
-  }
-  ESP_LOGI(TAG,"Debug K1 source=0x%02X age=%lu ms, target=%u, limits=%.1f..%.1f C",
-           source,(unsigned long)(now-observed_at),unsigned(command.value),minimum,maximum);
-  log_frame_("Debug K1 TX",command.frame.bytes.data(),command.frame.size);
-  const uint32_t submit_at=now_ms();
-  uint16_t latest=0; uint8_t latest_source=0; uint32_t latest_at=0;
-  // Logging may block. Revalidate the evidence before admitting the write.
-  if (!usb::mounted() || !usb::idle() || usb::pending_events() || usb::generation()!=transport_generation_ ||
-      !session_.observed_k1(latest,latest_source,latest_at) || latest!=current || latest_source!=source ||
-      latest_at!=observed_at || submit_at-latest_at>FRESH_MS ||
-      !session_.begin_k1_variation(command,submit_at,minimum,maximum)) {
-    zone_message(0, "Not sent. Connection or current setting changed; try again."); return;
-  }
-  if (!usb::submit(command.frame.bytes.data(),command.frame.size)) {
-    session_.delivered(false,now_ms()); command_message_(command, "Not sent. Check the connection and try again.");
-    ESP_LOGE(TAG,"Debug K1 USB submission refused; no retry");
-  } else command_message_(command, "Request accepted. Waiting for delivery.");
-  publish_diagnostics_(now_ms());
-}
 void AldesUSB::request_setpoint(uint8_t zone, float temperature) {
-  user_activity_at_=now_ms();
-  cancel_retry_for_user_(user_activity_at_);
+  cancel_retry_for_user_(now_ms());
   Command command; command.kind=CommandKind::SETPOINT; command.zone=zone;
   const unsigned limit_index=session_.report.air>=5 && session_.report.air<=8?2:0;
   float minimum=setpoint_limits_[limit_index], maximum=setpoint_limits_[limit_index+1];
@@ -918,8 +870,7 @@ void AldesUSB::request_setpoint(uint8_t zone, float temperature) {
   request_(command);
 }
 void AldesUSB::request_zone_mode(uint8_t zone, climate::ClimateMode mode) {
-  user_activity_at_=now_ms();
-  cancel_retry_for_user_(user_activity_at_);
+  cancel_retry_for_user_(now_ms());
   const auto now=now_ms();
   Command feedback; feedback.kind=CommandKind::SETPOINT; feedback.zone=zone;
   if (zone >= zones_.size() || !zones_[zone].enabled ||
@@ -968,8 +919,7 @@ bool AldesUSB::writes_available_(uint32_t now) const {
       (!acquisition_phase_ || user_can_interrupt_acquisition_(now));
 }
 void AldesUSB::request_(const Command &command) {
-  user_activity_at_=now_ms();
-  cancel_retry_for_user_(user_activity_at_);
+  cancel_retry_for_user_(now_ms());
   const uint32_t now = now_ms();
   // Check live transport as well as session state; API requests can arrive between loops.
   if (!writes_available_(now) || !session_.begin(command, now)) {

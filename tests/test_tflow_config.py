@@ -37,7 +37,7 @@ if __name__ == '__main__':
         'zones':[{'zone':1}], 'air_mode':{'name':'bad'}, 'ecs_mode':{'name':'bad'},
         'secondary':{}, 'time_id':'unused', 'pac_identity':'bad',
         'ack_21':{'name':'bad'}, 'pong_13':{'name':'bad'}, 'clear_vacation':{'name':'bad'},
-        'refresh_system_information':{'name':'bad'}, 'reset_usb':{'name':'bad'},
+        'report_system_information':{'name':'bad'}, 'reset_usb':{'name':'bad'},
         'reconnect_usb':{'name':'bad'}, 'recovery_switch':{'name':'bad'},
         'writes_enabled':True, 'raw_logging':False,
     }.items():

@@ -30,8 +30,8 @@ for label, model, developer, zones in cases:
         print('\n'.join(log.read_text().splitlines()[-70:])); raise SystemExit(result.returncode)
     generated = (ROOT / 'build/compile-validation/src/main.cpp').read_text()
     registrations = '\n'.join(line for line in generated.splitlines() if 'App.register_' in line)
-    assert ('ESPHOME_PSTR("Debug K1' in registrations) == developer
-    for name in ('Top version', 'Program A schedule', 'Outside temperature', 'Unknown 83', 'Refresh system information'):
+    assert 'ESPHOME_PSTR("Debug K1' not in registrations
+    for name in ('Top version', 'Program A schedule', 'Outside temperature', 'Unknown 83', 'Report: System information (0x20)'):
         assert (f'ESPHOME_PSTR("{name}")' in registrations) == developer, name
     if model in ('aldes-discovery', 'aldes-tflow'):
         cls = 'TFlowUSB' if model == 'aldes-tflow' else 'DiscoveryUSB'

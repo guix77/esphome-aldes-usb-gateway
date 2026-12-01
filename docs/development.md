@@ -169,15 +169,6 @@ The package also provides individual diagnostic primitives:
 |---|---|---|
 | `ack_20` … `ack_28` | `Debug ACK 0x20` … `Debug ACK 0x28` | Submit one guarded ACK; it does not guarantee a particular next report. |
 | `pong_13` | `Debug pong 0x13` | Respond once to the exact valid Ping `0x4A`. |
-| `experimental_k1_plus` / `experimental_k1_minus` | `Debug K1 +0.5 °C` / `Debug K1 -0.5 °C` | Request one guarded K1 change from a recent observed target. |
-
-The manual K1 primitives are separate from the acquisition controller: they do not
-create an automatic restoration journal or undo the change. They require configured
-K1, current evidence from the same USB generation, a known heating/cooling mode,
-an idle transport, healthy persistence and admissible current and requested
-temperatures. Check the actual setting and restore it deliberately if appropriate.
-USB delivery alone does not confirm the change; a newer matching PAC report is
-required. Failed or uncertain ordinary writes are not replayed.
 
 ACK and Pong actions are subject to freshness, serialization and timing guards.
 They can change the active report and temporarily make normal controls unavailable.

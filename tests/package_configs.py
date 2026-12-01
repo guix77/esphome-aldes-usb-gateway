@@ -78,7 +78,7 @@ if __name__ == '__main__':
                 assert result['esp32']['framework']['advanced']['flash_chip'] == 'generic'
                 assert a['model'] == ('TONE_AIR' if model == 'aldes-tone-air' else 'TONE_AQUAAIR') and len(a['zones']) == zones
                 assert a['automatic_recovery'] is True
-                assert a['secondary_polling']['enabled'] is False
+                assert 'secondary_polling' not in a
                 assert a['energy_poll_interval'] == '1h'
                 assert a['developer_mode'] == developer
                 normal_enabled = {"usb_mounted", "data_available", "active_page", "status"}
@@ -148,7 +148,7 @@ if __name__ == '__main__':
                  'zones': [], 'secondary_polling': {}, 'energy_poll_interval': '0s',
                  'ack_21': {'name': 'Forbidden ACK'}, 'pong_13': {'name': 'Forbidden Pong'},
                  'experimental_k1_plus': {'name': 'Forbidden write'},
-                 'refresh_system_information': {'name': 'Forbidden acquisition'},
+                 'report_system_information': {'name': 'Forbidden acquisition'},
                  'air_mode': {'name': 'Forbidden mode'}, 'developer_mode': False,
                  'raw_logging': False}
     for key, value in forbidden.items():

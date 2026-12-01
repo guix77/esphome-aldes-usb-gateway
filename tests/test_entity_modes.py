@@ -33,18 +33,17 @@ for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
         if dev:
             required = {'Temperature limits source', 'Automatic recovery',
                         'Debug pong 0x13',
-                        'Refresh system information', 'Refresh tariffs and limits',
-                        'Refresh weekly schedules', 'Start technical monitoring', 'Resume normal operation'}
+                        'Report: System information (0x20)', 'Report: Tariffs and limits (0x22)',
+                        'Report: Weekly schedules (0x23)', 'Report: Switch to technical monitoring (0x24)', 'Report: Switch to normal monitoring (0x21)'}
             required.update(f'Debug ACK 0x{page:02x}' for page in range(0x20,0x29))
             required.update(prefix + limit for prefix in ('', 'Effective ')
                             for limit in ('heating minimum','heating maximum','cooling minimum','cooling maximum'))
             assert {name.lower() for name in required} <= {name.lower() for name in entries}
-            assert all(any(name.startswith(prefix) for name in entries) for prefix in ('Debug K1 +0.5 ', 'Debug K1 -0.5 '))
             assert all('disabled_by_default' not in line for line in entries.values())
         for name in ('Top version', 'Program A schedule', 'Outside temperature',
                      'Unknown 25-26', 'Unknown 27-28', 'Unknown 29-30', 'Unknown 31-32',
                      'Unknown 65-66', 'Unknown 67-68', 'Unknown 69-70', 'Unknown 71-72',
-                     'Unknown 75-76', 'Unknown 83', 'Refresh system information'):
+                     'Unknown 75-76', 'Unknown 83', 'Report: System information (0x20)'):
             assert (name in entries) == dev, (model, mode, name)
         for name in ('Cooling cost', 'Heating cost', 'Total cost'):
             assert 'disabled_by_default' not in entries[name]

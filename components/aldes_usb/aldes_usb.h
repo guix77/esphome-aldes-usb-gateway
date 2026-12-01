@@ -66,15 +66,6 @@ class VacationClearButton : public button::Button {
   AldesUSB *parent_{nullptr};
 };
 
-class DebugK1Button : public button::Button {
- public:
-  void set_parent(AldesUSB *p) { parent_ = p; }
-  void set_increase(bool increase) { increase_ = increase; }
- protected:
-  void press_action() override;
-  AldesUSB *parent_{nullptr};
-  bool increase_{false};
-};
 
 class PongButton : public button::Button {
  public:
@@ -118,11 +109,7 @@ class AldesUSB : public Component {
   void set_automatic_recovery(bool value) { automatic_recovery_ = value; session_.set_options(persistence_ok_, persistence_ok_ && value); }
   void set_recovery_switch(RecoverySwitch *value) { recovery_switch_ = value; }
   void set_model_aqua(bool v) { model_aqua_ = v; }
-  void set_secondary_polling(bool enabled, uint32_t technical, uint32_t configuration) {
-    secondary_polling_=enabled; technical_interval_=technical; configuration_interval_=configuration;
-  }
   bool request_acquisition(uint8_t page);
-  void set_monitoring_duration(uint32_t v) { monitoring_duration_=v; }
   void set_fallback_limits(float a,float b,float c,float d) { fallback_limits_={{a,b,c,d}};fallback_limits_set_=true; }
   void set_effective_limit(uint8_t i,ObservedSensor *v) { effective_limit_sensors_[i]=v; }
   void set_limits_source(ObservedTextSensor *v) { limits_source_sensor_=v; }
@@ -150,7 +137,6 @@ class AldesUSB : public Component {
   void set_diagnostic_binary(uint8_t i, binary_sensor::BinarySensor *ent) { diagnostic_binary_[i] = ent; }
   void request_setpoint(uint8_t zone, float temperature);
   void request_zone_mode(uint8_t zone, climate::ClimateMode mode);
-  void request_debug_k1(bool increase);
   void request_mode(bool ecs, uint8_t mode);
   void request_vacation_clear();
   enum class AckOrigin : uint8_t { MANUAL, CONTROLLER };
@@ -216,8 +202,6 @@ class AldesUSB : public Component {
   uint32_t last_age_publish_{0};
   uint32_t last_diagnostics_{0}, last_publish_{0}, seen_overflows_{0}, seen_errors_{0};
   uint32_t transport_generation_{0}, stopped_at_{0}, budget_window_{0};
-  // Provenance for manual debug writes only; never used by acquisition.
-  uint32_t debug_k1_generation_{0}, debug_mode_generation_{0};
   uint16_t saved_used_{0};
   uint8_t saved_attempts_{0}, usb_restarts_{0};
   bool restart_waiting_{false};
@@ -245,22 +229,18 @@ class AldesUSB : public Component {
   uint32_t energy_interval_{0}, energy_last_{0}, acquisition_started_{0};
   enum AcquisitionPhase : uint8_t {
     ACQ_IDLE, ENERGY_REQUESTED, ENERGY_RETURN, WAIT_STABLE,
-    TECHNICAL=10, NUDGE_PENDING, RESTORE_PENDING, RECONCILE
+    TECHNICAL=10, MONITORING, NUDGE_PENDING, RESTORE_PENDING, RECONCILE
   };
   AcquisitionPhase acquisition_phase_{ACQ_IDLE};
   uint8_t requested_page_{0}; bool requested_seen_{false}, stop_monitoring_{false};
   bool acquisition_response_seen_{false};
   uint32_t queued_generation_{0};
-  uint32_t monitoring_duration_{600000};
   const char *return_failure_{"none"}; bool return_deferred_{false};
   bool suspension_message_{false};
-  bool secondary_polling_{false}, acquisition_suspended_{false};
-  uint32_t technical_interval_{900000}, configuration_interval_{21600000};
+  bool acquisition_suspended_{false};
   std::array<uint32_t,5> report_seen_at_{};
   std::array<bool,5> report_seen_{};
-  uint32_t technical_attempt_at_{0};
-  bool technical_attempted_{false};
-  uint32_t acquisition_finished_{0}, user_activity_at_{0}, technical24_at_{0};
+  uint32_t acquisition_finished_{0}, technical24_at_{0};
   bool acquisition_finished_valid_{false}, technical24_seen_{false};
   uint8_t acquisition_controls_{0};
   struct ReturnJournal { uint32_t version{1}; uint16_t original{0}, temporary{0}; uint8_t phase{0}, mode{0}; } return_journal_{}, saved_return_{};
