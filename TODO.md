@@ -16,4 +16,6 @@
 
 ## Energy history
 
-- Identify the periods and chronological order of the remaining blocks in reports `0x25`–`0x28`, and compare them with the IHM. The last `0x26` block already supplies cumulative energy and costs. See [energy-history research](research/topics/energy-history/README.md).
+- Identify the meaning, periods and chronological order of historical energy
+  and cost blocks in reports `0x25`–`0x28`, and validate them against independent
+  data. See the [energy history investigation](research/topics/energy-history/README.md).

@@ -101,3 +101,10 @@ not determined by historical notes saying polling/writes were disabled during a 
 ## Navigation manuelle du 30 novembre 2026
 
 [Trames et ACK anonymisés](navigation-2026-11-30.json) : un exemplaire par rapport, fragments interrompus et délais relatifs. Voir [l’analyse de navigation](../topics/report-transitions/README.md#manual-startup-navigation-on-30-november-2026) pour le contexte, les limites et les champs masqués. Les valeurs énergétiques restent celles observées sur une installation pseudonymisée.
+
+
+The four complete energy frames in [navigation-2026-11-30.json](navigation-2026-11-30.json)
+were reconstructed byte-for-byte from six-word blocks transcribed from the owner’s
+original log, with recorded headers and trailing bytes. Lengths and original
+checksums were checked; the source log itself is not included. They are one
+observation sequence, not independent samples. See the [energy investigation](../topics/energy-history/README.md).

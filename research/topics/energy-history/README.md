@@ -71,6 +71,94 @@ deterministic route or validate automatic recovery. The supplied log time is not
 proof of the PAC calendar: the clock after the restart was incorrect, as documented
 in the separate [clock investigation](../clock-write/README.md).
 
+## Decoded blocks from 30 November
+
+The 25 rows below reproduce the six unsigned words supplied in the handover and
+can be checked against the [reconstructed frames](../../captures/navigation-2026-11-30.json).
+Starred column labels apply the confirmed final-0x26 interpretation as a **working
+hypothesis** to the other blocks, not as established meanings or periods.
+
+| Report | Block (1-based) | Offset | DHW kWh* | Cooling kWh* | Heating kWh* | DHW m€* | Cooling m€* | Heating m€* |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `0x25` | 1 | 5 | 0 | 0 | 67 | 0 | 0 | 14338 |
+| `0x25` | 2 | 29 | 0 | 0 | 259 | 0 | 0 | 69930 |
+| `0x25` | 3 | 53 | 0 | 0 | 67 | 0 | 0 | 18090 |
+| `0x25` | 4 | 77 | 0 | 0 | 19 | 0 | 0 | 5130 |
+| `0x25` | 5 | 101 | 0 | 0 | 11 | 0 | 0 | 2970 |
+| `0x25` | 6 | 125 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `0x25` | 7 | 149 | 0 | 11 | 0 | 0 | 2970 | 0 |
+| `0x26` | 1 | 5 | 0 | 26 | 0 | 0 | 7020 | 0 |
+| `0x26` | 2 | 29 | 0 | 25 | 0 | 0 | 6750 | 0 |
+| `0x26` | 3 | 53 | 0 | 9 | 0 | 0 | 2430 | 0 |
+| `0x26` | 4 | 77 | 0 | 0 | 6 | 0 | 0 | 1620 |
+| `0x26` | 5 | 101 | 0 | 0 | 67 | 0 | 0 | 14338 |
+| `0x26` | 6 | 125 | 0 | 0 | 156 | 0 | 0 | 42120 |
+| `0x26` | 7 | 149 | 0 | 119 | 3160 | 0 | 25466 | 676240 |
+| `0x27` | 1 | 5 | 0 | 23 | 599 | 0 | 6210 | 161730 |
+| `0x27` | 2 | 29 | 0 | 25 | 610 | 0 | 0 | 0 |
+| `0x27` | 3 | 53 | 0 | 0 | 659 | 0 | 0 | 0 |
+| `0x27` | 4 | 77 | 0 | 0 | 567 | 0 | 0 | 0 |
+| `0x27` | 5 | 101 | 0 | 0 | 259 | 0 | 0 | 0 |
+| `0x27` | 6 | 125 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `0x28` | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `0x28` | 2 | 29 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `0x28` | 3 | 53 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `0x28` | 4 | 77 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `0x28` | 5 | 101 | 0 | 0 | 67 | 0 | 0 | 14338 |
+
+The identical `[0, 0, 67, 0, 0, 14338]` in 0x25 block 1, 0x26 block 5
+and 0x28 block 5 gives an implicit 0.214 EUR/kWh if those columns are energy and
+cost. Do not add these occurrences as independent periods. 0x25 block 3 also has
+67 heating units but 18.090 EUR, or 0.270 EUR/kWh: equal energy does not prove
+equal periods. Most other nonzero 0x25/0x26 historical blocks yield 0.270 under
+the same provisional interpretation. In 0x27 block 1, 23 cooling and 599 heating
+units pair with 6.210 and 161.730 EUR respectively, both 0.270 EUR/kWh. Later
+0x27 blocks have nonzero energy-like words and zero cost-like words; this does not
+establish free consumption or a reset. 0x27 block 5 and 0x25 block 2 both contain
+259 heating-like units but different costs. The first four 0x28 blocks are all zero;
+empty, unused and zero-consumption periods cannot be distinguished.
+
+These rates are arithmetic ratios, not proof of tariffs, periods or calculation
+rules. The captured 0x26 cumulative total on 30 November is 3279 kWh and 701.706
+EUR (displayed as 701.71 EUR). The [27 November evidence](../../captures/writes-2026-11-27.md)
+records 3266 kWh and 881.82 EUR: heating rose by 13 kWh while total cost fell.
+The respective cumulative implicit rates were 0.270 and 0.214 EUR/kWh. Reported
+peak/off-peak tariffs were 0.214/0.159 EUR/kWh; agreement with peak here does not
+establish a general formula.
+
+## Community sources and possible independent evidence
+
+- [RD13, HACF #619](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/619)
+  and the pinned community protocol above report startup pages and a possible 0x27
+  archive; attempted navigation to 0x4A could lock up. This is separate from the
+  locally validated 0x26 acquisition. The community description mentions 15
+  historical blocks whereas 7 + 6 + 5 gives 18 non-cumulative slots; duplicates
+  or exclusions are possible but not established. A handover reports historical
+  totals of 444 DHW, 859 cooling and 1017 heating kWh at 0.150 EUR/kWh, and other
+  totals without costs. The original forum post was not reopened for the handover;
+  verify those numbers in the primary source before treating them as evidence.
+- [TOUG remote-control registers](https://github.com/djtef/toug/blob/main/doc/telecommande.md#3-registres-de-consommation-lecture-seule--read-only)
+  describe cumulative Modbus energy pairs 21668–21677 for heating, auxiliary
+  heating, DHW, auxiliary DHW and cooling, followed by cost pairs 21678–21683 for
+  heating, cooling and DHW (cost /100 EUR; high word then low word). The documented
+  hexadecimal address for auxiliary DHW is inconsistent and needs source-code
+  verification if used. This independent interface does not establish a monthly
+  history or USB addresses/scales.
+- [AndroidDRE, HACF #580](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/580)
+  is a reported lead on `.hst` exports and scripts, potentially including hourly
+  histories and operating counters. The primary post, scripts, format and
+  comparable energy/cost fields were not verified in the handover.
+- The [Aldes consumption instructions](https://assets.aldes.fr/assets/docsFR/FuYzzH7O/t.one-aquaair-notice-d-utilisation.pdf#page=11)
+  describe cumulative readings; a detailed monthly/yearly screen has not been
+  established. [AldesConnect documentation](https://assets.aldes.fr/assets/docsFR/t.one-aquaair-t.one-air-notice-d-utilisation.pdf#page=15)
+  is a reported lead for monthly consumption by category. No matching app series
+  was supplied; verify availability and granularity before relying on it.
+
+Potential future independent comparisons include dated `.hst` exports, available
+AldesConnect data, complete community captures with reliable dates, and already
+available captures across dates or tariffs. None is assumed available or directly
+comparable, and no new hardware action is part of this consolidation.
+
 ## Hypotheses, not established mappings
 
 The community reference describes a six-word energy/cost pattern across the
@@ -92,9 +180,9 @@ meaning and monetary interpretation have not been independently established.
 - Do tariff changes recalculate historical monetary values as they do observed
   cumulative estimates? Are IHM values rounded or aggregates of other blocks?
 
-Useful future evidence would pair complete frames and independently recorded IHM
-screens with timestamps, PAC local date/time and model/versions, followed by
-naturally occurring period changes. Repeated observations of one installation
+Useful future evidence would pair complete frames with independent dated data,
+PAC local date/time and model/versions, including naturally occurring period changes.
+The IHM may validate cumulative readings, but its detailed history capability is unconfirmed. Repeated observations of one installation
 must remain distinguishable from independent installations. Preserve raw frames
 privately and redact identifying information before sharing. No new hardware test
 is part of this inventory.
