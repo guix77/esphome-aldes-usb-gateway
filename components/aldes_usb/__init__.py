@@ -177,7 +177,7 @@ TONE_SCHEMA = cv.All(default_diagnostics, cv.Schema({
         cv.Optional("configuration_interval", default="6h"): cv.All(cv.positive_time_period_milliseconds, cv.Range(min=cv.TimePeriod(milliseconds=900000))),
     }),
     cv.Optional("energy_poll_interval", default="0s"): cv.positive_time_period_milliseconds,
-    cv.Optional("secondary", default={}): cv.Schema({**{cv.Optional(k): secondary_schema(k, v) for k,v in SECONDARY_SENSORS.items()}, **{cv.Optional("program_"+p): text_sensor.text_sensor_schema(ObservedTextSensor, entity_category="diagnostic") for p in "abcd"}, **{cv.Optional("program_"+p+"_schedule"): text_sensor.text_sensor_schema(ObservedTextSensor, entity_category="diagnostic") for p in "abcd"}}),
+    cv.Optional("secondary", default={}): cv.Schema({**{cv.Optional(k): secondary_schema(k, v) for k,v in SECONDARY_SENSORS.items()}, **{cv.Optional("program_"+p+"_schedule"): text_sensor.text_sensor_schema(ObservedTextSensor, entity_category="diagnostic") for p in "abcd"}}),
     cv.Optional("recovery_switch"): switch.switch_schema(RecoverySwitch, entity_category="diagnostic"),
     cv.Optional("raw_logging", default=False): cv.boolean,
     cv.Optional("last_message", default={"name": "Last message"}): text_sensor.text_sensor_schema(entity_category="diagnostic"),
@@ -436,8 +436,6 @@ async def to_code(config):
         key = "program_" + p + "_schedule"
         if key in config["secondary"]:
             cg.add(var.set_program_schedule(i, await text_sensor.new_text_sensor(config["secondary"][key])))
-        if config["developer_mode"] and "program_"+p in config["secondary"]:
-            cg.add(var.set_secondary_text(i, await text_sensor.new_text_sensor(config["secondary"]["program_"+p])))
     d = config["diagnostics"]
     for index, key in enumerate(DIAGNOSTIC_SENSORS):
         if key in d and (config["developer_mode"] or key in USER_DIAGNOSTIC_SENSORS):

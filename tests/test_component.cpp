@@ -715,15 +715,14 @@ static void test_diagnostic_classification_and_age_cadence() {
 }
 static void test_schedule_entities() {
  clean(); {
-  Fixture f;ObservedTextSensor display,raw;
-  f.gateway.set_program_schedule(0,&display);f.gateway.set_secondary_text(0,&raw);
-  assert(!display.has_state() && !raw.has_state());
+  Fixture f;ObservedTextSensor display;
+  f.gateway.set_program_schedule(0,&display);
+  assert(!display.has_state());
   Frame page{};page.size=sizeof(capture_23);std::copy(capture_23,capture_23+page.size,page.bytes.begin());
   receive(f.gateway,page,100);
   assert(display.state=="Mon-Fri 07:00-09:00, 17:00-22:00; Sat-Sun 08:00-23:00");
-  assert(raw.state=="3E0180 3E0180 3E0180 3E0180 3E0180 7FFF00 7FFF00");
-  assert(display.publications==1 && raw.publications==1);
-  receive(f.gateway,page,1100);assert(display.publications==1 && raw.publications==1);
+  assert(display.publications==1);
+  receive(f.gateway,page,1100);assert(display.publications==1);
   page.bytes[118]^=1;receive(f.gateway,page,2100);assert(display.publications==1);
  }
 }

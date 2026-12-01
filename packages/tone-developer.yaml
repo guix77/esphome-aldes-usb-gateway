@@ -159,14 +159,6 @@ substitutions:
       name: Program D schedule
     outside_temperature:
       name: Outside temperature
-    program_a:
-      name: Debug program A raw schedule
-    program_b:
-      name: Debug program B raw schedule
-    program_c:
-      name: Debug program C raw schedule
-    program_d:
-      name: Debug program D raw schedule
   developer_secondary_air:
     air_coil_th5_temperature:
       name: Air coil TH5 temperature

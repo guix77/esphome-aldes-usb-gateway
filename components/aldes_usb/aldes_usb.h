@@ -144,7 +144,6 @@ class AldesUSB : public Component {
   const std::array<float,4> &temperature_limits() const { return setpoint_limits_; }
   void set_energy_poll_interval(uint32_t v) { energy_interval_ = v; }
   void set_secondary_sensor(uint8_t i, ObservedSensor *v) { secondary_sensors_[i]=v; }
-  void set_secondary_text(uint8_t i, ObservedTextSensor *v) { secondary_texts_[i]=v; }
   void set_program_schedule(uint8_t i, ObservedTextSensor *v) { program_schedules_[i]=v; }
   void set_raw_logging(bool value) { raw_logging_ = value; }
   void enable_zone(uint8_t i) { zones_[i].enabled = true; }
@@ -262,7 +261,6 @@ class AldesUSB : public Component {
   static bool valid_limits_(const std::array<float,4> &values);
   bool limits_seen_{false};
   std::array<ObservedSensor *, 27> secondary_sensors_{};
-  std::array<ObservedTextSensor *, 4> secondary_texts_{};
   std::array<ObservedTextSensor *, 4> program_schedules_{};
   bool energy_attempted_{false};
   uint32_t energy_interval_{0}, energy_last_{0}, acquisition_started_{0};

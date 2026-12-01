@@ -133,13 +133,9 @@ of −40 are unavailable; zero fan speed is valid. AIR packages omit DHW entitie
 
 | Key | Function | Mode; category; enabled by default | Lifetime |
 |---|---|---|---|
-| `secondary.program_a` <!-- entity: secondary.program_a --> | Program A; raw hourly schedule | Developer; Diagnostic; yes | Retained; read-only. Weekday interpretation is not universally qualified. |
 | `secondary.program_a_schedule` <!-- entity: secondary.program_a_schedule --> | Program A schedule; formatted Comfort periods | Developer; Diagnostic; yes | Retained; read-only. Weekday interpretation is not universally qualified. |
-| `secondary.program_b` <!-- entity: secondary.program_b --> | Program B; raw hourly schedule | Developer; Diagnostic; yes | Retained; read-only. Weekday interpretation is not universally qualified. |
 | `secondary.program_b_schedule` <!-- entity: secondary.program_b_schedule --> | Program B schedule; formatted Comfort periods | Developer; Diagnostic; yes | Retained; read-only. Weekday interpretation is not universally qualified. |
-| `secondary.program_c` <!-- entity: secondary.program_c --> | Program C; raw hourly schedule | Developer; Diagnostic; yes | Retained; read-only. Weekday interpretation is not universally qualified. |
 | `secondary.program_c_schedule` <!-- entity: secondary.program_c_schedule --> | Program C schedule; formatted Comfort periods | Developer; Diagnostic; yes | Retained; read-only. Weekday interpretation is not universally qualified. |
-| `secondary.program_d` <!-- entity: secondary.program_d --> | Program D; raw hourly schedule | Developer; Diagnostic; yes | Retained; read-only. Weekday interpretation is not universally qualified. |
 | `secondary.program_d_schedule` <!-- entity: secondary.program_d_schedule --> | Program D schedule; formatted Comfort periods | Developer; Diagnostic; yes | Retained; read-only. Weekday interpretation is not universally qualified. |
 
 Formatted schedules group equal consecutive days. Non-Comfort means Eco in A/B

@@ -119,7 +119,7 @@ entities=set()
 for registry in ('DIAGNOSTIC_SENSORS','DIAGNOSTIC_TEXT','DIAGNOSTIC_BINARY'):
     entities.update('diagnostics.'+k for k in ns[registry])
 entities.update('secondary.'+k for k in ns['SECONDARY_SENSORS'])
-entities.update('secondary.program_'+p+suffix for p in 'abcd' for suffix in ('','_schedule'))
+entities.update('secondary.program_'+p+'_schedule' for p in 'abcd')
 entities.update(ns['ACQUISITION_BUTTONS'])
 entities.update('discovery.'+k for k in ns['DISCOVERY_SENSORS'])
 entities.update(('discovery.capture_status','discovery.usb_mounted','web.firmware_update'))

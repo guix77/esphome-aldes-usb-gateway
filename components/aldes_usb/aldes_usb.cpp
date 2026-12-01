@@ -690,9 +690,6 @@ void AldesUSB::on_frame_(const Frame &frame) {
   const bool schedule_valid=protocol::decode23(frame,schedule);
   if(schedule_valid) {report_seen_[2]=true;report_seen_at_[2]=frame_at_;if(requested_page_==0x23) {requested_seen_=true;user_message("Requested report received. Returning to normal operation.");}}
   if(schedule_valid) for(unsigned program=0;program<4;program++) {
-    std::string state;
-    for(unsigned day=0;day<7;day++){char row[32];std::snprintf(row,sizeof(row),"%s%06lX",day?" ":"",(unsigned long)(schedule.days[program][day]&0xFFFFFF));state+=row;}
-    publish_changed(secondary_texts_[program],state);
     if (program_schedules_[program] != nullptr)
       publish_changed(program_schedules_[program], format_schedule(schedule.days[program], program >= 2));
   }
