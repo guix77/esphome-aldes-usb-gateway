@@ -150,7 +150,7 @@ If the profile is added to Home Assistant, its device page includes:
 | **USB capture status** | `waiting_for_host`, `capturing`, `capture_loss` or `stopped`. |
 | **USB RX packets** | Successfully received bulk OUT packets, including zero-length packets. |
 | **USB errors**, **USB queue overflows**, **Dropped USB diagnostic traces** | Reported receive/rearm errors, event queue losses and trace losses. |
-| Descriptor, CDC and bus-reset counters | Requests or events observed by the USB driver; they are not application commands. |
+| USB bus resets | Bus-reset events observed by the USB driver. |
 
 `capturing` indicates a mounted connection without reported transport loss; it
 does not guarantee complete logs or prove that application payloads were received.

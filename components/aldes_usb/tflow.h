@@ -41,7 +41,7 @@ class TFlowUSB : public Component {
   void publish_diagnostics_();
   std::array<TFlowSensor *, size_t(tflow::Field::COUNT)> sensors_{};
   std::array<binary_sensor::BinarySensor *, size_t(tflow::Flag::COUNT)> flags_{};
-  std::array<sensor::Sensor *, 16> counters_{};
+  std::array<sensor::Sensor *, 9> counters_{};
   TFlowTextSensor *software_{nullptr};
   text_sensor::TextSensor *status_{nullptr}, *capture_status_{nullptr};
   binary_sensor::BinarySensor *mounted_{nullptr}, *available_{nullptr};

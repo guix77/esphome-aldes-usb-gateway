@@ -20,7 +20,7 @@ class DiscoveryUSB : public Component {
   void set_mounted(binary_sensor::BinarySensor *s) { mounted_ = s; }
  protected:
   void publish_();
-  std::array<sensor::Sensor *, 12> counters_{};
+  std::array<sensor::Sensor *, 5> counters_{};
   text_sensor::TextSensor *status_{nullptr};
   binary_sensor::BinarySensor *mounted_{nullptr};
   uint32_t sequence_{0}, last_publish_{0}, dropped_{0}, trace_dropped_{0}, errors_{0};

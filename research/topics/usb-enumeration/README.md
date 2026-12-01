@@ -1,4 +1,8 @@
 > **Current installation procedure — T.One AIR and AquaAIR:** switch off the
+
+Current tooling note: the manual soft reconnect/full-stack reset buttons and
+descriptor/CDC counter entities described in historical trials below have been
+removed. Timestamped SETUP, descriptor, CDC and EP0 traces remain available.
 > PAC’s electrical supply, wait 5 minutes, connect the ESP32-S3 to the PAC, then
 > restore PAC power. This is currently the only known procedure that ensures a
 > correct initial USB-host state. It is not needed for subsequent OTA updates.

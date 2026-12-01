@@ -83,17 +83,3 @@ aldes_usb:
       name: Dropped USB diagnostic traces
     bus_resets:
       name: USB bus resets
-    device_descriptors:
-      name: USB device descriptor requests
-    configuration_descriptors:
-      name: USB configuration descriptor requests
-    string_descriptors:
-      name: USB string descriptor requests
-    get_line_coding:
-      name: USB CDC get line coding requests
-    set_line_coding:
-      name: USB CDC set line coding requests
-    set_control_line_state:
-      name: USB CDC set control line state requests
-    send_break:
-      name: USB CDC send break requests

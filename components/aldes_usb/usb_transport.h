@@ -18,11 +18,9 @@ struct Event {
 };
 struct Stats {
   uint32_t rx_packets{0}, rx_errors{0}, rearm_errors{0}, overflows{0};
-  uint32_t get_lc{0}, set_lc{0}, set_cls{0}, send_break{0}, other_control{0};
-  uint32_t device_descriptors{0}, configuration_descriptors{0}, string_descriptors{0}, trace_drops{0}, bus_resets{0};
+  uint32_t trace_drops{0}, bus_resets{0};
 };
 enum class TraceKind : uint8_t { SETUP, BUS_RESET, UNPLUGGED, MOUNT, UNMOUNT, SUSPEND, RESUME,
-                                 DISCONNECT, CONNECT, DISCONNECT_FAILED, CONNECT_FAILED,
                                  IRQ_REGISTERED, IRQ_REGISTER_FAILED, EP0_IRQ, EP0_AFTER_RESET, EP0_POLL, EP0_LIMIT, CLASS_RESET };
 // Raw, read-only register snapshots. No FIFO-pop or DMA-buffer reads.
 struct EP0Snapshot {
@@ -47,10 +45,7 @@ bool submit(const uint8_t *data, size_t size);
 bool pop(Event &out);
 bool pending_events();
 bool pop_trace(Trace &out);
-bool request_reconnect();
-void service_reconnect(uint32_t now);
 void service_diagnostics();
-bool reconnecting();
 bool mounted();
 bool running();
 bool idle();

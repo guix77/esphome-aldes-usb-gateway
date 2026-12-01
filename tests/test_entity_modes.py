@@ -21,15 +21,30 @@ for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
         entries = {re.search(r'ESPHOME_PSTR\("([^"]+)"\)', line).group(1): line
                    for line in lines if 'ESPHOME_PSTR(' in line}
         dev = mode == 'developer'
+        removed = ('Debug reconnect USB', 'Debug reset USB stack', 'Recovery attempts',
+                   'PAC command pending', 'Report 0x21 fresh', 'Report 0x21 age', 'Report 0x24 age',
+                   'Report 26 age', 'Invalid frames', 'USB device descriptor requests',
+                   'USB configuration descriptor requests', 'USB string descriptor requests',
+                   'USB CDC get line coding requests', 'USB CDC set line coding requests',
+                   'USB CDC set control line state requests', 'USB CDC send break requests')
+        assert not set(removed) & entries.keys()
         assert 'Device clock' in entries
         assert 'Synchronize clock' not in entries
         if dev:
+            required = {'Temperature limits source', 'Automatic recovery',
+                        'Debug pong 0x13',
+                        'Refresh system information', 'Refresh tariffs and limits',
+                        'Refresh weekly schedules', 'Start technical monitoring', 'Resume normal operation'}
+            required.update(f'Debug ACK 0x{page:02x}' for page in range(0x20,0x29))
+            required.update(prefix + limit for prefix in ('', 'Effective ')
+                            for limit in ('heating minimum','heating maximum','cooling minimum','cooling maximum'))
+            assert {name.lower() for name in required} <= {name.lower() for name in entries}
+            assert all(any(name.startswith(prefix) for name in entries) for prefix in ('Debug K1 +0.5 ', 'Debug K1 -0.5 '))
             assert all('disabled_by_default' not in line for line in entries.values())
         for name in ('Top version', 'Program A schedule', 'Outside temperature',
                      'Unknown 25-26', 'Unknown 27-28', 'Unknown 29-30', 'Unknown 31-32',
                      'Unknown 65-66', 'Unknown 67-68', 'Unknown 69-70', 'Unknown 71-72',
-                     'Unknown 75-76', 'Unknown 83', 'Refresh system information',
-                     'Debug reconnect USB', 'Debug reset USB stack'):
+                     'Unknown 75-76', 'Unknown 83', 'Refresh system information'):
             assert (name in entries) == dev, (model, mode, name)
         for name in ('Cooling cost', 'Heating cost', 'Total cost'):
             assert 'disabled_by_default' not in entries[name]

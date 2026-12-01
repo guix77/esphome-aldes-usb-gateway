@@ -43,8 +43,7 @@ void DiscoveryUSB::loop() {
 void DiscoveryUSB::publish_() {
   const auto s = usb::stats();
   const uint32_t values[] = {s.rx_packets, s.rx_errors+s.rearm_errors, s.overflows, s.trace_drops,
-    s.bus_resets, s.device_descriptors, s.configuration_descriptors, s.string_descriptors,
-    s.get_lc, s.set_lc, s.set_cls, s.send_break};
+    s.bus_resets};
   for (size_t i = 0; i < counters_.size(); i++)
     if (counters_[i] && (!counters_[i]->has_state() || counters_[i]->state != float(values[i])))
       counters_[i]->publish_state(float(values[i]));

@@ -24,6 +24,13 @@ def case(name, expected, change):
     cases.append((name, expected, value))
 
 case('developer package', True, lambda c: None)
+for key in ('reconnect_usb','reset_usb'):
+    case('removed '+key,False,lambda c,key=key:c['aldes_usb'].update({key:{'name':'removed'}}))
+for key in ('device_descriptors','configuration_descriptors','string_descriptors','get_line_coding',
+            'set_line_coding','set_control_line_state','send_break','report_age','invalid_frames',
+            'recovery_attempts','report24_age','report26_age','command_pending','report21_fresh'):
+    case('removed diagnostic '+key,False,lambda c,key=key:c['aldes_usb']['diagnostics'].update({key:{'name':'removed'}}))
+
 case('vacation requires time', False, lambda c: c['aldes_usb'].pop('time_id'))
 case('old combined vacation removed', False, lambda c: c['aldes_usb'].update(vacation={'name':'obsolete'}))
 case('technical interval too short', False, lambda c: c['aldes_usb'].update(secondary_polling={'technical_interval':'1min'}))

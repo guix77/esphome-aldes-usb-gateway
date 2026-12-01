@@ -41,7 +41,7 @@ void AldesUSB::unavailable_message_(const Command &command) {
   if (session_.pending() || ack_active_ || manual_tx_pending_ || acquisition_phase_)
     command_message_(command, "Not sent. Another operation is in progress; try again.");
   else if (!persistence_ok_) command_message_(command, "Not sent. Storage error; check the gateway.");
-  else if (!usb::mounted() || restart_waiting_ || usb::reconnecting()) command_message_(command, "Not sent. Check the connection and try again.");
+  else if (!usb::mounted() || restart_waiting_) command_message_(command, "Not sent. Check the connection and try again.");
   else command_message_(command, "Not sent. Waiting for current system data; try again.");
 }
 void AldesUSB::update_transaction_message_(CommandStatus previous) {
@@ -188,9 +188,6 @@ void VacationClearButton::press_action() { parent_->request_vacation_clear(); }
 void DebugK1Button::press_action() { parent_->request_debug_k1(increase_); }
 void PongButton::press_action() { parent_->user_message(parent_->request_ack(0x4A) ? "Connection check requested." : "Connection check: Not sent. Wait and try again."); }
 void AckButton::press_action() { parent_->user_message(parent_->request_ack(page_) ? "Diagnostic request accepted." : "Diagnostic request: Not sent. Wait and try again."); }
-void ReconnectUSBButton::press_action() { parent_->user_message(parent_->request_usb_reconnect() ? "Reconnection started. Please wait." : "Reconnect: Not started. Wait and try again."); }
-void ResetUSBButton::press_action() { parent_->user_message(parent_->request_usb_reset() ? "Connection reset started. Please wait." : "Connection reset: Not started. Wait and try again."); }
-
 // NVS atomically commits the reservation before any recovery or USB restart.
 // Counters survive reboot; with no trusted wall clock, a restored hourly
 // budget is kept for a full hour of new uptime (conservative, never shortened).
@@ -306,7 +303,7 @@ bool AldesUSB::request_acquisition(uint8_t page) {
   if(shutting_down_) return refused("gateway is shutting down");
   if(acquisition_phase_ || session_.pending() || ack_active_ || manual_tx_pending_) return refused("another operation is in progress");
   if(!persistence_ok_) return refused("persistent storage is unavailable");
-  if(restart_waiting_ || usb_reset_phase_!=USBResetPhase::IDLE) return refused("USB restart or reset is in progress");
+  if(restart_waiting_) return refused("USB restart is in progress");
   if(!usb::mounted()) return refused("USB is not connected");
   if(!usb::idle()) return refused("USB transport is busy");
   if(usb::pending_events()) return refused("USB events are awaiting processing");
@@ -387,7 +384,7 @@ bool AldesUSB::submit_return_(uint16_t value,bool restore,uint32_t now) {
     // NVS may block: recheck clock, events and bus generation before admission.
     now=now_ms();
     if(!usb::idle() || usb::pending_events()) {return_deferred_=true;return_failure_="USB events arrived during journal commit";return false;}
-    if(!usb::mounted() || usb::reconnecting() || usb::generation()!=transport_generation_) return refused("USB changed during restore journal commit");
+    if(!usb::mounted() || usb::generation()!=transport_generation_) return refused("USB changed during restore journal commit");
     if(!session_.begin(command,now)) return refused("restore session admission refused");
   } else {
     uint16_t current=0,target=0;
@@ -396,7 +393,7 @@ bool AldesUSB::submit_return_(uint16_t value,bool restore,uint32_t now) {
     if(!save_return_()) return refused("return journal commit failed");
     now=now_ms();
     if(!usb::idle() || usb::pending_events()) {return_deferred_=true;return_failure_="USB events arrived during journal commit";return false;}
-    if(!usb::mounted() || usb::reconnecting() || usb::generation()!=transport_generation_) return refused("USB changed during nudge journal commit");
+    if(!usb::mounted() || usb::generation()!=transport_generation_) return refused("USB changed during nudge journal commit");
     if(!session_.report24_k1(now,current) || current!=return_journal_.original) return refused("fresh report 0x24 K1 evidence changed during commit");
     if(!session_.begin_k1_variation(command,now,setpoint_limits_[i],setpoint_limits_[i+1])) return refused("nudge session admission refused");
   }
@@ -407,7 +404,7 @@ bool AldesUSB::submit_return_(uint16_t value,bool restore,uint32_t now) {
 }
 void AldesUSB::service_acquisition_(uint32_t now) {
   const bool idle=usb::mounted() && usb::idle() && !usb::pending_events() && usb::generation()==transport_generation_ &&
-      !restart_waiting_ && usb_reset_phase_==USBResetPhase::IDLE && persistence_ok_ &&
+      !restart_waiting_ && persistence_ok_ &&
       !session_.pending() && !ack_active_ && !manual_tx_pending_;
   // Reconciliation owns the component even when automatic polling is disabled.
   if(return_journal_.phase && !acquisition_phase_) acquisition_phase_=RECONCILE;
@@ -547,8 +544,7 @@ void AldesUSB::dump_config() {
   ESP_LOGCONFIG(TAG, "Aldes USB: ConnectBox 0483:5740, native GPIO19/20, ESP-IDF");
   ESP_LOGCONFIG(TAG, "  Developer: %s; bounded recovery: %s", YESNO(developer_mode_), YESNO(automatic_recovery_));
   ESP_LOGCONFIG(TAG, "  Zone temperatures use the PAC report unless an external sensor is configured");
-  ESP_LOGCONFIG(TAG, "  Reset USB stack: full esp_tinyusb cycle, 1 s off, 5 s manual cooldown");
-  ESP_LOGCONFIG(TAG, "  Detailed USB/raw tracing: %s; debug reconnect uses a 1 s soft detach", YESNO(detailed_logging_()));
+  ESP_LOGCONFIG(TAG, "  Detailed USB/raw tracing: %s", YESNO(detailed_logging_()));
 }
 bool AldesUSB::request_ack(uint8_t page, AckOrigin origin) {
   const bool controlled=origin==AckOrigin::CONTROLLER;
@@ -556,17 +552,16 @@ bool AldesUSB::request_ack(uint8_t page, AckOrigin origin) {
   const uint32_t freshness=session_.active_page==0x20 ? 100000U : protocol::FRESH_MS;
   if ((acquisition_phase_ && !controlled) || ((page<0x20 || page>0x28) && page!=0x4A) ||
       (page==0x4A && (!ping_valid_ || session_.active_page!=0x4A)) || (!developer_mode_ && !controlled) ||
-      !persistence_ok_ || shutting_down_ || restart_waiting_ || usb_reset_phase_!=USBResetPhase::IDLE ||
-      ack_active_ || manual_tx_pending_ || session_.pending() || !last_valid_ || session_.active_page==0 ||
+      !persistence_ok_ || shutting_down_ || restart_waiting_ || ack_active_ || manual_tx_pending_ || session_.pending() || !last_valid_ || session_.active_page==0 ||
       now-last_valid_at_>freshness || !usb::idle() || usb::pending_events() ||
       usb::generation()!=transport_generation_ || (ack_used_ && now-ack_last_<5000)) {
     if (page==0x4A && !ping_valid_) ESP_LOGW(TAG,"Pong refused: active frame is not the exact valid Ping");
     ESP_LOGW(TAG,"ACK 0x%02X refused: unavailable, busy or cooldown active",page);
     if (developer_mode_) {
-      ESP_LOGD(TAG,"ACK guards developer=%u persistence=%u shutdown=%u restart=%u reset_idle=%u "
+      ESP_LOGD(TAG,"ACK guards developer=%u persistence=%u shutdown=%u restart=%u "
                    "active_tx=%u pending=%u session_pending=%u active_page=0x%02X fresh=%u "
                    "usb_idle=%u events=%u generation=%u cooldown=%u",
-               developer_mode_,persistence_ok_,shutting_down_,restart_waiting_,usb_reset_phase_==USBResetPhase::IDLE,
+               developer_mode_,persistence_ok_,shutting_down_,restart_waiting_,
                ack_active_,manual_tx_pending_,session_.pending(),session_.active_page,
                last_valid_ && now-last_valid_at_<=freshness,usb::idle(),usb::pending_events(),
                usb::generation()==transport_generation_,ack_used_ && now-ack_last_<5000);
@@ -591,61 +586,6 @@ bool AldesUSB::request_ack(uint8_t page, AckOrigin origin) {
     manual_tx_pending_=false; ack_active_=false; ESP_LOGE(TAG,"ACK submission failed; no retry"); return false;
   }
   return true;
-}
-bool AldesUSB::request_usb_reconnect() {
-  if (ack_active_ || manual_tx_pending_ || !developer_mode_ || acquisition_phase_ || shutting_down_ || restart_waiting_ ||
-      usb_reset_phase_ != USBResetPhase::IDLE || session_.pending() ||
-      !usb::request_reconnect()) {
-    ESP_LOGW(TAG, "Reconnect USB refused: requires developer mode and an idle, running USB stack");
-    return false;
-  }
-  // Invalidate immediately, even if the host never observes the pull-up change.
-  session_.set_mounted(false); last_valid_=false; framer_.reset();
-  publish_(now_ms()); publish_diagnostics_(now_ms());
-  ESP_LOGI(TAG, "Reconnect USB requested; no application frame will be sent by this action");
-  return true;
-}
-bool AldesUSB::request_usb_reset() {
-  if (ack_active_ || manual_tx_pending_ || !developer_mode_ || acquisition_phase_ || shutting_down_ || restart_waiting_ ||
-      usb_reset_phase_ != USBResetPhase::IDLE || session_.pending() || !usb::idle() ||
-      !persistence_ok_ || (manual_reset_used_ && now_ms() - manual_reset_at_ < 5000)) {
-    ESP_LOGW(TAG, "Reset USB stack refused: requires developer mode, idle stack, healthy persistence and 5 s manual cooldown");
-    return false;
-  }
-  manual_reset_used_ = true; manual_reset_at_ = now_ms();
-  usb_reset_phase_ = USBResetPhase::STOP_QUEUED;
-  session_.set_mounted(false); last_valid_=false; framer_.reset();
-  publish_(now_ms()); publish_diagnostics_(now_ms());
-  ESP_LOGI(TAG, "FULL USB @%lu manual reset requested; no application frame, no replay",
-           (unsigned long) now_ms());
-  return true;
-}
-void AldesUSB::service_usb_reset_() {
-  // Called only from the ESPHome loop, never from the task that uninstall deletes.
-  if (usb_reset_phase_ == USBResetPhase::STOP_QUEUED) {
-    ESP_LOGI(TAG, "FULL USB @%lu tinyusb_driver_uninstall begin", (unsigned long) now_ms());
-    if (!usb::stop()) {
-      usb_reset_phase_ = USBResetPhase::FAILED;
-      ESP_LOGE(TAG, "FULL USB @%lu uninstall failed; no reinstall or retry", (unsigned long) now_ms());
-      publish_diagnostics_(now_ms()); mark_failed();
-      return;
-    }
-    // Start the interval after successful teardown, not at the button press.
-    usb_reset_stopped_at_ = now_ms();
-    usb_reset_phase_ = USBResetPhase::OFF;
-    ESP_LOGI(TAG, "FULL USB @%lu driver uninstalled; USB off for at least 1000 ms", (unsigned long) usb_reset_stopped_at_);
-  }
-  if (usb_reset_phase_ != USBResetPhase::OFF || now_ms() - usb_reset_stopped_at_ < 1000) return;
-  ESP_LOGI(TAG, "FULL USB @%lu tinyusb_driver_install begin (DCD Slave/IRQ)", (unsigned long) now_ms());
-  if (!usb::start(true)) {
-    usb_reset_phase_ = USBResetPhase::FAILED;
-    ESP_LOGE(TAG, "FULL USB @%lu install failed; no retry", (unsigned long) now_ms());
-    publish_diagnostics_(now_ms()); mark_failed();
-    return;
-  }
-  usb_reset_phase_ = USBResetPhase::IDLE;
-  ESP_LOGI(TAG, "FULL USB @%lu driver installed; waiting for new host enumeration", (unsigned long) now_ms());
-  publish_diagnostics_(now_ms());
 }
 void AldesUSB::log_usb_traces_() { log_usb_traces(); }
 void AldesUSB::log_frame_(const char *label, const uint8_t *data, size_t size) {
@@ -756,12 +696,9 @@ void AldesUSB::cancel_transport_(uint32_t now) {
 }
 void AldesUSB::loop() {
   if (shutting_down_) return;
-  service_usb_reset_();
   uint32_t now = now_ms();
-  usb::service_reconnect(now);
   usb::service_diagnostics();
   log_usb_traces_();
-  if (usb_reset_phase_ != USBResetPhase::IDLE) return;
   if (restart_waiting_ && now - stopped_at_ >= 30000 && persistence_ok_ && usb_restarts_ < 3) {
     usb_restarts_++;
     if (!save_budget_()) return;
@@ -902,7 +839,7 @@ void AldesUSB::loop() {
   }
 
   Command recovery;
-  if (!acquisition_suspended_ && !return_journal_.phase && !acquisition_phase_ && !manual_hold_ && !ack_active_ && !usb::reconnecting() && persistence_ok_ && session_.next_recovery(recovery, now)) {
+  if (!acquisition_suspended_ && !return_journal_.phase && !acquisition_phase_ && !manual_hold_ && !ack_active_ && persistence_ok_ && session_.next_recovery(recovery, now)) {
     if (!save_budget_()) { session_.delivered(false, now); }
     else if (!session_.recovery_evidence_current(uint8_t(recovery.value), now_ms()) || usb::pending_events() ||
              usb::generation() != transport_generation_) {
@@ -924,8 +861,7 @@ void AldesUSB::request_debug_k1(bool increase) {
   const uint32_t now = now_ms();
   uint16_t current=0; uint8_t source=0; uint32_t observed_at=0;
   if (!developer_mode_ || !zones_[0].enabled || !persistence_ok_ ||
-      shutting_down_ || restart_waiting_ || usb_reset_phase_ != USBResetPhase::IDLE ||
-      !usb::mounted() || usb::reconnecting() || !usb::idle() || usb::pending_events() ||
+      shutting_down_ || restart_waiting_ || !usb::mounted() || !usb::idle() || usb::pending_events() ||
       usb::generation() != transport_generation_ || session_.pending() || ack_active_ ||
       manual_tx_pending_ || acquisition_phase_ || !last_valid_) {
     zone_message(0, "Not sent. Enable debug writes and wait for an idle connection.");
@@ -1027,8 +963,8 @@ void AldesUSB::request_mode(bool ecs, uint8_t mode) {
 void AldesUSB::request_vacation_clear() { request_(vacation_clear_command()); }
 bool AldesUSB::writes_available_(uint32_t now) const {
   return persistence_ok_ && !shutting_down_ &&
-      !restart_waiting_ && usb_reset_phase_ == USBResetPhase::IDLE && usb::mounted() &&
-      !usb::reconnecting() && usb::idle() && !usb::pending_events() &&
+      !restart_waiting_ && usb::mounted() &&
+      usb::idle() && !usb::pending_events() &&
       usb::generation() == transport_generation_ && session_.write_ready(now) &&
       !session_.pending() && !ack_active_ && !manual_tx_pending_ &&
       (!acquisition_phase_ || user_can_interrupt_acquisition_(now));
@@ -1122,30 +1058,23 @@ void AldesUSB::publish_(uint32_t now) {
 }
 void AldesUSB::publish_diagnostics_(uint32_t now) {
   const auto stats = usb::stats();
-  const float values[] = {session_.report_sequence ? session_.age(now) / 1000.0f : NAN, float(stats.rx_packets), float(framer_.valid),
-      float(framer_.invalid + framer_.truncated), float(stats.rx_errors + stats.rearm_errors), float(stats.overflows),
-      float(stats.get_lc), float(stats.set_lc), float(stats.set_cls), float(stats.send_break), float(session_.recovery_attempts),
-      float(stats.device_descriptors), float(stats.configuration_descriptors), float(stats.string_descriptors),
-      float(stats.trace_drops), float(stats.bus_resets), last_valid_ ? (now-last_valid_at_)/1000.0f : NAN,
-      float(framer_.resynchronized_frames), float(framer_.invalid + framer_.truncated - framer_.resynchronized_frames),
-      report_seen_[3]?(now-report_seen_at_[3])/1000.0f:NAN, report_seen_[4]?(now-report_seen_at_[4])/1000.0f:NAN};
-  // Keep existing diagnostic indices (and HA identities); append the two new counters.
+  const float values[] = {float(stats.rx_packets), float(framer_.valid),
+      float(stats.rx_errors + stats.rearm_errors), float(stats.overflows), float(stats.trace_drops),
+      float(stats.bus_resets), last_valid_ ? (now-last_valid_at_)/1000.0f : NAN,
+      float(framer_.resynchronized_frames), float(framer_.invalid + framer_.truncated - framer_.resynchronized_frames)};
   const bool publish_ages = !ages_published_ || now - last_age_publish_ >= 10000;
   for (size_t i = 0; i < diagnostic_sensors_.size(); i++) {
-    if ((i == 0 || i == 16 || i>=19) && !publish_ages) continue;
+    if ((i == 6) && !publish_ages) continue;
     if (diagnostic_sensors_[i] != nullptr) publish_changed(diagnostic_sensors_[i], values[i]);
   }
   if (publish_ages) { ages_published_ = true; last_age_publish_ = now; }
   const bool data = usb::mounted() && last_valid_ && now-last_valid_at_<=(session_.active_page==0x20 ? 100000U : protocol::FRESH_MS);
   const bool writable = writes_available_(now);
   published_writable_ = writable;
-  const bool flags[] = {usb::mounted(), data, session_.pending(), session_.available(now), writable};
+  const bool flags[] = {usb::mounted(), data, writable};
   for (size_t i = 0; i < diagnostic_binary_.size(); i++) if (diagnostic_binary_[i] != nullptr) publish_changed(diagnostic_binary_[i], flags[i]);
   const char *status = !persistence_ok_ ? "persistence_error_tx_disabled" :
-      usb_reset_phase_ == USBResetPhase::FAILED ? "usb_reset_failed" :
-      usb_reset_phase_ != USBResetPhase::IDLE ? "usb_resetting" :
       restart_waiting_ && usb_restarts_ >= 3 ? "usb_restart_budget_exhausted" : restart_waiting_ ? "usb_off_restart_pending" :
-      usb::reconnecting() ? "usb_reconnecting" :
       !usb::mounted() ? "usb_not_mounted" :
       acquisition_suspended_ && !writable ? "acquisition_suspended" :
       return_journal_.phase ? "restoring_setpoint" :

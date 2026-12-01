@@ -127,14 +127,13 @@ void TFlowUSB::publish_report_() {
 void TFlowUSB::publish_diagnostics_() {
   const auto s = usb::stats();
   const uint32_t values[] = {s.rx_packets, s.rx_errors + s.rearm_errors, s.overflows, s.trace_drops,
-    s.bus_resets, s.device_descriptors, s.configuration_descriptors, s.string_descriptors,
-    s.get_lc, s.set_lc, s.set_cls, s.send_break, framer_.valid, framer_.invalid, framer_.truncated};
-  for (size_t i = 0; i < 15; i++)
+    s.bus_resets, framer_.valid, framer_.invalid, framer_.truncated};
+  for (size_t i = 0; i < 8; i++)
     if (counters_[i] && (!counters_[i]->has_state() || counters_[i]->state != float(values[i])))
       counters_[i]->publish_state(float(values[i]));
   const auto now = now_ms();
-  if (counters_[15] && (!counters_[15]->has_state() || now - last_publish_ >= 1000)) {
-    counters_[15]->publish_state(report_seen_ ? (now - last_report_at_) / 1000.0f : NAN);
+  if (counters_[8] && (!counters_[8]->has_state() || now - last_publish_ >= 1000)) {
+    counters_[8]->publish_state(report_seen_ ? (now - last_report_at_) / 1000.0f : NAN);
     last_publish_ = now;
   }
   const bool mounted = !stopped_ && usb::mounted();

@@ -18,11 +18,9 @@ TFlowTextSensor = ns.class_("TFlowTextSensor", text_sensor.TextSensor)
 ZoneClimate = ns.class_("ZoneClimate", climate.Climate)
 ModeSelect = ns.class_("ModeSelect", select.Select)
 VacationClearButton = ns.class_("VacationClearButton", button.Button)
-ReconnectUSBButton = ns.class_("ReconnectUSBButton", button.Button)
 DebugK1Button = ns.class_("DebugK1Button", button.Button)
 PongButton = ns.class_("PongButton", button.Button)
 AckButton = ns.class_("AckButton", button.Button)
-ResetUSBButton = ns.class_("ResetUSBButton", button.Button)
 RecoverySwitch = ns.class_("RecoverySwitch", switch.Switch)
 AcquisitionButton = ns.class_("AcquisitionButton", button.Button)
 ObservedSensor = ns.class_("ObservedSensor", sensor.Sensor)
@@ -41,30 +39,18 @@ ZONE_SCHEMA = cv.Schema({
 })
 
 DIAGNOSTIC_SENSORS = {
-    "report_age": dict(unit_of_measurement="s", accuracy_decimals=1),
     "rx_packets": dict(accuracy_decimals=0),
     "valid_frames": dict(accuracy_decimals=0),
-    "invalid_frames": dict(accuracy_decimals=0),
     "usb_errors": dict(accuracy_decimals=0),
     "queue_overflows": dict(accuracy_decimals=0),
-    "get_line_coding": dict(accuracy_decimals=0),
-    "set_line_coding": dict(accuracy_decimals=0),
-    "set_control_line_state": dict(accuracy_decimals=0),
-    "send_break": dict(accuracy_decimals=0),
-    "recovery_attempts": dict(accuracy_decimals=0),
-    "device_descriptors": dict(accuracy_decimals=0),
-    "configuration_descriptors": dict(accuracy_decimals=0),
-    "string_descriptors": dict(accuracy_decimals=0),
     "trace_drops": dict(accuracy_decimals=0),
     "bus_resets": dict(accuracy_decimals=0),
     "last_report_age": dict(unit_of_measurement="s", accuracy_decimals=1),
     "recognized_interruptions": dict(accuracy_decimals=0),
     "frame_errors": dict(accuracy_decimals=0),
-    "report24_age": dict(unit_of_measurement="s", accuracy_decimals=1),
-    "report26_age": dict(unit_of_measurement="s", accuracy_decimals=1),
 }
 DIAGNOSTIC_TEXT = ("status", "active_page", "last_command")
-DIAGNOSTIC_BINARY = ("usb_mounted", "data_available", "command_pending", "report21_fresh", "writes_available")
+DIAGNOSTIC_BINARY = ("usb_mounted", "data_available", "writes_available")
 
 def validate_zones(config):
     zones = [z["zone"] for z in config.get("zones", [])]
@@ -117,7 +103,7 @@ USER_DIAGNOSTIC_BINARY = {"usb_mounted", "data_available", "writes_available"}
 UNKNOWN_WORDS = ['unknown_25_26', 'unknown_27_28', 'unknown_29_30', 'unknown_31_32', 'unknown_65_66', 'unknown_67_68', 'unknown_69_70', 'unknown_71_72']
 DEVELOPER_ROOT = {*UNKNOWN_WORDS, *ACQUISITION_BUTTONS, "unknown_75_76", "unknown_83",
     "temperature_limits_source", *("effective_" + k for k in LIMIT_KEYS),
-    "recovery_switch", "reconnect_usb", "reset_usb", "pong_13",
+    "recovery_switch", "pong_13",
     "experimental_k1_plus", "experimental_k1_minus", *(f"ack_{p:02x}" for p in range(0x20, 0x29))}
 
 def diagnostic_disabled(schema):
@@ -204,10 +190,6 @@ TONE_SCHEMA = cv.All(default_diagnostics, cv.Schema({
     cv.Optional("experimental_k1_minus"): debug_button_schema(DebugK1Button, icon="mdi:flask"),
     cv.Optional("pong_13"): debug_button_schema(PongButton, icon="mdi:flask"),
     cv.Optional("clear_vacation"): button.button_schema(VacationClearButton, entity_category="config"),
-    cv.Optional("reconnect_usb"): debug_button_schema(
-        ReconnectUSBButton, icon="mdi:usb"),
-    cv.Optional("reset_usb"): debug_button_schema(
-        ResetUSBButton, icon="mdi:usb"),
     cv.Optional("diagnostics", default={}): cv.Schema({
         **{cv.Optional(k): (diagnostic_disabled(sensor.sensor_schema(entity_category="diagnostic", **v)) if k in USER_DIAGNOSTIC_SENSORS else sensor.sensor_schema(entity_category="diagnostic", **v)) for k,v in DIAGNOSTIC_SENSORS.items()},
         **{cv.Optional(k): diagnostic_disabled(text_sensor.text_sensor_schema(entity_category="diagnostic")) for k in DIAGNOSTIC_TEXT},
@@ -217,9 +199,7 @@ TONE_SCHEMA = cv.All(default_diagnostics, cv.Schema({
     esp32.only_on_variant(supported=[esp32.VARIANT_ESP32S3]), validate_zones)
 
 
-DISCOVERY_SENSORS = ("rx_packets", "usb_errors", "queue_overflows", "trace_drops", "bus_resets",
-                     "device_descriptors", "configuration_descriptors", "string_descriptors",
-                     "get_line_coding", "set_line_coding", "set_control_line_state", "send_break")
+DISCOVERY_SENSORS = ("rx_packets", "usb_errors", "queue_overflows", "trace_drops", "bus_resets")
 DISCOVERY_SCHEMA = cv.All(cv.Schema({
     cv.GenerateID(): cv.declare_id(DiscoveryUSB),
     cv.Required("profile"): cv.one_of("DISCOVERY", upper=True),
@@ -398,7 +378,7 @@ async def to_code(config):
     if "clear_vacation" in config:
         ent = await button.new_button(config["clear_vacation"])
         cg.add(ent.set_parent(var))
-    for key in ("reconnect_usb", "reset_usb", "pong_13"):
+    for key in ("pong_13",):
         if not config["developer_mode"] or key not in config:
             continue
         ent = await button.new_button(config[key])

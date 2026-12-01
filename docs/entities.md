@@ -147,39 +147,25 @@ when YAML declares them. No schedule write is implemented.
 
 All diagnostic sensors are session counters (unit —, integer, no statistical
 state class) except the age sensors (s, one decimal). No persistent history is
-implied. Exposed `recovery_attempts` reflects the durable safety budget. Read the
+implied. Recovery uses an internal durable safety budget. Read the
 transport [investigation](../research/topics/usb-enumeration/README.md) for descriptor/CDC requests.
 
 | Key | Exact meaning / source | Mode; category; enabled by default | Update / lifetime |
 |---|---|---|---|
-| `diagnostics.report_age` <!-- entity: diagnostics.report_age --> | Age of last valid report 21 (s), NaN before report 21 | Developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.rx_packets` <!-- entity: diagnostics.rx_packets --> | RX packets copied by USB driver | Developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.valid_frames` <!-- entity: diagnostics.valid_frames --> | Complete checksum-valid assembled frames | Developer; Diagnostic; yes | Local; session state or counter. |
-| `diagnostics.invalid_frames` <!-- entity: diagnostics.invalid_frames --> | Aggregate rejected + truncated, includes recognized interruptions | Developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.usb_errors` <!-- entity: diagnostics.usb_errors --> | USB RX errors plus rearm errors | Developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.queue_overflows` <!-- entity: diagnostics.queue_overflows --> | USB receive-queue losses | Developer; Diagnostic; yes | Local; session state or counter. |
-| `diagnostics.get_line_coding` <!-- entity: diagnostics.get_line_coding --> | Host CDC GET_LINE_CODING requests, not a command | Developer; Diagnostic; yes | Local; session state or counter. |
-| `diagnostics.set_line_coding` <!-- entity: diagnostics.set_line_coding --> | Host CDC SET_LINE_CODING requests | Developer; Diagnostic; yes | Local; session state or counter. |
-| `diagnostics.set_control_line_state` <!-- entity: diagnostics.set_control_line_state --> | Host CDC SET_CONTROL_LINE_STATE requests | Developer; Diagnostic; yes | Local; session state or counter. |
-| `diagnostics.send_break` <!-- entity: diagnostics.send_break --> | Host CDC SEND_BREAK requests | Developer; Diagnostic; yes | Local; session state or counter. |
-| `diagnostics.recovery_attempts` <!-- entity: diagnostics.recovery_attempts --> | Session recovery reservations / safety budget | Developer; Diagnostic; yes | Local; session state or counter. |
-| `diagnostics.device_descriptors` <!-- entity: diagnostics.device_descriptors --> | USB device-descriptor requests | Developer; Diagnostic; yes | Local; session state or counter. |
-| `diagnostics.configuration_descriptors` <!-- entity: diagnostics.configuration_descriptors --> | USB configuration-descriptor requests | Developer; Diagnostic; yes | Local; session state or counter. |
-| `diagnostics.string_descriptors` <!-- entity: diagnostics.string_descriptors --> | USB string-descriptor requests | Developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.trace_drops` <!-- entity: diagnostics.trace_drops --> | Bounded USB trace queue drops | Developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.bus_resets` <!-- entity: diagnostics.bus_resets --> | Observed USB bus resets | Developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.last_report_age` <!-- entity: diagnostics.last_report_age --> | Age of last valid report of any type (s) | Developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.recognized_interruptions` <!-- entity: diagnostics.recognized_interruptions --> | Incomplete report replaced by complete valid frame at packet boundary | Developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.frame_errors` <!-- entity: diagnostics.frame_errors --> | Rejected + truncated minus recognized interruptions | Developer; Diagnostic; yes | Local; session state or counter. |
-| `diagnostics.report24_age` <!-- entity: diagnostics.report24_age --> | Age since last valid report 24 (s) | Developer; Diagnostic; yes | Local; session state or counter. |
-| `diagnostics.report26_age` <!-- entity: diagnostics.report26_age --> | Age since last valid report 26 (s) | Developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.status` <!-- entity: diagnostics.status --> | Current protocol/controller status token | Standard + developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.active_page` <!-- entity: diagnostics.active_page --> | Last active report as 0xNN, or none | Standard + developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.last_command` <!-- entity: diagnostics.last_command --> | Current/last session transaction status, not Last message | Standard + developer; Diagnostic; no in standard; yes in developer | Local; session state or counter. |
 | `diagnostics.usb_mounted` <!-- entity: diagnostics.usb_mounted --> | Current mounted USB bus state | Standard + developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.data_available` <!-- entity: diagnostics.data_available --> | Any current valid report; 100 s on 20, 60 s elsewhere | Standard + developer; Diagnostic; yes | Local; session state or counter. |
-| `diagnostics.command_pending` <!-- entity: diagnostics.command_pending --> | Session ordinary setting transaction pending | Developer; Diagnostic; yes | Local; session state or counter. |
-| `diagnostics.report21_fresh` <!-- entity: diagnostics.report21_fresh --> | Session report 21 availability/freshness, not write permission | Developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.writes_available` <!-- entity: diagnostics.writes_available --> | Current setting aptitude including limits/session/transport/persistence/serialization | Standard + developer; Diagnostic; no in standard; yes in developer | Local; session state or counter. |
 
 ## Debug commands
@@ -202,8 +188,6 @@ research primitives, not guaranteed navigation or automatically undone operation
 | `pong_13` <!-- entity: pong_13 --> | One 7-byte Pong opcode 0x13 | Developer; Diagnostic; yes | Exact valid Ping 0x4A first, busy/freshness/spacing guards. Not a reliable return from 24; no speculative automatic Pong. |
 | `experimental_k1_plus` <!-- entity: experimental_k1_plus --> | One masked K1 +0.5 °C write | Developer; Diagnostic; yes | Configured K1, ≤60 s same-generation 21/24 K1, known active 21 heating/cooling mode, half-degree current and target in effective limits, persistence healthy and idle. No return journal or automatic undo. New matching 21 confirms readback, not causation. |
 | `experimental_k1_minus` <!-- entity: experimental_k1_minus --> | One masked K1 −0.5 °C write | Developer; Diagnostic; yes | Configured K1, ≤60 s same-generation 21/24 K1, known active 21 heating/cooling mode, half-degree current and target in effective limits, persistence healthy and idle. No return journal or automatic undo. New matching 21 confirms readback, not causation. |
-| `reconnect_usb` <!-- entity: reconnect_usb --> | Soft USB detach/attach, at least 1 s apart | Developer; Diagnostic; yes | Idle, healthy persistence, no concurrent restart/acquisition/transaction. No application frame or replay. No guaranteed PAC return to 21. |
-| `reset_usb` <!-- entity: reset_usb --> | Full esp_tinyusb uninstall/install, ≥1 s off, ≥5 s manual cooldown | Developer; Diagnostic; yes | Idle/healthy persistence; independent of automatic 3/hour restart budget. No settings replay, failed teardown fatal; reset does not guarantee navigation. |
 
 Manual ACK/Pong spacing is five seconds. Logging never relaxes safety guards.
 Developer mode creates tools; detailed traces
@@ -227,13 +211,6 @@ from NVS. A disconnected API independently makes them unavailable in HA.
 | `queue_overflows` <!-- entity: discovery.queue_overflows --> | USB driver: Dropped transport events; integer, no unit/device/statistical class | Session counter; Diagnostic, enabled; reset on firmware reboot, no lifetime-history claim |
 | `trace_drops` <!-- entity: discovery.trace_drops --> | USB driver: Dropped instrumentation events; integer, no unit/device/statistical class | Session counter; Diagnostic, enabled; reset on firmware reboot, no lifetime-history claim |
 | `bus_resets` <!-- entity: discovery.bus_resets --> | USB driver: Observed USB resets; integer, no unit/device/statistical class | Session counter; Diagnostic, enabled; reset on firmware reboot, no lifetime-history claim |
-| `device_descriptors` <!-- entity: discovery.device_descriptors --> | USB driver: Device descriptor requests; integer, no unit/device/statistical class | Session counter; Diagnostic, enabled; reset on firmware reboot, no lifetime-history claim |
-| `configuration_descriptors` <!-- entity: discovery.configuration_descriptors --> | USB driver: Configuration descriptor requests; integer, no unit/device/statistical class | Session counter; Diagnostic, enabled; reset on firmware reboot, no lifetime-history claim |
-| `string_descriptors` <!-- entity: discovery.string_descriptors --> | USB driver: String descriptor requests; integer, no unit/device/statistical class | Session counter; Diagnostic, enabled; reset on firmware reboot, no lifetime-history claim |
-| `get_line_coding` <!-- entity: discovery.get_line_coding --> | USB driver: CDC GET_LINE_CODING requests; integer, no unit/device/statistical class | Session counter; Diagnostic, enabled; reset on firmware reboot, no lifetime-history claim |
-| `set_line_coding` <!-- entity: discovery.set_line_coding --> | USB driver: CDC SET_LINE_CODING requests; integer, no unit/device/statistical class | Session counter; Diagnostic, enabled; reset on firmware reboot, no lifetime-history claim |
-| `set_control_line_state` <!-- entity: discovery.set_control_line_state --> | USB driver: CDC SET_CONTROL_LINE_STATE requests; integer, no unit/device/statistical class | Session counter; Diagnostic, enabled; reset on firmware reboot, no lifetime-history claim |
-| `send_break` <!-- entity: discovery.send_break --> | USB driver: CDC SEND_BREAK requests; integer, no unit/device/statistical class | Session counter; Diagnostic, enabled; reset on firmware reboot, no lifetime-history claim |
 
 Raw payloads and boot replay are logs, not HA entities; see the [Discovery guide](discovery.md). The eight candidate report 21 words are exposed raw only in developer mode; report 24 bytes 55–56 have no entities. Their hypotheses remain in the report byte maps.
 
@@ -299,13 +276,6 @@ fresh-report availability and the current reception status are separate.
 | `queue_overflows` <!-- entity: tflow.diagnostics.queue_overflows --> | Same USB transport counter as Discovery |
 | `trace_drops` <!-- entity: tflow.diagnostics.trace_drops --> | Same USB transport counter as Discovery |
 | `bus_resets` <!-- entity: tflow.diagnostics.bus_resets --> | Same USB transport counter as Discovery |
-| `device_descriptors` <!-- entity: tflow.diagnostics.device_descriptors --> | Same USB transport counter as Discovery |
-| `configuration_descriptors` <!-- entity: tflow.diagnostics.configuration_descriptors --> | Same USB transport counter as Discovery |
-| `string_descriptors` <!-- entity: tflow.diagnostics.string_descriptors --> | Same USB transport counter as Discovery |
-| `get_line_coding` <!-- entity: tflow.diagnostics.get_line_coding --> | Same USB transport counter as Discovery |
-| `set_line_coding` <!-- entity: tflow.diagnostics.set_line_coding --> | Same USB transport counter as Discovery |
-| `set_control_line_state` <!-- entity: tflow.diagnostics.set_control_line_state --> | Same USB transport counter as Discovery |
-| `send_break` <!-- entity: tflow.diagnostics.send_break --> | Same USB transport counter as Discovery |
 | `valid_frames` <!-- entity: tflow.diagnostics.valid_frames --> | Structurally valid reconstructions; publication may be withheld after a fault |
 | `invalid_frames` <!-- entity: tflow.diagnostics.invalid_frames --> | Rejected structural/checksum candidates |
 | `truncated_frames` <!-- entity: tflow.diagnostics.truncated_frames --> | Abandoned partial reconstructions |

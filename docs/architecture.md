@@ -226,8 +226,7 @@ five per episode, ten per hour and a ten-minute episode limit. Unsupported pages
 transport fault block the relevant action. After an uncertain transfer, the
 component stops the USB stack rather than clearing only a software busy flag. A
 bounded restart can follow; it never replays the uncertain setting. A failed stack
-shutdown marks the component failed. Manual developer reset has a separate
-cooldown and does not consume the automatic restart budget.
+shutdown marks the component failed.
 
 The Web firmware's HTTP update entity is provided by ESPHome's updater, outside
 the Aldes command arbiter. It does **not** check for an active command,

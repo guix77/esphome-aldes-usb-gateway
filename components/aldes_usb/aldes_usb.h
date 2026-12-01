@@ -65,13 +65,6 @@ class VacationClearButton : public button::Button {
   void press_action() override;
   AldesUSB *parent_{nullptr};
 };
-class ReconnectUSBButton : public button::Button {
- public:
-  void set_parent(AldesUSB *parent) { parent_ = parent; }
- protected:
-  void press_action() override;
-  AldesUSB *parent_{nullptr};
-};
 
 class DebugK1Button : public button::Button {
  public:
@@ -101,13 +94,6 @@ class AckButton : public button::Button {
   uint8_t page_{0};
 };
 
-class ResetUSBButton : public button::Button {
- public:
-  void set_parent(AldesUSB *parent) { parent_ = parent; }
- protected:
-  void press_action() override;
-  AldesUSB *parent_{nullptr};
-};
 
 class AcquisitionButton : public button::Button {
  public:
@@ -168,8 +154,6 @@ class AldesUSB : public Component {
   void request_debug_k1(bool increase);
   void request_mode(bool ecs, uint8_t mode);
   void request_vacation_clear();
-  bool request_usb_reconnect();
-  bool request_usb_reset();
   enum class AckOrigin : uint8_t { MANUAL, CONTROLLER };
   bool request_ack(uint8_t page, AckOrigin origin = AckOrigin::MANUAL);
  protected:
@@ -191,7 +175,6 @@ class AldesUSB : public Component {
   bool detailed_logging_() const { return developer_mode_ && raw_logging_; }
   void log_usb_traces_();
   void log_frame_(const char *label, const uint8_t *data, size_t size);
-  void service_usb_reset_();
   // Presentation only: never supplied to Session or command validation.
   struct ControlDisplay {
     std::array<uint16_t, 6> setpoints{};
@@ -212,9 +195,9 @@ class AldesUSB : public Component {
     sensor::Sensor *temperature{nullptr};
   };
   std::array<Zone, 6> zones_{};
-  std::array<sensor::Sensor *, 21> diagnostic_sensors_{};
+  std::array<sensor::Sensor *, 9> diagnostic_sensors_{};
   std::array<text_sensor::TextSensor *, 3> diagnostic_text_{};
-  std::array<binary_sensor::BinarySensor *, 5> diagnostic_binary_{};
+  std::array<binary_sensor::BinarySensor *, 3> diagnostic_binary_{};
   ModeSelect *air_{nullptr}, *ecs_{nullptr};
   text_sensor::TextSensor *last_message_{nullptr};
   bool recovering_message_{false}, startup_message_{true}, connection_seen_{false};
@@ -239,10 +222,6 @@ class AldesUSB : public Component {
   uint16_t saved_used_{0};
   uint8_t saved_attempts_{0}, usb_restarts_{0};
   bool restart_waiting_{false};
-  enum class USBResetPhase : uint8_t { IDLE, STOP_QUEUED, OFF, FAILED };
-  USBResetPhase usb_reset_phase_{USBResetPhase::IDLE};
-  uint32_t usb_reset_stopped_at_{0}, manual_reset_at_{0};
-  bool manual_reset_used_{false};
   bool manual_tx_pending_{false}, manual_hold_{false};
   uint32_t manual_tx_at_{0};
   bool ack_active_{false}, ack_delivered_{false}, ack_used_{false};

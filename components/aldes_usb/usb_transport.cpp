@@ -31,18 +31,15 @@ QueueHandle_t events{nullptr};
 QueueHandle_t traces{nullptr};  // Independent queue: trace loss must not invalidate PAC data.
 std::atomic<uint32_t> bus_generation{0}, rx_packets{0}, rx_errors{0}, rearm_errors{0}, overflows{0};
 std::atomic<uint32_t> event_continuity{0};
-std::atomic<uint32_t> get_lc{0}, set_lc{0}, set_cls{0}, send_break{0}, other_control{0};
-struct EnumerationCounters {
-  uint32_t device_descriptors{0}, configuration_descriptors{0}, string_descriptors{0}, trace_drops{0}, bus_resets{0};
+struct TraceCounters {
+  uint32_t trace_drops{0}, bus_resets{0};
 };
-EnumerationCounters enumeration{};
+TraceCounters trace_counters{};
 portMUX_TYPE trace_mux = portMUX_INITIALIZER_UNLOCKED;
 std::atomic<uint8_t> installed{0}, tx_phase{0};  // idle / deferred / armed
 std::atomic<bool> detailed_tracing{false};
-enum ReconnectPhase : uint8_t { IDLE, DISCONNECT_QUEUED, DISCONNECTED, CONNECT_QUEUED };
-std::atomic<uint8_t> reconnect_phase{IDLE}, require_new_mount{0};
+std::atomic<uint8_t> require_new_mount{0};
 std::atomic<uint8_t> attached_since_start{0};
-std::atomic<uint32_t> disconnected_at{0};
 uint8_t ep_out{0}, ep_in{0};  // USB task only
 alignas(4) uint8_t out_buf[64]{};
 alignas(4) uint8_t tx_buf[256]{};
@@ -64,7 +61,7 @@ void increment_trace_counter(uint32_t &counter, bool in_isr) {
 void queue_trace(const Trace &event, bool in_isr) {
   if (traces == nullptr) return;
   const auto result = in_isr ? xQueueSendFromISR(traces, &event, nullptr) : xQueueSend(traces, &event, 0);
-  if (result != pdTRUE) increment_trace_counter(enumeration.trace_drops, in_isr);
+  if (result != pdTRUE) increment_trace_counter(trace_counters.trace_drops, in_isr);
 }
 
 void trace(Trace &event, bool in_isr = false) {
@@ -148,7 +145,7 @@ void device_event(tinyusb_event_t *event, void *) {
   switch (event->id) {
     case TINYUSB_EVENT_ATTACHED:
       attached_since_start.store(1);
-      if (reconnect_phase.load() == IDLE) require_new_mount.store(0);
+      require_new_mount.store(0);
       entry.kind = TraceKind::MOUNT; break;
     case TINYUSB_EVENT_DETACHED: entry.kind = TraceKind::UNMOUNT; break;
     case TINYUSB_EVENT_SUSPENDED:
@@ -199,19 +196,14 @@ bool control(uint8_t rhport, uint8_t stage, const tusb_control_request_t *r) {
   if (stage != CONTROL_STAGE_SETUP) return true;
   switch (r->bRequest) {
     case CDC_REQUEST_GET_LINE_CODING:
-      get_lc++;
       return tud_control_xfer(rhport, r, line_coding, 7);
     case CDC_REQUEST_SET_LINE_CODING:
-      set_lc++;
       return tud_control_xfer(rhport, r, set_lc_buf, 7);
     case CDC_REQUEST_SET_CONTROL_LINE_STATE:
-      set_cls++;
       return tud_control_status(rhport, r);
     case CDC_REQUEST_SEND_BREAK:
-      send_break++;
       return tud_control_status(rhport, r);
     default:
-      other_control++;
       return false;
   }
 }
@@ -247,27 +239,6 @@ void deferred_submit(void *) {
   }
 }
 
-void deferred_disconnect(void *) {
-  if (!installed.load() || reconnect_phase.load() != DISCONNECT_QUEUED) return;
-  // No command may own the IN buffer. Never cancel or replay an application TX
-  // as a side effect of this diagnostic button.
-  if (tx_phase.load() != 0 || !tud_disconnect()) {
-    trace({TraceKind::DISCONNECT_FAILED}); reconnect_phase.store(IDLE); return;
-  }
-  bus_generation.fetch_add(1);
-  disconnected_at.store(now_ms());
-  reconnect_phase.store(DISCONNECTED);
-  trace({TraceKind::DISCONNECT});
-}
-
-void deferred_connect(void *) {
-  if (!installed.load() || reconnect_phase.load() != CONNECT_QUEUED) return;
-  const bool success = tud_connect();
-  reconnect_phase.store(IDLE);
-  // tud_disconnect/connect only change the pull-up; cached cfg_num can remain
-  // nonzero. Require an actual new SET_CONFIGURATION/mount, not that old state.
-  trace({success ? TraceKind::CONNECT : TraceKind::CONNECT_FAILED});
-}
 const usbd_class_driver_t driver = {
     .name = "ALDES_CB",
     .init = init,
@@ -288,7 +259,7 @@ bool start(bool require_fresh_mount) {
   if (events == nullptr) events = xQueueCreate(32, sizeof(Event));
   if (traces == nullptr) traces = xQueueCreate(64, sizeof(Trace));
   if (events == nullptr || traces == nullptr) return false;
-  reconnect_phase.store(IDLE); require_new_mount.store(require_fresh_mount); attached_since_start.store(0);
+  require_new_mount.store(require_fresh_mount); attached_since_start.store(0);
   xQueueReset(events); tx_phase.store(0); bus_generation.fetch_add(1);
   static const char lang[] = {0x09, 0x04};
   static const char *strings[] = {lang, MANUFACTURER, PRODUCT, SERIAL};
@@ -307,7 +278,7 @@ bool start(bool require_fresh_mount) {
 }
 bool stop() {
   portENTER_CRITICAL(&trace_mux); diagnostic.poll_stage = 0; portEXIT_CRITICAL(&trace_mux);
-  reconnect_phase.store(IDLE); require_new_mount.store(0);
+  require_new_mount.store(0);
   if (!installed.exchange(0)) return true;
   // Uninstall stops the TinyUSB task and deinitializes the DWC2 controller;
   // merely clearing tx_phase would leave a packet available to a later IN poll.
@@ -332,20 +303,6 @@ bool submit(const uint8_t *data, size_t size) {
 bool pop(Event &event) { return events != nullptr && xQueueReceive(events, &event, 0) == pdTRUE; }
 bool pending_events() { return events != nullptr && uxQueueMessagesWaiting(events) != 0; }
 bool pop_trace(Trace &event) { return traces != nullptr && xQueueReceive(traces, &event, 0) == pdTRUE; }
-bool request_reconnect() {
-  if (!installed.load() || tx_phase.load() != 0) return false;
-  uint8_t idle = IDLE;
-  if (!reconnect_phase.compare_exchange_strong(idle, DISCONNECT_QUEUED)) return false;
-  require_new_mount.store(1);
-  usbd_defer_func(deferred_disconnect, nullptr, false);
-  return true;
-}
-void service_reconnect(uint32_t now) {
-  if (!installed.load() || reconnect_phase.load() != DISCONNECTED || now - disconnected_at.load() < 1000) return;
-  uint8_t disconnected = DISCONNECTED;
-  if (reconnect_phase.compare_exchange_strong(disconnected, CONNECT_QUEUED))
-    usbd_defer_func(deferred_connect, nullptr, false);
-}
 void service_diagnostics() {
   if (!installed.load() || !detailed_tracing.load()) return;
   uint32_t reset_id = 0, elapsed = 0;
@@ -370,20 +327,18 @@ void service_diagnostics() {
   }
 }
 
-bool reconnecting() { return reconnect_phase.load() != IDLE; }
 bool mounted() {
-  return installed.load() && !reconnecting() && !require_new_mount.load() && tud_mounted() && !tud_suspended();
+  return installed.load() && !require_new_mount.load() && tud_mounted() && !tud_suspended();
 }
 bool running() { return installed.load(); }
-bool idle() { return running() && !reconnecting() && tx_phase.load() == 0; }
+bool idle() { return running() && tx_phase.load() == 0; }
 uint32_t generation() { return bus_generation.load(); }
 Stats stats() {
   portENTER_CRITICAL(&trace_mux);
-  const auto counters = enumeration;
+  const auto counters = trace_counters;
   portEXIT_CRITICAL(&trace_mux);
   return {rx_packets.load(), rx_errors.load(), rearm_errors.load(), overflows.load(),
-          get_lc.load(), set_lc.load(), set_cls.load(), send_break.load(), other_control.load(),
-          counters.device_descriptors, counters.configuration_descriptors, counters.string_descriptors, counters.trace_drops, counters.bus_resets};
+          counters.trace_drops, counters.bus_resets};
 }
 
 // Called by a linker wrapper before the unchanged TinyUSB DCD dispatcher. This
@@ -396,20 +351,13 @@ void trace_dcd_event(const dcd_event_t *event, bool in_isr) {
     entry.kind = TraceKind::SETUP;
     entry.request_type = request.bmRequestType; entry.request = request.bRequest;
     entry.value = request.wValue; entry.index = request.wIndex; entry.length = request.wLength;
-    if (request.bmRequestType == 0x80 && request.bRequest == TUSB_REQ_GET_DESCRIPTOR) {
-      switch (request.wValue >> 8) {
-        case TUSB_DESC_DEVICE: increment_trace_counter(enumeration.device_descriptors, in_isr); break;
-        case TUSB_DESC_CONFIGURATION: increment_trace_counter(enumeration.configuration_descriptors, in_isr); break;
-        case TUSB_DESC_STRING: increment_trace_counter(enumeration.string_descriptors, in_isr); break;
-      }
-    }
   } else if (event->event_id == DCD_EVENT_BUS_RESET) {
     entry.kind = TraceKind::BUS_RESET; entry.value = event->bus_reset.speed;
-    increment_trace_counter(enumeration.bus_resets, in_isr);
+    increment_trace_counter(trace_counters.bus_resets, in_isr);
   } else if (event->event_id == DCD_EVENT_UNPLUGGED) {
     entry.kind = TraceKind::UNPLUGGED;
   } else return;
-  // Descriptor counts stay available without collecting every SETUP request.
+  // Detailed traces preserve SETUP requests independently of entity counters.
   if (entry.kind != TraceKind::SETUP || detailed_tracing.load()) trace(entry, in_isr);
 }
 }  // namespace esphome::aldes_usb::usb

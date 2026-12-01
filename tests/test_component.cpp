@@ -40,7 +40,7 @@ static void clean(){
  fake_logs.clear();fake_log_hook=nullptr;
  fake_install_result=fake_uninstall_result=ESP_OK;fake_uninstall_delay_ms=0;fake_mount_during_install=false;
  usb::stop();fake_transfers.clear();fake_deferred=nullptr;fake_mounted=true;fake_suspended=false;fake_nvs_durable.clear();fake_nvs_staged.clear();
- fake_nvs_commit_hook=nullptr;fake_nvs_open_ok=fake_nvs_commit_ok=true;fake_disconnect_ok=fake_connect_ok=true;time_at(0);
+ fake_nvs_commit_hook=nullptr;fake_nvs_open_ok=fake_nvs_commit_ok=true;time_at(0);
 }
 struct TestZoneClimate : ZoneClimate { using ZoneClimate::control; using ZoneClimate::traits; };
 struct Fixture {
@@ -280,90 +280,6 @@ static void test_optimistic_rollback() {
   f.gateway.on_shutdown();assert(f.climate.target_temperature==22);
  }
 }
-static void mount_event(){
- tinyusb_event_t event{};event.id=TINYUSB_EVENT_ATTACHED;fake_config.event_cb(&event,nullptr);
-}
-static void test_full_reset(){
- clean();{
-  Fixture f;stable(f.gateway);const auto transfers=in_count();const auto installs=fake_installs,uninstalls=fake_uninstalls;
-  fake_uninstall_delay_ms=37;
-  assert(f.gateway.request_usb_reset());assert(f.status.state=="usb_resetting");
-  assert(!f.available.state && std::isnan(f.climate.target_temperature) && !f.climate.has_state());
-  assert(fake_installs==installs && fake_uninstalls==uninstalls); // button only queues teardown
-  assert(!f.gateway.request_usb_reset() && !f.gateway.request_usb_reconnect());
-  time_at(40500);f.gateway.loop();assert(!usb::running() && fake_uninstalls==uninstalls+1);
-  assert(fake_uninstall_done_at==40537 && fake_installs==installs);
-  time_at(41536);f.gateway.loop();assert(fake_installs==installs);
-  time_at(41537);f.gateway.loop();assert(usb::running() && fake_installs==installs+1);
-  assert(fake_install_at-fake_uninstall_done_at==1000 && !fake_deferred && in_count()==transfers);
-  assert(f.status.state=="usb_not_mounted" && fake_mounted && !usb::mounted()); // reject stale configured state
-  assert(fake_config.descriptor.full_speed_config==usb::CONFIG_DESCRIPTOR);
-  mount_event();open_interfaces();receive(f.gateway,frame(),41600);
-  time_at(42600);f.gateway.loop(); // normal diagnostic publication interval
-  assert(f.climate.target_temperature==22 && f.status.state=="waiting_three_reports" && in_count()==transfers);
-  fake_uninstall_delay_ms=0;
-  // Manual cooldown is measured from acceptance; rejected presses do not extend it.
-  assert(!f.gateway.request_usb_reset());time_at(45099);assert(!f.gateway.request_usb_reset());
-  time_at(45100);assert(f.gateway.request_usb_reset());f.gateway.loop();
-  time_at(46100);f.gateway.loop();mount_event();assert(!f.gateway.request_usb_reset());
-  time_at(50100);assert(f.gateway.request_usb_reset());f.gateway.loop();
-  time_at(51100);f.gateway.loop();assert(fake_installs==installs+3 && in_count()==transfers);
- }
- // An exhausted automatic budget does not block manual resets while USB is running.
- clean();{
-  struct BudgetSeed {uint32_t version;uint16_t used;uint8_t attempts,restarts;} seed{1,0,0,3};
-  const auto *p=reinterpret_cast<const uint8_t *>(&seed);fake_nvs_durable["budget"]={p,p+sizeof(seed)};
-  Fixture f;auto original=fake_nvs_durable.at("budget");const auto commits=fake_nvs_commits;
-  assert(f.gateway.request_usb_reset());f.gateway.loop();time_at(1000);f.gateway.loop();
-  assert(fake_nvs_commits==commits && fake_nvs_durable.at("budget")==original);
-  time_at(5000);assert(f.gateway.request_usb_reset());
- }
- clean();{
-  Fixture f;time_at(UINT32_MAX-400);assert(f.gateway.request_usb_reset());f.gateway.loop();
-  const auto installs=fake_installs;
-  time_at(598);f.gateway.loop();assert(fake_installs==installs);
-  time_at(599);f.gateway.loop();assert(fake_installs==installs+1);
-  time_at(4598);assert(!f.gateway.request_usb_reset());
-  time_at(4599);assert(f.gateway.request_usb_reset()); // five seconds across wrap
- }
- clean();{
-  Fixture f;assert(f.gateway.request_usb_reconnect());assert(!f.gateway.request_usb_reset());
- }
- clean();{
-  Fixture f;assert(f.gateway.request_usb_reset());f.gateway.loop();const auto installs=fake_installs;
-  f.gateway.on_shutdown();time_at(5000);f.gateway.loop();assert(fake_installs==installs);
- }
- clean();{
-  Fixture f;fake_nvs_commit_ok=false;const auto uninstalls=fake_uninstalls,commits=fake_nvs_commits;
-  assert(f.gateway.request_usb_reset());f.gateway.loop();
-  assert(fake_uninstalls==uninstalls+1 && fake_nvs_commits==commits);
- }
- clean();{
-  Fixture f;fake_uninstall_result=-1;assert(f.gateway.request_usb_reset());f.gateway.loop();
-  assert(f.gateway.failed && f.status.state=="usb_reset_failed");const auto installs=fake_installs,uninstalls=fake_uninstalls;
-  time_at(5000);f.gateway.loop();assert(fake_installs==installs && fake_uninstalls==uninstalls);
-  assert(!f.gateway.request_usb_reset() && !f.gateway.request_usb_reconnect());
-  fake_uninstall_result=ESP_OK;
- }
- clean();{
-  Fixture f;assert(f.gateway.request_usb_reset());f.gateway.loop();fake_install_result=-1;
-  time_at(1000);f.gateway.loop();assert(f.gateway.failed && f.status.state=="usb_reset_failed");
-  const auto installs=fake_installs;time_at(90000);f.gateway.loop();assert(fake_installs==installs);
-  fake_install_result=ESP_OK;
- }
- clean();{
-  Fixture f;assert(f.gateway.request_usb_reset());f.gateway.loop();fake_mount_during_install=true;
-  time_at(1000);f.gateway.loop();assert(usb::mounted()); // preserve a genuine early mount callback
- }
- clean();{
-  Fixture f;uint8_t data[8]{};assert(usb::submit(data,8));
-  assert(!f.gateway.request_usb_reset()); // transport owns TX even if Session has no transaction
- }
- clean();{
-  fake_nvs_durable["budget"]={0xFF};Fixture f;assert(!f.gateway.request_usb_reset());
- }
- clean();
-}
 static std::string rejected_reason;
 static std::vector<uint8_t> rejected_bytes;
 static void rejection(void *,const uint8_t *p,size_t n,const char *reason){rejected_reason=reason;rejected_bytes.assign(p,p+n);}
@@ -430,7 +346,7 @@ static void enqueue_fragment(const Frame &packet,size_t offset,size_t count){
 static void test_rx_clock_races(){
  for(uint32_t at:{uint32_t(1000),UINT32_MAX-1}){
   clean();{
-   Fixture f;esphome::sensor::Sensor age;f.gateway.set_diagnostic_sensor(0,&age);
+   Fixture f;esphome::sensor::Sensor age;f.gateway.set_diagnostic_sensor(6,&age);
    const auto packet=frame();time_at(at-1000);f.gateway.loop();time_at(at);
    // Simulate a complete RX arriving just after the loop-entry time sample.
    fake_timer_hook=[&](){time_at(at+2);enqueue_fragment(packet,0,64);enqueue_fragment(packet,64,26);};
@@ -498,7 +414,6 @@ static void test_developer_write_serialization() {
       assert(!f.gateway.request_ack(0x23));receive(f.gateway,frame(0x21,2400),40500); }
    } else {
     assert(!f.gateway.request_ack(0x23));
-    assert(!f.gateway.request_usb_reset() && !f.gateway.request_usb_reconnect());
     f.gateway.request_setpoint(0,24);assert(fake_deferred);
    }
   }
@@ -514,14 +429,12 @@ static void test_developer_write_serialization() {
   Fixture f;stable(f.gateway);f.gateway.set_energy_poll_interval(1000);
   time_at(41100);f.gateway.loop();assert(fake_deferred);
   assert(!f.gateway.request_ack(0x23));
-  assert(!f.gateway.request_usb_reset() && !f.gateway.request_usb_reconnect());
   f.gateway.request_setpoint(0,24);assert(f.climate.target_temperature==22);
   deferred();driver->xfer_cb(0,0x81,0,8);time_at(41200);f.gateway.loop();
   Frame energy{};energy.size=sizeof(capture_26);std::copy(capture_26,capture_26+energy.size,energy.bytes.begin());
   time_at(41250);enqueue_fragment(frame(),0,64);f.gateway.loop();
   receive(f.gateway,energy,41300);
   assert(!f.gateway.request_ack(0x23));
-  assert(!f.gateway.request_usb_reset() && !f.gateway.request_usb_reconnect());
   time_at(46100);f.gateway.loop();assert(fake_deferred);deferred();driver->xfer_cb(0,0x81,0,8);time_at(46200);f.gateway.loop();
   time_at(46250);enqueue_fragment(energy,0,64);f.gateway.loop();
   receive(f.gateway,frame(),46300);
@@ -642,7 +555,7 @@ static void test_captured_write_readbacks() {
 static void test_fast_successive_writes_and_status() {
  clean(); {
   Fixture f;esphome::binary_sensor::BinarySensor writes;
-  f.gateway.set_diagnostic_binary(4,&writes);stable(f.gateway);
+  f.gateway.set_diagnostic_binary(2,&writes);stable(f.gateway);
   assert(writes.state && f.status.state=="ready");
   for(unsigned i=0;i<3;i++) {
    uint32_t at=41000+i*3000;time_at(at);
@@ -668,7 +581,7 @@ static void test_fast_successive_writes_and_status() {
 static void test_fast_write_partial_timeout() {
  clean(); {
   Fixture f;esphome::binary_sensor::BinarySensor writes;
-  f.gateway.set_diagnostic_binary(4,&writes);stable(f.gateway);
+  f.gateway.set_diagnostic_binary(2,&writes);stable(f.gateway);
   f.gateway.request_setpoint(0,24);deferred();
   driver->xfer_cb(0,0x81,0,88);time_at(40200);f.gateway.loop();
   auto bad=frame();bad.bytes[89]^=1;receive(f.gateway,bad,40210);
@@ -681,8 +594,8 @@ static void test_fast_write_partial_timeout() {
 }
 static void test_diagnostic_classification_and_age_cadence() {
  clean(); {
-  Fixture f;esphome::sensor::Sensor legacy,interruptions,errors;
-  f.gateway.set_diagnostic_sensor(3,&legacy);f.gateway.set_diagnostic_sensor(17,&interruptions);f.gateway.set_diagnostic_sensor(18,&errors);
+  Fixture f;esphome::sensor::Sensor interruptions,errors;
+  f.gateway.set_diagnostic_sensor(7,&interruptions);f.gateway.set_diagnostic_sensor(8,&errors);
   for(const uint8_t *bytes:{write_0_rejected,write_1_rejected,write_2_rejected}) {
    Frame bad{};bad.size=90;std::copy(bytes,bytes+90,bad.bytes.begin());receive(f.gateway,bad,100);
   }
@@ -690,24 +603,24 @@ static void test_diagnostic_classification_and_age_cadence() {
   time_at(200);enqueue_fragment(frame(),0,64);f.gateway.loop();receive(f.gateway,energy,201);
   time_at(300);enqueue_fragment(energy,0,64);f.gateway.loop();receive(f.gateway,frame(),301);
   time_at(1301);f.gateway.loop();
-  assert(legacy.state==5 && interruptions.state==2 && errors.state==3);
+  assert(interruptions.state==2 && errors.state==3);
  }
  for(uint32_t start:{10000U,UINT32_MAX-5000}) {
   clean(); {
-   Fixture f;esphome::sensor::Sensor age,last;
-   f.gateway.set_diagnostic_sensor(0,&age);f.gateway.set_diagnostic_sensor(16,&last);
-   receive(f.gateway,frame(),start);assert(age.state==0 && last.state==0);
-   auto count=age.publications, other=last.publications;
+   Fixture f;esphome::sensor::Sensor last;
+   f.gateway.set_diagnostic_sensor(6,&last);
+   receive(f.gateway,frame(),start);assert(last.state==0);
+   auto other=last.publications;
    for(uint32_t dt=1000;dt<10000;dt+=1000) {
     time_at(start+dt);f.gateway.loop();
-    assert(age.publications==count && last.publications==other);
+    assert(last.publications==other);
    }
-   time_at(start+10000);f.gateway.loop();assert(age.state==10 && last.state==10);
-   assert(age.publications==count+1 && last.publications==other+1);
+   time_at(start+10000);f.gateway.loop();assert(last.state==10);
+   assert(last.publications==other+1);
    // Internal freshness is checked every loop, independent of age publication.
    time_at(start+60000);f.gateway.loop();assert(f.available.state);
    time_at(start+60001);f.gateway.loop();
-   assert(age.state==60 && last.state==60); // next age sample not due yet
+   assert(last.state==60); // next age sample not due yet
    // Binary diagnostics retain their usual one-second cadence.
    time_at(start+61001);f.gateway.loop();assert(!f.available.state);
   }
@@ -859,7 +772,7 @@ static void test_manual_acquisition_retries() {
 }
 static void test_acquisition_stabilization_priority() {
  // Fast write readiness after a valid 0x21 permits user control during retry wait.
- clean();{Fixture f;esphome::binary_sensor::BinarySensor writes;f.gateway.set_diagnostic_binary(4,&writes);
+ clean();{Fixture f;esphome::binary_sensor::BinarySensor writes;f.gateway.set_diagnostic_binary(2,&writes);
   f.gateway.set_secondary_polling(false,900000,21600000);stable(f.gateway);
   assert(f.gateway.request_acquisition(0x23));complete_poll_tx(f,40200);
   receive(f.gateway,frame(0x20),40300);assert(!writes.state);receive(f.gateway,frame(),40400);
@@ -868,7 +781,7 @@ static void test_acquisition_stabilization_priority() {
  }
  // A new manual acquisition can wait for three reports; all targets are supported.
  for(uint8_t page : {uint8_t(0x20),uint8_t(0x22),uint8_t(0x23),uint8_t(0x24)}) {
-  clean();Fixture f;esphome::binary_sensor::BinarySensor writes;f.gateway.set_diagnostic_binary(4,&writes);
+  clean();Fixture f;esphome::binary_sensor::BinarySensor writes;f.gateway.set_diagnostic_binary(2,&writes);
   f.gateway.set_secondary_polling(false,900000,21600000);receive(f.gateway,frame(),100);
   assert(f.gateway.session().write_ready(100) && !f.gateway.session().ready(100));
   assert(f.gateway.request_acquisition(page) && !fake_deferred);
@@ -1228,7 +1141,7 @@ int main(){
  test_manual_pong();
  test_direct23_and_ack();
 
- test_rx_clock_races();test_no_fan_modes();test_full_reset();test_report21_entities();test_rejections();
+ test_rx_clock_races();test_no_fan_modes();test_report21_entities();test_rejections();
  clean();{
   Fixture f;assert(std::isnan(f.climate.target_temperature) && !f.climate.has_state());stable(f.gateway);
   assert(f.climate.target_temperature==22 && f.available.state && f.status.state=="ready");
@@ -1245,34 +1158,10 @@ int main(){
   f.gateway.set_zone_temperature_sensor(0,nullptr);auto missing=frame();receive(f.gateway,missing,2200);
   assert(!f.candidate.has_state() && std::isnan(f.climate.current_temperature));
  }
- clean();{
-  Fixture f;stable(f.gateway);const auto commits=fake_nvs_commits,connects=fake_connects,disconnects=fake_disconnects;
-  const auto transfers=in_count();const auto installs=fake_installs,uninstalls=fake_uninstalls;
-  assert(f.gateway.request_usb_reconnect());
-  assert(!f.available.state && std::isnan(f.climate.target_temperature) && !f.climate.has_state());
-  assert(f.status.state=="usb_reconnecting" && !f.gateway.request_usb_reconnect());
-  assert(fake_disconnects==disconnects);time_at(40500);deferred();
-  time_at(41499);f.gateway.loop();assert(!fake_deferred && fake_connects==connects);
-  time_at(41500);f.gateway.loop();assert(fake_deferred);deferred();
-  assert(fake_disconnects==disconnects+1 && fake_connects==connects+1);
-  // A cached configured state must not turn this into a successful mount.
-  assert(fake_mounted && !usb::mounted());time_at(42500);f.gateway.loop();assert(f.status.state=="usb_not_mounted");
-  tinyusb_event_t mounted{};mounted.id=TINYUSB_EVENT_ATTACHED;fake_config.event_cb(&mounted,nullptr);
-  receive(f.gateway,frame(),42600);assert(f.climate.target_temperature==22);
-  assert(in_count()==transfers && fake_installs==installs && fake_uninstalls==uninstalls && fake_nvs_commits==commits);
- }
- clean();{
-  Fixture f(true);receive(f.gateway,frame(0x20),100);assert(fake_deferred);
-  const auto before=fake_disconnects;
-  assert(!f.gateway.request_usb_reconnect());assert(!f.gateway.request_usb_reset()); // pending recovery: do not cancel/replay
-  deferred();driver->xfer_cb(0,0x81,0,8);time_at(110);f.gateway.loop();
-  const auto budget=fake_nvs_durable.at("budget");
-  assert(f.gateway.request_usb_reconnect());deferred();time_at(1110);f.gateway.loop();deferred();
-  assert(fake_disconnects==before+1 && fake_nvs_durable.at("budget")==budget && in_count()==1);
- }
+
  clean();{
   Fixture f;stable(f.gateway);f.gateway.request_setpoint(0,24);assert(fake_deferred && in_count()==0);
-  assert(!f.gateway.request_usb_reconnect());assert(!f.gateway.request_usb_reset());
+
   deferred();assert(fake_transfers.back().size==88 && fake_transfers.back().buffer[13]==0x60);
   assert(f.climate.target_temperature==24);driver->xfer_cb(0,0x81,0,88);time_at(41200);f.gateway.loop();
   assert(f.last_command.state=="awaiting_readback");receive(f.gateway,frame(0x21,2400),60100);
@@ -1313,13 +1202,13 @@ int main(){
   for(unsigned i=0;i<4;i++){
    receive(f.gateway,frame(),base);receive(f.gateway,frame(),base+20000);receive(f.gateway,frame(),base+40000);
    f.gateway.request_setpoint(0,24);deferred();const auto before=in_count();
-   time_at(base+130000);f.gateway.loop();assert(!usb::running());assert(!f.gateway.request_usb_reconnect());assert(!f.gateway.request_usb_reset());
+   time_at(base+130000);f.gateway.loop();assert(!usb::running());
    time_at(base+160000);f.gateway.loop();assert(in_count()==before && !fake_deferred);
    if(i<3){assert(usb::running());open_interfaces();}else{assert(!usb::running() && f.status.state=="usb_restart_budget_exhausted");}
    base+=160100;
   }
   assert(fake_installs==installs+3);
-  assert(!f.gateway.request_usb_reset()); // exhausted and automatic restart waiting
+  // Exhausted budget and automatic restart waiting.
   time_at(3599999);f.gateway.loop();assert(!usb::running() && fake_installs==installs+3);
   time_at(3600000);f.gateway.loop();assert(!usb::running()); // renewal persisted at end of loop
   time_at(3600001);f.gateway.loop();assert(usb::running() && fake_installs==installs+4);
@@ -1327,5 +1216,5 @@ int main(){
   assert(!fake_deferred); // restart does not replay a setting
  }
  clean();
- std::cout<<"PASS: actual component, full-stack reset/durable cap/failures/rollover/shutdown/fresh mount/no TX, diagnostic reconnect/invalidation/no TX/no NVS change, busy/restart refusal, passive boot, readback, suspend abort, durable recovery, corrupt/failed NVS, timeouts/budgets\n";
+ std::cout<<"PASS: actual component, busy/restart refusal, passive boot, readback, suspend abort, durable recovery, corrupt/failed NVS, timeouts/budgets\n";
 }

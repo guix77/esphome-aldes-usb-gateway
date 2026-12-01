@@ -44,12 +44,9 @@ static void test_enumeration(){
   if(detailed) {assert(trace.kind==usb::TraceKind::SETUP);
    assert(trace.value==descriptor && trace.index==0x0409 && trace.length==255 && trace.request_type==0x80);}
  }
- auto stats=usb::stats();assert(stats.device_descriptors==before.device_descriptors+1);
- assert(stats.configuration_descriptors==before.configuration_descriptors+1 && stats.string_descriptors==before.string_descriptors+1);
  // SET_CONFIGURATION is recorded as its own request, never miscounted as a descriptor fetch.
  event.setup_received.bmRequestType=0;event.setup_received.bRequest=9;event.setup_received.wValue=1;
  __wrap_dcd_event_handler(&event,false);assert(!fake_dcd_last_isr);drain_traces();
- assert(usb::stats().configuration_descriptors==stats.configuration_descriptors);
  event.event_id=DCD_EVENT_BUS_RESET;event.bus_reset.speed=1;__wrap_dcd_event_handler(&event,true);
  usb::Trace trace;assert(usb::pop_trace(trace) && trace.kind==usb::TraceKind::BUS_RESET);
  assert(usb::stats().bus_resets==before.bus_resets+1);
@@ -57,6 +54,19 @@ static void test_enumeration(){
  assert(usb::pop_trace(trace) && trace.kind==usb::TraceKind::UNPLUGGED);
  event.event_id=DCD_EVENT_XFER_COMPLETE;__wrap_dcd_event_handler(&event,true);assert(!usb::pop_trace(trace));
  assert(fake_dcd_forwarded==forwarded+7);
+ // CDC requests remain timestamped and ordered even without entity counters.
+ for(uint8_t request:{uint8_t(0x21),uint8_t(0x20),uint8_t(0x22),uint8_t(0x23)}) {
+  fake_time+=1000;event.event_id=DCD_EVENT_SETUP_RECEIVED;
+  event.setup_received.bmRequestType=request==0x21?0xA1:0x21;
+  event.setup_received.bRequest=request;event.setup_received.wValue=3;
+  event.setup_received.wIndex=0;event.setup_received.wLength=request==0x20||request==0x21?7:0;
+  __wrap_dcd_event_handler(&event,true);
+  assert(usb::pop_trace(trace)==detailed);
+  if(detailed) assert(trace.kind==usb::TraceKind::SETUP && trace.request==request &&
+      trace.at==uint32_t(fake_time/1000) && trace.value==3 && trace.index==0 &&
+      trace.length==event.setup_received.wLength && trace.request_type==event.setup_received.bmRequestType);
+ }
+
  assert(fake_isr_sends>0 && fake_isr_critical_entries>0);
  for(int id:{TINYUSB_EVENT_ATTACHED,TINYUSB_EVENT_DETACHED,TINYUSB_EVENT_SUSPENDED,TINYUSB_EVENT_RESUMED})lifecycle(id,true);
  for(auto kind:{usb::TraceKind::MOUNT,usb::TraceKind::UNMOUNT,usb::TraceKind::SUSPEND,usb::TraceKind::RESUME}){
@@ -116,13 +126,13 @@ static void test_ep0(){
  USB_DWC.gintsts_reg.val=1U<<19;USB_DWC.daintmsk_reg.val=0xFFFFFFFF;
  USB_DWC.daint_reg.val=1U<<17;observed_handler(arg);assert(!usb::pop_trace(t));
  USB_DWC.daint_reg.val=1U<<16;USB_DWC.doepint0_reg.val=8;
- const auto regs=USB_DWC;const auto descriptors=usb::stats().device_descriptors;
+ const auto regs=USB_DWC;
  for(unsigned i=0;i<32;i++){
   observed_handler(arg);assert(usb::pop_trace(t) && t.kind==usb::TraceKind::EP0_IRQ && t.ep0.out_int==8);
  }
  observed_handler(arg);assert(usb::pop_trace(t) && t.kind==usb::TraceKind::EP0_LIMIT);
  observed_handler(arg);assert(!usb::pop_trace(t));
- assert(usb::stats().device_descriptors==descriptors && std::memcmp(&regs,&USB_DWC,sizeof(regs))==0);
+ assert(std::memcmp(&regs,&USB_DWC,sizeof(regs))==0);
  // Bus reset bypasses the cap, rearms the observation budget, and handles time rollover.
  fake_time=int64_t(UINT32_MAX-4)*1000;USB_DWC.gintsts_reg.val=(1U<<12)|(1U<<13);
  observed_handler(arg);drain_traces();fake_time=5000;usb::service_diagnostics();
@@ -162,30 +172,6 @@ static void test_no_ep0_observer(){
  assert(__wrap_esp_intr_alloc(ETS_USB_INTR_SOURCE,ESP_INTR_FLAG_LOWMED,original_irq,arg,&handle)==-1);
  assert(fake_irq_handler==original_irq);fake_irq_result=ESP_OK;
 }
-static void test_reconnect(){
- fake_mounted=false;fake_time=5000000;const auto generation=usb::generation();
- const auto ins=fake_installs,unins=fake_uninstalls,disconnects=fake_disconnects,connects=fake_connects;
- const auto transfers=fake_transfers.size();
- assert(usb::request_reconnect() && usb::reconnecting() && !usb::mounted());
- assert(!usb::request_reconnect() && fake_disconnects==disconnects);deferred();
- assert(fake_disconnects==disconnects+1 && usb::generation()!=generation);
- fake_time=5999000;usb::service_reconnect(5999);assert(!fake_deferred && fake_connects==connects);
- fake_time=6000000;usb::service_reconnect(6000);assert(fake_deferred);assert(!usb::request_reconnect());deferred();
- assert(fake_connects==connects+1 && !usb::reconnecting() && fake_connect_at-fake_disconnect_at==1000);
- fake_mounted=true;assert(!usb::mounted()); // cached cfg_num is not a new mount
- lifecycle(TINYUSB_EVENT_ATTACHED);assert(usb::mounted());
- assert(fake_installs==ins && fake_uninstalls==unins && fake_transfers.size()==transfers);drain_traces();
- // Rollover does not shorten the one-second interval.
- fake_time=int64_t(UINT32_MAX-400)*1000;assert(usb::request_reconnect());deferred();
- fake_time=598000;usb::service_reconnect(598);assert(!fake_deferred);
- fake_time=599000;usb::service_reconnect(599);assert(fake_deferred);deferred();
- assert(fake_connect_at-fake_disconnect_at==1000);lifecycle(TINYUSB_EVENT_ATTACHED);drain_traces();
- fake_disconnect_ok=false;assert(usb::request_reconnect());deferred();
- assert(!usb::reconnecting());usb::service_reconnect(10000);assert(!fake_deferred);
- fake_disconnect_ok=true;assert(usb::request_reconnect());deferred();
- fake_connect_ok=false;fake_time=1599000;usb::service_reconnect(1599);deferred();assert(!usb::reconnecting());
- usb::service_reconnect(20000);assert(!fake_deferred);fake_connect_ok=true;lifecycle(TINYUSB_EVENT_ATTACHED);drain_traces();
-}
 int main(int argc, char **) {
  detailed=argc==1;usb::set_detailed_tracing(detailed);
  uint8_t count;driver=usbd_app_driver_get_cb(&count);assert(count==1);
@@ -195,7 +181,7 @@ int main(int argc, char **) {
  assert(std::memcmp(fake_config.descriptor.device,usb::DEVICE_DESCRIPTOR,18)==0);
  assert(fake_config.descriptor.string_count==4 && std::strcmp(fake_config.descriptor.string[3],"00000000001A")==0);
  assert(fake_config.descriptor.full_speed_config[7]==0xC0 && !fake_config.phy.self_powered);
- test_enumeration();if(detailed)test_ep0();else test_no_ep0_observer();test_reconnect();
+ test_enumeration();if(detailed)test_ep0();else test_no_ep0_observer();
  open_interfaces();assert(fake_transfers.back().ep==1 && fake_transfers.back().size==64);
  auto *rx=fake_transfers.back().buffer;rx[0]=0xFA;rx[1]=0xFD;fake_time=1234000;
  const auto before=fake_transfers.size();driver->xfer_cb(0,1,XFER_RESULT_SUCCESS,64);
@@ -222,7 +208,6 @@ int main(int argc, char **) {
  assert(!usb::submit(data,0) && !usb::submit(data,257));
  fake_mounted=false;assert(!usb::submit(data,8));fake_mounted=true;
  assert(usb::submit(data,8));data[0]=0;assert(!usb::submit(data,8));deferred();
- assert(!usb::request_reconnect());
  assert(fake_transfers.back().buffer[0]==0x5A && fake_transfers.back().size==8);
  driver->xfer_cb(0,0x81,0,8);expect(usb::EventKind::TX_DONE);
  assert(usb::submit(data,64));deferred();driver->xfer_cb(0,0x81,0,64);
@@ -252,9 +237,14 @@ int main(int argc, char **) {
  assert(usb::submit(data,8));assert(usb::stop() && fake_uninstalls==1);assert(!usb::running() && fake_deferred==nullptr);
  const auto stop_count=fake_transfers.size();assert(usb::start());assert(fake_transfers.size()==stop_count);
  assert(!fake_deferred);fake_suspended=true;assert(!usb::mounted());fake_suspended=false;assert(usb::mounted());
- assert(usb::request_reconnect());deferred();usb::stop();const auto stopped_connects=fake_connects;
- usb::service_reconnect(100000);assert(!fake_deferred && fake_connects==stopped_connects);
  drain_traces();usb::service_diagnostics();usb::Trace stopped_trace;assert(!usb::pop_trace(stopped_trace));
  usb::stop();
- std::cout<<"Detailed tracing="<<detailed<<"; PASS: actual USB driver, descriptors, ISR setup tracing/forwarding, read-only EP0 IRQ/reset/polls/limits/forwarding, lifecycle, isolated trace overflow, nonblocking reconnect/rollover/cancellation, zero line coding, transfers, no replay\n";
+ // Automatic restart must reject cached mount state until a new host attach.
+ fake_mounted=true;assert(usb::start(true));assert(!usb::mounted());
+ lifecycle(TINYUSB_EVENT_ATTACHED);assert(usb::mounted());assert(usb::stop());
+ // Install and teardown failures still propagate to the automatic recovery owner.
+ fake_install_result=-1;assert(!usb::start(true));fake_install_result=ESP_OK;
+ assert(usb::start(true));fake_uninstall_result=-1;assert(!usb::stop());
+ fake_uninstall_result=ESP_OK;
+ std::cout<<"Detailed tracing="<<detailed<<"; PASS: actual USB driver, descriptors, ISR setup tracing/forwarding, read-only EP0 IRQ/reset/polls/limits/forwarding, lifecycle, isolated trace overflow, zero line coding, transfers, no replay\n";
 }

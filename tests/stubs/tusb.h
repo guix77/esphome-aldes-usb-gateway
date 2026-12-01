@@ -17,11 +17,6 @@ struct tusb_control_request_t {
 };
 #pragma pack(pop)
 inline bool fake_mounted{true}, fake_suspended{false};
-inline bool fake_disconnect_ok{true},fake_connect_ok{true};
-inline unsigned fake_disconnects{0},fake_connects{0};
-inline uint32_t fake_disconnect_at{0},fake_connect_at{0};
-inline bool tud_disconnect(){fake_disconnects++;fake_disconnect_at=uint32_t(fake_time/1000);return fake_disconnect_ok;}
-inline bool tud_connect(){fake_connects++;fake_connect_at=uint32_t(fake_time/1000);return fake_connect_ok;}
 inline uint8_t *fake_control_buffer{nullptr};
 inline uint16_t fake_control_size{0};
 inline bool tud_mounted() { return fake_mounted; }

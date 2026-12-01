@@ -59,9 +59,6 @@ int main() {
  no_tx();assert(fake_nvs_durable==nvs_before);
  d.on_shutdown();no_tx();
  assert(usb::start());open_interfaces();no_tx();
- assert(usb::request_reconnect());auto cb=fake_deferred;fake_deferred=nullptr;cb(nullptr);
- fake_time+=1000000;usb::service_reconnect(uint32_t(fake_time/1000));
- cb=fake_deferred;fake_deferred=nullptr;assert(cb);cb(nullptr);no_tx();
  assert(usb::stop());
- std::cout<<"PASS: actual Discovery, arbitrary/64-byte/ZLP/old-generation capture, losses, NVS isolation, EP0, reset/reconnect TX prohibition\n";
+ std::cout<<"PASS: actual Discovery, arbitrary/64-byte/ZLP/old-generation capture, losses, NVS isolation, EP0, reset TX prohibition\n";
 }

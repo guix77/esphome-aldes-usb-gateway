@@ -170,8 +170,6 @@ The package also provides individual diagnostic primitives:
 | `ack_20` … `ack_28` | `Debug ACK 0x20` … `Debug ACK 0x28` | Submit one guarded ACK; it does not guarantee a particular next report. |
 | `pong_13` | `Debug pong 0x13` | Respond once to the exact valid Ping `0x4A`. |
 | `experimental_k1_plus` / `experimental_k1_minus` | `Debug K1 +0.5 °C` / `Debug K1 -0.5 °C` | Request one guarded K1 change from a recent observed target. |
-| `reconnect_usb` | `Debug reconnect USB` | Request a logical detach and reattach. |
-| `reset_usb` | `Debug reset USB stack` | Stop and reinstall the USB stack, subject to its manual cooldown and guards. |
 
 The manual K1 primitives are separate from the acquisition controller: they do not
 create an automatic restoration journal or undo the change. They require configured

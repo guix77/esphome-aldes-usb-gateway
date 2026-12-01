@@ -82,8 +82,8 @@ if __name__ == '__main__':
                 assert a['energy_poll_interval'] == '15min'
                 assert a['developer_mode'] == developer
                 normal_enabled = {"usb_mounted", "data_available", "active_page", "status"}
-                operational = normal_enabled | {"writes_available", "last_command", "recovery_attempts",
-                    "usb_errors", "queue_overflows", "frame_errors", "bus_resets", "report26_age"}
+                operational = normal_enabled | {"writes_available", "last_command",
+                    "usb_errors", "queue_overflows", "frame_errors", "bus_resets"}
                 assert not a['last_message']['disabled_by_default']
                 for key in operational:
                     if key in normal_enabled or key in {"writes_available", "last_command"} or developer:
@@ -107,8 +107,8 @@ if __name__ == '__main__':
         result = validate(f'web-tone-air3-dev{int(developer)}-diagnostics', data)
         a = result['aldes_usb']
         normal_enabled = {"usb_mounted", "data_available", "active_page", "status"}
-        operational = normal_enabled | {"writes_available", "last_command", "recovery_attempts",
-            "usb_errors", "queue_overflows", "frame_errors", "bus_resets", "report26_age"}
+        operational = normal_enabled | {"writes_available", "last_command",
+            "usb_errors", "queue_overflows", "frame_errors", "bus_resets"}
         assert not a['last_message']['disabled_by_default']
         for key in operational:
             if key in normal_enabled or key in {"writes_available", "last_command"} or developer:
