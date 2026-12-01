@@ -20,7 +20,8 @@ You need an **[ESP32-S3 DevKitC-1 with a WROOM-1 N16R8 module](https://www.amazo
 
 - **T.One AIR:** validated on one installation with three thermostats, K1–K3.
 - **T.One AquaAIR:** experimental. Cooling and K4–K6 also lack equivalent hardware validation.
-- **Other Aldes equipment, including T.Flow:** exploration with Discovery; no control support claimed.
+- **T.Flow:** an experimental, read-only profile is available from a repository checkout. It exposes community-decoded temperatures, power, operating indicators and energy counters; it has not been tested on hardware, so compatibility with any T.Flow model or firmware, including Nano, is unestablished. It is not available in the Web installer. See the [T.Flow guide](docs/tflow.md) for installation and limitations.
+- **Other Aldes equipment:** use Discovery for generic passive exploration; it does not establish model compatibility.
 
 Discovery has received frames and reported diagnostics on the reference AIR; other models remain to be explored.
 

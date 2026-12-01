@@ -20,7 +20,8 @@ Dediquei centenas de horas de trabalho e investi em material para este projeto e
 
 - **T.One AIR:** validado numa instalação com três termóstatos, K1–K3.
 - **T.One AquaAIR:** experimental. O arrefecimento e K4–K6 também não têm validação física equivalente.
-- **Outros equipamentos Aldes, incluindo T.Flow:** exploração com Discovery; sem suporte de controlo anunciado.
+- **T.Flow:** existe um perfil experimental só de leitura, disponível a partir de uma cópia do repositório. Expõe temperaturas, potência, indicadores de funcionamento e contadores de energia descodificados pela comunidade. Ainda não foi testado em hardware: a compatibilidade com cada modelo ou firmware T.Flow, incluindo o Nano, não está estabelecida. O instalador Web não disponibiliza este perfil. Consulte o [guia T.Flow](docs/tflow.md) para instalação e limitações.
+- **Outros equipamentos Aldes:** o Discovery permite exploração passiva genérica, mas não estabelece a compatibilidade de qualquer modelo.
 
 O Discovery recebeu tramas e apresentou diagnósticos na instalação AIR de referência; os outros modelos continuam por explorar.
 

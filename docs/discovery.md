@@ -1,10 +1,12 @@
 # Discovery: observe USB communication
 
 Discovery helps contributors collect USB traffic from Aldes equipment for which
-the project has no qualified T.One mapping. It emulates the existing Connect Box
-USB device personality and records what the equipment sends. It does not provide
-equipment controls, identify the model automatically or establish compatibility
-with T.Flow, InspirAIR or another Aldes family.
+the project has no qualified T.One mapping or dedicated reader. It emulates the
+existing Connect Box USB device personality and records what the equipment sends.
+It does not provide equipment controls, identify the model automatically or
+establish compatibility with InspirAIR or another Aldes family. T.Flow has a
+separate experimental [read-only profile](tflow.md); its hardware compatibility
+is unestablished.
 
 On the reference T.One AIR installation, the owner reports that Discovery was
 tested on hardware: frames were received regularly and the diagnostics worked.
