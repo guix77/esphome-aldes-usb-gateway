@@ -21,20 +21,16 @@ Voir le [dossier de validation matérielle](research/validation/validation.md).
 
 ## Installation
 
-[Guide d’installation Web](docs/installation.md#web-installation) · [Adopter dans ESPHome](docs/installation.md#adoption-into-esphome) · [Installer avec les packages ESPHome](docs/installation.md#esphome-packages-installation)
+### Installation Web (recommandée)
 
-Pour l’installation Web, utilisez un ordinateur avec Chrome ou Edge, sans ESPHome Device Builder ni ligne de commande. Home Assistant 2026.11 ou ultérieur est nécessaire.
+Installez la passerelle directement depuis votre navigateur, sans ESPHome Device Builder ni ligne de commande.
 
-1. Laissez la PAC débranchée de la carte. Reliez l’ordinateur au port **COM** (USB/UART) de la carte conseillée.
-2. Ouvrez l’[installateur Web](https://guix77.github.io/esphome-aldes-usb-gateway/), choisissez AIR ou AquaAIR et le nombre de thermostats configurés.
-3. Cliquez sur **Connect**, sélectionnez le port de la carte, puis installez le firmware.
-4. Renseignez votre réseau Wi-Fi dans l’installateur.
-5. Dans Home Assistant, ajoutez l’appareil ESPHome découvert. Une clé de chiffrement propre à l’appareil est configurée automatiquement ; le fuseau horaire vient aussi de Home Assistant.
-6. Pour T.One AIR et AquaAIR, **coupez l’alimentation électrique de la PAC et attendez 5 minutes**. Débranchez l’ordinateur, reliez le port **USB** (USB natif/OTG) de la carte à la prise USB de la PAC avec le câble de données, puis **remettez la PAC sous tension**. Attendez la connexion et vérifiez les températures avant de piloter.
+**[Accéder à l’installateur Web](https://guix77.github.io/esphome-aldes-usb-gateway/)**
 
-C’est actuellement la seule procédure connue qui garantit un état initial correct de l’hôte USB de la PAC. Les mises à jour suivantes se font en OTA depuis Home Assistant, sans éteindre la PAC ni répéter cette procédure.
+### Installation et personnalisation avec ESPHome
 
-Ne combinez pas plusieurs alimentations sans vérifier le câblage. Voir les [précautions d’alimentation](docs/troubleshooting.md#usb-connections-and-power). En cas de difficulté ou pour réinstaller, consultez le [guide Web détaillé](docs/installation.md#web-installation).
+- [Adopter une passerelle installée depuis le Web](docs/installation.md#adoption-into-esphome)
+- [Installer directement avec les packages ESPHome](docs/installation.md#esphome-packages-installation)
 
 ## Utilisation et mises à jour
 
@@ -44,13 +40,13 @@ AquaAIR expose également le mode et le niveau d’eau chaude sanitaire ; sa pri
 
 Les commandes sont activées avec les protections du contrôleur. Le firmware Web ne propose ni outils développeur, ni acquisitions techniques avancées, ni modification temporaire automatique de K1.
 
-Installez les mises à jour proposées par l’entité **Firmware update** dans Home Assistant. Elles conservent le modèle, le nombre de zones, le Wi-Fi et la clé API. La mise à jour ne vérifie pas les opérations en cours : attendez la fin des commandes et acquisitions avant de la lancer. Pour changer de modèle ou de nombre de zones, utilisez à nouveau l’installateur Web.
+Les mises à jour du firmware sont proposées dans Home Assistant.
 
 Consultez le [guide d’utilisation](docs/usage.md) pour les commandes et les données au quotidien.
 
 ## Usage avancé et développement
 
-Pour personnaliser votre appareil et accéder à des fonctionnalités supplémentaires, notamment expérimentales, consultez [l’installation YAML](docs/installation.md). Les [options de configuration](docs/configuration.md) et le [catalogue des entités](docs/entities.md) constituent la référence technique.
+Personnalisez votre appareil et explorez les fonctionnalités supplémentaires, notamment expérimentales, avec les [options de configuration](docs/configuration.md) et le [catalogue des entités](docs/entities.md).
 
 **[Discovery](docs/discovery.md)** permet d’observer les données USB d’autres équipements Aldes, sans émission applicative. Pour contribuer aux connaissances ou au code, consultez l’[analyse du protocole](research/reports/README.md) et le [guide de développement](docs/development.md).
 

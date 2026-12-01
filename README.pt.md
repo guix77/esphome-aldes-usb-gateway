@@ -21,20 +21,16 @@ Consulte o [registo de validação física](research/validation/validation.md).
 
 ## Instalação
 
-[Guia de instalação Web](docs/installation.md#web-installation) · [Adotar no ESPHome](docs/installation.md#adoption-into-esphome) · [Instalar com pacotes ESPHome](docs/installation.md#esphome-packages-installation)
+### Instalação Web (recomendada)
 
-Para a instalação Web, utilize um computador com Chrome ou Edge, sem ESPHome Device Builder ou ferramentas de linha de comandos. É necessário Home Assistant 2026.11 ou posterior.
+Instale a gateway diretamente no navegador, sem ESPHome Device Builder nem linha de comandos.
 
-1. Mantenha a bomba desligada da placa. Ligue o computador à porta **COM** (USB/UART) da placa recomendada.
-2. Abra o [instalador Web](https://guix77.github.io/esphome-aldes-usb-gateway/), escolha AIR ou AquaAIR e o número de termóstatos configurados.
-3. Clique em **Connect**, selecione a porta da placa e instale o firmware.
-4. Introduza os dados da rede Wi-Fi no instalador.
-5. No Home Assistant, adicione o dispositivo ESPHome descoberto. Uma chave de encriptação individual é configurada automaticamente; o fuso horário também vem do Home Assistant.
-6. Para T.One AIR e AquaAIR, **corte a alimentação elétrica da bomba e aguarde 5 minutos**. Desligue o computador, ligue a porta **USB** (USB nativo/OTG) da placa à porta USB da bomba com o cabo de dados e **volte a ligar a alimentação da bomba**. Aguarde a ligação e verifique as temperaturas antes de controlar o equipamento.
+**[Abrir o instalador Web](https://guix77.github.io/esphome-aldes-usb-gateway/)**
 
-Este é atualmente o único procedimento conhecido que garante um estado inicial correto do anfitrião USB da bomba. As atualizações seguintes são feitas por OTA pelo Home Assistant, sem desligar a bomba nem repetir este procedimento.
+### Instalação e personalização com ESPHome
 
-Não combine fontes de alimentação sem verificar a cablagem. Consulte as [precauções de alimentação](docs/troubleshooting.md#usb-connections-and-power). Para resolver problemas ou reinstalar, consulte o [guia Web detalhado](docs/installation.md#web-installation).
+- [Adotar uma gateway instalada pela Web](docs/installation.md#adoption-into-esphome)
+- [Instalar diretamente com pacotes ESPHome](docs/installation.md#esphome-packages-installation)
 
 ## Utilização e atualizações
 
@@ -44,13 +40,13 @@ AquaAIR também disponibiliza o modo e o nível de água quente sanitária; o su
 
 Os comandos estão ativados com as proteções do controlador. O firmware Web não inclui ferramentas de desenvolvimento, aquisições técnicas avançadas nem alterações temporárias automáticas de K1.
 
-Instale as atualizações propostas pela entidade **Firmware update** no Home Assistant. Conservam o modelo, o número de zonas, o Wi-Fi e a chave API. A atualização não verifica operações em curso; aguarde pelo fim dos comandos e aquisições antes de a iniciar. Para mudar de modelo ou de número de zonas, utilize novamente o instalador Web.
+As atualizações do firmware são disponibilizadas no Home Assistant.
 
 Consulte o [guia de utilização](docs/usage.md) para comandos e dados do dia a dia.
 
 ## Utilização avançada e desenvolvimento
 
-Para personalizar o dispositivo e aceder a funcionalidades adicionais, incluindo experimentais, consulte a [instalação YAML](docs/installation.md). As [opções de configuração](docs/configuration.md) e o [catálogo de entidades](docs/entities.md) são a referência técnica.
+Personalize o dispositivo e explore funcionalidades adicionais, incluindo experimentais, com as [opções de configuração](docs/configuration.md) e o [catálogo de entidades](docs/entities.md).
 
 **[Discovery](docs/discovery.md)** permite observar dados USB de outros equipamentos Aldes sem transmissão de aplicação. Para contribuir para o conhecimento do protocolo ou para o código, consulte a [análise do protocolo](research/reports/README.md) e o [guia de desenvolvimento](docs/development.md).
 

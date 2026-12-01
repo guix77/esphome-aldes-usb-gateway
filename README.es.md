@@ -21,20 +21,16 @@ Consulte el [registro de validación física](research/validation/validation.md)
 
 ## Instalación
 
-[Guía de instalación Web](docs/installation.md#web-installation) · [Adoptar en ESPHome](docs/installation.md#adoption-into-esphome) · [Instalar con paquetes ESPHome](docs/installation.md#esphome-packages-installation)
+### Instalación Web (recomendada)
 
-Para la instalación Web, utilice un ordenador con Chrome o Edge, sin ESPHome Device Builder ni herramientas de línea de comandos. Se requiere Home Assistant 2026.11 o posterior.
+Instale la pasarela directamente desde su navegador, sin ESPHome Device Builder ni línea de comandos.
 
-1. Mantenga la bomba desconectada de la placa. Conecte el ordenador al puerto **COM** (USB/UART) de la placa recomendada.
-2. Abra el [instalador Web](https://guix77.github.io/esphome-aldes-usb-gateway/), seleccione AIR o AquaAIR y el número de termostatos configurados.
-3. Pulse **Connect**, seleccione el puerto de la placa e instale el firmware.
-4. Introduzca los datos de su red Wi-Fi en el instalador.
-5. En Home Assistant, añada el dispositivo ESPHome descubierto. Se configura automáticamente una clave de cifrado individual; la zona horaria también procede de Home Assistant.
-6. Para T.One AIR y AquaAIR, **corte la alimentación eléctrica de la bomba y espere 5 minutos**. Desconecte el ordenador, conecte el puerto **USB** (USB nativo/OTG) de la placa al puerto USB de la bomba con el cable de datos y **vuelva a conectar la alimentación de la bomba**. Espere la conexión y compruebe las temperaturas antes de controlar el equipo.
+**[Acceder al instalador Web](https://guix77.github.io/esphome-aldes-usb-gateway/)**
 
-Actualmente, este es el único procedimiento conocido que garantiza un estado inicial correcto del host USB de la bomba. Las actualizaciones posteriores se realizan por OTA desde Home Assistant, sin apagar la bomba ni repetir este procedimiento.
+### Instalación y personalización con ESPHome
 
-No combine fuentes de alimentación sin comprobar el cableado. Consulte las [precauciones de alimentación](docs/troubleshooting.md#usb-connections-and-power). Para resolver problemas o reinstalar, consulte la [guía Web detallada](docs/installation.md#web-installation).
+- [Adoptar una pasarela instalada desde la Web](docs/installation.md#adoption-into-esphome)
+- [Instalar directamente con paquetes ESPHome](docs/installation.md#esphome-packages-installation)
 
 ## Uso y actualizaciones
 
@@ -44,13 +40,13 @@ AquaAIR también ofrece el modo y el nivel de agua caliente sanitaria; su compat
 
 Los controles están habilitados con las protecciones del controlador. El firmware Web no incluye herramientas de desarrollo, adquisiciones técnicas avanzadas ni cambios temporales automáticos de K1.
 
-Instale las actualizaciones propuestas mediante la entidad **Firmware update** de Home Assistant. Conservan el modelo, el número de zonas, el Wi-Fi y la clave API. La actualización no comprueba las operaciones en curso; espere a que terminen los comandos y las adquisiciones antes de iniciarla. Para cambiar de modelo o de número de zonas, vuelva a utilizar el instalador Web.
+Las actualizaciones del firmware se ofrecen en Home Assistant.
 
 Consulte la [guía de uso](docs/usage.md) para los controles y datos cotidianos.
 
 ## Uso avanzado y desarrollo
 
-Para personalizar el dispositivo y acceder a funciones adicionales, incluidas experimentales, consulte la [instalación YAML](docs/installation.md). Las [opciones de configuración](docs/configuration.md) y el [catálogo de entidades](docs/entities.md) son la referencia técnica.
+Personalice el dispositivo y explore funciones adicionales, incluidas las experimentales, con las [opciones de configuración](docs/configuration.md) y el [catálogo de entidades](docs/entities.md).
 
 **[Discovery](docs/discovery.md)** permite observar datos USB de otros equipos Aldes sin transmisión de aplicación. Para contribuir al conocimiento del protocolo o al código, consulte el [análisis del protocolo](research/reports/README.md) y la [guía de desarrollo](docs/development.md).
 

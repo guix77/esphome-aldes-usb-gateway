@@ -12,57 +12,44 @@ a USB data cable. Check the
 before connecting it. T.One AquaAIR is experimental; cooling and zones K4–K6
 have not received the same hardware validation as the reference AIR installation.
 
-For a **new installation**, flash through the board's **COM / USB-UART** port
-with the PAC disconnected. For the first connection to a T.One AIR or AquaAIR,
-**switch off the PAC's
-electrical supply and wait five minutes**. Disconnect the board from the computer,
-connect its USB/OTG port to the PAC while the PAC remains powered off, then restore
-PAC power. Wait for fresh readings before issuing commands. This is currently the
-only known procedure that ensures a correct initial state of the PAC's USB host.
-Adopting an already connected gateway does not require this procedure: leave the
-PAC powered on and the gateway connected for adoption and network updates. Do not
-combine power supplies without checking the wiring.
-
 ## Web installation
 
-The Web installer provides standard AIR and AquaAIR firmware for 1–6 configured
-thermostats. It does not automatically detect the model or the number of zones.
-You need Chrome or Edge on a computer and Home Assistant **2026.11 or newer**;
-ESPHome Device Builder and the command line are not required.
+Use the [Web installer](https://guix77.github.io/esphome-aldes-usb-gateway/)
+for the standard installation procedure, prerequisites, first PAC connection and
+checks before using controls. It offers AIR and AquaAIR firmware for 1–6 configured
+thermostats; model and zone count are selected manually.
 
-1. Leave the PAC disconnected and connect the board's **COM / USB-UART** port to
-   the computer.
-2. Open the [Web installer](https://guix77.github.io/esphome-aldes-usb-gateway/),
-   select your model and configured thermostat count, and install the firmware.
-   Select zero only if you do not want zone entities.
-3. Enter your Wi-Fi credentials when prompted.
-4. Add the discovered ESPHome device in Home Assistant and let it provision the
-   individual API encryption key. Pair on a trusted local network: the first key
-   exchange protects against passive observation, not an active network attacker.
-5. Connect the board to the PAC using the five-minute procedure above. In Home
-   Assistant, open **Settings → Devices & services → ESPHome**, select the gateway
-   and check its diagnostic entities. **USB mounted** should indicate a connection
-   and **Data available** should indicate that data is being received. Check that
-   zone temperatures and other readings are fresh before using controls. If either
-   diagnostic remains off, see the [hardware guide](troubleshooting.md).
+The following information complements that procedure. For connection failures,
+see [troubleshooting](troubleshooting.md).
 
-The initial provisioning window lasts ten minutes; reset an unprovisioned board to
-reopen it. The device name includes a MAC suffix, allowing several gateways on
-the same network. Set Home Assistant's timezone to match the PAC's local clock.
-The Web firmware receives timezone rules from Home Assistant; it does not set the
-PAC clock. After changing the Home Assistant timezone, reload the ESPHome integration
-to send the new rules.
+### Provisioning and encryption
+
+Home Assistant provisions an individual API encryption key. Pair on a trusted
+local network: the first key exchange protects against passive observation, not
+an active network attacker. The initial provisioning window lasts ten minutes;
+reset an unprovisioned board to reopen it. The device name includes a MAC suffix,
+allowing several gateways on the same network.
+
+### Diagnostics and timezone
+
+In Home Assistant, open **Settings → Devices & services → ESPHome**, select the
+gateway and inspect its diagnostic entities. **USB mounted** indicates the USB
+connection; **Data available** indicates receipt of valid data. Neither alone
+establishes that zone controls are ready. Wait for fresh zone readings before
+issuing commands. See the [diagnostic checks](troubleshooting.md#start-with-the-device-status)
+for detailed interpretation and connection problems.
+
+Set Home Assistant's timezone to match the PAC's local clock. The Web firmware
+receives timezone rules from Home Assistant; it does not set the PAC clock.
+After changing the Home Assistant timezone, reload the ESPHome integration to
+send the new rules.
 
 ### Web firmware updates and recovery
 
-Install offered updates with the **Firmware update** entity in Home Assistant.
-Updates are initiated by the user and retain the selected model, zone count, Wi-Fi
-and API credentials.
-
-The updater does **not** check whether a PAC command, acquisition or K1 restoration
-is in progress. Start an update when no such operation is underway: a restart can
-leave its result uncertain. If interrupted, check the PAC's actual settings before
-making another request.
+The site's [update instructions](https://guix77.github.io/esphome-aldes-usb-gateway/)
+cover routine updates. If an update interrupts a command, acquisition or K1
+restoration, check the PAC's actual settings before making another request:
+a restart can leave the result uncertain.
 
 To change model or zone count, reinstall the appropriate Web variant. An erase or
 factory reset clears device credentials and may remove recovery data; do not erase
@@ -82,7 +69,8 @@ Builder and customize its configuration. The running firmware advertises the
 matching model-and-zone YAML from [firmware/](../firmware/). Adoption creates a
 configuration; it does not itself replace the running firmware.
 
-1. Make sure the gateway is online and available to ESPHome Device Builder.
+1. Make sure the gateway is online and available to ESPHome Device Builder. Leave
+   the PAC powered on and the gateway connected during adoption and network updates.
 2. In Device Builder, choose **Adopt** or **Take control** on the discovered
    gateway. Home Assistant and its Device Builder app can transfer the existing
    API key automatically. Review the generated YAML and confirm it contains the
@@ -200,10 +188,10 @@ supplies Wi-Fi and API credentials. It pins the published `v0.1.0` tag.
    Builder runs on another host without access to the board, choose a manual
    download, download the factory image and use ESPHome Web on the computer
    connected to the board. Follow the prompts to flash it.
-6. Connect the PAC using the five-minute procedure above. In Home Assistant, add
+6. Connect the PAC using the [five-minute shutdown and connection procedure](troubleshooting.md#usb-connections-and-power). In Home Assistant, add
    the discovered ESPHome device using the configured API key. Check **USB mounted**,
    **Data available** and fresh zone readings before using controls, as in the
-   [Web installation](#web-installation) checks.
+   [diagnostic checks](#diagnostics-and-timezone).
 
 With the CLI, put `my-device.yaml` and `secrets.yaml` in the same directory and
 use the actual serial port:

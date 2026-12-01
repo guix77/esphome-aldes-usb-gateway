@@ -21,20 +21,16 @@ See the [hardware validation record](research/validation/validation.md).
 
 ## Installation
 
-[Web installation guide](docs/installation.md#web-installation) · [Adopt into ESPHome](docs/installation.md#adoption-into-esphome) · [Install with ESPHome packages](docs/installation.md#esphome-packages-installation)
+### Web installation (recommended)
 
-For Web installation, use a computer with Chrome or Edge; ESPHome Device Builder and command-line tools are not required. Home Assistant 2026.11 or newer is required.
+Install the gateway directly from your browser, without ESPHome Device Builder or the command line.
 
-1. Leave the PAC disconnected from the board. Connect your computer to the recommended board’s **COM** port (USB/UART).
-2. Open the [Web installer](https://guix77.github.io/esphome-aldes-usb-gateway/), select AIR or AquaAIR and the number of configured thermostats.
-3. Click **Connect**, select the board’s serial port, then install the firmware.
-4. Enter your Wi-Fi network credentials in the installer.
-5. In Home Assistant, add the discovered ESPHome device. An individual encryption key is configured automatically; the timezone also comes from Home Assistant.
-6. For T.One AIR and AquaAIR, **switch off the PAC’s electrical supply and wait 5 minutes**. Disconnect the computer, connect the board’s **USB** port (native USB/OTG) to the PAC’s USB port with the data cable, then **restore power to the PAC**. Wait for connection and check temperatures before controlling the equipment.
+**[Open the Web installer](https://guix77.github.io/esphome-aldes-usb-gateway/)**
 
-This is currently the only known procedure that ensures a correct initial state of the PAC’s USB host. Subsequent firmware updates use OTA from Home Assistant; switching off the PAC and repeating this procedure are not necessary.
+### Installation and customization with ESPHome
 
-Do not combine power supplies without checking the wiring. See the [power precautions](docs/troubleshooting.md#usb-connections-and-power). For troubleshooting or reinstallation, see the [detailed Web guide](docs/installation.md#web-installation).
+- [Adopt a gateway installed from the Web](docs/installation.md#adoption-into-esphome)
+- [Install directly with ESPHome packages](docs/installation.md#esphome-packages-installation)
 
 ## Use and updates
 
@@ -44,13 +40,13 @@ AquaAIR also exposes domestic hot water mode and level; its support remains expe
 
 Controls are enabled with the controller’s safety checks. Web firmware includes no developer tools, advanced technical acquisitions or automatic temporary K1 changes.
 
-Install offered updates through the **Firmware update** entity in Home Assistant. They preserve model, zone count, Wi-Fi and API key. The updater does not check for an ongoing operation; wait until commands and acquisitions are complete before updating. To change model or zone count, use the Web installer again.
+Firmware updates are offered in Home Assistant.
 
 See the [usage guide](docs/usage.md) for daily controls and readings.
 
 ## Advanced use and development
 
-For device customisation and additional features, including experimental features, see [YAML installation](docs/installation.md). [Configuration options](docs/configuration.md) and the [entity catalogue](docs/entities.md) provide the technical reference.
+Customize your device and explore additional features, including experimental ones, with the [configuration options](docs/configuration.md) and [entity catalogue](docs/entities.md).
 
 **[Discovery](docs/discovery.md)** observes raw USB data from other Aldes equipment without application transmission. To contribute protocol knowledge or code, see [protocol analysis](research/reports/README.md) and the [development guide](docs/development.md).
 
