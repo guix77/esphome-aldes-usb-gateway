@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #pragma once
 #include "protocol.h"
+#include "esphome/components/datetime/datetime_entity.h"
 #include "esphome/components/time/real_time_clock.h"
 #include "usb_transport.h"
 #include "esphome/core/component.h"
@@ -56,6 +57,25 @@ class RecoverySwitch : public switch_::Switch {
   void set_parent(AldesUSB *parent) { parent_ = parent; }
  protected:
   void write_state(bool state) override;
+  AldesUSB *parent_{nullptr};
+};
+class VacationDateTime : public datetime::DateTimeEntity {
+ public:
+  VacationDateTime() {year_=month_=day_=hour_=minute_=second_=0;}
+  void set_parent(AldesUSB *p) { parent_=p; }
+  void observed(uint32_t raw);
+  bool prepared(uint32_t &raw) const;
+  void discard() { dirty_=false; }
+ protected:
+  void control(const datetime::DateTimeCall &call) override;
+  AldesUSB *parent_{nullptr};
+  bool dirty_{false};
+};
+class VacationProgramButton : public button::Button {
+ public:
+  void set_parent(AldesUSB *p) { parent_=p; }
+ protected:
+  void press_action() override;
   AldesUSB *parent_{nullptr};
 };
 class VacationClearButton : public button::Button {
@@ -131,7 +151,9 @@ class AldesUSB : public Component {
   void set_unknown_75_76(ObservedSensor *sensor) { unknown_75_76_ = sensor; }
   void set_unknown_83(ObservedSensor *sensor) { unknown_83_ = sensor; }
   void set_vacation_departure(ObservedTextSensor *ent) { vacation_departure_ = ent; }
+  void set_vacation_departure_draft(VacationDateTime *ent) { vacation_departure_draft_ = ent; }
   void set_vacation_return(ObservedTextSensor *ent) { vacation_return_ = ent; }
+  void set_vacation_return_draft(VacationDateTime *ent) { vacation_return_draft_ = ent; }
   void set_diagnostic_sensor(uint8_t i, sensor::Sensor *ent) { diagnostic_sensors_[i] = ent; }
   void set_diagnostic_text(uint8_t i, text_sensor::TextSensor *ent) { diagnostic_text_[i] = ent; }
   void set_diagnostic_binary(uint8_t i, binary_sensor::BinarySensor *ent) { diagnostic_binary_[i] = ent; }
@@ -139,6 +161,8 @@ class AldesUSB : public Component {
   void request_zone_mode(uint8_t zone, climate::ClimateMode mode);
   void request_mode(bool ecs, uint8_t mode);
   void request_vacation_clear();
+  void request_vacation_program();
+  bool vacation_editable() const;
   enum class AckOrigin : uint8_t { MANUAL, CONTROLLER };
   bool request_ack(uint8_t page, AckOrigin origin = AckOrigin::MANUAL);
  protected:
@@ -190,7 +214,9 @@ class AldesUSB : public Component {
   std::array<ObservedSensor *, 8> unknown_words_{};
   ObservedSensor *unknown_75_76_{nullptr};
   ObservedSensor *unknown_83_{nullptr};
-  ObservedTextSensor *vacation_departure_{nullptr}, *vacation_return_{nullptr}, *pac_clock_{nullptr};
+  VacationDateTime *vacation_departure_draft_{nullptr}, *vacation_return_draft_{nullptr};
+  ObservedTextSensor *vacation_departure_{nullptr}, *vacation_return_{nullptr};
+  ObservedTextSensor *pac_clock_{nullptr};
   time::RealTimeClock *time_source_{nullptr};
   protocol::Framer framer_{};
   protocol::Session session_{};

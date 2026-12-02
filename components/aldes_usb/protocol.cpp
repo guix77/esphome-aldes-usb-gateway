@@ -170,6 +170,21 @@ Command vacation_clear_command() {
   std::fill(out.frame.bytes.begin() + 5, out.frame.bytes.begin() + 13, 0);
   seal(out.frame.bytes.data(), out.frame.size); return out;
 }
+bool encode_fat_datetime(const FatDateTime &d, uint32_t &out) {
+  if(d.year<1980 || d.year>2107 || d.second%2) return false;
+  out=(uint32_t(d.year-1980)<<25)|(uint32_t(d.month)<<21)|(uint32_t(d.day)<<16)|
+      (uint32_t(d.hour)<<11)|(uint32_t(d.minute)<<5)|(d.second/2);
+  FatDateTime checked{};
+  return decode_fat_datetime(out,checked) && checked.year==d.year && checked.month==d.month &&
+      checked.day==d.day && checked.hour==d.hour && checked.minute==d.minute && checked.second==d.second;
+}
+bool vacation_command(uint32_t departure,uint32_t return_date,Command &out) {
+  FatDateTime d{},r{};
+  if(!decode_fat_datetime(departure,d) || !decode_fat_datetime(return_date,r) || departure>=return_date) return false;
+  out=blank(CommandKind::VACATION_SET);out.departure=departure;out.return_date=return_date;
+  for(unsigned i=0;i<4;i++){out.frame.bytes[5+i]=departure>>(8*i);out.frame.bytes[9+i]=return_date>>(8*i);}
+  seal(out.frame.bytes.data(),out.frame.size);return true;
+}
 bool recovery_command(uint8_t page, Command &out) {
   switch (page) { case 0x20: case 0x25: case 0x26: case 0x27: case 0x28: break; default: return false; }
   out = {}; out.kind = CommandKind::RECOVERY; out.value = page; out.frame.size = 8;
@@ -182,6 +197,7 @@ bool matches(const Command &c, const Report21 &r) {
     case CommandKind::AIR: return r.air == c.value;
     case CommandKind::ECS: return r.ecs == c.value;
     case CommandKind::VACATION_CLEAR: return r.departure == 0 && r.return_date == 0;
+    case CommandKind::VACATION_SET: return r.departure==c.departure && r.return_date==c.return_date;
     default: return false;
   }
 }

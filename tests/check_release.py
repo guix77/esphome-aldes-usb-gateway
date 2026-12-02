@@ -146,7 +146,7 @@ for key_node, value in zip(root_schema.keys, root_schema.values):
     calls = [n for n in ast.walk(value) if isinstance(n, ast.Call)]
     if any((isinstance(n.func, ast.Attribute) and n.func.attr.endswith("_schema")
             and isinstance(n.func.value, ast.Name)
-            and n.func.value.id in ("climate", "sensor", "select", "text_sensor", "button", "binary_sensor"))
+            and n.func.value.id in ("climate", "sensor", "select", "text_sensor", "button", "binary_sensor", "datetime"))
            or (isinstance(n.func, ast.Name) and n.func.id == "debug_button_schema")
            for n in calls):
         entities.add(key)

@@ -18,6 +18,12 @@ aldes_usb:
     name: Vacation departure
   vacation_return:
     name: Vacation return
+  vacation_departure_draft:
+    name: Vacation departure draft
+  vacation_return_draft:
+    name: Vacation return draft
+  program_vacation:
+    name: Program vacation
   clear_vacation:
     name: Clear vacation
   diagnostics:

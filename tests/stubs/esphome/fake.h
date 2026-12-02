@@ -68,6 +68,7 @@ class EntityBase {
 };
 class ControllerRegistry {
  public:
+  template<typename T>static void notify_datetime_update(T*){}
   template<typename T>static void notify_climate_update(T*){}
   template<typename T>static void notify_select_update(T*){}
   template<typename T>static void notify_sensor_update(T*){}

@@ -368,7 +368,20 @@ static void test_captured_energy_acquisition() {
  parser.feed_packet(energy_interrupted_1,64,200);auto live=report();feed(parser,live,201);
  assert(frames.size()==2 && frames.back().opcode()==0x21 && parser.resynchronized_frames==2 && parser.invalid==0);
 }
+static void test_vacation_programming() {
+ uint32_t d,r;Command c;FatDateTime date{2028,2,29,11,9,0};
+ assert(encode_fat_datetime(date,d));date.day=30;assert(!encode_fat_datetime(date,r));
+ date={2029,1,1,12,10,0};assert(encode_fat_datetime(date,r));
+ assert(vacation_command(d,r,c));auto neutral=vacation_clear_command();
+ for(unsigned i=0;i<87;i++)if(i<5 || i>12)assert(c.frame.bytes[i]==neutral.frame.bytes[i]);
+ uint8_t sum=0;for(unsigned i=0;i<88;i++)sum+=c.frame.bytes[i];assert(sum==0);
+ Report21 report{};report.departure=d;report.return_date=r;assert(matches(c,report));
+ report.return_date++;assert(!matches(c,report));
+ assert(!vacation_command(r,d,c) && !vacation_command(0,r,c));
+ date.second=1;assert(!encode_fat_datetime(date,d));date.second=0;date.year=2108;assert(!encode_fat_datetime(date,d));
+}
 int main(int argc,char **argv) {
+  test_vacation_programming();
  test_initial_enumeration_and_recovery();
  test_navigation_write_readiness();
  test_schedule_format();

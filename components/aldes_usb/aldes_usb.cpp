@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "aldes_usb.h"
+#include <ctime>
 #include "secondary.h"
 #include "usb_diagnostics.h"
 #include "schedule_format.h"
@@ -32,7 +33,7 @@ void AldesUSB::command_message_(const Command &command, const char *message) {
   if (command.kind == CommandKind::SETPOINT) std::snprintf(label,sizeof(label),"Thermostat K%u",unsigned(command.zone+1));
   else if (command.kind == CommandKind::AIR) std::snprintf(label,sizeof(label),"Air mode");
   else if (command.kind == CommandKind::ECS) std::snprintf(label,sizeof(label),"Hot water mode");
-  else if (command.kind == CommandKind::VACATION_CLEAR) std::snprintf(label,sizeof(label),"Vacation");
+  else if (command.kind == CommandKind::VACATION_CLEAR || command.kind == CommandKind::VACATION_SET) std::snprintf(label,sizeof(label),"Vacation");
   else std::snprintf(label,sizeof(label),"Request");
   recovering_message_ = false;
   user_message(std::string(label) + ": " + message);
@@ -46,6 +47,15 @@ void AldesUSB::unavailable_message_(const Command &command) {
 }
 void AldesUSB::update_transaction_message_(CommandStatus previous) {
   if (session_.status == previous) return;
+  if(!session_.pending() && (session_.command().kind==CommandKind::VACATION_SET || session_.command().kind==CommandKind::VACATION_CLEAR)) {
+    if(vacation_departure_draft_) {vacation_departure_draft_->discard();vacation_departure_draft_->observed(session_.report.departure);}
+    if(vacation_return_draft_) {vacation_return_draft_->discard();vacation_return_draft_->observed(session_.report.return_date);}
+  }
+  if(session_.status==CommandStatus::CONFIRMED && session_.command().kind==CommandKind::VACATION_SET) {
+    const auto &b=session_.command().baseline;
+    if(b.setpoints!=session_.report.setpoints || b.air!=session_.report.air || b.ecs!=session_.report.ecs)
+      ESP_LOGW(TAG,"Vacation dates confirmed; other settings differ from submission snapshot; check PAC and external changes");
+  }
   if (session_.status == CommandStatus::CONFIRMED) command_message_(session_.command(), "Change confirmed.");
   else if (session_.status == CommandStatus::UNCONFIRMED) command_message_(session_.command(), "Sent but not confirmed. Check settings before retrying.");
   else if (session_.status == CommandStatus::DELIVERY_UNKNOWN) command_message_(session_.command(), "Delivery uncertain. Check settings before retrying.");
@@ -184,6 +194,7 @@ void ModeSelect::invalidate() {
 #endif
 }
 void RecoverySwitch::write_state(bool state) { parent_->set_automatic_recovery(state); publish_state(state); }
+void VacationProgramButton::press_action() { parent_->request_vacation_program(); }
 void VacationClearButton::press_action() { parent_->request_vacation_clear(); }
 void PongButton::press_action() { parent_->user_message(parent_->request_ack(0x4A) ? "Connection check requested." : "Connection check: Not sent. Wait and try again."); }
 void AckButton::press_action() { parent_->user_message(parent_->request_ack(page_) ? "Diagnostic request accepted." : "Diagnostic request: Not sent. Wait and try again."); }
@@ -910,6 +921,60 @@ void AldesUSB::request_mode(bool ecs, uint8_t mode) {
   request_(command);
 }
 void AldesUSB::request_vacation_clear() { request_(vacation_clear_command()); }
+bool AldesUSB::vacation_editable() const {
+  return !session_.pending() && !ack_active_ && !manual_tx_pending_ && !acquisition_phase_ && !return_journal_.phase;
+}
+static bool vacation_local_time(uint32_t raw,time_t &epoch) {
+  FatDateTime d{};if(!decode_fat_datetime(raw,d)) return false;
+  unsigned matches=0;
+  for(int dst : {0,1}) {
+    std::tm t{};t.tm_year=d.year-1900;t.tm_mon=d.month-1;t.tm_mday=d.day;
+    t.tm_hour=d.hour;t.tm_min=d.minute;t.tm_sec=d.second;t.tm_isdst=dst;
+    auto v=std::mktime(&t);auto check=*std::localtime(&v);
+    if(check.tm_year==d.year-1900 && check.tm_mon==d.month-1 && check.tm_mday==d.day &&
+       check.tm_hour==d.hour && check.tm_min==d.minute && check.tm_sec==d.second && check.tm_isdst==dst) {epoch=v;matches++;}
+  }
+  return matches==1;
+}
+void VacationDateTime::observed(uint32_t raw) {
+  if(dirty_) return;
+  FatDateTime d{};
+  if(!decode_fat_datetime(raw,d)) {if(!has_state()) return;
+    year_=month_=day_=0;publish_state();
+#ifdef USE_CONTROLLER_REGISTRY
+    ControllerRegistry::notify_datetime_update(this);
+#endif
+    return;}
+  if(has_state() && year_==d.year && month_==d.month && day_==d.day && hour_==d.hour && minute_==d.minute && second_==d.second) return;
+  year_=d.year;month_=d.month;day_=d.day;hour_=d.hour;minute_=d.minute;second_=d.second;publish_state();
+}
+bool VacationDateTime::prepared(uint32_t &raw) const {
+  return has_state() && encode_fat_datetime({year_,month_,day_,hour_,minute_,second_},raw);
+}
+void VacationDateTime::control(const datetime::DateTimeCall &c) {
+  if(!parent_->vacation_editable()) {parent_->user_message("Vacation: Another operation is in progress.");return;}
+  FatDateTime d{c.get_year().value_or(year_),c.get_month().value_or(month_),c.get_day().value_or(day_),
+      c.get_hour().value_or(hour_),c.get_minute().value_or(minute_),c.get_second().value_or(second_)};
+  uint32_t raw;time_t epoch;
+  if(!encode_fat_datetime(d,raw) || !vacation_local_time(raw,epoch)) {
+    parent_->user_message("Vacation: Invalid or ambiguous local date; use even seconds.");return;
+  }
+  dirty_=false;observed(raw);dirty_=true;
+  parent_->user_message("Vacation dates prepared. Press Program vacation to send both dates.");
+}
+void AldesUSB::request_vacation_program() {
+  uint32_t departure,ret;time_t d,r,clock;Command command;
+  if(!vacation_departure_draft_ || !vacation_return_draft_ || !vacation_editable() || !writes_available_(now_ms()) ||
+      !time_source_ || !time_source_->now().is_valid() ||
+      !vacation_departure_draft_->prepared(departure) || !vacation_return_draft_->prepared(ret) ||
+      !vacation_local_time(departure,d) || !vacation_local_time(ret,r) ||
+      !vacation_local_time(session_.report.clock,clock) || d<=clock || d<=time_source_->now().timestamp || r<=d ||
+      !vacation_command(departure,ret,command)) {
+    user_message("Vacation: Not sent. Check both dates, future departure and connection.");return;
+  }
+  command.baseline=session_.report;
+  request_(command);
+}
 bool AldesUSB::writes_available_(uint32_t now) const {
   return persistence_ok_ && !shutting_down_ &&
       !restart_waiting_ && usb::mounted() &&
@@ -1000,6 +1065,7 @@ void AldesUSB::publish_(uint32_t now) {
   }
   publish_timestamp_(pac_clock_, r != nullptr ? r->clock : 0);
   if(r) {publish_timestamp_(vacation_departure_,r->departure);publish_timestamp_(vacation_return_,r->return_date);}
+  if(r) {if(vacation_departure_draft_) vacation_departure_draft_->observed(r->departure);if(vacation_return_draft_) vacation_return_draft_->observed(r->return_date);}
   // The last real value is published once on termination, then normal freshness
   // rules resume. Retained observations do not make the protocol available.
   if (!session_.pending()) control_display_.active = false;

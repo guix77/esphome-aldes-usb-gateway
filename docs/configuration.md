@@ -158,7 +158,7 @@ overridden under `aldes_usb:` in your personal YAML.
 | `energy_poll_interval` | `0s`; zero or at least `15min` | Periodic energy acquisition; T.One packages use `1h`. |
 | `fallback_temperature_limits.heating_min` / `heating_max` | `16` / `24` °C | Local heating limits used when higher-priority limits are unavailable. |
 | `fallback_temperature_limits.cooling_min` / `cooling_max` | `22` / `31` °C | Local cooling limits used when higher-priority limits are unavailable. |
-| `time_id` | Absent | ESPHome time source required by clock and vacation timestamp entities. |
+| `time_id` | Absent | ESPHome time source and PAC timezone required by the clock and editable vacation datetime entities. |
 | `zones` | `[]` | Zone definitions; project variants supply them through `configured_zones`. |
 | `secondary` | `{}` | Optional energy, cost and developer measurements. |
 | `diagnostics` | `{}` | Optional operational and developer diagnostics. |
@@ -188,3 +188,15 @@ instead set the Home Assistant time source's timezone explicitly from
 `pac_timezone`. In both cases the timezone must match the PAC's local clock; the
 gateway does not set that clock. See [installation](installation.md#web-installation)
 for the Home Assistant timezone procedure.
+
+## Vacation period
+
+`vacation_departure` and `vacation_return` remain read-only PAC timestamp sensors.
+`vacation_departure_draft` and `vacation_return_draft` are editable datetime entities;
+`program_vacation` is a Configuration button. Both dates are prepared in RAM and
+are sent together only by **Program vacation**. `clear_vacation` remains available.
+Use the configured PAC timezone, valid dates in 1980–2107 and even seconds.
+A new period requires a future departure and a later return. Ambiguous and
+nonexistent DST times are rejected. Only a post-delivery matching report confirms
+the write. Historical sensors retain their original identities and behavior. Drafts are separate entities. AIR hardware readback is
+validated; AquaAIR still needs hardware validation.

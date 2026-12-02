@@ -1084,8 +1084,40 @@ static void test_recovery_switch_runtime() {
  }
  clean();
 }
+static void test_vacation_atomic_transaction() {
+ struct Date : VacationDateTime {using VacationDateTime::control;};
+ clean(); {
+  Fixture f;Date departure,ret;ObservedTextSensor actual_departure,actual_return;esphome::time::RealTimeClock source;
+  f.gateway.set_vacation_departure(&actual_departure);f.gateway.set_vacation_return(&actual_return);
+  departure.set_parent(&f.gateway);ret.set_parent(&f.gateway);
+  f.gateway.set_vacation_departure_draft(&departure);f.gateway.set_vacation_return_draft(&ret);f.gateway.set_time_source(&source);
+  auto before=frame(0x21,0);auto clock=fat(2026,12,2,12,0,0);
+  for(unsigned i=0;i<4;i++)before.bytes[77+i]=clock>>(8*i);seal(before.bytes.data(),before.size);
+  receive(f.gateway,before,100);receive(f.gateway,before,20100);receive(f.gateway,before,40100);
+  setenv("TZ","CET-1CEST,M3.5.0,M10.5.0/3",1);tzset();
+  departure.control({2026,12,26,11,9,0});assert(!fake_deferred);
+  f.gateway.request_vacation_program();assert(!fake_deferred);
+  ret.control({2026,12,29,12,10,0});assert(!fake_deferred);
+  assert(!actual_departure.has_state() && !actual_return.has_state());
+  f.gateway.request_vacation_program();assert(fake_deferred);deferred();
+  auto tx=fake_transfers.back();assert(tx.size==88 && tx.buffer[13]==0xff);
+  auto after=before;
+  for(unsigned i=5;i<13;i++)after.bytes[i]=tx.buffer[i];seal(after.bytes.data(),after.size);
+  receive(f.gateway,after,40200);assert(f.gateway.session().pending());
+  driver->xfer_cb(0,0x81,0,88);time_at(40300);f.gateway.loop();
+  auto wrong=after;wrong.bytes[5]^=2;seal(wrong.bytes.data(),wrong.size);
+  receive(f.gateway,wrong,40400);assert(f.gateway.session().pending());
+  receive(f.gateway,after,40500);assert(f.gateway.session().status==CommandStatus::CONFIRMED);
+  assert(f.gateway.session().report.setpoints[0]==0 && departure.day==26 && ret.day==29);
+  time_at(42000);f.gateway.loop();assert(actual_departure.has_state() && actual_return.has_state());
+  const auto count=in_count();ret.control({2027,3,28,2,30,0});assert(ret.month==12 && in_count()==count);
+  ret.control({2027,10,31,2,30,0});assert(ret.month==12 && in_count()==count);
+  setenv("TZ","UTC0",1);tzset();
+ }
+}
 int main(){
  uint8_t n;driver=usbd_app_driver_get_cb(&n);
+ test_vacation_atomic_transaction();
  test_recovery_switch_runtime();
  test_logging_modes();
  test_acquisition_admission_messages();

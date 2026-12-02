@@ -128,7 +128,7 @@ are controlled by Home Assistant; the gateway does not delete that history.
 PAC. They are read-only and can retain the last observed values during a connection
 interruption. Use **Clear vacation** only when you want to clear both dates on the
 PAC. It is a command subject to the same availability and confirmation rules as
-other settings. Creating or editing vacation dates is not supported by the gateway.
+other settings. Edit **Vacation departure draft** and **Vacation return draft**, then press **Program vacation** to send both dates atomically. The fields show prepared dates until submission, not a confirmed PAC change. **Last message** and **Last command result** distinguish preparation, delivery and readback confirmation. Drafts are RAM-only; restart discards them. Failure resynchronizes the fields from the latest PAC observation. Use even seconds (FAT resolution: two seconds); ambiguous or nonexistent local times are rejected. Departure must be in the future, return after departure. The configured ESPHome timezone must match the PAC. The historical read-only sensors keep their identities and only reflect PAC reports. Draft values never update them. AIR write readback is hardware validated; AquaAIR still requires hardware validation.
 
 **Device clock** shows the PAC's reported clock; it does not set or synchronize
 it. The configured timezone must match the PAC's local clock for clock and vacation

@@ -51,6 +51,9 @@ AquaAIR and K4–K6 remain experimental even if an entity is enabled by default.
 | `pac_clock` <!-- entity: pac_clock --> | PAC local clock as UTC ISO8601 timestamp | Standard + developer; Diagnostic; yes | P21; requires time_id and a valid time source/timezone; invalid or nonexistent local dates are unavailable. Read-only. |
 | `vacation_departure` <!-- entity: vacation_departure --> | Vacation departure as UTC timestamp | Standard + developer; none; yes | Retained; zero or invalid field clears it. Requires time_id and a valid time source. |
 | `vacation_return` <!-- entity: vacation_return --> | Vacation return as UTC timestamp | Standard + developer; none; yes | Retained independently of departure; zero or invalid field clears it. Requires time_id and a valid time source. |
+| `vacation_departure_draft` <!-- entity: vacation_departure_draft --> | Prepared departure datetime | Standard + developer; Configuration; yes | Local draft only; Program vacation sends both dates. |
+| `vacation_return_draft` <!-- entity: vacation_return_draft --> | Prepared return datetime | Standard + developer; Configuration; yes | Local draft only; Program vacation sends both dates. |
+| `program_vacation` <!-- entity: program_vacation --> | Program both prepared dates atomically | Standard + developer; Configuration; yes | Fresh write-ready P21, valid future period, local timezone, matching post-delivery readback; no replay. |
 | `clear_vacation` <!-- entity: clear_vacation --> | Clear both vacation dates | Standard + developer; Configuration; yes | Fresh write-ready P21 and idle/healthy persistence; one send, matching post-delivery readback, no replay. |
 | `last_message` <!-- entity: last_message --> | Connection, request, refusal and result feedback | Standard + developer; Diagnostic; yes | Retained until the next relevant event; not live telemetry. No NVS. |
 

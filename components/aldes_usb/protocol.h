@@ -62,18 +62,22 @@ bool decode21(const Frame &frame, Report21 &out);
 struct FatDateTime { uint16_t year; uint8_t month, day, hour, minute, second; };
 bool decode_fat_datetime(uint32_t raw, FatDateTime &out);
 
-enum class CommandKind : uint8_t { SETPOINT, AIR, ECS, VACATION_CLEAR, RECOVERY };
+enum class CommandKind : uint8_t { SETPOINT, AIR, ECS, VACATION_CLEAR, VACATION_SET, RECOVERY };
 struct Command {
   CommandKind kind{CommandKind::SETPOINT};
   uint8_t zone{0};  // zero-based
   uint16_t value{0};
   Frame frame{};
+  uint32_t departure{0}, return_date{0};
+  Report21 baseline{};
 };
 bool setpoint_command(uint8_t zone, float temperature, Command &out, float minimum = 16, float maximum = 30);
 bool zone_off_command(uint8_t zone, Command &out);
 bool air_command(uint8_t mode, Command &out);
 bool ecs_command(uint8_t mode, Command &out);
 Command vacation_clear_command();
+bool vacation_command(uint32_t departure, uint32_t return_date, Command &out);
+bool encode_fat_datetime(const FatDateTime &date, uint32_t &out);
 bool recovery_command(uint8_t page, Command &out);
 bool matches(const Command &command, const Report21 &report);
 

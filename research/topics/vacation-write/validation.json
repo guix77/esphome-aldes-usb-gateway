@@ -1,0 +1,17 @@
+{
+  "evidence_type": "owner_report_not_raw_capture",
+  "model": "T.One AIR",
+  "zones": 3,
+  "test_payload_hex": "20 59 9A 5D 40 61 9D 5D",
+  "offsets": [
+    5,
+    12
+  ],
+  "usb_delivery_ms": 16019,
+  "post_delivery_readback_ms": 140,
+  "result": "confirmed_by_readback",
+  "raw_setpoints_unchanged": true,
+  "air_mode_unchanged": true,
+  "terminal_status": "ready",
+  "raw_original_available": false
+}

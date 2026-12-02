@@ -2,11 +2,11 @@
 import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome import final_validate as fv, pins
-from esphome.components import esp32, climate, select, sensor, binary_sensor, text_sensor, button, switch, time
+from esphome.components import esp32, climate, select, sensor, binary_sensor, text_sensor, button, switch, time, datetime
 from esphome.const import CONF_ID
 
 DEPENDENCIES = ["esp32"]
-AUTO_LOAD = ["climate", "select", "sensor", "binary_sensor", "text_sensor", "button", "switch", "time"]
+AUTO_LOAD = ["climate", "select", "sensor", "binary_sensor", "text_sensor", "button", "switch", "time", "datetime"]
 CONFLICTS_WITH = ["tinyusb", "usb_cdc_acm", "usb_host", "tinyusb_keyboard"]
 MULTI_CONF = False
 ns = cg.esphome_ns.namespace("aldes_usb")
@@ -18,11 +18,13 @@ TFlowTextSensor = ns.class_("TFlowTextSensor", text_sensor.TextSensor)
 ZoneClimate = ns.class_("ZoneClimate", climate.Climate)
 ModeSelect = ns.class_("ModeSelect", select.Select)
 VacationClearButton = ns.class_("VacationClearButton", button.Button)
+VacationProgramButton = ns.class_("VacationProgramButton", button.Button)
 PongButton = ns.class_("PongButton", button.Button)
 AckButton = ns.class_("AckButton", button.Button)
 RecoverySwitch = ns.class_("RecoverySwitch", switch.Switch)
 AcquisitionButton = ns.class_("AcquisitionButton", button.Button)
 ObservedSensor = ns.class_("ObservedSensor", sensor.Sensor)
+VacationDateTime = ns.class_("VacationDateTime", datetime.DateTimeEntity)
 ObservedTextSensor = ns.class_("ObservedTextSensor", text_sensor.TextSensor)
 
 AIR_MODES = ["Off", "Heating comfort", "Heating eco", "Heating program A", "Heating program B",
@@ -55,7 +57,7 @@ def validate_zones(config):
     zones = [z["zone"] for z in config.get("zones", [])]
     if len(zones) != len(set(zones)):
         raise cv.Invalid("Each zone K1-K6 may be configured only once")
-    if any(key in config for key in ("pac_clock", "vacation_departure", "vacation_return")) and "time_id" not in config:
+    if any(key in config for key in ("pac_clock", "vacation_departure", "vacation_return", "vacation_departure_draft", "vacation_return_draft")) and "time_id" not in config:
         raise cv.Invalid("Timestamp entities require time_id referencing a standard ESPHome time component with the PAC timezone")
     interval = config.get("energy_poll_interval")
     if interval is not None and 0 < interval.total_milliseconds < 900000:
@@ -172,8 +174,11 @@ TONE_SCHEMA = cv.All(default_diagnostics, cv.Schema({
     cv.Optional("time_id"): cv.use_id(time.RealTimeClock),
     cv.Optional("pac_clock"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp", entity_category="diagnostic"),
     cv.Optional("vacation_departure"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp"),
+    cv.Optional("vacation_departure_draft"): datetime.datetime_schema(VacationDateTime).extend({cv.Optional("entity_category", default="config"): cv.entity_category}),
     cv.Optional("vacation_return"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp"),
+    cv.Optional("vacation_return_draft"): datetime.datetime_schema(VacationDateTime).extend({cv.Optional("entity_category", default="config"): cv.entity_category}),
     **{cv.Optional(f"ack_{p:02x}"): debug_button_schema(AckButton, icon="mdi:flask") for p in range(0x20, 0x29)},
+    cv.Optional("program_vacation"): button.button_schema(VacationProgramButton, entity_category="config"),
     cv.Optional("pong_13"): debug_button_schema(PongButton, icon="mdi:flask"),
     cv.Optional("clear_vacation"): button.button_schema(VacationClearButton, entity_category="config"),
     cv.Optional("diagnostics", default={}): cv.Schema({
@@ -313,6 +318,8 @@ def final_validate(config):
 FINAL_VALIDATE_SCHEMA = final_validate
 
 async def to_code(config):
+    # The shared adapter is compiled even when this profile exposes no dates.
+    cg.add_define("USE_DATETIME_DATETIME")
     if config["profile"] == "TFLOW":
         await tflow_to_code(config)
         return
@@ -361,6 +368,11 @@ async def to_code(config):
     for key in ("pac_clock", "vacation_departure", "vacation_return"):
         if key in config:
             cg.add(getattr(var, "set_" + key)(await text_sensor.new_text_sensor(config[key])))
+    for key in ("vacation_departure_draft", "vacation_return_draft"):
+        if key in config:
+            ent = await datetime.new_datetime(config[key]); cg.add(ent.set_parent(var)); cg.add(getattr(var,"set_"+key)(ent))
+    if "program_vacation" in config:
+        ent = await button.new_button(config["program_vacation"]); cg.add(ent.set_parent(var))
     if "clear_vacation" in config:
         ent = await button.new_button(config["clear_vacation"])
         cg.add(ent.set_parent(var))

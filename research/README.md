@@ -20,6 +20,10 @@ hypothesis. Do not treat repeated copies of one capture as independent evidence.
 - [Report transitions](topics/report-transitions/README.md): ACKs, transitions and report interruptions.
 - [USB enumeration](topics/usb-enumeration/README.md): host startup, experiments and recovery findings.
 
+- [Nine-byte frame](topics/frame-9/README.md): three negative AIR trials, sanitized evidence and archived patch.
+
+- [Vacation writing](topics/vacation-write/README.md): AIR readback validation and atomic date programming.
+
 ## Reports
 
 The [protocol research guide](reports/README.md) explains framing, settings,

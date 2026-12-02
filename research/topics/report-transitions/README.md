@@ -168,6 +168,17 @@ flowchart LR
 Dashed arrows do not assert causation. The graph omits unsuccessful or unknown
 paths; an absent arrow is not proof that a transition cannot occur.
 
+## Nine-byte candidate — investigation closed, 2 December 2026
+
+On our AIR, one USB-delivered `02 03 04 20 00 01 02 42 A2` per condition
+failed to return21: from24 (2,305 ms delivery) remained24; from Ping4A without
+Pong (4,321 ms) remained4A; after Pong13 returned24 (2,524 ms) remained24.
+Each observation lasted180 s after USB completion without another command.
+These are local gateway experiments, separate from official ConnectBox captures
+and the earlier Pico/AquaAIR trial. They invalidate the claimed return in those
+conditions, not every possible protocol role. See [full evidence, provenance and
+archived implementation](../frame-9/README.md). No runtime button remains.
+
 ## Cadence and latency
 
 | Observation | Evidence and interpretation |

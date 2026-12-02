@@ -108,3 +108,10 @@ were reconstructed byte-for-byte from six-word blocks transcribed from the owner
 original log, with recorded headers and trailing bytes. Lengths and original
 checksums were checked; the source log itself is not included. They are one
 observation sequence, not independent samples. See the [energy investigation](../topics/energy-history/README.md).
+
+## Nine-byte candidate, 2 December 2026
+
+Three negative AIR trials, their sanitized relative TX/RX chronology and the
+original-capture retention policy are archived in the
+[nine-byte investigation](../topics/frame-9/README.md). Original logs remain
+local; payload-zeroed extracts must not be used as evidence of field values.

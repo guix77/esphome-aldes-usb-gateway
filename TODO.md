@@ -22,6 +22,10 @@ completed checks stay in the [validation record](research/validation/validation.
 
 ### Report acquisition
 
+- Closed the nine-byte initialization candidate after three negative AIR trials.
+  Preserve [evidence and archived patch](research/topics/frame-9/README.md);
+  no further trials planned. The general neutral return from `0x24` remains open.
+
 - **Request different T.One reports and return to `0x21` without changing PAC
   settings.** Only `0x26` energy acquisition currently has a validated deterministic
   sequence on the reference AIR. Manual startup ACK observations are not a general
@@ -44,6 +48,12 @@ completed checks stay in the [validation record](research/validation/validation.
   verification; never presume T.One/T.Flow compatibility. See
   [T.Flow research](research/topics/tflow/README.md) and
   [equipment observations](research/validation/community-validation.md).
+
+### Vacation dates
+
+- AIR nonzero vacation writes validated by owner-reported readback; general
+  atomic programming added. Complete AquaAIR hardware validation. See
+  [vacation-write evidence](research/topics/vacation-write/README.md).
 
 ### Device clock
 

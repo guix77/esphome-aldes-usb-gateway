@@ -1,0 +1,197 @@
+diff --git a/components/aldes_usb/__init__.py b/components/aldes_usb/__init__.py
+index 9dd4e89..6474b88 100644
+--- a/components/aldes_usb/__init__.py
++++ b/components/aldes_usb/__init__.py
+@@ -18,6 +18,7 @@ TFlowTextSensor = ns.class_("TFlowTextSensor", text_sensor.TextSensor)
+ ZoneClimate = ns.class_("ZoneClimate", climate.Climate)
+ ModeSelect = ns.class_("ModeSelect", select.Select)
+ VacationClearButton = ns.class_("VacationClearButton", button.Button)
++ExperimentButton = ns.class_("ExperimentButton", button.Button)
+ PongButton = ns.class_("PongButton", button.Button)
+ AckButton = ns.class_("AckButton", button.Button)
+ RecoverySwitch = ns.class_("RecoverySwitch", switch.Switch)
+@@ -98,7 +99,7 @@ USER_DIAGNOSTIC_BINARY = {"usb_mounted", "data_available", "writes_available"}
+ UNKNOWN_WORDS = ['unknown_25_26', 'unknown_27_28', 'unknown_29_30', 'unknown_31_32', 'unknown_65_66', 'unknown_67_68', 'unknown_69_70', 'unknown_71_72']
+ DEVELOPER_ROOT = {*UNKNOWN_WORDS, *ACQUISITION_BUTTONS, "unknown_75_76", "unknown_83",
+     "temperature_limits_source", *("effective_" + k for k in LIMIT_KEYS),
+-    "recovery_switch", "pong_13",
++    "recovery_switch", "pong_13", "experiment_frame_9",
+     *(f"ack_{p:02x}" for p in range(0x20, 0x29))}
+ 
+ def diagnostic_disabled(schema):
+@@ -174,6 +175,7 @@ TONE_SCHEMA = cv.All(default_diagnostics, cv.Schema({
+     cv.Optional("vacation_departure"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp"),
+     cv.Optional("vacation_return"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp"),
+     **{cv.Optional(f"ack_{p:02x}"): debug_button_schema(AckButton, icon="mdi:flask") for p in range(0x20, 0x29)},
++    cv.Optional("experiment_frame_9"): debug_button_schema(ExperimentButton, icon="mdi:flask"),
+     cv.Optional("pong_13"): debug_button_schema(PongButton, icon="mdi:flask"),
+     cv.Optional("clear_vacation"): button.button_schema(VacationClearButton, entity_category="config"),
+     cv.Optional("diagnostics", default={}): cv.Schema({
+@@ -364,7 +366,7 @@ async def to_code(config):
+     if "clear_vacation" in config:
+         ent = await button.new_button(config["clear_vacation"])
+         cg.add(ent.set_parent(var))
+-    for key in ("pong_13",):
++    for key in ("pong_13", "experiment_frame_9"):
+         if not config["developer_mode"] or key not in config:
+             continue
+         ent = await button.new_button(config[key])
+diff --git a/components/aldes_usb/aldes_usb.cpp b/components/aldes_usb/aldes_usb.cpp
+index cd63d78..5e8cd5d 100644
+--- a/components/aldes_usb/aldes_usb.cpp
++++ b/components/aldes_usb/aldes_usb.cpp
+@@ -185,6 +185,7 @@ void ModeSelect::invalidate() {
+ }
+ void RecoverySwitch::write_state(bool state) { parent_->set_automatic_recovery(state); publish_state(state); }
+ void VacationClearButton::press_action() { parent_->request_vacation_clear(); }
++void ExperimentButton::press_action() { parent_->user_message(parent_->request_experiment() ? "Experimental frame submitted." : "Experimental frame refused."); }
+ void PongButton::press_action() { parent_->user_message(parent_->request_ack(0x4A) ? "Connection check requested." : "Connection check: Not sent. Wait and try again."); }
+ void AckButton::press_action() { parent_->user_message(parent_->request_ack(page_) ? "Diagnostic request accepted." : "Diagnostic request: Not sent. Wait and try again."); }
+ // NVS atomically commits the reservation before any recovery or USB restart.
+@@ -545,6 +546,22 @@ void AldesUSB::dump_config() {
+   ESP_LOGCONFIG(TAG, "  Zone temperatures use the PAC report unless an external sensor is configured");
+   ESP_LOGCONFIG(TAG, "  Detailed USB/raw tracing: %s", YESNO(detailed_logging_()));
+ }
++bool AldesUSB::request_experiment() {
++  const uint32_t now=now_ms();
++  if (!developer_mode_ || !persistence_ok_ || shutting_down_ || restart_waiting_ ||
++      acquisition_phase_ || return_journal_.phase || session_.pending() || ack_active_ || manual_tx_pending_ ||
++      !last_valid_ || (session_.active_page!=0x24 && session_.active_page!=0x4A) ||
++      (session_.active_page==0x4A && !ping_valid_) || now-last_valid_at_>protocol::FRESH_MS ||
++      !usb::mounted() || !usb::idle() || usb::pending_events() || usb::generation()!=transport_generation_ ||
++      (ack_used_ && now-ack_last_<5000)) return false;
++  static const uint8_t bytes[]={0x02,0x03,0x04,0x20,0x00,0x01,0x02,0x42,0xA2};
++  ack_active_=true; ack_delivered_=false; ack_page_=0x02; ack_at_=now; ack_last_=now; ack_used_=true;
++  manual_hold_=true; manual_tx_pending_=true; manual_tx_at_=now; session_.block_recovery();
++  ESP_LOGI(TAG,"Experimental frame submitted from report 0x%02X",session_.active_page);
++  log_frame_("Experimental TX",bytes,sizeof(bytes));
++  if (!usb::submit(bytes,sizeof(bytes))) { manual_tx_pending_=false; ack_active_=false; return false; }
++  return true;
++}
+ bool AldesUSB::request_ack(uint8_t page, AckOrigin origin) {
+   const bool controlled=origin==AckOrigin::CONTROLLER;
+   const uint32_t now=now_ms();
+@@ -640,7 +657,7 @@ void AldesUSB::on_frame_(const Frame &frame) {
+   ping_valid_ = frame.size == sizeof(ping) && std::memcmp(frame.bytes.data(),ping,sizeof(ping)) == 0;
+   last_valid_ = frame.opcode() != 0x21 || decode21(frame, checked);
+   if (last_valid_) last_valid_at_ = frame_at_;
+-  if (ack_active_ && ack_delivered_ && last_valid_) {
++  if (ack_active_ && ack_delivered_ && last_valid_ && ack_page_!=0x02) {
+     if(acquisition_phase_==TECHNICAL && requested_page_) acquisition_response_seen_=true;
+     ack_rx_page_=frame.opcode(); ack_active_=false;
+     ESP_LOGD(TAG,"ACK 0x%02X observed report 0x%02X after %lu ms",ack_page_,ack_rx_page_,(unsigned long)(frame_at_-ack_at_));
+@@ -778,8 +795,11 @@ void AldesUSB::loop() {
+         manual_tx_pending_ = false;
+         if (ack_active_) {
+           ack_delivered_ = true;
+-          ESP_LOGD(TAG, "ACK 0x%02X USB delivery confirmed after %lu ms", ack_page_,
+-                   (unsigned long) (event.at - ack_at_));
++          if (ack_page_==0x02) {
++            ESP_LOGI(TAG,"Experimental frame USB delivery confirmed after %lu ms; observing for 180 seconds", (unsigned long)(event.at-ack_at_));
++            ack_at_=event.at;
++          } else ESP_LOGD(TAG, "ACK 0x%02X USB delivery confirmed after %lu ms", ack_page_,
++                          (unsigned long) (event.at - ack_at_));
+         } else {
+           ESP_LOGI(TAG, "Manual page-control USB delivery confirmed; awaiting observation only");
+         }
+@@ -817,7 +837,7 @@ void AldesUSB::loop() {
+   if (manual_tx_pending_ && now - manual_tx_at_ >= protocol::TX_TIMEOUT_MS) {
+     manual_tx_pending_ = false; ack_active_=false; ESP_LOGE(TAG, "Manual page-control USB delivery timeout; no retry"); cancel_transport_(now);
+   }
+-  if (ack_active_ && now-ack_at_ >= 180000) { ack_active_=false; ESP_LOGW(TAG,"ACK timed out without complete result; no retry"); }
++  if (ack_active_ && (ack_page_!=0x02 || ack_delivered_) && now-ack_at_ >= 180000) { ack_active_=false; if (ack_page_==0x02) ESP_LOGI(TAG,"Experimental observation finished; no retry"); else ESP_LOGW(TAG,"ACK timed out without complete result; no retry"); }
+   if (session_.usb_timed_out(now)) { ESP_LOGW(TAG,"USB stop reason: pending TX deadline"); cancel_transport_(now); }
+ 
+   service_acquisition_(now);
+diff --git a/components/aldes_usb/aldes_usb.h b/components/aldes_usb/aldes_usb.h
+index 8e4c6e6..c2691fe 100644
+--- a/components/aldes_usb/aldes_usb.h
++++ b/components/aldes_usb/aldes_usb.h
+@@ -67,6 +67,14 @@ class VacationClearButton : public button::Button {
+ };
+ 
+ 
++class ExperimentButton : public button::Button {
++ public:
++  void set_parent(AldesUSB *p) { parent_ = p; }
++ protected:
++  void press_action() override;
++  AldesUSB *parent_{nullptr};
++};
++
+ class PongButton : public button::Button {
+  public:
+   void set_parent(AldesUSB *p) { parent_ = p; }
+@@ -140,6 +148,7 @@ class AldesUSB : public Component {
+   void request_mode(bool ecs, uint8_t mode);
+   void request_vacation_clear();
+   enum class AckOrigin : uint8_t { MANUAL, CONTROLLER };
++  bool request_experiment();
+   bool request_ack(uint8_t page, AckOrigin origin = AckOrigin::MANUAL);
+  protected:
+   void request_(const protocol::Command &command);
+diff --git a/docs/development.md b/docs/development.md
+index f65875b..7bd84ce 100644
+--- a/docs/development.md
++++ b/docs/development.md
+@@ -169,6 +169,9 @@ The package also provides individual diagnostic primitives:
+ |---|---|---|
+ | `ack_20` … `ack_28` | `Debug ACK 0x20` … `Debug ACK 0x28` | Submit one guarded ACK; it does not guarantee a particular next report. |
+ | `pong_13` | `Debug pong 0x13` | Respond once to the exact valid Ping `0x4A`. |
++| `experiment_frame_9` | `Debug test 9-byte frame` | Send the fixed experimental frame once from a fresh `0x24` or exact Ping `0x4A`, then observe for 180 seconds after USB delivery. |
++
++The experimental button sends `02 03 04 20 00 01 02 42 A2` unchanged. It blocks other operations during delivery and the observation window; a USB completion does not prove a PAC transition. An incomplete or failed delivery is not retried. Disable periodic energy acquisition and automatic recovery before the baseline, and preserve the complete timestamped raw log for comparison.
+ 
+ ACK and Pong actions are subject to freshness, serialization and timing guards.
+ They can change the active report and temporarily make normal controls unavailable.
+diff --git a/packages/tone-developer.yaml b/packages/tone-developer.yaml
+index dfc1a31..bd900d1 100644
+--- a/packages/tone-developer.yaml
++++ b/packages/tone-developer.yaml
+@@ -6,6 +6,8 @@ aldes_usb:
+     name: Automatic recovery
+   developer_mode: true
+   raw_logging: true
++  experiment_frame_9:
++    name: Debug test 9-byte frame
+   pong_13:
+     name: Debug pong 0x13
+   ack_20:
+diff --git a/tests/test_component.cpp b/tests/test_component.cpp
+index fe8f2e0..4f6d71e 100644
+--- a/tests/test_component.cpp
++++ b/tests/test_component.cpp
+@@ -383,6 +383,25 @@ static void test_direct23_and_ack() {
+   deferred(); assert(fake_transfers.back().buffer[4]==0x44 && fake_transfers.back().buffer[7]==0x9C);
+  }
+ }
++static void test_experimental_frame() {
++ for (uint8_t page : {uint8_t(0x24),uint8_t(0x4A)}) {
++  clean(); {
++   Fixture f(true); auto x=frame(page);
++   if(page==0x4A) {x.size=7;x.bytes[2]=7;x.bytes[5]=0xFE;seal(x.bytes.data(),7);}
++   receive(f.gateway,x,100); assert(f.gateway.request_experiment());
++   assert(!f.gateway.request_experiment()); deferred();
++   const uint8_t expected[]={2,3,4,0x20,0,1,2,0x42,0xA2};
++   assert(fake_transfers.back().size==9 && std::memcmp(fake_transfers.back().buffer,expected,9)==0);
++   time_at(10100); driver->xfer_cb(0,0x81,0,9); f.gateway.loop();
++   receive(f.gateway,frame(),10200); assert(!f.gateway.request_ack(0x21));
++   f.gateway.request_setpoint(0,24); assert(!fake_deferred);
++   time_at(190099);f.gateway.loop();assert(!f.gateway.request_ack(0x21));
++   time_at(190100);f.gateway.loop();receive(f.gateway,frame(),190200);assert(f.gateway.request_ack(0x21));
++  }
++ }
++ clean(); {Fixture f(false,false);receive(f.gateway,frame(0x24),100);assert(!f.gateway.request_experiment());}
++ clean(); {Fixture f;receive(f.gateway,frame(),100);assert(!f.gateway.request_experiment());}
++}
+ static void test_manual_pong() {
+  clean(); {
+   Fixture f(true); assert(!f.gateway.request_ack(0x4A));
+@@ -1102,6 +1121,7 @@ int main(){
+  test_ack_event_order_and_cancellation();
+  test_framing_after_confirmed_usb_delivery();
+  test_captured_write_readbacks();
++ test_experimental_frame();
+  test_manual_pong();
+  test_direct23_and_ack();
+ 
