@@ -1095,9 +1095,9 @@ static void test_vacation_atomic_transaction() {
   for(unsigned i=0;i<4;i++)before.bytes[77+i]=clock>>(8*i);seal(before.bytes.data(),before.size);
   receive(f.gateway,before,100);receive(f.gateway,before,20100);receive(f.gateway,before,40100);
   setenv("TZ","CET-1CEST,M3.5.0,M10.5.0/3",1);tzset();
-  departure.control({2026,12,26,11,9,0});assert(!fake_deferred);
+  departure.control({2026,12,26,10,0,37});assert(departure.second==0);assert(!fake_deferred);
   f.gateway.request_vacation_program();assert(!fake_deferred);
-  ret.control({2026,12,29,12,10,0});assert(!fake_deferred);
+  ret.control({2026,12,29,10,0,59});assert(ret.second==0);assert(!fake_deferred);
   assert(!actual_departure.has_state() && !actual_return.has_state());
   f.gateway.request_vacation_program();assert(fake_deferred);deferred();
   auto tx=fake_transfers.back();assert(tx.size==88 && tx.buffer[13]==0xff);

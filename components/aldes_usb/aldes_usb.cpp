@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "aldes_usb.h"
+#include "vacation_time.h"
 #include <ctime>
 #include "secondary.h"
 #include "usb_diagnostics.h"
@@ -926,15 +927,7 @@ bool AldesUSB::vacation_editable() const {
 }
 static bool vacation_local_time(uint32_t raw,time_t &epoch) {
   FatDateTime d{};if(!decode_fat_datetime(raw,d)) return false;
-  unsigned matches=0;
-  for(int dst : {0,1}) {
-    std::tm t{};t.tm_year=d.year-1900;t.tm_mon=d.month-1;t.tm_mday=d.day;
-    t.tm_hour=d.hour;t.tm_min=d.minute;t.tm_sec=d.second;t.tm_isdst=dst;
-    auto v=std::mktime(&t);auto check=*std::localtime(&v);
-    if(check.tm_year==d.year-1900 && check.tm_mon==d.month-1 && check.tm_mday==d.day &&
-       check.tm_hour==d.hour && check.tm_min==d.minute && check.tm_sec==d.second && check.tm_isdst==dst) {epoch=v;matches++;}
-  }
-  return matches==1;
+  return vacation_local_epoch(d,epoch);
 }
 void VacationDateTime::observed(uint32_t raw) {
   if(dirty_) return;
@@ -954,10 +947,10 @@ bool VacationDateTime::prepared(uint32_t &raw) const {
 void VacationDateTime::control(const datetime::DateTimeCall &c) {
   if(!parent_->vacation_editable()) {parent_->user_message("Vacation: Another operation is in progress.");return;}
   FatDateTime d{c.get_year().value_or(year_),c.get_month().value_or(month_),c.get_day().value_or(day_),
-      c.get_hour().value_or(hour_),c.get_minute().value_or(minute_),c.get_second().value_or(second_)};
+      c.get_hour().value_or(hour_),c.get_minute().value_or(minute_),0};
   uint32_t raw;time_t epoch;
   if(!encode_fat_datetime(d,raw) || !vacation_local_time(raw,epoch)) {
-    parent_->user_message("Vacation: Invalid or ambiguous local date; use even seconds.");return;
+    parent_->user_message("Vacation: Invalid or ambiguous local date.");return;
   }
   dirty_=false;observed(raw);dirty_=true;
   parent_->user_message("Vacation dates prepared. Press Program vacation to send both dates.");

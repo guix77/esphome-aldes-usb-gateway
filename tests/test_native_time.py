@@ -17,6 +17,7 @@ for name in ('core/time.cpp','core/time.h','components/time/posix_tz.cpp','compo
 test=OUT/'test.cpp'
 test.write_text(r'''
 #include "esphome/core/time.h"
+#include "vacation_time.h"
 #include "esphome/components/time/posix_tz.h"
 #include <cassert>
 #include <iostream>
@@ -39,12 +40,19 @@ int main(){
  t=calendar(10,25,2,30);assert(ESPTime::from_epoch_utc(t.timestamp).hour==1); // standard time
  t=calendar(3,29,1,30);assert(ESPTime::from_epoch_utc(t.timestamp).hour==0);
  t=calendar(3,29,3,30);assert(ESPTime::from_epoch_utc(t.timestamp).hour==1);
+ time_t instant{};
+ assert(aldes_usb::vacation_local_epoch({2026,12,26,10,0,0},instant));
+ assert(ESPTime::from_epoch_utc(instant).hour==9);
+ assert(aldes_usb::vacation_local_epoch({2026,12,29,10,0,0},instant));
+ assert(ESPTime::from_epoch_utc(instant).hour==9);
+ assert(!aldes_usb::vacation_local_epoch({2026,3,29,2,30,0},instant));
+ assert(!aldes_usb::vacation_local_epoch({2026,10,25,2,30,0},instant));
  time::set_global_tz(utc);t=calendar(11,26,12);
  assert(ESPTime::from_epoch_utc(t.timestamp).hour==12); // subsequent HA timezone sync
  std::cout<<"PASS: actual ESPHome calendar conversion, UTC, winter/summer, DST gap/fold, runtime timezone replacement\n";
 }
 ''')
-subprocess.run([os.environ.get('CXX','c++'),'-std=c++20','-I',str(OUT),str(test),str(OUT/'esphome/core/time.cpp'),str(OUT/'esphome/components/time/posix_tz.cpp'),'-o',str(OUT/'test')],check=True)
+subprocess.run([os.environ.get('CXX','c++'),'-std=c++20','-I',str(OUT),'-I',str(ROOT/'components/aldes_usb'),str(test),str(OUT/'esphome/core/time.cpp'),str(OUT/'esphome/components/time/posix_tz.cpp'),'-o',str(OUT/'test')],check=True)
 subprocess.run([str(OUT/'test')],check=True)
 # Native HA timezone override must remain conditional on omitting the YAML timezone.
 assert 'if CONF_TIMEZONE not in config' in (SOURCE/'components/homeassistant/time/__init__.py').read_text()

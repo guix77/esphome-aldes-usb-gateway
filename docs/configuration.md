@@ -195,7 +195,7 @@ for the Home Assistant timezone procedure.
 `vacation_departure_draft` and `vacation_return_draft` are editable datetime entities;
 `program_vacation` is a Configuration button. Both dates are prepared in RAM and
 are sent together only by **Program vacation**. `clear_vacation` remains available.
-Use the configured PAC timezone, valid dates in 1980–2107 and even seconds.
+Use the configured PAC timezone, valid dates in 1980–2107 with seconds set to zero.
 A new period requires a future departure and a later return. Ambiguous and
 nonexistent DST times are rejected. Only a post-delivery matching report confirms
 the write. Historical sensors retain their original identities and behavior. Drafts are separate entities. AIR hardware readback is
