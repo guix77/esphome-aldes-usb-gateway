@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — Unreleased
+
+- Add atomic vacation date programming with separate drafts and PAC readback sensors; AIR write validated, AquaAIR pending.
+- Correct vacation date timezone validation and set draft seconds to zero.
+- Archive nine-byte USB transition experiments after three negative AIR trials.
 
 - Rename the timestamp sensor **Device clock**. Archive unsuccessful clock-writing trials and their code under `research/topics/clock-write/`; keep synchronization out of normal firmware.
 
