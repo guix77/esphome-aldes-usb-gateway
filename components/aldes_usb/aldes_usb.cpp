@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+#include "esphome/core/defines.h"
+#ifdef USE_ALDES_USB_APPLICATION_TX
 #include "aldes_usb.h"
 #include "vacation_time.h"
 #include <ctime>
@@ -1097,3 +1099,5 @@ void AldesUSB::publish_diagnostics_(uint32_t now) {
   if (diagnostic_text_[2] != nullptr) publish_changed(diagnostic_text_[2], std::string(command_status_name(session_.status)));
 }
 }  // namespace esphome::aldes_usb
+
+#endif  // USE_ALDES_USB_APPLICATION_TX

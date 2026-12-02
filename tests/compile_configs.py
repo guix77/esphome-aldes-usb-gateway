@@ -27,7 +27,8 @@ for label, model, developer, zones in cases:
     with log.open('w') as stream:
         result = subprocess.run(['esphome', 'compile', str(path)], stdout=stream, stderr=subprocess.STDOUT)
     if result.returncode:
-        print('\n'.join(log.read_text().splitlines()[-70:])); raise SystemExit(result.returncode)
+        # Parallel builds may print the actual error long before the final lines.
+        print(log.read_text()); raise SystemExit(result.returncode)
     generated = (ROOT / 'build/compile-validation/src/main.cpp').read_text()
     registrations = '\n'.join(line for line in generated.splitlines() if 'App.register_' in line)
     assert 'ESPHOME_PSTR("Debug K1' not in registrations
@@ -41,12 +42,19 @@ for label, model, developer, zones in cases:
         assert f'set_model_aqua({str(model == "aldes-tone-aquaair").lower()})' in generated
     assert 'set_experimental_report21_sensor' not in generated
     defines = (ROOT / 'build/compile-validation/src/esphome/core/defines.h').read_text()
+    tone = model not in ('aldes-discovery', 'aldes-tflow')
+    assert ('#define USE_DATETIME_DATETIME' in defines) == tone
+    assert ('#define ESPHOME_ENTITY_DATETIME_COUNT' in defines) == tone
+    if tone:
+        assert '#define ESPHOME_ENTITY_DATETIME_COUNT 2' in defines
     assert ('#define USE_ALDES_USB_DISCOVERY' in defines) == (model == 'aldes-discovery')
     assert ('#define USE_ALDES_USB_TFLOW' in defines) == (model == 'aldes-tflow')
     assert ('#define USE_ALDES_USB_APPLICATION_TX' in defines) == (model not in ('aldes-discovery', 'aldes-tflow'))
     # Validate the actual driver's macro environment without ESPHome's PCH.
     # A successful linked build alone can hide a missing defines.h include.
     database = json.loads((ROOT / 'build/compile-validation/build/compile_commands.json').read_text())
+    if not tone:
+        assert not any('/components/datetime/' in row['file'] for row in database)
     entry = next(row for row in database if row['file'].endswith('/aldes_usb/usb_transport.cpp'))
     arguments = iter(shlex.split(entry['command']))
     command = []

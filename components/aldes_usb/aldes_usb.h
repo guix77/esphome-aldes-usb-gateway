@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #pragma once
+#include "esphome/core/defines.h"
+#ifdef USE_ALDES_USB_APPLICATION_TX
 #include "protocol.h"
 #include "esphome/components/datetime/datetime_entity.h"
 #include "esphome/components/time/real_time_clock.h"
@@ -283,3 +285,5 @@ class AldesUSB : public Component {
   uint32_t frame_at_{0};
 };
 }  // namespace esphome::aldes_usb
+
+#endif  // USE_ALDES_USB_APPLICATION_TX

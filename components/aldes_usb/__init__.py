@@ -4,9 +4,14 @@ import esphome.config_validation as cv
 from esphome import final_validate as fv, pins
 from esphome.components import esp32, climate, select, sensor, binary_sensor, text_sensor, button, switch, time, datetime
 from esphome.const import CONF_ID
+from esphome.core import CORE, CoroPriority, coroutine_with_priority
 
 DEPENDENCIES = ["esp32"]
-AUTO_LOAD = ["climate", "select", "sensor", "binary_sensor", "text_sensor", "button", "switch", "time", "datetime"]
+def AUTO_LOAD(config):
+    components = ["climate", "select", "sensor", "binary_sensor", "text_sensor", "button", "switch", "time"]
+    if config["profile"] == "TONE":
+        components.append("datetime")
+    return components
 CONFLICTS_WITH = ["tinyusb", "usb_cdc_acm", "usb_host", "tinyusb_keyboard"]
 MULTI_CONF = False
 ns = cg.esphome_ns.namespace("aldes_usb")
@@ -317,15 +322,23 @@ def final_validate(config):
 
 FINAL_VALIDATE_SCHEMA = final_validate
 
+@coroutine_with_priority(CoroPriority.FINAL)
+async def ensure_datetime_count():
+    # The shared adapter uses DateTimeEntity even for profiles without dates.
+    # ESPHome only generates this count when at least one entity is registered.
+    if CORE.platform_counts.get("datetime", 0) == 0:
+        cg.add_define("ESPHOME_ENTITY_DATETIME_COUNT", 0)
+
 async def to_code(config):
-    # The shared adapter is compiled even when this profile exposes no dates.
-    cg.add_define("USE_DATETIME_DATETIME")
     if config["profile"] == "TFLOW":
         await tflow_to_code(config)
         return
     if config["profile"] == "DISCOVERY":
         await discovery_to_code(config)
         return
+    # T.One adapters are compiled even in custom T.One YAML without drafts.
+    cg.add_define("USE_DATETIME_DATETIME")
+    CORE.add_job(ensure_datetime_count)
     cg.add_define("USE_ALDES_USB_APPLICATION_TX")
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
