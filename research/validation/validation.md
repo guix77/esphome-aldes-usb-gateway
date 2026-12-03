@@ -1048,11 +1048,12 @@ USB discontinuity, uncertain results and protection of independent zones. Do not
 upgrade software coverage into a hardware claim. No new K1 journal/restoration
 experiment or queued vacation/DHW trial is established by this campaign.
 
-Two separate follow-ups are recorded in [TODO](../../TODO.md#user-command-reliability)
-and intentionally not implemented here: optimistic display for intentions still
-waiting, and explicit HA reactivation of an individually off zone with no saved
-nonzero target. The K3 sample demonstrates the latter refusal. Existing half-degree,
-mode/limit, external-change and no-replay guards remain in force.
+At the `737e028` checkpoint, two separate follow-ups remained: optimistic display
+for intentions still waiting, and explicit HA reactivation of an individually off
+zone with no saved nonzero target. The K3 sample demonstrates the original refusal.
+Subsequent implementation and validation are recorded below and in
+[TODO](../../TODO.md#user-command-reliability). Existing half-degree, mode/limit,
+external-change and no-replay guards remain in force.
 
 The public evidence retains 37 distinct payloads, with `0x21` vacation/clock bytes
 masked and original checksum syndromes preserved. Rejected frames retain `0xCE`;
@@ -1064,3 +1065,26 @@ The implementation's native suite and seven reference ESP32-S3 builds were
 validated on the same component/package sources; pre-commit checks re-run native
 replay, corpus/documentation/release consistency and confirm those source hashes.
 No firmware version bump, release, tag or device upload accompanies this commit.
+
+## Queued settings optimistic display — 3 December 2026
+
+The owner reports completed hardware validation of the optimistic-display
+follow-up on the reference **T.One AIR with three zones**:
+
+| Scenario | Hardware result |
+|---|---|
+| Waiting target | Latest accepted target displayed immediately. |
+| Waiting-intention replacement | New intention displayed without an intermediate visual rollback. |
+| Multizone display | Optimistic targets and thermostat modes validated across the three zones. |
+| Periodic energy acquisition | Optimistic display validated while settings wait during acquisition. |
+
+These are owner-reported visual/functional results. They supplement the original
+queue campaign above; no new capture was requested for this documentation update.
+Cancellation, expiry and failure rollback remain covered by automated tests and
+are not newly hardware-qualified by this report. These results do not extend
+qualification to cooling, K4–K6 or AquaAIR/DHW mode selects.
+
+This fix's component, header and test sources match the prepared optimistic-display
+patch. Existing native ASan/UBSan, protocol-vector and capture-corpus results are
+reused; documenting this report does not rerun compilations or tests. No release,
+tag or push accompanies this update.

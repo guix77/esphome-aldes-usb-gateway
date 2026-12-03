@@ -90,10 +90,15 @@ completed checks stay in the [validation record](research/validation/validation.
   and uncertain-result handling (automated coverage exists). Extend coverage to
   other AIR units/versions, cooling, K4–K6, AquaAIR/DHW and queued vacation actions.
   These trials are not electrical USB captures or independent Modbus validation.
-- **Follow-up, separate change: optimistic display for all accepted intentions**,
-  including unsent waiting targets/modes. Preserve observation-only admission,
-  confirmation and remembered targets; define display precedence and rollback
-  when a request is replaced, expires, is cancelled or conflicts with an external edit.
+- **Optimistic display validated on the reference three-zone AIR, 3 December
+  2026**: immediate waiting targets, replacement without intermediate visual
+  rollback, multizone targets and thermostat modes, and display during energy
+  acquisition. Per-field priority remains latest valid waiting intention, pending
+  transaction, then observation. Admission, confirmation and remembered targets
+  use only observations; no optimistic persistence or replay. See the
+  [follow-up hardware record](research/validation/validation.md#queued-settings-optimistic-display--3-december-2026).
+  Cancellation, expiry and failure rollback retain automated coverage; these
+  follow-up trials do not qualify them on hardware.
 - **Follow-up, separate change: HA reactivation without a remembered target**.
   K3 was individually off and activation correctly refused with no saved target.
   Define an explicit safe user-selected target path with current mode/limit checks;

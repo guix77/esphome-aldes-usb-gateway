@@ -165,11 +165,18 @@ still only one active transaction, including its application confirmation wait:
    transport failure or disconnect can leave it unconfirmed or delivery unknown.
    No ordinary setting is automatically resent.
 
-The adapter may project a submitted target or mode into the affected climate or
-select while the transaction is pending. This is presentation only: real reports
-remain separate and alone govern admission, limits and confirmation. Failure or
-expiry publishes the real observation or a cached rollback, then normal freshness
-rules apply. Sensor measurements are not optimistic. **Last message** provides
+The adapter immediately projects accepted targets and modes into climates and
+selects, including unsent waiting intentions. For each field, the latest valid
+waiting intention takes precedence over the pending transaction, then the real
+observation. Confirmation of a predecessor never flashes its intermediate value
+while a successor remains valid. Replacements and removals refresh the display;
+expiry, cancellation or failure falls back to another valid intention/transaction,
+or publishes the real observation or a cached rollback once before normal
+freshness rules resume. This is presentation only: real reports remain separate
+and alone govern admission, limits, confirmation and remembered targets. The
+projection also applies during healthy periodic energy acquisition, without
+extending retention, freshness or waiting deadlines. No optimistic value is saved.
+Sensor measurements are not optimistic. **Last message** provides
 human-readable queued/expired/cancelled/refused feedback; **Last command result**
 exposes current/last transaction status, not a result for each waiting intention.
 No additional diagnostic entity or request-history mechanism is introduced.
@@ -231,7 +238,8 @@ Live zone, mode, clock and technical readings depend on the appropriate current
 report, freshness and trusted USB session. For `0x21` and `0x24`, freshness is
 60 seconds; technical values also become unavailable on exit. During a healthy
 periodic energy cycle only, climates and Air/DHW mode selects retain the last real
-`0x21` display so HA automations can continue issuing settings. This ends when the
+`0x21` observations as the display base so HA automations can continue issuing
+settings. Valid optimistic intentions take precedence over this base. This ends when the
 source `0x21` exceeds 60 seconds, the excursion reaches 60 seconds, communication
 becomes untrusted, or the controller leaves the normal energy path. Invalidations
 are published when retention ends, including USB loss. The captured reference

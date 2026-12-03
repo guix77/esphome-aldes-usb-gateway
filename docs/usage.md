@@ -83,6 +83,12 @@ each for global air mode, DHW mode and vacation programming/clearing. A newer
 request for the same field replaces its waiting predecessor; an already submitted
 command is never replaced or replayed. Each new request has its own fixed deadline.
 
+Climates and Air/DHW mode selects immediately show the latest accepted intention,
+even while it waits. A newer waiting intention remains displayed when its
+predecessor is confirmed. This display does not confirm PAC application. Expiry,
+cancellation or failure restores another valid request, or the real observation;
+normal availability rules then resume. Optimistic values are never saved.
+
 During the normal periodic energy cycle, climates and global mode selects keep
 their last observed state briefly so automations can continue issuing settings.
 The displayed PAC temperatures are held observations until report `0x21` returns;
@@ -208,9 +214,12 @@ also validated rapid changes, multizone commands with immediate or approximately
 20-second USB delivery, three commands during energy acquisition, retained control
 usability and Heating comfort to eco followed by three targets. A physical change
 observed after confirmation was preserved; cancellation of a still-waiting
-conflicting request was not exercised on hardware. Waiting intentions still lack
-an optimistic display, and a zone without a remembered target still requires the
-physical-thermostat step described above; both are separate planned improvements.
+conflicting request was not exercised on hardware. The owner subsequently validated
+immediate optimistic waiting targets, replacement without intermediate visual
+rollback, multizone targets and thermostat modes, and optimistic display during
+energy acquisition on the same three-zone AIR. See the
+[optimistic-display follow-up](../research/validation/validation.md#queued-settings-optimistic-display--3-december-2026).
+HA reactivation with no remembered target is a separate follow-up.
 See the [campaign record](../research/validation/validation.md#user-command-queue-hardware-validation--3-december-2026).
 Cooling, K4–K6 and AquaAIR have not had
 equivalent hardware validation. The technical acquisition and K1 return behavior

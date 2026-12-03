@@ -217,9 +217,11 @@ class AldesUSB : public Component {
     uint8_t zone{0};
     uint16_t requested{0};
     bool active{false};
+    // Fields needing one publication after a waiting intention changes/removes.
+    uint8_t refresh{0};
+    uint32_t publication{0}; // Stop an older projection after a nested publication.
     void observe(const protocol::Report21 &report);
     void begin(const protocol::Command &command);
-    bool affects_zone(size_t index) const;
     void apply(protocol::Report21 &display, bool available, bool pending) const;
   } control_display_{};
   struct Zone {

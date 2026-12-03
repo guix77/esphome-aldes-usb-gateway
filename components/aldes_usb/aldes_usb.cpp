@@ -83,9 +83,6 @@ void AldesUSB::ControlDisplay::begin(const Command &command) {
   kind = command.kind; zone = command.zone; requested = command.value;
   active = kind == CommandKind::SETPOINT || kind == CommandKind::AIR || kind == CommandKind::ECS;
 }
-bool AldesUSB::ControlDisplay::affects_zone(size_t index) const {
-  return active && (kind == CommandKind::AIR || (kind == CommandKind::SETPOINT && zone == index));
-}
 void AldesUSB::ControlDisplay::apply(Report21 &display, bool available, bool pending) const {
   if (!available) {
     display.setpoints = setpoints; display.air = air; display.ecs = ecs;
@@ -555,7 +552,7 @@ void AldesUSB::on_shutdown() {
   cancel_pending_settings_("Cancelled. Gateway is shutting down.");
   invalidate_technical_();
   shutting_down_ = true; session_.transport_fault(); last_valid_=false; usb::stop();
-  if (control_display_.active || published_retained_controls_) publish_(now_ms());
+  if (control_display_.active || control_display_.refresh || published_retained_controls_) publish_(now_ms());
 }
 void AldesUSB::dump_config() {
   ESP_LOGCONFIG(TAG, "Aldes USB: ConnectBox 0483:5740, native GPIO19/20, ESP-IDF");
@@ -876,7 +873,7 @@ void AldesUSB::loop() {
   }
   if (persistence_ok_ && (saved_used_ != session_.used_pages || saved_attempts_ != session_.recovery_attempts)) save_budget_();
   now = now_ms();  // Logging/NVS may have blocked since RX processing.
-  if (now - last_publish_ >= 1000 || session_.available(now) != published_available_ ||
+  if (control_display_.refresh || now - last_publish_ >= 1000 || session_.available(now) != published_available_ ||
       retain_energy_controls_(now) != published_retained_controls_) { publish_(now); last_publish_ = now; }
   if (now - last_diagnostics_ >= 1000 || writes_available_(now) != published_writable_) {
     publish_diagnostics_(now); last_diagnostics_ = now;
@@ -917,6 +914,7 @@ void AldesUSB::cancel_pending_settings_(const char *reason, int slot) {
     auto &setting = pending_settings_[i];
     if (!setting.active || (slot >= 0 && size_t(slot) != i)) continue;
     setting.active = false;
+    if (i < 8) control_display_.refresh |= uint8_t(1U << i);
     Command command; command.kind = setting.kind; command.zone = setting.zone;
     command_message_(command, reason);
     ESP_LOGW(TAG, "Waiting setting kind=%u zone=%u value=%u: %s", unsigned(setting.kind), unsigned(setting.zone+1), setting.value, reason);
@@ -1019,13 +1017,17 @@ void AldesUSB::enqueue_setting_(PendingSetting setting) {
       (setting.zone_mode && setting.value != climate::CLIMATE_MODE_OFF ? active.value != 0 : command.value == active.value));
   if (same_value || (!same_field && matches(command, session_.report))) {
     waiting.active = false;
+    if (slot < 8) control_display_.refresh |= uint8_t(1U << slot);
+    publish_(now); last_publish_ = now;
     command_message_(command, same_value ? "This setting is already in progress." : "Already at this setting. No change needed."); return;
   }
   setting.order = waiting.active ? waiting.order : ++setting_order_;
   setting.active = true; setting.received_at = now; setting.baseline = session_.report;
   setting.predecessor_id = session_.pending() ? active_setting_id_ : 0;
   waiting = setting;
+  if (slot < 8) control_display_.refresh |= uint8_t(1U << slot);
   service_pending_settings_(now);
+  publish_(now_ms()); last_publish_ = now_ms();
   if (waiting.active) {
     char message[100];
     if (setting.kind == CommandKind::SETPOINT && !setting.zone_mode)
@@ -1051,6 +1053,7 @@ void AldesUSB::service_pending_settings_(uint32_t now) {
   if (next == pending_settings_.size()) return;
   const auto setting = pending_settings_[next];
   pending_settings_[next].active = false;
+  if (next < 8) control_display_.refresh |= uint8_t(1U << next);
   // Detach before publishing: callbacks may submit a newer intention.
   if (!submit_setting_(setting) && !pending_settings_[next].active) pending_settings_[next] = setting;
 }
@@ -1176,28 +1179,57 @@ void AldesUSB::publish_(uint32_t now) {
   if(suspension_message_ && !return_journal_.phase && session_.write_ready(now)) {
     user_message("Normal operation restored. Acquisition remains stopped.");suspension_message_=false;
   }
+  const uint32_t publication = ++control_display_.publication;
   const bool available = session_.available(now);
   const Report21 *r = available ? &session_.report : nullptr;
   published_retained_controls_ = retain_energy_controls_(now);
   const Report21 *controls = (available || published_retained_controls_) ? &session_.report : nullptr;
+  // Projection only. Never feed this report to admission, confirmation or memory.
+  const uint8_t refresh = control_display_.refresh;
+  control_display_.refresh = 0; // Preserve changes made by publication callbacks.
+  uint8_t projected = 0;
   Report21 display = session_.report;
-  if (control_display_.active) control_display_.apply(display, available, session_.pending());
+  if (control_display_.active || refresh) {
+    if (!available) {
+      display.setpoints = control_display_.setpoints;
+      display.air = control_display_.air; display.ecs = control_display_.ecs;
+    }
+    if (control_display_.active) {
+      control_display_.apply(display, available, session_.pending());
+      projected |= uint8_t(1U << setting_slot_(control_display_.kind, control_display_.zone));
+    }
+  }
+  for (size_t i = 0; i < 8; i++) {
+    const auto &setting = pending_settings_[i];
+    if (!setting.active || now - setting.received_at >= SETTING_WAIT_MS) continue;
+    Command command;
+    if (build_setting_(setting, command, true)) continue;
+    if (i < 6) display.setpoints[i] = command.value;
+    else if (i == 6) display.air = uint8_t(command.value);
+    else display.ecs = uint8_t(command.value);
+    projected |= uint8_t(1U << i);
+  }
+  const uint8_t fields = refresh | projected;
   published_available_ = available;
   for (size_t i = 0; i < 6; i++) {
     auto &z = zones_[i];
     float temperature = z.temperature != nullptr
         ? (z.temperature->has_state() ? z.temperature->state : NAN)
         : (controls != nullptr && controls->candidate_valid[i] ? controls->candidates[i] / 100.0f : NAN);
-    if (z.climate != nullptr) z.climate->observed(control_display_.affects_zone(i) ? &display : controls, temperature);
+    if (z.climate != nullptr) z.climate->observed((fields & uint8_t((1U << i) | (1U << 6))) ? &display : controls, temperature);
+    if (publication != control_display_.publication) return;
     if (z.report_temperature != nullptr) {
       if (r != nullptr && r->candidate_valid[i]) publish_changed(z.report_temperature, r->candidates[i] / 100.0f);
       else z.report_temperature->invalidate();
     }
+    if (publication != control_display_.publication) return;
   }
-  const Report21 *air_report = control_display_.active && control_display_.kind == CommandKind::AIR ? &display : controls;
-  const Report21 *ecs_report = control_display_.active && control_display_.kind == CommandKind::ECS ? &display : controls;
+  const Report21 *air_report = fields & (1U << 6) ? &display : controls;
+  const Report21 *ecs_report = fields & (1U << 7) ? &display : controls;
   if (air_ != nullptr) { if (air_report != nullptr && air_report->air <= 8) air_->observed(size_t(air_report->air)); else air_->invalidate(); }
+  if (publication != control_display_.publication) return;
   if (ecs_ != nullptr) { if (ecs_report != nullptr && ecs_report->ecs <= 2) ecs_->observed(size_t(ecs_report->ecs)); else ecs_->invalidate(); }
+  if (publication != control_display_.publication) return;
   if (ecs_level_ != nullptr) {
     if (r != nullptr && r->ecs_level <= 100) publish_changed(ecs_level_, float(r->ecs_level));
     else ecs_level_->invalidate();

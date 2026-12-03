@@ -43,7 +43,11 @@ static void clean(){
  usb::stop();fake_transfers.clear();fake_deferred=nullptr;fake_mounted=true;fake_suspended=false;fake_nvs_durable.clear();fake_nvs_staged.clear();
  fake_nvs_commit_hook=nullptr;fake_nvs_open_ok=fake_nvs_commit_ok=true;time_at(0);
 }
-struct TestZoneClimate : ZoneClimate { using ZoneClimate::control; using ZoneClimate::traits; };
+struct TestZoneClimate : ZoneClimate {
+ using ZoneClimate::control; using ZoneClimate::traits;
+ void on_change(std::function<void()> callback) {state_callback_.add([callback](esphome::climate::Climate &){callback();});}
+ void track(std::vector<float> &values) {state_callback_.add([&values](esphome::climate::Climate &c){values.push_back(c.target_temperature);});}
+};
 struct Fixture {
  struct Gateway : AldesUSB {const Session &session() const {return session_;}
   uint8_t acquisition() const {return acquisition_phase_;}
@@ -112,6 +116,7 @@ static void test_startup_and_feedback() {
 }
 struct TestModeSelect : ModeSelect {
  using ModeSelect::control;
+ void track(std::vector<size_t> &values) {state_callback_.add([&values](size_t i){values.push_back(i);});}
  size_t index() const {assert(has_state());return active_index_;}
 };
 static void test_individual_off() {
@@ -202,7 +207,7 @@ static void test_optimistic_controls() {
    seal(early.bytes.data(),early.size);receive(f.gateway,early,42000);
    assert(climate->target_temperature==24 && f.gateway.session().status==CommandStatus::USB_PENDING);
    f.gateway.request_setpoint(zone,23);f.gateway.request_setpoint(zone,50);
-   assert(climate->target_temperature==24 && !fake_deferred);
+   assert(climate->target_temperature==23 && !fake_deferred);
    driver->xfer_cb(0,0x81,0,88);time_at(42100);f.gateway.loop();
    auto mismatch=frame();mismatch.bytes[13+2*zone]=0xCA;mismatch.bytes[14+2*zone]=0x08; // 22.5 C
    seal(mismatch.bytes.data(),mismatch.size);receive(f.gateway,mismatch,43000);
@@ -439,7 +444,7 @@ static void test_developer_write_serialization() {
   Fixture f;stable(f.gateway);f.gateway.set_energy_poll_interval(1000);
   time_at(41100);f.gateway.loop();assert(fake_deferred);
   assert(!f.gateway.request_ack(0x23));
-  f.gateway.request_setpoint(0,24);assert(f.climate.target_temperature==22);
+  f.gateway.request_setpoint(0,24);assert(f.climate.target_temperature==24);
   deferred();driver->xfer_cb(0,0x81,0,8);time_at(41200);f.gateway.loop();
   Frame energy{};energy.size=sizeof(capture_26);std::copy(capture_26,capture_26+energy.size,energy.bytes.begin());
   time_at(41250);enqueue_fragment(frame(),0,64);f.gateway.loop();
@@ -1142,10 +1147,14 @@ static void test_waiting_targets() {
  clean(); {
   Fixture f;stable(f.gateway);f.gateway.request_setpoint(0,24);
   time_at(40200);f.gateway.request_setpoint(0,23);f.gateway.request_setpoint(0,23.5f);
-  assert(f.gateway.waiting_count()==1 && f.climate.target_temperature==24);
+  assert(f.gateway.waiting_count()==1 && f.climate.target_temperature==23.5f);
+  std::vector<float> publications;f.climate.track(publications);
+  assert(f.gateway.session().report.setpoints[0]==2200 && f.climate.remembered()==2200);
   assert(f.gateway.session().command().value==2400);
   finish_target(f,frame(0x21,2400),40300);
   assert(f.gateway.session().command().value==2350 && !f.gateway.waiting(0));
+  assert(publications.empty()); // No flash of the confirmed predecessor, even within the same loop.
+  assert(f.climate.remembered()==2400); // Only readback, not the displayed 23.5, is remembered.
   finish_target(f,frame(0x21,2350),40400);
   assert(!f.gateway.session().pending() && in_count()==2 && f.climate.target_temperature==23.5f);
   f.gateway.request_setpoint(0,23.5f);assert(!fake_deferred && !f.gateway.waiting(0));
@@ -1181,10 +1190,49 @@ static void test_waiting_targets() {
   clean();Fixture f;stable(f.gateway);
   const auto rx=frame(0x21,external?2300:2200);
   enqueue_fragment(rx,0,64);enqueue_fragment(rx,64,26);
-  f.gateway.request_setpoint(0,24);assert(f.gateway.waiting(0) && !fake_deferred && f.climate.target_temperature==22);
+  f.gateway.request_setpoint(0,24);assert(f.gateway.waiting(0) && !fake_deferred && f.climate.target_temperature==24);
   time_at(40200);f.gateway.loop();
   assert(!f.gateway.waiting(0) && bool(fake_deferred)==!external);
   if(external)assert(f.last_message.state.find("changed externally")!=std::string::npos);
+ }
+}
+static void test_waiting_display_precedence() {
+ clean(); {
+  Fixture f;stable(f.gateway);f.gateway.request_setpoint(0,24);
+  f.gateway.request_setpoint(0,23);assert(f.climate.target_temperature==23);
+  f.gateway.request_setpoint(0,50);assert(f.climate.target_temperature==23 && f.gateway.waiting(0));
+  f.gateway.request_setpoint(0,24);assert(f.climate.target_temperature==24 && !f.gateway.waiting(0));
+  f.gateway.request_setpoint(0,22);assert(f.climate.target_temperature==22 && f.gateway.waiting(0));
+  std::vector<float> values;f.climate.track(values);
+  finish_target(f,frame(0x21,2400),40200);
+  assert(values.empty() && f.climate.target_temperature==22 && f.climate.remembered()==2400);
+  assert(f.gateway.session().command().value==2200);
+  finish_target(f,frame(),40300);assert(in_count()==2);
+ }
+ // A climate on_state automation may replace Air during publication. The older
+ // projection must not overwrite the select after the nested publication.
+ clean(); {
+  std::vector<size_t> values;bool replaced=false;TestModeSelect air;Fixture f;
+  air.set_parent(&f.gateway,false);f.gateway.set_air_mode(&air);stable(f.gateway);air.track(values);
+  f.climate.on_change([&](){if(!replaced){replaced=true;f.gateway.request_mode(false,6);}});
+  f.gateway.request_mode(false,5);
+  assert(replaced && air.index()==6 && values==std::vector<size_t>{6});
+  auto state=frame();state.bytes[81]=5;seal(state.bytes.data(),state.size);finish_target(f,state,40200);
+  state.bytes[81]=6;seal(state.bytes.data(),state.size);finish_target(f,state,40300);
+  assert(in_count()==2 && air.index()==6);
+ }
+
+ for(bool ecs:{false,true}) {
+  clean();TestModeSelect select;Fixture f;select.set_parent(&f.gateway,ecs);
+  f.gateway.set_model_aqua(true);if(ecs)f.gateway.set_ecs_mode(&select);else f.gateway.set_air_mode(&select);
+  stable(f.gateway);f.gateway.request_mode(ecs,2);f.gateway.request_mode(ecs,0);
+  assert(select.index()==0);
+  std::vector<size_t> values;select.track(values);
+  auto state=frame();state.bytes[ecs?82:81]=2;seal(state.bytes.data(),state.size);
+  finish_target(f,state,40200);
+  assert(values.empty() && select.index()==0 && f.gateway.session().command().value==0);
+  state.bytes[ecs?82:81]=0;seal(state.bytes.data(),state.size);finish_target(f,state,40300);
+  assert(in_count()==2 && select.index()==0);
  }
 }
 static void test_waiting_target_expiry_and_conflicts() {
@@ -1199,6 +1247,7 @@ static void test_waiting_target_expiry_and_conflicts() {
   time_at(start+90000);f.gateway.loop();assert(f.gateway.waiting(0));
   receive(f.gateway,frame(),start+90001);assert(!f.gateway.waiting(0) && !fake_deferred);
   assert(f.last_message.state.find("Expired")!=std::string::npos);
+  assert(f.climate.target_temperature==24 && f.climate.remembered()==2200);
  }
  clean(); {
   Fixture f;stable(f.gateway);f.gateway.request_setpoint(0,24);f.gateway.request_setpoint(0,23);
@@ -1242,7 +1291,7 @@ static void test_waiting_targets_energy_and_failures() {
   f.gateway.request_setpoint(0,23);assert(f.gateway.waiting(0));
   complete_poll_tx(f,44300);
   Frame energy{};energy.size=sizeof(capture_26);std::copy(capture_26,capture_26+energy.size,energy.bytes.begin());
-  receive(f.gateway,energy,44400);assert(f.climate.has_state() && f.climate.target_temperature==22 && f.gateway.waiting(0));
+  receive(f.gateway,energy,44400);assert(f.climate.has_state() && f.climate.target_temperature==23 && f.gateway.waiting(0));
   f.gateway.request_setpoint(0,23.5f);assert(f.gateway.waiting(0) && f.climate.has_state());
   time_at(46100);f.gateway.loop();assert(fake_deferred);complete_poll_tx(f,64300);
   receive(f.gateway,frame(),64400);
@@ -1336,11 +1385,11 @@ static void test_energy_control_retention_and_settings() {
   f.gateway.request_mode(false,5); // queued global cooling precedes targets
   for(uint8_t i=0;i<6;i++) f.gateway.request_setpoint(i,i==0?25:23); // 25 exceeds heating max, valid for requested cooling
   f.gateway.request_mode(true,2);f.gateway.request_vacation_clear();
-  assert(f.gateway.waiting_count()==9 && air.index()==1 && water.index()==1);
+  assert(f.gateway.waiting_count()==9 && air.index()==5 && water.index()==2);
   complete_poll_tx(f,44300);receive(f.gateway,energy_report(),44400);
-  assert(f.climate.has_state() && f.climate.target_temperature==22 && f.climate.current_temperature==20.5f);
+  assert(f.climate.has_state() && f.climate.target_temperature==25 && f.climate.current_temperature==20.5f);
   assert(!f.candidate.has_state() && air.has_state() && water.has_state()); // telemetry is not fabricated
-  for(const auto &climate:extra)assert(climate.has_state() && climate.target_temperature==22);
+  for(const auto &climate:extra)assert(climate.has_state() && climate.target_temperature==23);
   assert(f.gateway.session().active_page==0x26 && in_count()==1 && !fake_deferred);
   time_at(46100);f.gateway.loop();complete_poll_tx(f,64300);receive(f.gateway,state,64400);
   assert(f.gateway.session().command().kind==CommandKind::AIR && f.gateway.session().command().value==5);
@@ -1387,7 +1436,8 @@ static void test_energy_control_retention_and_settings() {
    time_at(100101);f.gateway.loop();
   } else if(failure==1) {fake_suspended=true;time_at(45000);f.gateway.loop();}
   else receive(f.gateway,report24(2200),45000);
-  assert(!f.climate.has_state() && !f.gateway.waiting_count());
+  assert(!f.gateway.waiting_count() && f.climate.target_temperature==22); // one real rollback publication
+  time_at(uint32_t(fake_time/1000)+1000);f.gateway.loop();assert(!f.climate.has_state());
   if(failure==2) {
    receive(f.gateway,frame(),46000);assert(!fake_deferred); // no old intention resumes
    f.gateway.request_setpoint(0,23);assert(fake_deferred); // new explicit intent is allowed once trusted normal data returns
@@ -1499,6 +1549,7 @@ int main(){
  test_queue_hardware_replay();
  test_energy_control_retention_and_settings();test_energy_vacation_programming();
  std::cout<<"PASS energy controls: nine settings, retained display, conflicts, Off/restore and vacation dates"<<std::endl;
+ test_waiting_display_precedence();
  test_waiting_targets();std::cout<<"PASS waiting targets: rapid changes, six zones, pending RX"<<std::endl;
  test_waiting_target_expiry_and_conflicts();std::cout<<"PASS waiting targets: expiry, rollover, external conflicts and limits"<<std::endl;
  test_waiting_targets_energy_and_failures();std::cout<<"PASS waiting targets: energy, USB loss and uncertain results"<<std::endl;
