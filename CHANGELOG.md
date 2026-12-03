@@ -1,11 +1,19 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 — 2026-12-03
+
+- Synchronize project and distribution versions, component/package pins, adoption references and installation examples to 0.3.1; the v0.3.0 tag still carried 0.2.0 metadata and references.
+
+## 0.3.0 — 2026-12-03
 
 - Keep climate and global mode controls available briefly during a healthy periodic energy cycle, using the last observed state; writes still require fresh report 0x21.
 - Serialize ordinary settings through nine volatile waiting slots, with latest-per-field replacement, fixed 90-second expiry and cancellation on USB faults, unsafe context or detected external changes; no submitted-command replay.
 - Recheck modes, zone state, limits and vacation dates at dispatch; preserve K1 ownership and use existing feedback entities without adding request-history diagnostics.
-- Validate coalescing, multizone commands, energy-cycle usability and mode/target serialization on the reference three-zone AIR; preserve anonymized captures and native replay tests. Physical overrides after confirmation were preserved; pending-conflict cancellation remains hardware-unqualified. Queued optimistic display and activation without a remembered target remain separate follow-ups.
+- Validate coalescing, multizone commands, energy-cycle usability and mode/target serialization on the reference three-zone AIR; preserve anonymized captures and native replay tests. Physical overrides after confirmation were preserved; pending-conflict cancellation remains hardware-unqualified.
+
+- Publish the latest accepted waiting targets and modes immediately, including during energy acquisition, without intermediate visual rollback on predecessor confirmation.
+- Allow zone reactivation with an explicit target, alone or with a compatible mode; preserve confirmed-target restoration without inventing a fallback temperature. Queued display, remembered-target restoration and direct temperature reactivation are hardware-validated on AIR; strictly no-memory and combined mode/target calls retain automated coverage only.
+- Expose **Heating setback** as a standard diagnostic sensor, disabled by default, with AIR Eco/Comfort validation; add raw developer **Unknown 86** for passive history without assigning meaning.
 
 ## 0.2.0 — 2026-12-02
 

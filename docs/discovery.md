@@ -47,7 +47,7 @@ development and uses local sources.
    ESPHome secrets file beside the device YAML. The [example secrets file](../secrets.yaml.example)
    shows the names; the [installation guide](installation.md#esphome-packages-installation)
    explains creating a key and using Device Builder. Keep these values private.
-3. Validate the configuration. The reference pins `v0.2.0`; its package
+3. Validate the configuration. The reference pins `v0.3.1`; its package
    and component need the matching published tag and network access to resolve.
    The package configures DEBUG logging and the `DISCOVERY` profile; do not disable
    that logging or add T.One-only options.
