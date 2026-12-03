@@ -34,6 +34,7 @@ for key in ('device_descriptors','configuration_descriptors','string_descriptors
     case('removed diagnostic '+key,False,lambda c,key=key:c['aldes_usb']['diagnostics'].update({key:{'name':'removed'}}))
 
 case('vacation requires time', False, lambda c: c['aldes_usb'].pop('time_id'))
+case('clock synchronization removed', False, lambda c: c['aldes_usb'].update(sync_clock={'name':'Synchronize clock'}))
 case('old combined vacation removed', False, lambda c: c['aldes_usb'].update(vacation={'name':'obsolete'}))
 case('technical interval too short', False, lambda c: c['aldes_usb'].update(secondary_polling={'technical_interval':'1min'}))
 case('AquaAIR automatic acquisition rejected', False, lambda c: c['aldes_usb'].update(secondary_polling={'enabled':True}))

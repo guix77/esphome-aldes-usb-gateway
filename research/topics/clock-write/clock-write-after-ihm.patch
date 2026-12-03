@@ -1,0 +1,466 @@
+diff --git a/components/aldes_usb/__init__.py b/components/aldes_usb/__init__.py
+--- a/components/aldes_usb/__init__.py
++++ b/components/aldes_usb/__init__.py
+@@ -22,6 +22,7 @@
+ TFlowTextSensor = ns.class_("TFlowTextSensor", text_sensor.TextSensor)
+ ZoneClimate = ns.class_("ZoneClimate", climate.Climate)
+ ModeSelect = ns.class_("ModeSelect", select.Select)
++ClockSyncButton = ns.class_("ClockSyncButton", button.Button)
+ VacationClearButton = ns.class_("VacationClearButton", button.Button)
+ VacationProgramButton = ns.class_("VacationProgramButton", button.Button)
+ PongButton = ns.class_("PongButton", button.Button)
+@@ -62,7 +63,7 @@
+     zones = [z["zone"] for z in config.get("zones", [])]
+     if len(zones) != len(set(zones)):
+         raise cv.Invalid("Each zone K1-K6 may be configured only once")
+-    if any(key in config for key in ("pac_clock", "vacation_departure", "vacation_return", "vacation_departure_draft", "vacation_return_draft")) and "time_id" not in config:
++    if any(key in config for key in ("pac_clock", "vacation_departure", "vacation_return", "vacation_departure_draft", "vacation_return_draft", "sync_clock")) and "time_id" not in config:
+         raise cv.Invalid("Timestamp entities require time_id referencing a standard ESPHome time component with the PAC timezone")
+     interval = config.get("energy_poll_interval")
+     if interval is not None and 0 < interval.total_milliseconds < 900000:
+@@ -185,6 +186,7 @@
+     **{cv.Optional(f"ack_{p:02x}"): debug_button_schema(AckButton, icon="mdi:flask") for p in range(0x20, 0x29)},
+     cv.Optional("program_vacation"): button.button_schema(VacationProgramButton, entity_category="config"),
+     cv.Optional("pong_13"): debug_button_schema(PongButton, icon="mdi:flask"),
++    cv.Optional("sync_clock"): button.button_schema(ClockSyncButton, entity_category="config"),
+     cv.Optional("clear_vacation"): button.button_schema(VacationClearButton, entity_category="config"),
+     cv.Optional("diagnostics", default={}): cv.Schema({
+         **{cv.Optional(k): (diagnostic_disabled(sensor.sensor_schema(entity_category="diagnostic", **v)) if k in USER_DIAGNOSTIC_SENSORS else sensor.sensor_schema(entity_category="diagnostic", **v)) for k,v in DIAGNOSTIC_SENSORS.items()},
+@@ -386,6 +388,9 @@
+             ent = await datetime.new_datetime(config[key]); cg.add(ent.set_parent(var)); cg.add(getattr(var,"set_"+key)(ent))
+     if "program_vacation" in config:
+         ent = await button.new_button(config["program_vacation"]); cg.add(ent.set_parent(var))
++    if "sync_clock" in config:
++        ent = await button.new_button(config["sync_clock"])
++        cg.add(ent.set_parent(var))
+     if "clear_vacation" in config:
+         ent = await button.new_button(config["clear_vacation"])
+         cg.add(ent.set_parent(var))
+diff --git a/components/aldes_usb/aldes_usb.cpp b/components/aldes_usb/aldes_usb.cpp
+--- a/components/aldes_usb/aldes_usb.cpp
++++ b/components/aldes_usb/aldes_usb.cpp
+@@ -35,6 +35,7 @@
+   char label[32];
+   if (command.kind == CommandKind::SETPOINT) std::snprintf(label,sizeof(label),"Thermostat K%u",unsigned(command.zone+1));
+   else if (command.kind == CommandKind::AIR) std::snprintf(label,sizeof(label),"Air mode");
++  else if (command.kind == CommandKind::CLOCK) std::snprintf(label,sizeof(label),"Device clock");
+   else if (command.kind == CommandKind::ECS) std::snprintf(label,sizeof(label),"Hot water mode");
+   else if (command.kind == CommandKind::VACATION_CLEAR || command.kind == CommandKind::VACATION_SET) std::snprintf(label,sizeof(label),"Vacation");
+   else std::snprintf(label,sizeof(label),"Request");
+@@ -58,6 +59,9 @@
+     const auto &b=session_.command().baseline;
+     if(b.setpoints!=session_.report.setpoints || b.air!=session_.report.air || b.ecs!=session_.report.ecs)
+       ESP_LOGW(TAG,"Vacation dates confirmed; other settings differ from submission snapshot; check PAC and external changes");
++  }
++  if (session_.command().kind == CommandKind::CLOCK && session_.clock_settings_changed) {
++    command_message_(session_.command(), "Not confirmed: another setting changed. Check PAC controls; no retry."); return;
+   }
+   if (session_.status == CommandStatus::CONFIRMED) command_message_(session_.command(), "Change confirmed.");
+   else if (session_.status == CommandStatus::UNCONFIRMED) command_message_(session_.command(), "Sent but not confirmed. Check settings before retrying.");
+@@ -924,6 +928,24 @@
+   request_(command);
+ }
+ void AldesUSB::request_vacation_clear() { request_(vacation_clear_command()); }
++void ClockSyncButton::press_action() { parent_->request_clock_sync(); }
++void AldesUSB::request_clock_sync() {
++  if (time_source_ == nullptr) {
++    user_message("Clock not sent: reference time unavailable."); return;
++  }
++  const auto local = time_source_->now();
++  if (!local.is_valid()) {
++    user_message("Clock not sent: reference time unavailable."); return;
++  }
++  if (acquisition_phase_ || !writes_available_(now_ms())) {
++    user_message("Clock not sent: waiting for fresh report 0x21 and idle transport."); return;
++  }
++  Command command;
++  if (!clock_command({local.year, local.month, local.day_of_month, local.hour, local.minute, local.second}, command)) {
++    user_message("Clock not sent: invalid reference calendar."); return;
++  }
++  request_(command);
++}
+ bool AldesUSB::vacation_editable() const {
+   return !session_.pending() && !ack_active_ && !manual_tx_pending_ && !acquisition_phase_ && !return_journal_.phase;
+ }
+diff --git a/components/aldes_usb/aldes_usb.h b/components/aldes_usb/aldes_usb.h
+--- a/components/aldes_usb/aldes_usb.h
++++ b/components/aldes_usb/aldes_usb.h
+@@ -76,6 +76,13 @@
+ class VacationProgramButton : public button::Button {
+  public:
+   void set_parent(AldesUSB *p) { parent_=p; }
++ protected:
++  void press_action() override;
++  AldesUSB *parent_{nullptr};
++};
++class ClockSyncButton : public button::Button {
++ public:
++  void set_parent(AldesUSB *parent) { parent_ = parent; }
+  protected:
+   void press_action() override;
+   AldesUSB *parent_{nullptr};
+@@ -162,6 +169,7 @@
+   void request_setpoint(uint8_t zone, float temperature);
+   void request_zone_mode(uint8_t zone, climate::ClimateMode mode);
+   void request_mode(bool ecs, uint8_t mode);
++  void request_clock_sync();
+   void request_vacation_clear();
+   void request_vacation_program();
+   bool vacation_editable() const;
+diff --git a/components/aldes_usb/protocol.cpp b/components/aldes_usb/protocol.cpp
+--- a/components/aldes_usb/protocol.cpp
++++ b/components/aldes_usb/protocol.cpp
+@@ -139,6 +139,33 @@
+   p[86] = 0xFE;
+   return c;
+ }
++int64_t fat_seconds(uint32_t raw) {
++  FatDateTime d{};
++  if (!decode_fat_datetime(raw, d)) return -1;
++  int64_t days = 0;
++  for (unsigned y = 1980; y < d.year; ++y) days += 365 + (y % 4 == 0 && (y % 100 != 0 || y % 400 == 0));
++  constexpr unsigned lengths[] = {31,28,31,30,31,30,31,31,30,31,30,31};
++  for (unsigned m = 1; m < d.month; ++m) days += lengths[m-1] + (m == 2 && d.year % 4 == 0 && (d.year % 100 != 0 || d.year % 400 == 0));
++  return ((days + d.day - 1) * 24 + d.hour) * 3600 + d.minute * 60 + d.second;
++}
++bool same_settings(const Report21 &a, const Report21 &b) {
++  return a.setpoints == b.setpoints && a.air == b.air && a.ecs == b.ecs &&
++      a.departure == b.departure && a.return_date == b.return_date;
++}
++// Clock and vacation dates share FAT calendar validation and LE32 serialization.
++static void put_le32(uint8_t *p, uint32_t raw) {
++  for (unsigned i = 0; i < 4; ++i) p[i] = uint8_t(raw >> (8 * i));
++}
++bool clock_command(const FatDateTime &date, Command &out) {
++  if (date.second > 59) return false;
++  auto rounded = date;
++  rounded.second -= rounded.second % 2;
++  uint32_t raw;
++  if (!encode_fat_datetime(rounded, raw)) return false;
++  out = blank(CommandKind::CLOCK); out.clock = raw;
++  put_le32(out.frame.bytes.data() + 77, raw);
++  seal(out.frame.bytes.data(), out.frame.size); return true;
++}
+ bool setpoint_command(uint8_t zone, float t, Command &out, float minimum, float maximum) {
+   if (zone >= 6 || !std::isfinite(t) || !std::isfinite(minimum) || !std::isfinite(maximum) || minimum < 5 || maximum > 35 || minimum > maximum || t < minimum || t > maximum) return false;
+   // Reject unrepresentable requests instead of silently changing them.
+@@ -182,7 +209,8 @@
+   FatDateTime d{},r{};
+   if(!decode_fat_datetime(departure,d) || !decode_fat_datetime(return_date,r) || departure>=return_date) return false;
+   out=blank(CommandKind::VACATION_SET);out.departure=departure;out.return_date=return_date;
+-  for(unsigned i=0;i<4;i++){out.frame.bytes[5+i]=departure>>(8*i);out.frame.bytes[9+i]=return_date>>(8*i);}
++  put_le32(out.frame.bytes.data()+5,departure);
++  put_le32(out.frame.bytes.data()+9,return_date);
+   seal(out.frame.bytes.data(),out.frame.size);return true;
+ }
+ bool recovery_command(uint8_t page, Command &out) {
+@@ -268,8 +296,21 @@
+     if (good_reports_ < 3) good_reports_++;
+     if (startup_clean_ || good_reports_ >= 3) { transport_stable_ = true; startup_clean_ = false; }
+     if (good_reports_ >= 3) { used_pages = 0; recovery_started_valid_ = false; recovery_blocked = false; }
++    if (pending() && command_.kind == CommandKind::CLOCK && !same_settings(command_.baseline, report))
++      clock_settings_changed = true;
+     // A report received while the IN transfer is pending cannot confirm delivery.
+-    if (status == CommandStatus::AWAITING_READBACK && report_sequence > submitted_sequence_ && matches(command_, report)) {
++    if (status == CommandStatus::AWAITING_READBACK && report_sequence > submitted_sequence_ &&
++        (command_.kind == CommandKind::CLOCK || matches(command_, report))) {
++      if (command_.kind == CommandKind::CLOCK) {
++        if (clock_settings_changed) {
++          status = CommandStatus::UNCONFIRMED;
++          fast_write_ready_ = restore_write_ready_ = transport_stable_ = false; return;
++        }
++        const int64_t observed = fat_seconds(report.clock), target = fat_seconds(command_.clock);
++        // Applied between submission and USB completion, plus two FAT ticks of tolerance.
++        if (observed < 0 || target < 0 || observed < target + (now-delivered_at_)/1000 - 4 ||
++            observed > target + (now-started_)/1000 + 4) return;
++      }
+       status = CommandStatus::CONFIRMED;
+       if (restore_write_ready_ && write_checksum_faults_ <= 1) fast_write_ready_ = transport_stable_ = true;
+       restore_write_ready_ = false;
+@@ -301,7 +342,10 @@
+   fast_write_ready_ = false;
+   write_checksum_faults_ = 0;
+   write_origin_report_at_ = report_at;
+-  command_ = c; started_ = now; submitted_sequence_ = report_sequence; status = CommandStatus::USB_PENDING;
++  clock_settings_changed = false;
++  command_ = c;
++  if (c.kind == CommandKind::CLOCK) command_.baseline = report;
++  started_ = now; submitted_sequence_ = report_sequence; status = CommandStatus::USB_PENDING;
+   return true;
+ }
+ bool Session::report24_k1(uint32_t now, uint16_t &value) const {
+diff --git a/components/aldes_usb/protocol.h b/components/aldes_usb/protocol.h
+--- a/components/aldes_usb/protocol.h
++++ b/components/aldes_usb/protocol.h
+@@ -62,15 +62,18 @@
+ struct FatDateTime { uint16_t year; uint8_t month, day, hour, minute, second; };
+ bool decode_fat_datetime(uint32_t raw, FatDateTime &out);
+ 
+-enum class CommandKind : uint8_t { SETPOINT, AIR, ECS, VACATION_CLEAR, VACATION_SET, RECOVERY };
++enum class CommandKind : uint8_t { SETPOINT, AIR, ECS, VACATION_CLEAR, VACATION_SET, RECOVERY, CLOCK };
+ struct Command {
+   CommandKind kind{CommandKind::SETPOINT};
+   uint8_t zone{0};  // zero-based
+   uint16_t value{0};
+   Frame frame{};
+-  uint32_t departure{0}, return_date{0};
++  uint32_t departure{0}, return_date{0}, clock{0};
+   Report21 baseline{};
+ };
++bool clock_command(const FatDateTime &date, Command &out);
++int64_t fat_seconds(uint32_t raw);
++bool same_settings(const Report21 &a, const Report21 &b);
+ bool setpoint_command(uint8_t zone, float temperature, Command &out, float minimum = 16, float maximum = 30);
+ bool zone_off_command(uint8_t zone, Command &out);
+ bool air_command(uint8_t mode, Command &out);
+@@ -124,6 +127,7 @@
+     recovery_blocked = used != 0;
+   }
+ 
++  bool clock_settings_changed{false};
+   Report21 report{};
+   uint32_t report_at{0}, report_sequence{0};
+   uint8_t active_page{0};
+diff --git a/packages/tone-common.yaml b/packages/tone-common.yaml
+--- a/packages/tone-common.yaml
++++ b/packages/tone-common.yaml
+@@ -10,6 +10,8 @@
+   energy_poll_interval: 1h
+   last_message:
+     name: Last message
++  sync_clock:
++    name: Synchronize clock
+   pac_clock:
+     name: Device clock
+   air_mode:
+diff --git a/tests/stubs/esphome/components/time/real_time_clock.h b/tests/stubs/esphome/components/time/real_time_clock.h
+--- a/tests/stubs/esphome/components/time/real_time_clock.h
++++ b/tests/stubs/esphome/components/time/real_time_clock.h
+@@ -10,5 +10,5 @@
+  static ESPTime from_epoch_utc(time_t t){ESPTime r;r.timestamp=t;return r;}
+  size_t strftime(char *b,size_t n,const char *f){auto t=*std::gmtime(&timestamp);return std::strftime(b,n,f,&t);}
+ };
+-namespace time {class RealTimeClock { public: bool valid{true}; ESPTime now() { ESPTime t; t.year=valid?2026:1970; return t; } };}
++namespace time {class RealTimeClock { public: bool valid{true}; ESPTime now() { ESPTime t{2026,11,30,12,0,1,0}; if(!valid)t.year=1970; return t; } };}
+ }
+diff --git a/tests/test_component.cpp b/tests/test_component.cpp
+--- a/tests/test_component.cpp
++++ b/tests/test_component.cpp
+@@ -1115,8 +1115,39 @@
+   setenv("TZ","UTC0",1);tzset();
+  }
+ }
+-int main(){
++static void test_manual_clock_sync() {
++ struct Button : ClockSyncButton {using ClockSyncButton::press_action;};
++ clean(); {
++  Fixture f;esphome::time::RealTimeClock reference;Button button;
++  button.set_parent(&f.gateway);f.gateway.set_developer_mode(false);
++  button.press_action();assert(!f.gateway.session().pending() && !fake_deferred);
++  f.gateway.set_time_source(&reference);reference.valid=false;
++  button.press_action();assert(!f.gateway.session().pending() && !fake_deferred);
++  reference.valid=true;
++  button.press_action();assert(!f.gateway.session().pending() && !fake_deferred);
++  receive(f.gateway,frame(),100);
++  button.press_action();assert(f.gateway.session().pending() && fake_deferred);
++  assert(f.gateway.session().command().kind==CommandKind::CLOCK);
++  button.press_action();assert(f.gateway.session().status==CommandStatus::USB_PENDING);
++  deferred();auto tx=fake_transfers.back();
++  assert(tx.size==88 && le32(tx.buffer+77)==fat(2026,11,30,12,0,0));
++  auto after=frame();
++  for(unsigned i=77;i<81;i++)after.bytes[i]=tx.buffer[i];seal(after.bytes.data(),after.size);
++  receive(f.gateway,after,200);assert(f.gateway.session().status==CommandStatus::USB_PENDING);
++  driver->xfer_cb(0,0x81,0,88);time_at(300);f.gateway.loop();
++  assert(f.gateway.session().status==CommandStatus::AWAITING_READBACK);
++  receive(f.gateway,after,400);assert(f.gateway.session().status==CommandStatus::CONFIRMED);
++  const auto count=in_count();time_at(20400);f.gateway.loop();
++  assert(in_count()==count); // No automatic clock synchronization after confirmation.
++ }
++ clean();
++}
++int main(int argc,char **argv){
+  uint8_t n;driver=usbd_app_driver_get_cb(&n);
++ if(argc>1 && std::string(argv[1])=="--clock") {
++  test_manual_clock_sync();std::cout<<"PASS: manual clock button transaction\n";return 0;
++ }
++ test_manual_clock_sync();
+  test_vacation_atomic_transaction();
+  test_recovery_switch_runtime();
+  test_logging_modes();
+diff --git a/tests/test_config.py b/tests/test_config.py
+--- a/tests/test_config.py
++++ b/tests/test_config.py
+@@ -34,7 +34,7 @@
+     case('removed diagnostic '+key,False,lambda c,key=key:c['aldes_usb']['diagnostics'].update({key:{'name':'removed'}}))
+ 
+ case('vacation requires time', False, lambda c: c['aldes_usb'].pop('time_id'))
+-case('clock synchronization removed', False, lambda c: c['aldes_usb'].update(sync_clock={'name':'Synchronize clock'}))
++case('clock synchronization requires time', False, lambda c: c.update(aldes_usb={'sync_clock':{'name':'Synchronize clock'}}))
+ case('old combined vacation removed', False, lambda c: c['aldes_usb'].update(vacation={'name':'obsolete'}))
+ case('technical interval too short', False, lambda c: c['aldes_usb'].update(secondary_polling={'technical_interval':'1min'}))
+ case('AquaAIR automatic acquisition rejected', False, lambda c: c['aldes_usb'].update(secondary_polling={'enabled':True}))
+diff --git a/tests/test_entity_modes.py b/tests/test_entity_modes.py
+--- a/tests/test_entity_modes.py
++++ b/tests/test_entity_modes.py
+@@ -29,7 +29,8 @@
+                    'USB CDC set control line state requests', 'USB CDC send break requests')
+         assert not set(removed) & entries.keys()
+         assert 'Device clock' in entries
+-        assert 'Synchronize clock' not in entries
++        assert 'category:config' in entries['Synchronize clock']
++        assert 'disabled_by_default' not in entries['Synchronize clock']
+         if dev:
+             required = {'Temperature limits source', 'Automatic recovery',
+                         'Debug pong 0x13',
+diff --git a/tests/test_protocol.cpp b/tests/test_protocol.cpp
+--- a/tests/test_protocol.cpp
++++ b/tests/test_protocol.cpp
+@@ -380,7 +380,85 @@
+  assert(!vacation_command(r,d,c) && !vacation_command(0,r,c));
+  date.second=1;assert(!encode_fat_datetime(date,d));date.second=0;date.year=2108;assert(!encode_fat_datetime(date,d));
+ }
++static void test_clock_sync() {
++  Command c, old;
++  assert(clock_command({2026,12,31,23,59,59},c));
++  FatDateTime d{};assert(decode_fat_datetime(c.clock,d) && d.second==58);
++  assert(le32(c.frame.bytes.data()+77)==c.clock);
++  assert(c.frame.bytes[77]==0x7d && c.frame.bytes[78]==0xbf && c.frame.bytes[79]==0x9f && c.frame.bytes[80]==0x5d);
++  assert(!clock_command({2026,2,29,12,0,0},old));
++  assert(!clock_command({2108,1,1,0,0,0},old));
++  assert(clock_command({2024,2,29,0,0,0},old));
++  for (const auto invalid : {FatDateTime{1979,12,31,23,59,58}, {2100,2,29,0,0,0},
++                            {2026,0,1,0,0,0}, {2026,13,1,0,0,0}, {2026,1,0,0,0,0},
++                            {2026,4,31,0,0,0}, {2026,1,1,24,0,0},
++                            {2026,1,1,0,60,0}, {2026,1,1,0,0,60}})
++    assert(!clock_command(invalid,old));
++  uint32_t vacation_raw;
++  assert(encode_fat_datetime({2026,12,31,23,59,58},vacation_raw) && vacation_raw==c.clock);
++  // Compare to an existing masked template, neutralising its one writable mode byte.
++  assert(air_command(1,old));old.frame.bytes[81]=0xFF;
++  for(unsigned n=0;n<87;++n) if(n<77 || n>80) assert(c.frame.bytes[n]==old.frame.bytes[n]);
++  assert(c.frame.size==88 && c.frame.bytes[86]==0xFE);
++  unsigned sum=0;for(unsigned n=0;n<88;++n) sum+=c.frame.bytes[n];assert(sum%256==0);
++  auto with_clock=[](Frame f,uint32_t raw){for(unsigned n=0;n<4;++n)f.bytes[77+n]=uint8_t(raw>>(8*n));seal(f.bytes.data(),f.size);return f;};
++  Command midnight;assert(clock_command({2027,1,1,0,0,18},midnight));
++  assert(fat_seconds(midnight.clock)-fat_seconds(c.clock)==20);
++  for(unsigned changed=0;changed<10;++changed) {
++    Session session;ready(session);assert(session.begin(c,40101));
++    session.observe(with_clock(report(),midnight.clock),40102);assert(session.status==CommandStatus::USB_PENDING);
++    session.delivered(true,50101);
++    auto f=with_clock(report(),midnight.clock);
++    if(changed<6) f.bytes[13+2*changed]^=1;
++    if(changed==6) f.bytes[81]^=1;
++    if(changed==7) f.bytes[82]^=1;
++    if(changed==8) f.bytes[5]^=1;
++    if(changed==9) f.bytes[9]^=1;
++    seal(f.bytes.data(),f.size);session.observe(f,60101);
++    assert(session.status==CommandStatus::UNCONFIRMED && session.clock_settings_changed);
++  }
++  Session good;ready(good);assert(good.begin(c,40101));good.delivered(true,50101);
++  good.observe(with_clock(report(),midnight.clock),60101);assert(good.status==CommandStatus::CONFIRMED);
++  // Latch collateral changes even if the setting returns before USB completion.
++  Session latched;ready(latched);assert(latched.begin(c,40101));
++  auto changed=with_clock(report(2),midnight.clock);
++  latched.observe(changed,40102);latched.observe(report(),40103);
++  latched.delivered(true,50101);latched.observe(with_clock(report(),midnight.clock),60101);
++  assert(latched.status==CommandStatus::UNCONFIRMED && latched.clock_settings_changed);
++  latched.observe(report(),60102);
++  assert(latched.begin(c,60103) && !latched.clock_settings_changed);
++  // Old/invalid/future clocks cannot confirm a write; a later valid report can.
++  Session window;ready(window);assert(window.begin(c,40101));
++  assert(!window.begin(c,40102));window.delivered(true,50101);
++  Command early,late;
++  assert(clock_command({2027,1,1,0,0,2},early));
++  assert(clock_command({2027,1,1,0,0,24},late));
++  for (const auto raw : {uint32_t(0),early.clock,late.clock}) {
++    window.observe(with_clock(report(),raw),60101);
++    assert(window.status==CommandStatus::AWAITING_READBACK);
++  }
++  window.observe(with_clock(report(),midnight.clock),60102);
++  assert(window.status==CommandStatus::CONFIRMED);
++  // Calendar arithmetic includes leap days and monotonic timer wraparound.
++  Command feb,march;
++  assert(clock_command({2024,2,29,23,59,58},feb));
++  assert(clock_command({2024,3,1,0,0,18},march));
++  assert(fat_seconds(march.clock)-fat_seconds(feb.clock)==20);
++  Session wrapped;const uint32_t start=0xFFFF0000;
++  ready(wrapped,start);assert(wrapped.begin(feb,start+40001));
++  wrapped.delivered(true,start+50001);
++  wrapped.observe(with_clock(report(),march.clock),start+70001);
++  assert(wrapped.status==CommandStatus::CONFIRMED);
++  Session stale;ready(stale);assert(stale.begin(c,40101));stale.delivered(true,50101);
++  stale.observe(report(),60101);assert(stale.status==CommandStatus::AWAITING_READBACK);
++  stale.tick(110101);assert(stale.status==CommandStatus::UNCONFIRMED);
++}
+ int main(int argc,char **argv) {
++  if(argc>1 && std::string(argv[1])=="--clock") {
++    test_clock_sync();test_vacation_programming();
++    std::cout<<"PASS: clock/vacation FAT encoding and clock transactions\n";return 0;
++  }
++  test_clock_sync();
+   test_vacation_programming();
+  test_initial_enumeration_and_recovery();
+  test_navigation_write_readiness();
+diff --git a/tests/test_clock_config.py b/tests/test_clock_config.py
+--- a/tests/test_clock_config.py
++++ b/tests/test_clock_config.py
+@@ -1,26 +1,38 @@
+-"""Targeted clock withdrawal/vacation configuration checks; no compilation."""
++"""Targeted clock-button package/schema checks; no code generation or compilation."""
+ import copy
++import re
+ from package_configs import prepare, config, validate
++
++def plain(value):
++    if isinstance(value, dict): return {k: plain(v) for k, v in value.items()}
++    if isinstance(value, list): return [plain(v) for v in value]
++    if isinstance(value, str):
++        return re.sub(r'\x1b\[[0-9;]*m', '', value).replace('\\033[8m', '').replace('\\033[28m', '')
++    return value
+ 
+ prepare()
+ for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
+-    for mode in ('standard', 'developer', 'distribution'):
+-        data = config(model, mode == 'developer', 3)
+-        if mode == 'distribution':
+-            data['packages'] = {'web': '__INCLUDE__packages/distribution.yaml'}
+-            data['substitutions']['model'] = 'TONE_AIR' if model.endswith('-air') else 'TONE_AQUAAIR'
+-        resolved = validate(f'clock-withdrawn-{model}-{mode}', data)
+-        component = resolved['aldes_usb']
+-        assert 'sync_clock' not in component
+-        assert component['pac_clock']['name'] == 'Device clock'
+-        assert component['pac_clock']['device_class'] == 'timestamp'
+-        assert component['pac_clock']['disabled_by_default'] is False
+-        for key in ('vacation_departure', 'vacation_return', 'vacation_departure_draft',
+-                    'vacation_return_draft', 'program_vacation', 'clear_vacation'):
+-            assert key in component and component[key]['disabled_by_default'] is False
+-        for key in ('vacation_departure_draft', 'vacation_return_draft', 'program_vacation', 'clear_vacation'):
+-            assert component[key]['entity_category'] == 'config'
+-        invalid = copy.deepcopy(data)
+-        invalid.setdefault('aldes_usb', {})['sync_clock'] = {'name': 'Synchronize clock'}
+-        validate(f'clock-write-rejected-{model}-{mode}', invalid, False)
+-print('PASS: clock writes removed; Device clock and vacation entities preserved in six T.One configurations')
++    for developer in (False, True):
++        data = config(model, developer, 3)
++        resolved = validate(f'clock-{model}-dev{int(developer)}', data)
++        button = resolved['aldes_usb']['sync_clock']
++        assert button['name'] == 'Synchronize clock'
++        assert button['entity_category'] == 'config'
++        assert button['disabled_by_default'] is False
++    data = config(model)
++    data['packages'] = {'web': '__INCLUDE__packages/distribution.yaml'}
++    data['substitutions'].update(model='TONE_AIR' if model.endswith('-air') else 'TONE_AQUAAIR')
++    resolved = validate(f'clock-{model}-distribution', data)
++    assert resolved['aldes_usb']['sync_clock']['name'] == 'Synchronize clock'
++    assert resolved['aldes_usb']['sync_clock']['entity_category'] == 'config'
++    # Use the resolved config so package merging cannot reintroduce time_id.
++    minimal = plain(copy.deepcopy(resolved))
++    minimal['aldes_usb'] = {'sync_clock': {'name': 'Synchronize clock'}}
++    validate(f'clock-{model}-requires-time', minimal, False)
++    minimal['aldes_usb']['time_id'] = 'pac_time'
++    validate(f'clock-{model}-explicit-time', minimal)
++for model in ('aldes-discovery', 'aldes-tflow'):
++    data = config(model)
++    data.setdefault('aldes_usb', {})['sync_clock'] = {'name': 'Forbidden clock write'}
++    validate(f'clock-{model}-forbidden', data, False)
++print('PASS: targeted clock-button configuration checks')

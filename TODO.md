@@ -57,9 +57,8 @@ completed checks stay in the [validation record](research/validation/validation.
 
 ### Device clock
 
-- Establish a working clock-write command. Both layouts tried in the
-  [clock-write investigation](research/topics/clock-write/README.md) failed;
-  keep further trials separate from the normal component.
+- Implement clock synchronization once a working USB clock-write command is
+  established. See the [clock-write investigation](research/topics/clock-write/README.md).
 - Once writing is validated, study **Clock drift** detection and optional automatic
   correction in ESPHome or Home Assistant.
 

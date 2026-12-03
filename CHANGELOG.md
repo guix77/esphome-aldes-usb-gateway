@@ -1,16 +1,14 @@
 # Changelog
 
-## 0.2.0 — Unreleased
+## 0.2.0 — 2026-12-02
 
 - Add atomic vacation date programming with separate drafts and PAC readback sensors; AIR write validated, AquaAIR pending.
 - Correct vacation date timezone validation and set draft seconds to zero.
-- Archive nine-byte USB transition experiments after three negative AIR trials.
-
-- Rename the timestamp sensor **Device clock**. Archive unsuccessful clock-writing trials and their code under `research/topics/clock-write/`; keep synchronization out of normal firmware.
+- Rename the timestamp sensor **Device clock**.
 
 - Unify standard Web/package entities around reports 0x21 and 0x26; enable PAC costs by default.
 - Move technical reports, acquisition buttons and research diagnostics into the developer package, with schema enforcement.
-- Expose uncertain report-21 fields as raw numeric unknown sensors; record hypotheses in the byte mapping.
+- Expose uncertain report-21 fields as raw numeric unknown sensors.
 - Rename the provisioning/adoption/update package to `distribution.yaml`.
 - Keep six-zone root models and ignored personal `*.local.yaml` overrides; simplify Web-first documentation.
 

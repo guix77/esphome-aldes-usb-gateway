@@ -1,15 +1,97 @@
-# Clock-write investigation
+# Clock-write investigation — suspended, 3 December 2026
 
-Status: **two failed hardware trials on one three-zone T.One AIR**. Clock
-reading through `pac_clock` (**Device clock**) is established. Clock writing,
-**Synchronize clock** and **Clock drift** are not provided by the normal component.
+**Three failed hardware trials on one three-zone T.One AIR. Prior manual clock
+initialization from the IHM does not resolve the clock-write failure on this AIR.**
+The normal component retains **Device clock** (`pac_clock`) as a read-only sensor
+and preserves vacation reading, drafts, atomic programming and clearing.
+Clock writing and **Synchronize clock** have been removed from standard and
+developer T.One AIR/AquaAIR profiles. No automatic synchronization or drift
+management is implemented. Further trials are suspended pending new protocol
+evidence; these results do not establish behavior on other models or firmware.
 
-The [archived patch](clock-write.patch) recreates the manually invoked action and
-its tests. All action/constructor/readback descriptions below refer to that patch,
-not to supported installation instructions. Both standard and developer packages
-receive the action only when the patch is applied.
+## Third trial: FAT LE32 after IHM initialization
 
-## Reproducing the code
+On 3 December 2026 the owner retried the manual action after initializing the
+PAC clock from the IHM. The implementation shared FAT calendar encoding and LE32
+serialization with vacation programming, matching clock reception: time word first,
+then date word. Only offsets 77–80 and the checksum changed against the neutral
+masked 88-byte `0x10` template. USB delivery was logged, but the PAC kept its old,
+steadily advancing clock; the transaction timed out as `unconfirmed_no_retry`.
+The owner explicitly identified the later correction as a manual IHM change.
+
+| Relative software-log time | Observation |
+|---|---|
+| 0 ms | One masked `Settings TX`, FAT LE32; request `usb_pending`. |
+| +8,074 ms | USB completion logged; `awaiting_readback`. Delivery does not establish PAC acceptance. |
+| +8,075 to +87,988 ms | Complete 0x21 reports retain the old clock progression. Synthetic clock 12:59:06 → 13:00:26 versus target 12:00:00 at submission. |
+| +68,095 ms | `Last command result`: `unconfirmed_no_retry`; no automatic retry observed. |
+| +108,008 ms | First complete report showing the owner's manual correction: synthetic 12:00:28. This is not a delayed USB success. |
+| +187,966 ms | Last complete 0x21; synthetic 12:01:48. The next report is truncated in the supplied attachment. |
+
+**Conclusion:** prior manual IHM initialization was insufficient. Neither the
+LE32 retry nor the earlier word-order trials established a working USB clock
+write. The cause remains unknown: another command, precondition or controller
+behavior would require independent protocol evidence. These negative results
+alone do not prove that FAT is wrong or that clock writing is impossible.
+
+## Third-trial evidence and provenance
+
+- [TX/RX frames and transaction events](third-trial.json): twelve complete frames,
+  one TX and eleven RX (including a repeated RX), plus the omitted final 64/90-byte
+  report. All complete original lengths, signatures, terminators and checksums
+  were checked before anonymization.
+- [Sanitized transaction log](third-trial.log): complete TX/RX chunks and request,
+  delivery and result messages with relative milliseconds. Other telemetry is
+  omitted; this is an extract, not the full original log.
+- [Archived LE32 implementation and software tests](clock-write-after-ihm.patch):
+  restores the withdrawn third-trial candidate against the current withdrawn
+  source tree. It preserves shared FAT/vacation encoding and the existing
+  transaction/confirmation approach. It contains software tests, not evidence
+  of a successful hardware write. The candidate's C++ tests were not run during
+  this work because compilation was prohibited.
+- [Extractor](extract_third.py): recreates the sanitized JSON and log from private
+  originals. The supplied RX attachment starts after the TX; the owner supplied
+  the TX chunks separately in the chat **aldes gateway 7**. Originals are copied to
+  ignored `captures/clock-after-ihm-tx-20261203.log` and
+  `captures/clock-after-ihm-rx-20261203.log`; their hashes are recorded in the JSON.
+
+All public calendar values use a synthetic target of 2020-01-01 12:00:00 with
+the same shift applied to every RX clock. RX payload outside the clock is zeroed;
+checksums are recomputed. Software-log times are relative to submission, without
+inferring the logger's timezone from its printed hour. The private complete RX
+reports retain the same six setpoints, Air/ECS modes and vacation values amongst
+themselves. **No pre-write RX is included**, so this extract cannot establish a
+before/after preservation comparison at admission. Public zeroed settings cannot
+independently prove the private comparison. IHM initialization and the attribution
+of the final correction are owner observations, not deductions from USB frames.
+
+Recreate the evidence, without device access:
+
+```sh
+python3 -B research/topics/clock-write/extract_third.py \
+  --tx captures/clock-after-ihm-tx-20261203.log \
+  --rx captures/clock-after-ihm-rx-20261203.log \
+  --output-dir research/topics/clock-write
+```
+
+Check restoration of the archived candidate in an isolated research checkout:
+
+```sh
+git apply --check research/topics/clock-write/clock-write-after-ihm.patch
+```
+
+Do not include either archived patch in routine firmware. No compilation, flashing
+or publication was performed while withdrawing this candidate.
+
+## Earlier trials and date-first patch
+
+The original [date-first patch](clock-write.patch) remains unchanged. It predates
+vacation programming and later source changes; adapting context may be necessary.
+The earlier [sanitized captures](captures.json) and extractor cover the two failed
+30 November trials. The request/readback descriptions below describe that earlier
+archived implementation, not supported installation instructions.
+
+## Reproducing the earlier date-first code
 
 The patch is based on the source tree produced by this research separation,
 following parent commit `482289c`. It retains the latest date-first, little-endian
@@ -21,10 +103,9 @@ From the repository root, in a temporary research checkout:
 ```sh
 git apply --check research/topics/clock-write/clock-write.patch
 git apply research/topics/clock-write/clock-write.patch
-./scripts/test.sh
 ```
 
-This restores code and software tests; it does not compile, flash or issue a
+Applying the patch restores code and software tests; applying alone does not compile, flash or issue a
 hardware command. Firmware installation and each hardware action are separate
 manual steps. Do not mix this patch into routine builds. Raw originals remain in
 ignored `captures/`; the [sanitized extract](captures.json) preserves both trial
@@ -55,9 +136,9 @@ python3 research/topics/clock-write/extract.py \
 The existing 88-byte settings command 0x10 uses the same offsets as report 0x21
 for setpoints (13–24), vacation dates (5–12), Air (81) and ECS (82). Existing
 [masked writes](../../captures/writes-2026-11-27.md) support individual setpoint/mode
-writes; vacation clearing has owner-reported validation. They do not prove that
-all readable fields are writable. In particular, clearing dates does not establish
-arbitrary date writing.
+writes; vacation programming now has owner-reported AIR validation (see the
+[vacation-write investigation](../vacation-write/README.md)). This does not prove
+that the clock field is writable.
 
 The pinned [community constructor](https://github.com/kikisarem/aldes-pilot-community/blob/17f6ae941552a4dd8db7d1866445fdb7361c05a8/pico.py)
 uses the captured 0x10 template and masks unrelated settings. Its
@@ -66,7 +147,7 @@ corroborates FAT decoding on reception; it supplies no clock-writing validation.
 The [report-21 byte audit](../../reports/0x21.md#comparison-with-settings-command0x10)
 shows that bytes 73–80, including the clock, are FF in existing settings writes.
 Thus **writing FAT LE32 to 77–80 is a plausible, unvalidated USB hypothesis**.
-Clock-write captures now exist, but neither trial below produced a correction.
+Clock-write captures now exist, but none of the three trials produced a correction.
 No successful USB clock write has yet been observed.
 
 ## Request construction
@@ -81,7 +162,7 @@ from the neutral masked template. The format is:
 hour << 11 | minute << 5 | (second / 2)
 ```
 
-The canonical value used for readback remains FAT. In the current targeted
+The canonical value used for readback remains FAT. In the earlier archived
 variant, the date word is emitted first (77–78), then the time word (79–80), each
 little-endian. The earlier failed variant emitted the whole FAT value little-endian
 (time word first). Odd seconds are rounded down.
