@@ -151,6 +151,12 @@ or [Discovery](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/5
 
 ### T.Flow Hygro+ and Nano
 
+- When deepening T.Flow support and hardware validation, define four reference
+  configurations: `aldes-tflow`, `aldes-tflow-developer`, `aldes-tflow-vmc` and
+  `aldes-tflow-vmc-developer`. Replace the `tflow-all-entities` test scenario with
+  `aldes-tflow-vmc-developer`, sharing packages using the same structure as T.One.
+  Eventually provide two Web installer variants, with and without integrated VMC,
+  both without developer entities.
 - Obtain the first passive ESP32-S3 hardware results for the experimental T.Flow
   profile, distinguishing VMC variants. Explore Nano and other unknown formats
   with Discovery first; no model compatibility is presumed. See
