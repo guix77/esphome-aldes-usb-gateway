@@ -136,8 +136,10 @@ void ZoneClimate::control(const climate::ClimateCall &call) {
     parent_->zone_message(zone_, "Not sent. This setting is not supported."); ESP_LOGW(TAG, "Zone preset unsupported"); return;
   }
   if (call.get_mode().has_value()) {
-    if (call.get_target_temperature().has_value()) { parent_->zone_message(zone_, "Not sent. Change mode and temperature separately."); ESP_LOGW(TAG, "Combined zone mode and target refused"); return; }
-    parent_->request_zone_mode(zone_, *call.get_mode()); return;
+    if (call.get_target_temperature().has_value())
+      parent_->request_zone_mode(zone_, *call.get_mode(), *call.get_target_temperature());
+    else parent_->request_zone_mode(zone_, *call.get_mode());
+    return;
   }
   if (call.get_target_temperature().has_value()) parent_->request_setpoint(zone_, *call.get_target_temperature());
 }
@@ -968,6 +970,7 @@ const char *AldesUSB::build_setting_(const PendingSetting &setting, Command &com
     if (session_.report.air > 8 || air > 8 || (current != 0 && (current < 500 || current > 3500)))
       return "Not sent. Current zone or air mode is unknown.";
     if (setting.zone_mode && setting.value == climate::CLIMATE_MODE_OFF) {
+      if (setting.explicit_target) return "Not sent. Change Off mode and temperature separately.";
       zone_off_command(setting.zone, command); return nullptr;
     }
     uint16_t target = setting.value;
@@ -976,12 +979,13 @@ const char *AldesUSB::build_setting_(const PendingSetting &setting, Command &com
       if (!((setting.value == climate::CLIMATE_MODE_HEAT && air >= 1 && air <= 4) ||
             (setting.value == climate::CLIMATE_MODE_COOL && air >= 5 && air <= 8)))
         return "Not sent. Use Global air mode to select heating or cooling.";
-      target = current ? current : zones_[setting.zone].climate->remembered();
-      if (!target) return "Not sent. No saved temperature; set one on the thermostat.";
-    } else if (current == 0) return "Not sent. Turn this thermostat on first.";
+      target = setting.explicit_target ? setting.explicit_target :
+          (current ? current : zones_[setting.zone].climate->remembered());
+      if (!target) return "Not sent. No saved temperature; provide a target temperature in Home Assistant.";
+    } else if (current == 0 && air == 0) return "Not sent. Use Global air mode to select heating or cooling.";
     const unsigned index = air >= 5 ? 2 : 0;
     if (!setpoint_command(setting.zone, target / 100.0f, command, setpoint_limits_[index], setpoint_limits_[index+1]))
-      return setting.zone_mode ? "Not sent. Saved temperature is outside current limits." : "Not sent. Choose a valid temperature.";
+      return setting.zone_mode && !setting.explicit_target ? "Not sent. Saved temperature is outside current limits." : "Not sent. Choose a valid temperature.";
   } else if (setting.kind == CommandKind::AIR) {
     if (!air_command(uint8_t(setting.value), command)) return "Not sent. This mode is not available.";
   } else if (setting.kind == CommandKind::ECS) {
@@ -1014,7 +1018,7 @@ void AldesUSB::enqueue_setting_(PendingSetting setting) {
   const bool same_field = session_.pending() && setting_slot_(active.kind, active.zone) == slot;
   const bool same_value = same_field && (slot == 8 ?
       command.departure == active.departure && command.return_date == active.return_date :
-      (setting.zone_mode && setting.value != climate::CLIMATE_MODE_OFF ? active.value != 0 : command.value == active.value));
+      (setting.zone_mode && !setting.explicit_target && setting.value != climate::CLIMATE_MODE_OFF ? active.value != 0 : command.value == active.value));
   if (same_value || (!same_field && matches(command, session_.report))) {
     waiting.active = false;
     if (slot < 8) control_display_.refresh |= uint8_t(1U << slot);
@@ -1068,6 +1072,15 @@ void AldesUSB::request_setpoint(uint8_t zone, float temperature) {
 }
 void AldesUSB::request_zone_mode(uint8_t zone, climate::ClimateMode mode) {
   PendingSetting setting;setting.kind=CommandKind::SETPOINT;setting.zone=zone;setting.zone_mode=true;setting.value=mode;
+  enqueue_setting_(setting);
+}
+void AldesUSB::request_zone_mode(uint8_t zone, climate::ClimateMode mode, float temperature) {
+  Command checked;
+  if (!setpoint_command(zone, temperature, checked, 5, 35)) {
+    zone_message(zone, "Not sent. Choose a valid temperature."); session_.reject(); return;
+  }
+  PendingSetting setting;setting.kind=CommandKind::SETPOINT;setting.zone=zone;
+  setting.zone_mode=true;setting.value=mode;setting.explicit_target=checked.value;
   enqueue_setting_(setting);
 }
 void AldesUSB::request_mode(bool ecs, uint8_t mode) {

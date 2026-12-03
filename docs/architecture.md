@@ -154,8 +154,16 @@ Frames are reconstructed at dispatch, with fresh `0x21`, current transport,
 generation/events, persistence, mode, zone state, effective limits and vacation
 date checks. A queued mode may inform initial target validation but never authorize
 dispatch before that mode is observed. Off/restore remains an explicit semantic
-request; it does not save an optimistic target for later restoration. There is
-still only one active transaction, including its application confirmation wait:
+request; it does not save an optimistic target for later restoration. A combined
+zone mode + explicit target is one intention in the same zone slot: the target
+wins over remembered values, while the requested Heat/Cool mode must agree with
+the global mode. An explicit target alone can reactivate an individually stopped
+zone when the global air mode is active. Global mode is never changed by a zone
+request. Mode-only restoration still requires a valid observed/remembered target;
+without one, the user must supply a target in HA. Off + target is refused. All
+paths retain dispatch revalidation against observations and effective limits.
+There is still only one active transaction, including its application
+confirmation wait:
 
 1. **USB pending:** the command is admitted and awaits USB completion, with a
    90-second delivery deadline.

@@ -1088,3 +1088,26 @@ This fix's component, header and test sources match the prepared optimistic-disp
 patch. Existing native ASan/UBSan, protocol-vector and capture-corpus results are
 reused; documenting this report does not rerun compilations or tests. No release,
 tag or push accompanies this update.
+
+## Zone reactivation — 3 December 2026
+
+The owner reports completed reactivation trials on the same reference
+**T.One AIR with three zones**:
+
+| Scenario | Validation |
+|---|---|
+| Reactivation restoring a remembered target | Hardware validated. |
+| Reactivation by directly changing an off thermostat's temperature | Hardware validated. |
+| Reactivation strictly without any remembered target | Automated tests only; not hardware-qualified by these trials. |
+| Combined mode + explicit temperature call | Automated tests only; not hardware-qualified by these trials. |
+
+Direct temperature reactivation does not establish that the tested thermostat
+had no remembered target. The earlier K3 refusal in the queue campaign is not
+reclassified as a successful no-memory trial. Compatible confirmed targets still
+support guarded restoration; no fallback temperature is invented. Mode/limit,
+observation-only confirmation and no-replay safeguards are unchanged.
+
+This record uses the owner's results and the existing automated validation
+identified above. No new capture, compilation or test run was needed; the
+corresponding component and test sources are unchanged from the prepared patches.
+No release, tag or push accompanies these two fixes.

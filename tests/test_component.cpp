@@ -132,10 +132,8 @@ static void test_individual_off() {
   receive(f.gateway,frame(),40300);assert(f.gateway.session().pending() && f.climate.remembered()==2200);
   receive(f.gateway,frame(0x21,0),40400);assert(!f.gateway.session().pending() && f.climate.mode==esphome::climate::CLIMATE_MODE_OFF);
   auto count=in_count();f.climate.control(call);assert(in_count()==count && !fake_deferred);
-  esphome::climate::ClimateCall target;target.target=23;f.climate.control(target);assert(!fake_deferred);
   call.mode=esphome::climate::CLIMATE_MODE_COOL;f.climate.control(call);assert(!fake_deferred);
-  call.mode=esphome::climate::CLIMATE_MODE_HEAT;call.target=23;f.climate.control(call);assert(!fake_deferred);
-  call.target.reset();f.climate.control(call);assert(fake_deferred && f.climate.mode==esphome::climate::CLIMATE_MODE_HEAT);
+  call.mode=esphome::climate::CLIMATE_MODE_HEAT;call.target.reset();f.climate.control(call);assert(fake_deferred && f.climate.mode==esphome::climate::CLIMATE_MODE_HEAT);
   deferred();driver->xfer_cb(0,0x81,0,88);time_at(40500);f.gateway.loop();
   receive(f.gateway,frame(0x21,2200),40600);assert(f.gateway.session().status==CommandStatus::CONFIRMED);
   receive(f.gateway,frame(0x21,2350),41000);assert(f.climate.remembered()==2350);
@@ -1370,6 +1368,92 @@ static void test_waiting_targets_admission() {
 static Frame energy_report() {
  Frame r{};r.size=sizeof(capture_26);std::copy(capture_26,capture_26+r.size,r.bytes.begin());return r;
 }
+static void test_explicit_zone_reactivation() {
+ using namespace esphome::climate;
+ for(uint8_t air:{1,5}) for(bool combined:{false,true}) {
+  esphome::fake_preferences.clear();clean();Fixture f;
+  auto state=frame(0x21,0);state.bytes[81]=air;seal(state.bytes.data(),state.size);
+  receive(f.gateway,state,100);receive(f.gateway,state,20100);receive(f.gateway,state,40100);
+  assert(!fake_deferred && f.climate.remembered()==0 && std::isnan(f.climate.target_temperature));
+  ClimateCall call;call.mode=air==1?CLIMATE_MODE_HEAT:CLIMATE_MODE_COOL;
+  f.climate.control(call);assert(!fake_deferred && !f.gateway.waiting_count());
+  assert(f.last_message.state.find("provide a target temperature in Home Assistant")!=std::string::npos);
+  if(!combined)call.mode.reset();call.target=23;
+  f.climate.control(call);
+  assert(fake_deferred && f.gateway.session().command().value==2300);
+  assert(f.climate.target_temperature==23 && f.climate.mode==(air==1?CLIMATE_MODE_HEAT:CLIMATE_MODE_COOL));
+  assert(f.gateway.session().report.setpoints[0]==0 && f.climate.remembered()==0 && esphome::fake_preferences.empty());
+  state.bytes[13]=0xFC;state.bytes[14]=0x08;seal(state.bytes.data(),state.size);
+  finish_target(f,state,40200);
+  assert(f.climate.remembered()==2300 && !esphome::fake_preferences.empty() && in_count()==1);
+ }
+ for(unsigned invalid=0;invalid<7;invalid++) {
+  esphome::fake_preferences.clear();clean();Fixture f;
+  auto state=frame(0x21,0);if(invalid==0)state.bytes[81]=0;seal(state.bytes.data(),state.size);
+  receive(f.gateway,state,100);receive(f.gateway,state,20100);receive(f.gateway,state,40100);
+  ClimateCall call;call.target=23;
+  if(invalid==1)call.mode=CLIMATE_MODE_OFF;
+  if(invalid==2)call.mode=CLIMATE_MODE_COOL;
+  if(invalid==3)call.target=25; // Outside effective heating limits.
+  if(invalid==4)call.target=NAN;
+  if(invalid==5)call.target=INFINITY;
+  if(invalid==6)call.mode=static_cast<ClimateMode>(3);
+  f.climate.control(call);
+  assert(!fake_deferred && !f.gateway.waiting_count() && in_count()==0 && f.climate.remembered()==0);
+  assert(std::isnan(f.climate.target_temperature) && f.climate.mode==CLIMATE_MODE_OFF);
+ }
+ // An explicit temperature overrides an incompatible remembered target, without clamping it.
+ esphome::fake_preferences.clear();clean(); {
+  Fixture f;f.climate.remember(1800);
+  auto state=frame(0x21,0);state.bytes[81]=5;seal(state.bytes.data(),state.size);
+  receive(f.gateway,state,100);receive(f.gateway,state,20100);receive(f.gateway,state,40100);
+  ClimateCall call;call.mode=CLIMATE_MODE_COOL;f.climate.control(call);
+  assert(!fake_deferred && f.last_message.state.find("outside current limits")!=std::string::npos);
+  call.target=23;f.climate.control(call);
+  assert(fake_deferred && f.climate.target_temperature==23 && f.climate.remembered()==1800);
+  state.bytes[13]=0xFC;state.bytes[14]=0x08;seal(state.bytes.data(),state.size);finish_target(f,state,40200);
+  assert(f.climate.remembered()==2300);
+ }
+ // Combined requests retain their explicit targets when replacing a pending intention.
+ esphome::fake_preferences.clear();clean(); {
+  Fixture f;auto state=frame(0x21,0);
+  receive(f.gateway,state,100);receive(f.gateway,state,20100);receive(f.gateway,state,40100);
+  ClimateCall call;call.mode=CLIMATE_MODE_HEAT;call.target=23;f.climate.control(call);
+  call.target=24;f.climate.control(call);
+  assert(f.gateway.waiting(0) && f.climate.target_temperature==24 && f.climate.remembered()==0);
+  finish_target(f,frame(0x21,2300),40200);
+  assert(fake_deferred && f.gateway.session().command().value==2400 && f.climate.target_temperature==24);
+  assert(f.climate.remembered()==2300);finish_target(f,frame(0x21,2400),40300);assert(in_count()==2);
+ }
+ // Waiting explicit activation also works in energy acquisition; dispatch checks fresh limits.
+ for(bool restrict_limits:{false,true}) {
+  esphome::fake_preferences.clear();clean();Fixture f;auto state=frame(0x21,0);
+  receive(f.gateway,state,100);receive(f.gateway,state,20100);receive(f.gateway,state,40100);
+  f.gateway.set_energy_poll_interval(3600000);time_at(41100);f.gateway.loop();complete_poll_tx(f,44000);
+  receive(f.gateway,energy_report(),44500);
+  ClimateCall call;call.mode=CLIMATE_MODE_HEAT;call.target=23;f.climate.control(call);
+  call.target=23.5f;f.climate.control(call);
+  assert(f.gateway.waiting(0) && f.climate.target_temperature==23.5f && f.climate.remembered()==0);
+  if(restrict_limits)f.gateway.limits({{16,23,22,31}});
+  time_at(46100);f.gateway.loop();complete_poll_tx(f,47000);receive(f.gateway,state,48000);
+  assert(!f.gateway.waiting(0) && bool(fake_deferred)==!restrict_limits);
+  if(restrict_limits)assert(std::isnan(f.climate.target_temperature) && f.climate.mode==CLIMATE_MODE_OFF && in_count()==2);
+  else {
+   assert(f.gateway.session().command().value==2350);
+   finish_target(f,frame(0x21,2350),49000);assert(f.climate.remembered()==2350 && in_count()==3);
+  }
+ }
+ // Failure never creates a remembered target, and no new gateway replays it.
+ esphome::fake_preferences.clear();clean(); {
+  Fixture f;auto state=frame(0x21,0);
+  receive(f.gateway,state,100);receive(f.gateway,state,20100);receive(f.gateway,state,40100);
+  ClimateCall call;call.target=23;f.climate.control(call);deferred();
+  fake_suspended=true;time_at(40200);f.gateway.loop();
+  assert(f.climate.remembered()==0 && esphome::fake_preferences.empty() && in_count()==1);
+  assert(std::isnan(f.climate.target_temperature) && f.climate.mode==CLIMATE_MODE_OFF);
+ }
+ clean();{Fixture f;assert(f.climate.remembered()==0 && !fake_deferred && !f.gateway.waiting_count());}
+}
 static void test_energy_control_retention_and_settings() {
  clean(); {
   std::array<TestZoneClimate,5> extra;
@@ -1547,6 +1631,7 @@ static void test_queue_hardware_replay() {
 int main(){
  uint8_t n;driver=usbd_app_driver_get_cb(&n);
  test_queue_hardware_replay();
+ test_explicit_zone_reactivation();
  test_energy_control_retention_and_settings();test_energy_vacation_programming();
  std::cout<<"PASS energy controls: nine settings, retained display, conflicts, Off/restore and vacation dates"<<std::endl;
  test_waiting_display_precedence();

@@ -99,10 +99,14 @@ completed checks stay in the [validation record](research/validation/validation.
   [follow-up hardware record](research/validation/validation.md#queued-settings-optimistic-display--3-december-2026).
   Cancellation, expiry and failure rollback retain automated coverage; these
   follow-up trials do not qualify them on hardware.
-- **Follow-up, separate change: HA reactivation without a remembered target**.
-  K3 was individually off and activation correctly refused with no saved target.
-  Define an explicit safe user-selected target path with current mode/limit checks;
-  do not invent a default, send at boot or weaken the existing restoration guards.
+- **Zone reactivation validated on the reference three-zone AIR, 3 December
+  2026**: restoration of the remembered target and direct temperature changes
+  on an individually stopped thermostat. The strictly no-remembered-target case
+  and combined mode + temperature calls remain automated-test coverage only.
+  Explicit targets use the existing zone slot and mode/limit checks; mode-only
+  requests retain guarded restoration and ask for a target in HA when none exists.
+  No default, boot send or optimistic persistence. See the
+  [reactivation hardware record](research/validation/validation.md#zone-reactivation--3-december-2026).
 - Keep navigation, recovery budgets and K1 journal/restoration independent of
   pending requests. Do not extend waiting to prolonged recovery or technical
   monitoring to make an automation complete.

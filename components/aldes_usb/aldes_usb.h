@@ -161,6 +161,7 @@ class AldesUSB : public Component {
   void set_diagnostic_binary(uint8_t i, binary_sensor::BinarySensor *ent) { diagnostic_binary_[i] = ent; }
   void request_setpoint(uint8_t zone, float temperature);
   void request_zone_mode(uint8_t zone, climate::ClimateMode mode);
+  void request_zone_mode(uint8_t zone, climate::ClimateMode mode, float temperature);
   void request_mode(bool ecs, uint8_t mode);
   void request_vacation_clear();
   void request_vacation_program();
@@ -177,6 +178,7 @@ class AldesUSB : public Component {
     bool active{false}, zone_mode{false};
     uint8_t zone{0};
     uint16_t value{0};
+    uint16_t explicit_target{0}; // Nonzero only for a combined mode + target call.
     uint32_t departure{0}, return_date{0}, received_at{0}, order{0}, predecessor_id{0};
     protocol::Report21 baseline{};
   };

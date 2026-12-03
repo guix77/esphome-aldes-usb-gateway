@@ -40,19 +40,38 @@ changing **Global air mode** or the other zones' settings. While it is individua
 off, its displayed target is the last valid nonzero target remembered by the
 gateway, if one is available; it is not a request for a room temperature of 0 °C.
 
-To turn the zone back on:
+To turn the zone back on, check that **Global air mode** is in the desired
+heating or cooling mode, then choose one of these paths:
 
-1. Check that the global air mode is in the desired heating or cooling mode.
-2. Select the matching **Heat** or **Cool** mode on the zone. The gateway requests
-   its remembered target if that target is still within the current limits.
-3. Wait for confirmation, then adjust the target separately if needed.
+- Select the matching **Heat** or **Cool** mode on the zone to restore its last
+  confirmed target, provided it is still within the current effective limits.
+- Supply a temperature explicitly from HA, either on its own or together with
+  the matching mode using `climate.set_temperature`. A temperature alone also
+  reactivates an individually stopped zone in the active global air mode.
 
-If there is no remembered target, set a suitable temperature on the physical
-thermostat and wait for the gateway to observe it before trying again. If the
-remembered target is outside the current limits, set a valid target on the
-thermostat. A change of global mode does not automatically reactivate a zone that
-was individually stopped. Global Off also makes climates display Off, but does not
-by itself mean each zone was individually stopped.
+For example, replace the entity ID and choose your own suitable temperature:
+
+```yaml
+action: climate.set_temperature
+target:
+  entity_id: climate.thermostat_k3
+data:
+  hvac_mode: heat
+  temperature: 23
+```
+
+This becomes one zone-setting intention; it never changes the global air mode.
+Mode compatibility and effective limits are checked again before sending. Off
+combined with a temperature is refused. When the global air mode is Off, select
+heating or cooling globally before reactivating an individually stopped zone.
+
+Without an explicit or remembered target, a mode-only request is refused with a
+message asking for a temperature in HA. No fallback temperature is chosen: a room
+measurement or a limit is not a user-selected target. An out-of-limits remembered
+target is not clamped; supply a valid temperature explicitly instead. A change of
+global mode does not automatically reactivate an individually stopped zone.
+Global Off also makes climates display Off, but does not by itself mean each
+zone was individually stopped.
 
 The gateway keeps a confirmed nonzero target for each zone so a deliberate
 reactivation can restore it. A sudden loss of power can lose a recent saved value;
@@ -102,8 +121,9 @@ requests can expire or be cancelled when the connection or data becomes unsafe,
 a relevant physical setting changes, or a previous result is uncertain. Requests
 do not wait through prolonged recovery, technical monitoring or K1 restoration,
 and they do not survive restart. A multizone automation is not an atomic operation.
-For individual reactivation followed by a temperature change, wait for the zone
-to be confirmed on before setting its temperature; a target alone never turns it on.
+An explicit temperature can also reactivate an individually stopped zone in the
+active global air mode, as described above; a matching mode and target can be
+submitted together as one intention.
 Consult **Last message** on the
 gateway's device page for human-readable feedback: it identifies the request and
 can explain a refusal or report a connection or acquisition event. It shows the
@@ -219,7 +239,11 @@ immediate optimistic waiting targets, replacement without intermediate visual
 rollback, multizone targets and thermostat modes, and optimistic display during
 energy acquisition on the same three-zone AIR. See the
 [optimistic-display follow-up](../research/validation/validation.md#queued-settings-optimistic-display--3-december-2026).
-HA reactivation with no remembered target is a separate follow-up.
+Reactivation by restoring a remembered target and by directly changing an off
+thermostat's temperature were also validated on hardware. The strictly
+no-remembered-target case and the combined mode + temperature call remain covered
+by automated tests only. See the
+[reactivation follow-up](../research/validation/validation.md#zone-reactivation--3-december-2026).
 See the [campaign record](../research/validation/validation.md#user-command-queue-hardware-validation--3-december-2026).
 Cooling, K4–K6 and AquaAIR have not had
 equivalent hardware validation. The technical acquisition and K1 return behavior
