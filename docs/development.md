@@ -56,6 +56,31 @@ the Compose cache in the `esphome-cache` volume. These are not source files. For
 research logs, use an ignored private location such as `captures/`; inspect and
 redact all logs before sharing them.
 
+## Local release-tag protection
+
+Enable the versioned Git hooks once per clone, from the repository root:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+The [pre-push hook](../.githooks/pre-push) checks each destination release tag
+matching `v*`, the same scope as GitHub Actions. Its name must be exactly `v`
+followed by `VERSION` from the commit targeted by that tag, for lightweight and
+annotated tags alike. It does not use the current checkout's version. Missing or
+empty `VERSION`, a non-commit target or a mismatch blocks the push with an explicit
+message. Branch-only pushes, non-release tags and tag deletions are unaffected.
+A mixed push is rejected if any release tag fails the check.
+
+The hook uses only Git and a POSIX shell. It checks this tag/version invariant
+without rerunning the release suite. The existing GitHub Actions tag/version
+check remains the second level of protection; local activation does not replace it.
+To test only the hook, without network access or compilation:
+
+```sh
+python3 -B tests/test_pre_push.py
+```
+
 ## Checks without device access
 
 Run the relevant checks for a change. These commands are the local counterparts

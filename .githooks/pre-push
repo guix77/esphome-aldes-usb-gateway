@@ -1,0 +1,27 @@
+#!/bin/sh
+# Match the release-tag scope used by GitHub Actions, using each pushed object.
+while read -r local_ref local_oid remote_ref remote_oid; do
+  case "$remote_ref" in
+    refs/tags/v*) ;;
+    *) continue ;;
+  esac
+  # A zero object ID denotes deletion (also works with SHA-256 repositories).
+  case "$local_oid" in
+    *[!0]*) ;;
+    *) continue ;;
+  esac
+
+  if ! commit=$(git rev-parse --verify "${local_oid}^{commit}" 2>/dev/null); then
+    printf 'pre-push: refusing %s: target %s does not resolve to a commit.\n' "$remote_ref" "$local_oid" >&2
+    exit 1
+  fi
+  if ! version=$(git show "${commit}:VERSION" 2>/dev/null) || [ -z "$version" ]; then
+    printf 'pre-push: refusing %s: VERSION is missing, unreadable or empty in commit %s.\n' "$remote_ref" "$commit" >&2
+    exit 1
+  fi
+  if [ "$remote_ref" != "refs/tags/v${version}" ]; then
+    printf 'pre-push: refusing %s: VERSION in commit %s is "%s"; expected tag v%s.\n' "$remote_ref" "$commit" "$version" "$version" >&2
+    exit 1
+  fi
+done
+exit 0
