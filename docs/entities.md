@@ -15,7 +15,10 @@ Existing HA registry choices take precedence over firmware defaults; explicit
 supplied by a package are identified in the descriptions below.
 
 **P21** means refreshed on a valid active report 21, unavailable on page change, trust/USB loss or
-age >60 s. **P24** means live report 24 only, immediately NaN on leaving the page,
+age >60 s. **P21-C** adds bounded display retention for controls during the healthy
+periodic energy cycle only: at most 60 s for both the cycle and source observation,
+ending on fault or unexpected navigation. Retention does not authorize USB writes.
+**P24** means live report 24 only, immediately NaN on leaving the page,
 explicit monitoring exit, communication/freshness loss (>60 s). **Retained** means
 last received valid value remains in RAM between reports and PAC disconnection,
 without TTL or flash copy, and starts unknown after ESP32 reboot. **Local** means
@@ -23,9 +26,10 @@ controller/USB state; recalculated about once per second and on events, changed
 publications only; age fields at most once per 10 s. These are publication rules,
 not HA Recorder retention; see [availability and persistence](architecture.md#availability-and-persistence).
 
-All values use actual observations. Only accepted settings get a bounded climate/
+All values use actual observations. Only submitted settings get a bounded climate/
 select display overlay; true report values still exclusively authorize writes and
-confirm readback. Command buttons are stateless, never a persistent queue.
+confirm readback. Unsent ordinary settings may wait in bounded volatile slots;
+command buttons remain stateless and no intention survives reboot.
 **AIR evidence** is limited to the [validation record](../research/validation/validation.md).
 AquaAIR and K4–K6 remain experimental even if an entity is enabled by default.
 
@@ -33,10 +37,10 @@ AquaAIR and K4–K6 remain experimental even if an entity is enabled by default.
 
 | Key | Function / source / unit | Mode; category; enabled by default | Availability / action |
 |---|---|---|---|
-| `zones.climate` <!-- entity: zones.climate --> | Zone target and current temperature; PAC or external temperature source | Standard + developer; Normal; yes | P21; guarded setting and individual Off/restore; one confirmed nonzero target saved in preferences. Incompatible global mode is refused. |
+| `zones.climate` <!-- entity: zones.climate --> | Zone target and current temperature; PAC or external temperature source | Standard + developer; Normal; yes | P21-C; guarded setting and individual Off/restore; one confirmed nonzero target saved in preferences. Incompatible global mode is refused. |
 | `zones.temperature` <!-- entity: zones.temperature --> | PAC zone temperature; °C | Standard + developer; Normal; yes | P21; zero and FFFF readings are unavailable. |
-| `air_mode` <!-- entity: air_mode --> | Global Air mode: Off, heating or cooling modes | Standard + developer; Normal; yes | P21; guarded mode change affects all zones. |
-| `ecs_mode` <!-- entity: ecs_mode --> | AquaAIR domestic hot water mode: Off / On / Boost | Standard + developer; Normal; yes | P21; guarded mode change; omitted from AIR packages. |
+| `air_mode` <!-- entity: air_mode --> | Global Air mode: Off, heating or cooling modes | Standard + developer; Normal; yes | P21-C; guarded mode change affects all zones. |
+| `ecs_mode` <!-- entity: ecs_mode --> | AquaAIR domestic hot water mode: Off / On / Boost | Standard + developer; Normal; yes | P21-C; guarded mode change; omitted from AIR packages. |
 | `ecs_level` <!-- entity: ecs_level --> | AquaAIR domestic hot water gauge; % | Standard + developer; Normal; yes | P21; not a temperature or measured volume. |
 | `unknown_25_26` <!-- entity: unknown_25_26 --> | Unidentified report 21 word at offsets 25–26; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
 | `unknown_27_28` <!-- entity: unknown_27_28 --> | Unidentified report 21 word at offsets 27–28; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
@@ -53,11 +57,12 @@ AquaAIR and K4–K6 remain experimental even if an entity is enabled by default.
 | `vacation_return` <!-- entity: vacation_return --> | Vacation return as UTC timestamp | Standard + developer; none; yes | Retained independently of departure; zero or invalid field clears it. Requires time_id and a valid time source. |
 | `vacation_departure_draft` <!-- entity: vacation_departure_draft --> | Prepared departure datetime | Standard + developer; Configuration; yes | Local draft only; Program vacation sends both dates. |
 | `vacation_return_draft` <!-- entity: vacation_return_draft --> | Prepared return datetime | Standard + developer; Configuration; yes | Local draft only; Program vacation sends both dates. |
-| `program_vacation` <!-- entity: program_vacation --> | Program both prepared dates atomically | Standard + developer; Configuration; yes | Fresh write-ready P21, valid future period, local timezone, matching post-delivery readback; no replay. |
-| `clear_vacation` <!-- entity: clear_vacation --> | Clear both vacation dates | Standard + developer; Configuration; yes | Fresh write-ready P21 and idle/healthy persistence; one send, matching post-delivery readback, no replay. |
+| `program_vacation` <!-- entity: program_vacation --> | Program both prepared dates atomically | Standard + developer; Configuration; yes | Captures both drafts; may wait ≤90 s. Fresh write-ready P21, valid future period and timezone rechecked at dispatch; matching post-delivery readback; no replay. |
+| `clear_vacation` <!-- entity: clear_vacation --> | Clear both vacation dates | Standard + developer; Configuration; yes | May wait ≤90 s; fresh write-ready P21 and idle/healthy persistence required at dispatch; one send, matching post-delivery readback, no replay. |
 | `last_message` <!-- entity: last_message --> | Connection, request, refusal and result feedback | Standard + developer; Diagnostic; yes | Retained until the next relevant event; not live telemetry. No NVS. |
 
-Ordinary settings require mounted current USB generation, healthy persistence,
+Ordinary settings can wait briefly during normal contention and energy acquisition.
+Submission requires mounted current USB generation, healthy persistence,
 fresh active 21, admissible mode/target and no competing operation.
 A clean startup may enable writes on the first report; genuine faults require
 three fresh reports; normal navigation on a stabilized connection needs one.

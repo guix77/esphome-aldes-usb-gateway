@@ -1018,3 +1018,49 @@ versus replayable captures and failures. [Debug tools](../../docs/development.md
 primitive, not a deterministic page selector: ACK24 can lead to Ping4A and Pong
 back to 24; neither is a guaranteed21 return. The [report transition record](../topics/report-transitions/README.md)
 retains successful and failed experiments, including spontaneous transitions.
+
+## User-command queue hardware validation — 3 December 2026
+
+The owner completed a supervised campaign on the reference **T.One AIR with three
+zones, K1–K3, no ECS**, using the local queue/control-retention implementation.
+The exact tested firmware/build hash and an independent Modbus recording were
+not supplied. This qualifies the observed installation and scenarios; it is not
+AquaAIR, cooling, K4–K6 or general USB timing qualification. The
+[selected captures and chronology](../captures/README.md#user-command-queue-3-december-2026)
+link a normalized corpus with complete frames, partial excerpts and their limits.
+
+| Scenario | Hardware result |
+|---|---|
+| Rapid same-zone changes | Three K1 requests, two writes. The waiting intermediate 17 °C intention was replaced by 17.5 °C; the already submitted 16.5 °C transaction completed first. |
+| Multizone serialization | Validated with near-immediate successive completions and approximately 20-second host-paced delivery. The fast selected excerpt spans 79 ms between three confirmations, without its initial submission timestamps. |
+| Energy excursion with requests | `0x26` residence 20.063 s. All three zones accepted 16 °C requests during acquisition, with first setting TX after valid return to `0x21`; all three confirmed. |
+| Control usability during energy | Validated by the owner; the traces show three requests accepted during `0x26`. They do not independently record uninterrupted visual availability or retention expiration. |
+| Global mode followed by zones | Heating comfort → Heating eco, then three zone targets. Four confirmations span 153 ms from first to last, after an initial mode delivery wait of roughly ten seconds. |
+| Physical change after confirmation | K2 confirmed at 18 °C, later observed/published at physical 19 °C and preserved across three further reports, approximately 60 s. No stale correction was observed. |
+| Isolated checksum mismatch / recognized interruption | Successful readback despite the known rejected-checksum pattern; energy sequence includes two recognized interrupted prefixes without abandoning the transactions. No invalid frame is accepted or repaired. |
+| Automatic resend / untimely recovery | None observed by the owner in these trials. Selected excerpts are not a complete negative audit of all USB activity. |
+
+**Important boundary:** the physical change was first observed after the queued
+K2 request had already completed. No still-waiting conflicting intention existed
+at that point, so these captures do **not** validate hardware cancellation of
+such an intention. That path remains covered by automated tests, as do expiry,
+USB discontinuity, uncertain results and protection of independent zones. Do not
+upgrade software coverage into a hardware claim. No new K1 journal/restoration
+experiment or queued vacation/DHW trial is established by this campaign.
+
+Two separate follow-ups are recorded in [TODO](../../TODO.md#user-command-reliability)
+and intentionally not implemented here: optimistic display for intentions still
+waiting, and explicit HA reactivation of an individually off zone with no saved
+nonzero target. The K3 sample demonstrates the latter refusal. Existing half-degree,
+mode/limit, external-change and no-replay guards remain in force.
+
+The public evidence retains 37 distinct payloads, with `0x21` vacation/clock bytes
+masked and original checksum syndromes preserved. Rejected frames retain `0xCE`;
+two prefixes remain incomplete. Native adapter replay checks four captured
+sequences and the actual outgoing bytes; corpus validation checks fixture
+provenance and recorded timeline arithmetic. See the capture notes for selected
+versus complete evidence and the two simulated startup stabilization reports.
+The implementation's native suite and seven reference ESP32-S3 builds were
+validated on the same component/package sources; pre-commit checks re-run native
+replay, corpus/documentation/release consistency and confirm those source hashes.
+No firmware version bump, release, tag or device upload accompanies this commit.

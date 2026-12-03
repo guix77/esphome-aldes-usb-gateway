@@ -76,17 +76,40 @@ validation to the reference AIR installation.
 
 ## Check the result of a command
 
-The gateway accepts one ordinary command at a time. It can refuse a request when
-the connection or current PAC data is unavailable, the requested mode or target is
-invalid, or another operation is in progress. Consult **Last message** on the
+The gateway sends one ordinary command at a time and waits for PAC confirmation
+before sending another. During normal contention, requests can wait for up to
+90 seconds from their reception. There is one waiting slot per zone, plus one
+each for global air mode, DHW mode and vacation programming/clearing. A newer
+request for the same field replaces its waiting predecessor; an already submitted
+command is never replaced or replayed. Each new request has its own fixed deadline.
+
+During the normal periodic energy cycle, climates and global mode selects keep
+their last observed state briefly so automations can continue issuing settings.
+The displayed PAC temperatures are held observations until report `0x21` returns;
+separate PAC temperature sensors still follow their normal availability rules.
+The controls become unavailable if the last `0x21` becomes older than 60 seconds,
+the cycle takes 60 seconds, USB fails, or unexpected navigation occurs. Settings
+are sent only after fresh normal observations authorize them.
+
+Waiting is not an execution guarantee. Invalid settings are refused, and waiting
+requests can expire or be cancelled when the connection or data becomes unsafe,
+a relevant physical setting changes, or a previous result is uncertain. Requests
+do not wait through prolonged recovery, technical monitoring or K1 restoration,
+and they do not survive restart. A multizone automation is not an atomic operation.
+For individual reactivation followed by a temperature change, wait for the zone
+to be confirmed on before setting its temperature; a target alone never turns it on.
+Consult **Last message** on the
 gateway's device page for human-readable feedback: it identifies the request and
 can explain a refusal or report a connection or acquisition event. It shows the
 latest relevant message, which can later be replaced by another event.
 
-An accepted target or mode may appear immediately in Home Assistant while the
+Only a target or mode submitted for USB delivery gets the provisional display;
+a merely waiting request does not change it. The submitted target may appear in HA while the
 gateway waits for delivery and confirmation. This display is provisional:
 
 - **Request accepted** or **Sent** means the operation is in progress.
+- **Queued** means waiting for a compatible state; **Expired** or **Cancelled**
+  means that waiting request will not be sent.
 - **Change confirmed** means a later PAC report matched the requested setting.
 - **Not sent** means the request was refused or could not be submitted; read the
   message, correct the cause and retry when appropriate.
@@ -103,6 +126,10 @@ settings. Its status codes include `usb_pending` (waiting for delivery),
 `confirmed_by_readback`, `rejected`, `unconfirmed_no_retry` and
 `delivery_unknown_no_retry`. These are transaction states, not explanations of
 connection or acquisition events. A new request can change the displayed result.
+
+The native ESPHome climate API has no per-command success/failure response for
+the PAC result. A successful HA service call therefore does not guarantee that a
+queued change was sent or confirmed; use the observed state and feedback above.
 
 If a command fails or times out, the provisional display is rolled back to the
 last observed value when available. Do not treat the initial display change as
@@ -138,9 +165,10 @@ and [timezone configuration](configuration.md#usb-and-timezone-constraints).
 ## Understand missing or retained readings
 
 Live zone temperatures, targets and modes become unavailable when the gateway no
-longer has sufficiently fresh and trusted PAC data. A temporary change while the
-gateway requests energy or technical data can also make them unavailable until
-normal observations resume. An external temperature sensor follows its own source.
+longer has sufficiently fresh and trusted PAC data. Technical navigation also
+makes them unavailable until normal observations resume. Only a healthy periodic
+energy cycle gets the short control-display retention described above. An
+external temperature sensor follows its own source.
 
 Energy, cost and vacation values may instead retain the last valid observation
 across a PAC disconnection or report change. These retained values are not restored
@@ -175,7 +203,16 @@ suspended during the session and resumes after normal operation stabilizes. Read
 
 Standard AIR zone readings and selected controls have been checked on one
 installation with three thermostats. Individual Off and restore were checked on K1
-in heating, including a software restart. Cooling, K4–K6 and AquaAIR have not had
+in heating, including a software restart. The 3 December command-queue campaign
+also validated rapid changes, multizone commands with immediate or approximately
+20-second USB delivery, three commands during energy acquisition, retained control
+usability and Heating comfort to eco followed by three targets. A physical change
+observed after confirmation was preserved; cancellation of a still-waiting
+conflicting request was not exercised on hardware. Waiting intentions still lack
+an optimistic display, and a zone without a remembered target still requires the
+physical-thermostat step described above; both are separate planned improvements.
+See the [campaign record](../research/validation/validation.md#user-command-queue-hardware-validation--3-december-2026).
+Cooling, K4–K6 and AquaAIR have not had
 equivalent hardware validation. The technical acquisition and K1 return behavior
 has software tests and owner-reported AIR observations; this does not establish
 behavior for every installation. See [compatibility](../README.md#hardware-and-compatibility) and the

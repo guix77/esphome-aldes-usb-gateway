@@ -115,3 +115,76 @@ Three negative AIR trials, their sanitized relative TX/RX chronology and the
 original-capture retention policy are archived in the
 [nine-byte investigation](../topics/frame-9/README.md). Original logs remain
 local; payload-zeroed extracts must not be used as evidence of field values.
+
+## User-command queue, 3 December 2026
+
+[Selected corpus](queue-2026-12-03.json): owner-provided ESPHome log excerpts from
+one T.One AIR with K1–K3 and no ECS, running the local queue/control-retention
+implementation. Exact tested firmware/source hash was not supplied. The working
+Markdown document was read in its rendered preview; the complete inline owner
+message supplied the three persistence reports. Private source filenames and the
+working document are not published. Selected excerpts are not a complete bus log;
+omitted lines do not prove absence of events. No independent Modbus comparison or
+electrical capture was supplied for this campaign.
+
+The corpus retains **37 distinct payloads**, deduplicating repeated bytes: 19 valid RX reports
+(18 `0x21`, one `0x26`), ten setting writes, two ACKs, four rejected 90-byte
+reports and two interrupted 64-byte prefixes. Sequences reference payloads with
+recorded log times. All complete frames were reconstructed from their available
+chunks. The fast multizone excerpt lacks initial state/full frames; the paced
+excerpt lacks its first TX bytes. These remain explicitly partial sequences,
+without invented frames. Complete persistence reports normalize to the same
+payload as the physical override and therefore reuse it.
+
+| Sample | Observation and scope |
+|---|---|
+| Same-zone coalescing | K1 initially 16 °C; 16.5 submitted, 17 queued, 17.5 replaces it. Only 16.5 and 17.5 written and confirmed. |
+| Fast multizone | K1/K2/K3 confirmations at 11:40:52.536/.586/.615: 79 ms from first to last. First submission/enqueue times are absent. |
+| Host-paced multizone | Active K2 16.5; K2 17 and K3 17.5 wait. K2 successor TX dump 11:43:12.621, delivery 11:43:32.382, matching readback follows; K3 then completes immediately. |
+| Energy | Valid `0x26` 11:48:12.435, valid return `0x21` 11:48:32.498: 20.063 s residence. Three 16 °C requests queued at 11:48:14.836, 17.691 and 20.420. First setting TX at 32.499, after normal readback; K1 waits another approximately 20 s for delivery, then K2/K3 follow. |
+| Air mode then zones | Heating comfort → Heating eco (raw 1 → 2), followed by K1/K2/K3 16.5/17/17.5 °C. Confirmations 11:50:12.466/.542/.576/.619 span 153 ms; the initial mode TX was 11:50:02.668, so 153 ms is not total request-to-completion latency. |
+| Physical override | K2 18 °C confirms at 11:52:12.588. Physical K2 19 °C first appears at 11:52:32.523 and is published in HA at 33.032. It remains at 19 through reports at 52.430, 11:53:12.463 and 32.428, about 60 s after first observation. This is observation persistence, not a power-loss durability test. |
+| Missing remembered target | Individually off K3 has raw zero target; activation is refused at 11:33:45.010 with "No saved temperature". This is a separate known limitation. |
+
+Log printing, command admission, USB callback timestamps and PAC application are
+not the same clock event. Replay uses selected log ordering/times; it does not
+establish electrical timing. Owner-confirmed pilotability during energy is
+consistent with all three requests being accepted on `0x26`; continuous visual
+availability is not independently measured by these dumps.
+
+### Normalization and checksum evidence
+
+Report `0x21` vacation bytes 5–12 and clock bytes 77–80 are zeroed. The final
+checksum byte is adjusted by the change in sum: valid frames still sum to zero,
+and all four rejected complete frames still sum to **206 (`0xCE`)**. No rejected
+report is repaired or promoted to an observation. Each rejected/valid pair differs
+only in the requested two-byte target field after normalization, while retaining
+the same checksum byte. This repeats the earlier non-atomic-buffer-update pattern;
+it remains an interpretation of received bytes, not PAC implementation proof.
+
+The 64-byte `0x26` and `0x21` prefixes remain incomplete and have no claimed full
+checksum. Actual energy blocks, zone temperatures and unidentified fields are
+retained as observations from one pseudonymized installation. The `0x26` final
+block is `[0,119,3167,0,25466,677738]`; no new historical-period interpretation is
+assigned. Byte 86 of `0x21` is `0B` here; that does not establish a write counter
+or physical damper mask. No identifiers, addresses, credentials or original PAC
+clock/vacation bytes are published. Original checksum bytes for redacted `0x21`
+are not retained alongside the normalized frames.
+
+Payloads were checked against fingerprints computed independently from the
+normalized preview bytes. These FNV-1a fingerprints detect transcription mistakes;
+they are not authentication or provenance signatures. The original additive
+syndromes are retained separately. `tests/test_queue_captures.py` checks lengths,
+redaction, syndromes, timeline references and the derived C++ fixture. Native
+adapter tests replay four complete selected sequences (coalescing, energy,
+mode/targets and physical override), including byte-exact outgoing commands,
+checksum rejection and both recognized interruptions. Two startup stabilization
+reports are simulated and explicitly distinguished from captured steps.
+
+The owner reported no automatic retransmission or untimely USB recovery. These
+selected successful traces do not qualify every failure path: cancellation while
+an intention is still waiting, 90-second expiry, 60-second retained-state
+expiration, USB-loss cancellation, uncertain delivery, AquaAIR/DHW and queued
+vacation actions remain hardware-unqualified. See the
+[validation record](../validation/validation.md#user-command-queue-hardware-validation--3-december-2026)
+and [remaining work](../../TODO.md#user-command-reliability).

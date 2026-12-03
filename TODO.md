@@ -68,6 +68,40 @@ completed checks stay in the [validation record](research/validation/validation.
   and cost blocks in reports `0x25`–`0x28`, and validate against independent data.
   See the [energy history investigation](research/topics/energy-history/README.md).
 
+## User command reliability
+
+- Implemented in software: bounded volatile waiting for ordinary settings, latest
+  intention per field, absolute 90-second expiry, revalidation at dispatch and
+  cancellation on USB discontinuity, uncertain results or detected external edits.
+  Climate and Air/DHW mode displays retain observations briefly during a healthy
+  periodic energy cycle. No submitted-command replay or new diagnostic entity.
+  See [transaction architecture](docs/architecture.md#settings-transactions),
+  [user feedback](docs/usage.md#check-the-result-of-a-command),
+  `tests/test_component.cpp` and `tests/test_protocol.cpp`.
+- **Validated on the reference three-zone AIR, 3 December 2026**: same-zone
+  coalescing, multizone serialization with immediate and roughly 20-second USB
+  deliveries, three requests during a 20.063-second energy excursion, retained
+  control usability, Heating comfort to eco followed by three targets, and
+  preservation of a physical override observed after confirmation. See the
+  [hardware record](research/validation/validation.md#user-command-queue-hardware-validation--3-december-2026)
+  and [selected evidence](research/captures/README.md#user-command-queue-3-december-2026).
+- **Still hardware-unqualified**: cancellation of an unsent conflicting intention,
+  90-second expiry, 60-second retained-display expiration, USB-loss cancellation
+  and uncertain-result handling (automated coverage exists). Extend coverage to
+  other AIR units/versions, cooling, K4–K6, AquaAIR/DHW and queued vacation actions.
+  These trials are not electrical USB captures or independent Modbus validation.
+- **Follow-up, separate change: optimistic display for all accepted intentions**,
+  including unsent waiting targets/modes. Preserve observation-only admission,
+  confirmation and remembered targets; define display precedence and rollback
+  when a request is replaced, expires, is cancelled or conflicts with an external edit.
+- **Follow-up, separate change: HA reactivation without a remembered target**.
+  K3 was individually off and activation correctly refused with no saved target.
+  Define an explicit safe user-selected target path with current mode/limit checks;
+  do not invent a default, send at boot or weaken the existing restoration guards.
+- Keep navigation, recovery budgets and K1 journal/restoration independent of
+  pending requests. Do not extend waiting to prolonged recovery or technical
+  monitoring to make an automation complete.
+
 ## Hardware validation
 
 Choose any applicable subset from the detailed

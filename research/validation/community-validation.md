@@ -101,6 +101,15 @@ measurement, rather than a second entity derived from the same USB bytes.
 
 ### Decoded fields
 
+The [3 December queue campaign](validation.md#user-command-queue-hardware-validation--3-december-2026)
+completed the common rapid-change, multizone, energy-cycle usability and
+mode/target checks on the reference three-zone AIR. It preserved an external
+target observed after confirmation. Extend these results to other equipment;
+unsent-conflict cancellation, expiry, retention expiration, USB interruption,
+DHW and queued vacation commands still need appropriate hardware observations.
+Native tests cover their software safety paths. Do not interrupt an unresolved
+K1 restoration merely to reproduce an edge case.
+
 | Current evidence | Observation to compare | Useful evidence |
 |---|---|---|
 | **T.One AIR; AquaAIR for cross-model comparison.** `0x24` bytes 39–40 /10 are now corroborated by IHM at off and two active operating points: 0, about 290 and 293 rpm (USB 293.7). | Extend the actual indoor-fan rpm mapping to more natural speeds and other models. TOUG register 61 (`0x003D`, /10) is a possible independent reference only on the appropriate interface. The existing HA USB sensor reads these same bytes and is not independent Modbus evidence. | Valid `0x24`, IHM actual and target rpm, timestamps, units, polling delays and source of each HA entity. |

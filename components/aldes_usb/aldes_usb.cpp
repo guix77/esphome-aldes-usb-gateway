@@ -50,6 +50,8 @@ void AldesUSB::unavailable_message_(const Command &command) {
 }
 void AldesUSB::update_transaction_message_(CommandStatus previous) {
   if (session_.status == previous) return;
+  if (session_.status == CommandStatus::UNCONFIRMED || session_.status == CommandStatus::DELIVERY_UNKNOWN)
+    cancel_pending_settings_("Cancelled. Previous delivery or application is uncertain; check settings.");
   if(!session_.pending() && (session_.command().kind==CommandKind::VACATION_SET || session_.command().kind==CommandKind::VACATION_CLEAR)) {
     if(vacation_departure_draft_) {vacation_departure_draft_->discard();vacation_departure_draft_->observed(session_.report.departure);}
     if(vacation_return_draft_) {vacation_return_draft_->discard();vacation_return_draft_->observed(session_.report.return_date);}
@@ -312,6 +314,7 @@ bool AldesUSB::request_acquisition(uint8_t page) {
   if(!resuming) current=session_.report.setpoints[0];
   auto refused=[&](const char *reason) { user_message(std::string("Acquisition not started: ")+reason+"."); return false; };
   if(shutting_down_) return refused("gateway is shutting down");
+  if(has_pending_settings_()) return refused("user settings are waiting");
   if(acquisition_phase_ || session_.pending() || ack_active_ || manual_tx_pending_) return refused("another operation is in progress");
   if(!persistence_ok_) return refused("persistent storage is unavailable");
   if(restart_waiting_) return refused("USB restart is in progress");
@@ -521,7 +524,7 @@ void AldesUSB::service_acquisition_(uint32_t now) {
     } else finish_acquisition_(now,true);
     return;
   }
-  if(!idle || manual_hold_ || !session_.ready(now) ||
+  if(!idle || has_pending_settings_() || manual_hold_ || !session_.ready(now) ||
      (acquisition_finished_valid_ && now-acquisition_finished_<60000)) return;
   // Energy is the only periodic acquisition; first request follows stabilization.
   if(energy_interval_ && ((!report_seen_[4] && !energy_attempted_) || now-energy_last_>=energy_interval_) &&
@@ -549,9 +552,10 @@ void AldesUSB::setup() {
   publish_(now_ms()); publish_diagnostics_(now_ms());
 }
 void AldesUSB::on_shutdown() {
+  cancel_pending_settings_("Cancelled. Gateway is shutting down.");
   invalidate_technical_();
   shutting_down_ = true; session_.transport_fault(); last_valid_=false; usb::stop();
-  if (control_display_.active) publish_(now_ms());
+  if (control_display_.active || published_retained_controls_) publish_(now_ms());
 }
 void AldesUSB::dump_config() {
   ESP_LOGCONFIG(TAG, "Aldes USB: ConnectBox 0483:5740, native GPIO19/20, ESP-IDF");
@@ -563,7 +567,7 @@ bool AldesUSB::request_ack(uint8_t page, AckOrigin origin) {
   const bool controlled=origin==AckOrigin::CONTROLLER;
   const uint32_t now=now_ms();
   const uint32_t freshness=session_.active_page==0x20 ? 100000U : protocol::FRESH_MS;
-  if ((acquisition_phase_ && !controlled) || ((page<0x20 || page>0x28) && page!=0x4A) ||
+  if (((acquisition_phase_ || has_pending_settings_()) && !controlled) || ((page<0x20 || page>0x28) && page!=0x4A) ||
       (page==0x4A && (!ping_valid_ || session_.active_page!=0x4A)) || (!developer_mode_ && !controlled) ||
       !persistence_ok_ || shutting_down_ || restart_waiting_ || ack_active_ || manual_tx_pending_ || session_.pending() || !last_valid_ || session_.active_page==0 ||
       now-last_valid_at_>freshness || !usb::idle() || usb::pending_events() ||
@@ -662,6 +666,7 @@ void AldesUSB::on_frame_(const Frame &frame) {
   const auto before_status=session_.status;
   const auto before_sequence = session_.report_sequence;
   session_.observe(frame, frame_at_);
+  if (session_.report_sequence != before_sequence) observe_pending_settings_();
   if (frame.opcode() == 0x21 && !last_valid_) {
     recovering_message_ = true; user_message("Connection problem. Waiting for recovery checks.");
   }
@@ -691,6 +696,7 @@ void AldesUSB::on_frame_(const Frame &frame) {
   log_frame_("RAW RX",frame.bytes.data(),frame.size);
 }
 void AldesUSB::cancel_transport_(uint32_t now) {
+  cancel_pending_settings_("Cancelled. USB connection interrupted.");
   invalidate_technical_();
   acquisition_response_seen_=false;
   const auto before = session_.status;
@@ -720,6 +726,7 @@ void AldesUSB::loop() {
   const auto status_at_start = session_.status;
   const uint32_t generation = usb::generation();
   if (transport_generation_ != generation) {
+    cancel_pending_settings_("Cancelled. USB connection changed.");
     transport_generation_ = generation;
     acquisition_response_seen_=false;
     session_.set_mounted(false); last_valid_=false; framer_.reset();
@@ -744,6 +751,7 @@ void AldesUSB::loop() {
   const auto stats = usb::stats();
   const uint32_t errors = stats.rx_errors + stats.rearm_errors;
   if (stats.overflows != seen_overflows_ || errors != seen_errors_) {
+    cancel_pending_settings_("Cancelled. USB receive continuity lost.");
     acquisition_response_seen_=false;
     recovering_message_ = true; if (!session_.pending()) user_message("Connection problem. Waiting for recovery checks.");
     seen_overflows_ = stats.overflows; seen_errors_ = errors;
@@ -771,12 +779,15 @@ void AldesUSB::loop() {
         const bool single_checksum = framer_.checksum_errors - old_checksums == 1 &&
             framer_.invalid + framer_.truncated - failures == 1;
         session_.application_rx_fault(single_checksum); last_valid_=false;
+        if (!session_.readback_can_restore_writes(event.at))
+          cancel_pending_settings_("Cancelled. Invalid PAC data; recovery required.");
         ESP_LOGW(TAG, "Application RX framing rejected: command %s -> %s; RX packet size=%u at=%lu; no replay",
                  command_status_name(before), command_status_name(session_.status), unsigned(event.size), (unsigned long)event.at);
         log_frame_("Trigger RX packet",event.data,event.size);
         if (session_.status == CommandStatus::DELIVERY_UNKNOWN) { ESP_LOGW(TAG,"USB stop reason: framing before delivery confirmation"); cancel_transport_(now); break; }
       }
     } else if (event.kind == usb::EventKind::RESET) {
+      cancel_pending_settings_("Cancelled. USB connection reset.");
       acquisition_response_seen_=false;
       if (manual_tx_pending_) { manual_tx_pending_ = false; ack_active_=false; ESP_LOGE(TAG, "Manual page-control USB reset; delivery unknown, no retry"); }
       const bool pending_before_reset = session_.pending();
@@ -822,6 +833,7 @@ void AldesUSB::loop() {
   const auto before_expiry = framer_.truncated;
   framer_.expire(now);
   if (framer_.truncated != before_expiry) {
+    cancel_pending_settings_("Cancelled. Incomplete PAC data; recovery required.");
     recovering_message_ = true; if (!session_.pending()) user_message("Connection problem. Waiting for recovery checks.");
     session_.application_rx_fault(false); last_valid_ = false;
     if (session_.status == CommandStatus::DELIVERY_UNKNOWN) cancel_transport_(now);
@@ -848,6 +860,8 @@ void AldesUSB::loop() {
     publish_(now); last_publish_ = now;
   }
 
+  service_pending_settings_(now_ms());
+
   Command recovery;
   if (!acquisition_suspended_ && !return_journal_.phase && !acquisition_phase_ && !manual_hold_ && !ack_active_ && persistence_ok_ && session_.next_recovery(recovery, now)) {
     if (!save_budget_()) { session_.delivered(false, now); }
@@ -862,71 +876,205 @@ void AldesUSB::loop() {
   }
   if (persistence_ok_ && (saved_used_ != session_.used_pages || saved_attempts_ != session_.recovery_attempts)) save_budget_();
   now = now_ms();  // Logging/NVS may have blocked since RX processing.
-  if (now - last_publish_ >= 1000 || session_.available(now) != published_available_) { publish_(now); last_publish_ = now; }
+  if (now - last_publish_ >= 1000 || session_.available(now) != published_available_ ||
+      retain_energy_controls_(now) != published_retained_controls_) { publish_(now); last_publish_ = now; }
   if (now - last_diagnostics_ >= 1000 || writes_available_(now) != published_writable_) {
     publish_diagnostics_(now); last_diagnostics_ = now;
   }
 }
+static bool vacation_local_time(uint32_t raw,time_t &epoch);
+bool AldesUSB::has_pending_settings_() const {
+  for (const auto &setting : pending_settings_) if (setting.active) return true;
+  return false;
+}
+bool AldesUSB::settings_wait_allowed_(uint32_t now) const {
+  const auto stats = usb::stats();
+  const bool energy = acquisition_phase_ == ENERGY_REQUESTED || acquisition_phase_ == ENERGY_RETURN;
+  const bool setting = session_.pending() && session_.command().kind != CommandKind::RECOVERY;
+  if (!persistence_ok_ || shutting_down_ || restart_waiting_ || !usb::mounted() ||
+      usb::generation() != transport_generation_ || return_journal_.phase ||
+      stats.overflows != seen_overflows_ || stats.rx_errors + stats.rearm_errors != seen_errors_ ||
+      (acquisition_phase_ && !energy) || (!energy && (ack_active_ || manual_tx_pending_)) ||
+      (session_.pending() && !setting)) return false;
+  // Retain successors through the captured checksum race only while the original
+  // ordinary transaction can still restore write aptitude without recovery.
+  if (setting && session_.readback_can_restore_writes(now)) return true;
+  return last_valid_ && !session_.recovery_stabilizing() && session_.age(now) <= protocol::FRESH_MS &&
+      (session_.available(now) || (energy && session_.active_page == 0x26));
+}
+bool AldesUSB::retain_energy_controls_(uint32_t now) const {
+  return (acquisition_phase_ == ENERGY_REQUESTED || acquisition_phase_ == ENERGY_RETURN) &&
+      now - acquisition_started_ < ENERGY_DISPLAY_MS && settings_wait_allowed_(now);
+}
+size_t AldesUSB::setting_slot_(CommandKind kind, uint8_t zone) {
+  if (kind == CommandKind::SETPOINT) return zone;
+  if (kind == CommandKind::AIR) return 6;
+  if (kind == CommandKind::ECS) return 7;
+  return 8; // vacation program and clear are mutually replacing intentions
+}
+void AldesUSB::cancel_pending_settings_(const char *reason, int slot) {
+  for (size_t i = 0; i < pending_settings_.size(); i++) {
+    auto &setting = pending_settings_[i];
+    if (!setting.active || (slot >= 0 && size_t(slot) != i)) continue;
+    setting.active = false;
+    Command command; command.kind = setting.kind; command.zone = setting.zone;
+    command_message_(command, reason);
+    ESP_LOGW(TAG, "Waiting setting kind=%u zone=%u value=%u: %s", unsigned(setting.kind), unsigned(setting.zone+1), setting.value, reason);
+  }
+}
+void AldesUSB::observe_pending_settings_() {
+  const auto &report = session_.report;
+  const auto &command = session_.command();
+  for (size_t i = 0; i < pending_settings_.size(); i++) {
+    auto &setting = pending_settings_[i];
+    if (!setting.active) continue;
+    const bool own = setting.predecessor_id != 0 && setting.predecessor_id == active_setting_id_ &&
+        (session_.pending() || session_.status == CommandStatus::CONFIRMED);
+    // A changed field is allowed only if it is the submitted predecessor's
+    // expected value. Adopt it after confirmation, never from optimistic display.
+    auto compatible = [&](auto current, auto &baseline, bool expected, auto value) {
+      if (current == baseline) return true;
+      if (!expected || current != value) return false;
+      if (session_.status == CommandStatus::CONFIRMED) baseline = current;
+      return true;
+    };
+    bool valid = true;
+    if (setting.kind == CommandKind::SETPOINT || setting.kind == CommandKind::AIR)
+      valid = compatible(report.air, setting.baseline.air, own && command.kind == CommandKind::AIR, uint8_t(command.value));
+    if (setting.kind == CommandKind::SETPOINT)
+      valid = valid && compatible(report.setpoints[setting.zone], setting.baseline.setpoints[setting.zone],
+          own && command.kind == CommandKind::SETPOINT && command.zone == setting.zone, command.value);
+    if (setting.kind == CommandKind::ECS)
+      valid = compatible(report.ecs, setting.baseline.ecs, own && command.kind == CommandKind::ECS, uint8_t(command.value));
+    if (setting.kind == CommandKind::VACATION_SET || setting.kind == CommandKind::VACATION_CLEAR) {
+      const bool vacation = own && (command.kind == CommandKind::VACATION_SET || command.kind == CommandKind::VACATION_CLEAR);
+      valid = compatible(report.departure, setting.baseline.departure, vacation, command.departure) &&
+          compatible(report.return_date, setting.baseline.return_date, vacation, command.return_date);
+    }
+    if (!valid) cancel_pending_settings_("Cancelled. PAC setting or air mode changed externally.", int(i));
+    if (session_.status == CommandStatus::CONFIRMED) setting.predecessor_id = 0;
+  }
+}
+const char *AldesUSB::build_setting_(const PendingSetting &setting, Command &command, bool planned) const {
+  uint8_t air = session_.report.air;
+  // A mode-before-target automation may prepare a target for that requested
+  // mode. Dispatch still validates against the mode actually confirmed by PAC.
+  if (planned) {
+    if (pending_settings_[6].active) air = uint8_t(pending_settings_[6].value);
+    else if (session_.pending() && session_.command().kind == CommandKind::AIR) air = uint8_t(session_.command().value);
+  }
+  if (setting.kind == CommandKind::SETPOINT) {
+    if (setting.zone >= zones_.size() || !zones_[setting.zone].enabled)
+      return "Not sent. This thermostat is not configured.";
+    const uint16_t current = session_.report.setpoints[setting.zone];
+    if (session_.report.air > 8 || air > 8 || (current != 0 && (current < 500 || current > 3500)))
+      return "Not sent. Current zone or air mode is unknown.";
+    if (setting.zone_mode && setting.value == climate::CLIMATE_MODE_OFF) {
+      zone_off_command(setting.zone, command); return nullptr;
+    }
+    uint16_t target = setting.value;
+    if (setting.zone_mode) {
+      if (zones_[setting.zone].climate == nullptr) return "Not sent. This thermostat is not configured.";
+      if (!((setting.value == climate::CLIMATE_MODE_HEAT && air >= 1 && air <= 4) ||
+            (setting.value == climate::CLIMATE_MODE_COOL && air >= 5 && air <= 8)))
+        return "Not sent. Use Global air mode to select heating or cooling.";
+      target = current ? current : zones_[setting.zone].climate->remembered();
+      if (!target) return "Not sent. No saved temperature; set one on the thermostat.";
+    } else if (current == 0) return "Not sent. Turn this thermostat on first.";
+    const unsigned index = air >= 5 ? 2 : 0;
+    if (!setpoint_command(setting.zone, target / 100.0f, command, setpoint_limits_[index], setpoint_limits_[index+1]))
+      return setting.zone_mode ? "Not sent. Saved temperature is outside current limits." : "Not sent. Choose a valid temperature.";
+  } else if (setting.kind == CommandKind::AIR) {
+    if (!air_command(uint8_t(setting.value), command)) return "Not sent. This mode is not available.";
+  } else if (setting.kind == CommandKind::ECS) {
+    if (!model_aqua_ || ecs_ == nullptr || !ecs_command(uint8_t(setting.value), command))
+      return "Not sent. This mode is not available.";
+  } else if (setting.kind == CommandKind::VACATION_CLEAR) {
+    command = vacation_clear_command();
+  } else if (setting.kind == CommandKind::VACATION_SET) {
+    time_t d, r, clock;
+    if (!time_source_ || !time_source_->now().is_valid() ||
+        !vacation_local_time(setting.departure, d) || !vacation_local_time(setting.return_date, r) ||
+        !vacation_local_time(session_.report.clock, clock) || d <= clock ||
+        d <= time_source_->now().timestamp || r <= d || !vacation_command(setting.departure, setting.return_date, command))
+      return "Not sent. Check both dates, future departure and connection.";
+    command.baseline = session_.report;
+  } else return "Not sent. This setting is not supported.";
+  return nullptr;
+}
+void AldesUSB::enqueue_setting_(PendingSetting setting) {
+  const uint32_t now = now_ms();
+  Command command; command.kind = setting.kind; command.zone = setting.zone;
+  const char *reason = build_setting_(setting, command, true);
+  if (reason) { session_.reject(); command_message_(command, reason); return; }
+  // Only a valid intention can interrupt an existing safe acquisition wait.
+  cancel_retry_for_user_(now);
+  if (!settings_wait_allowed_(now)) { unavailable_message_(command); session_.reject(); return; }
+  const size_t slot = setting_slot_(setting.kind, setting.zone);
+  auto &waiting = pending_settings_[slot];
+  const auto &active = session_.command();
+  const bool same_field = session_.pending() && setting_slot_(active.kind, active.zone) == slot;
+  const bool same_value = same_field && (slot == 8 ?
+      command.departure == active.departure && command.return_date == active.return_date :
+      (setting.zone_mode && setting.value != climate::CLIMATE_MODE_OFF ? active.value != 0 : command.value == active.value));
+  if (same_value || (!same_field && matches(command, session_.report))) {
+    waiting.active = false;
+    command_message_(command, same_value ? "This setting is already in progress." : "Already at this setting. No change needed."); return;
+  }
+  setting.order = waiting.active ? waiting.order : ++setting_order_;
+  setting.active = true; setting.received_at = now; setting.baseline = session_.report;
+  setting.predecessor_id = session_.pending() ? active_setting_id_ : 0;
+  waiting = setting;
+  service_pending_settings_(now);
+  if (waiting.active) {
+    char message[100];
+    if (setting.kind == CommandKind::SETPOINT && !setting.zone_mode)
+      std::snprintf(message, sizeof(message), "%.1f C queued for up to 90 seconds; latest waiting setting replaces earlier ones.", setting.value / 100.0f);
+    else std::snprintf(message, sizeof(message), "Queued for up to 90 seconds; latest waiting setting replaces earlier ones.");
+    command_message_(command, message);
+  }
+}
+void AldesUSB::service_pending_settings_(uint32_t now) {
+  if (!has_pending_settings_()) return;
+  for (size_t i = 0; i < pending_settings_.size(); i++)
+    if (pending_settings_[i].active && now - pending_settings_[i].received_at >= SETTING_WAIT_MS)
+      cancel_pending_settings_("Expired. Not sent within 90 seconds.", int(i));
+  if (!has_pending_settings_()) return;
+  if (!settings_wait_allowed_(now)) {
+    cancel_pending_settings_("Cancelled. Normal operation is unavailable; try again when ready."); return;
+  }
+  if (!writes_available_(now)) return;
+  size_t next = pending_settings_.size();
+  for (size_t i = 0; i < pending_settings_.size(); i++)
+    if (pending_settings_[i].active && (next == pending_settings_.size() ||
+        setting_order_ - pending_settings_[i].order > setting_order_ - pending_settings_[next].order)) next = i;
+  if (next == pending_settings_.size()) return;
+  const auto setting = pending_settings_[next];
+  pending_settings_[next].active = false;
+  // Detach before publishing: callbacks may submit a newer intention.
+  if (!submit_setting_(setting) && !pending_settings_[next].active) pending_settings_[next] = setting;
+}
 void AldesUSB::request_setpoint(uint8_t zone, float temperature) {
-  cancel_retry_for_user_(now_ms());
-  Command command; command.kind=CommandKind::SETPOINT; command.zone=zone;
-  const unsigned limit_index=session_.report.air>=5 && session_.report.air<=8?2:0;
-  float minimum=setpoint_limits_[limit_index], maximum=setpoint_limits_[limit_index+1];
-  if (session_.pending() || ack_active_ || manual_tx_pending_ || acquisition_phase_) {
-    unavailable_message_(command); session_.reject(); return;
+  Command checked;
+  if (!setpoint_command(zone, temperature, checked, 5, 35)) {
+    checked.kind=CommandKind::SETPOINT;checked.zone=zone;
+    session_.reject();command_message_(checked,"Not sent. Choose a valid temperature.");return;
   }
-  if (zone < zones_.size() && session_.available(now_ms()) && session_.report.setpoints[zone] == 0) {
-    session_.reject(); command_message_(command, "Not sent. Turn this thermostat on first."); ESP_LOGW(TAG, "Zone is individually off; restore it before changing the target"); return;
-  }
-  if (zone >= 6 || !zones_[zone].enabled || !setpoint_command(zone, temperature, command, minimum, maximum)) {
-    session_.reject(); command_message_(command, "Not sent. Choose a valid temperature."); ESP_LOGW(TAG, "Invalid setpoint request (K1-K6, effective temperature limits, 0.5 C step only)"); return;
-  }
-  request_(command);
+  PendingSetting setting;setting.kind=CommandKind::SETPOINT;setting.zone=zone;setting.value=checked.value;
+  enqueue_setting_(setting);
 }
 void AldesUSB::request_zone_mode(uint8_t zone, climate::ClimateMode mode) {
-  cancel_retry_for_user_(now_ms());
-  const auto now=now_ms();
-  Command feedback; feedback.kind=CommandKind::SETPOINT; feedback.zone=zone;
-  if (zone >= zones_.size() || !zones_[zone].enabled ||
-      zones_[zone].climate == nullptr || !session_.available(now) || session_.pending()) {
-    session_.reject(); unavailable_message_(feedback); ESP_LOGW(TAG, "Individual zone mode unavailable"); return;
-  }
-  const auto &report=session_.report; const uint16_t current=report.setpoints[zone];
-  if (current != 0 && (current < 500 || current > 3500)) { session_.reject(); command_message_(feedback, "Not sent. Current temperature setting is unavailable."); return; }
-  if (mode == climate::CLIMATE_MODE_OFF) {
-    if (current == 0) { command_message_(feedback, "Already off. No change needed."); return; }
-    Command command; if (zone_off_command(zone, command)) request_(command);
-    return;
-  }
-  const bool heat=report.air>=1 && report.air<=4, cool=report.air>=5 && report.air<=8;
-  if (!((mode == climate::CLIMATE_MODE_HEAT && heat) || (mode == climate::CLIMATE_MODE_COOL && cool))) {
-    session_.reject(); command_message_(feedback, "Not sent. Use Global air mode to select heating or cooling."); ESP_LOGW(TAG, "Zone mode differs from global air mode"); return;
-  }
-  if (current != 0) { command_message_(feedback, "Already on. No change needed."); return; }
-  const uint16_t remembered=zones_[zone].climate->remembered();
-  if (!remembered) { session_.reject(); command_message_(feedback, "Not sent. No saved temperature; set one on the thermostat."); ESP_LOGW(TAG, "No confirmed zone target to restore"); return; }
-  // request_setpoint applies normal current mode limits and the half-degree grid.
-  const unsigned limit_index=session_.report.air>=5 && session_.report.air<=8?2:0;
-  float minimum=setpoint_limits_[limit_index], maximum=setpoint_limits_[limit_index+1];
-
-  Command command;
-  if (!setpoint_command(zone, remembered/100.0f, command, minimum, maximum)) {
-    session_.reject(); command_message_(feedback, "Not sent. Saved temperature is outside current limits."); ESP_LOGW(TAG, "Confirmed zone target cannot be restored within current limits"); return;
-  }
-  request_(command);
+  PendingSetting setting;setting.kind=CommandKind::SETPOINT;setting.zone=zone;setting.zone_mode=true;setting.value=mode;
+  enqueue_setting_(setting);
 }
 void AldesUSB::request_mode(bool ecs, uint8_t mode) {
-  cancel_retry_for_user_(now_ms());
-  Command command; command.kind=ecs?CommandKind::ECS:CommandKind::AIR;
-  if ((ecs && (!model_aqua_ || ecs_ == nullptr)) || !(ecs ? ecs_command(mode, command) : air_command(mode, command))) {
-    session_.reject(); command_message_(command, "Not sent. This mode is not available."); return;
-  }
-  request_(command);
+  PendingSetting setting;setting.kind=ecs?CommandKind::ECS:CommandKind::AIR;setting.value=mode;
+  enqueue_setting_(setting);
 }
-void AldesUSB::request_vacation_clear() { request_(vacation_clear_command()); }
-bool AldesUSB::vacation_editable() const {
-  return !session_.pending() && !ack_active_ && !manual_tx_pending_ && !acquisition_phase_ && !return_journal_.phase;
+void AldesUSB::request_vacation_clear() {
+  PendingSetting setting;setting.kind=CommandKind::VACATION_CLEAR;enqueue_setting_(setting);
 }
+bool AldesUSB::vacation_editable() const { return settings_wait_allowed_(now_ms()); }
 static bool vacation_local_time(uint32_t raw,time_t &epoch) {
   FatDateTime d{};if(!decode_fat_datetime(raw,d)) return false;
   return vacation_local_epoch(d,epoch);
@@ -958,17 +1106,12 @@ void VacationDateTime::control(const datetime::DateTimeCall &c) {
   parent_->user_message("Vacation dates prepared. Press Program vacation to send both dates.");
 }
 void AldesUSB::request_vacation_program() {
-  uint32_t departure,ret;time_t d,r,clock;Command command;
-  if(!vacation_departure_draft_ || !vacation_return_draft_ || !vacation_editable() || !writes_available_(now_ms()) ||
-      !time_source_ || !time_source_->now().is_valid() ||
-      !vacation_departure_draft_->prepared(departure) || !vacation_return_draft_->prepared(ret) ||
-      !vacation_local_time(departure,d) || !vacation_local_time(ret,r) ||
-      !vacation_local_time(session_.report.clock,clock) || d<=clock || d<=time_source_->now().timestamp || r<=d ||
-      !vacation_command(departure,ret,command)) {
+  PendingSetting setting;setting.kind=CommandKind::VACATION_SET;
+  if (!vacation_departure_draft_ || !vacation_return_draft_ ||
+      !vacation_departure_draft_->prepared(setting.departure) || !vacation_return_draft_->prepared(setting.return_date)) {
     user_message("Vacation: Not sent. Check both dates, future departure and connection.");return;
   }
-  command.baseline=session_.report;
-  request_(command);
+  enqueue_setting_(setting);
 }
 bool AldesUSB::writes_available_(uint32_t now) const {
   return persistence_ok_ && !shutting_down_ &&
@@ -978,16 +1121,27 @@ bool AldesUSB::writes_available_(uint32_t now) const {
       !session_.pending() && !ack_active_ && !manual_tx_pending_ &&
       (!acquisition_phase_ || user_can_interrupt_acquisition_(now));
 }
-void AldesUSB::request_(const Command &command) {
-  cancel_retry_for_user_(now_ms());
-  const uint32_t now = now_ms();
-  // Check live transport as well as session state; API requests can arrive between loops.
-  if (!writes_available_(now) || !session_.begin(command, now)) {
-    unavailable_message_(command); session_.reject(); ESP_LOGW(TAG, "Settings request rejected: stale, not ready, or busy"); return;
-  }
+bool AldesUSB::submit_setting_(const PendingSetting &setting) {
+  Command command;command.kind=setting.kind;command.zone=setting.zone;
+  const char *reason = build_setting_(setting, command);
+  if (reason) {command_message_(command, reason);return true;}
+  if (matches(command, session_.report)) {command_message_(command,"Already at this setting. No change needed.");return true;}
   log_frame_("Settings TX",command.frame.bytes.data(),command.frame.size);
-  if (!usb::submit(command.frame.bytes.data(), command.frame.size)) { session_.delivered(false, now); command_message_(command, "Not sent. Check the connection and try again."); }
-  else {
+  const uint32_t now = now_ms();
+  if (now - setting.received_at >= SETTING_WAIT_MS || !settings_wait_allowed_(now) || !writes_available_(now)) return false;
+  // Logging may block. Repeat time-dependent validation and all admission guards
+  // before beginning, including vacation dates and unprocessed USB evidence.
+  reason = build_setting_(setting, command);
+  if (reason) {command_message_(command, reason);return true;}
+  if (!session_.begin(command, now)) return false;
+  if (++active_setting_id_ == 0) ++active_setting_id_;
+  for (auto &waiting : pending_settings_) if (waiting.active) waiting.predecessor_id = active_setting_id_;
+  if (!usb::submit(command.frame.bytes.data(), command.frame.size)) {
+    // A definite refusal has not reached deferred USB submission. No retry.
+    session_.delivered(false, now); session_.reject();
+    cancel_pending_settings_("Cancelled. USB submission failed.");
+    command_message_(command, "Not sent. Check the connection and try again.");
+  } else {
     command_message_(command, "Request accepted. Waiting for delivery.");
     control_display_.begin(command);
     if (control_display_.active) { publish_(now); last_publish_ = now; }
@@ -995,6 +1149,7 @@ void AldesUSB::request_(const Command &command) {
   ESP_LOGI(TAG, "Settings request kind=%u zone=%u value=%u: %s", unsigned(command.kind), command.zone + 1, command.value,
            command_status_name(session_.status));
   publish_diagnostics_(now);
+  return true; // Consumed even after definite refusal. Never replay a submission.
 }
 
 void AldesUSB::publish_timestamp_(ObservedTextSensor *sensor, uint32_t raw) {
@@ -1023,6 +1178,8 @@ void AldesUSB::publish_(uint32_t now) {
   }
   const bool available = session_.available(now);
   const Report21 *r = available ? &session_.report : nullptr;
+  published_retained_controls_ = retain_energy_controls_(now);
+  const Report21 *controls = (available || published_retained_controls_) ? &session_.report : nullptr;
   Report21 display = session_.report;
   if (control_display_.active) control_display_.apply(display, available, session_.pending());
   published_available_ = available;
@@ -1030,15 +1187,15 @@ void AldesUSB::publish_(uint32_t now) {
     auto &z = zones_[i];
     float temperature = z.temperature != nullptr
         ? (z.temperature->has_state() ? z.temperature->state : NAN)
-        : (r != nullptr && r->candidate_valid[i] ? r->candidates[i] / 100.0f : NAN);
-    if (z.climate != nullptr) z.climate->observed(control_display_.affects_zone(i) ? &display : r, temperature);
+        : (controls != nullptr && controls->candidate_valid[i] ? controls->candidates[i] / 100.0f : NAN);
+    if (z.climate != nullptr) z.climate->observed(control_display_.affects_zone(i) ? &display : controls, temperature);
     if (z.report_temperature != nullptr) {
       if (r != nullptr && r->candidate_valid[i]) publish_changed(z.report_temperature, r->candidates[i] / 100.0f);
       else z.report_temperature->invalidate();
     }
   }
-  const Report21 *air_report = control_display_.active && control_display_.kind == CommandKind::AIR ? &display : r;
-  const Report21 *ecs_report = control_display_.active && control_display_.kind == CommandKind::ECS ? &display : r;
+  const Report21 *air_report = control_display_.active && control_display_.kind == CommandKind::AIR ? &display : controls;
+  const Report21 *ecs_report = control_display_.active && control_display_.kind == CommandKind::ECS ? &display : controls;
   if (air_ != nullptr) { if (air_report != nullptr && air_report->air <= 8) air_->observed(size_t(air_report->air)); else air_->invalidate(); }
   if (ecs_ != nullptr) { if (ecs_report != nullptr && ecs_report->ecs <= 2) ecs_->observed(size_t(ecs_report->ecs)); else ecs_->invalidate(); }
   if (ecs_level_ != nullptr) {

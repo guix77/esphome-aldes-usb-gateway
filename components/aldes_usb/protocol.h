@@ -100,6 +100,12 @@ class Session {
   bool ready(uint32_t now) const { return available(now) && good_reports_ >= 3; }
   // Readback-based write aptitude is independent of recovery stabilization.
   bool write_ready(uint32_t now) const { return available(now) && !pending() && (transport_stable_ || fast_write_ready_); }
+  // A single captured checksum race can still end in a safe readback without
+  // entering recovery. It must not extend an adapter's waiting-intent deadline.
+  bool readback_can_restore_writes(uint32_t now) const {
+    return status == CommandStatus::AWAITING_READBACK && restore_write_ready_ &&
+        write_checksum_faults_ <= 1 && now - write_origin_report_at_ <= FRESH_MS;
+  }
   bool recovery_stabilizing() const { return !startup_clean_ && !transport_stable_; }
   uint8_t good_reports() const { return good_reports_; }
   bool begin(const Command &command, uint32_t now);

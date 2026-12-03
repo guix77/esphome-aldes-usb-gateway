@@ -123,9 +123,39 @@ transport guards; neither should be substituted for the other.
 ## Settings transactions
 
 One controller arbitrates ordinary settings, recovery, acquisitions, manual
-controls and K1 restoration. It does not queue or automatically replay ordinary
-user settings. Commands are constructed for the requested field and admitted
-only against current state. The settings path distinguishes:
+controls and K1 restoration. A bounded RAM-only intention layer covers ordinary
+settings during normal contention: six zone slots (temperature or individual
+Off/restore), one Air slot, one DHW slot and one vacation slot (program or clear).
+The newest valid intention for a field replaces only its unsent predecessor,
+keeping that field's position among other waiting fields. Every new intention
+expires absolutely 90 seconds after reception; loops, reports and confirmation of
+other settings never renew it. An explicit replacement has its own reception time.
+Already-observed and already-in-progress settings do not create duplicate writes.
+
+Waiting is allowed behind ordinary transactions, queued USB events and the normal
+periodic energy excursion, not through recovery, technical monitoring/navigation
+or K1 restoration. Existing safe acquisition-wait interruption remains available.
+Waiting settings take priority over starting a new periodic acquisition. An
+engaged energy cycle keeps its existing return sequence; waiting never changes
+navigation, recovery budgets or K1 handling. USB loss/reset, receive discontinuity,
+stale context, recovery needs and uncertain ordinary results cancel unsent work.
+The single known checksum race after confirmed USB delivery may retain waiting
+intentions only while the original transaction can restore aptitude by readback.
+Neither intentions nor their deadlines survive reboot.
+
+Each intention retains an observation baseline. A relevant external target, mode
+or vacation-date change cancels it, even if a later report returns to the old value.
+Confirmed changes from our own predecessor are accounted for separately, including
+an Air-mode command followed by zone targets. Unrelated external zone changes do
+not cancel independent requests. Matching values cannot prove who changed them;
+the protocol has no conditional write or origin identifier.
+
+Frames are reconstructed at dispatch, with fresh `0x21`, current transport,
+generation/events, persistence, mode, zone state, effective limits and vacation
+date checks. A queued mode may inform initial target validation but never authorize
+dispatch before that mode is observed. Off/restore remains an explicit semantic
+request; it does not save an optimistic target for later restoration. There is
+still only one active transaction, including its application confirmation wait:
 
 1. **USB pending:** the command is admitted and awaits USB completion, with a
    90-second delivery deadline.
@@ -135,12 +165,22 @@ only against current state. The settings path distinguishes:
    transport failure or disconnect can leave it unconfirmed or delivery unknown.
    No ordinary setting is automatically resent.
 
-The adapter may project an accepted target or mode into the affected climate or
+The adapter may project a submitted target or mode into the affected climate or
 select while the transaction is pending. This is presentation only: real reports
 remain separate and alone govern admission, limits and confirmation. Failure or
 expiry publishes the real observation or a cached rollback, then normal freshness
 rules apply. Sensor measurements are not optimistic. **Last message** provides
-human-readable feedback; **Last command result** exposes transaction status.
+human-readable queued/expired/cancelled/refused feedback; **Last command result**
+exposes current/last transaction status, not a result for each waiting intention.
+No additional diagnostic entity or request-history mechanism is introduced.
+
+ESPHome 2026.11.0's native
+[`climate_command` RPC](https://github.com/esphome/esphome/blob/2026.11.0/esphome/components/api/api.proto)
+returns `void`; its
+[handler](https://github.com/esphome/esphome/blob/2026.11.0/esphome/components/api/api_connection.cpp)
+calls `ClimateCall::perform()` without an application-result response. The
+component cannot directly turn a later PAC refusal into a failed HA climate
+service call. Available controls and request reception are not proof of execution.
 
 Zone Off uses the zone's special zero setting. Reactivation is an explicit request
 to restore a confirmed nonzero target saved in ESPHome preferences, subject to
@@ -189,7 +229,22 @@ temporary return is not supported.
 
 Live zone, mode, clock and technical readings depend on the appropriate current
 report, freshness and trusted USB session. For `0x21` and `0x24`, freshness is
-60 seconds; technical values also become unavailable on exit. Energy, costs,
+60 seconds; technical values also become unavailable on exit. During a healthy
+periodic energy cycle only, climates and Air/DHW mode selects retain the last real
+`0x21` display so HA automations can continue issuing settings. This ends when the
+source `0x21` exceeds 60 seconds, the excursion reaches 60 seconds, communication
+becomes untrusted, or the controller leaves the normal energy path. Invalidations
+are published when retention ends, including USB loss. The captured reference
+cycle returned to `0x21` in about 23 seconds; that is an observation, not a bound.
+The [3 December campaign](../research/validation/validation.md#user-command-queue-hardware-validation--3-december-2026)
+observed a 20.063-second `0x26` residence with three queued commands executed after
+return, and the owner validated retained control usability. Retention expiration
+and USB-loss cancellation in this mechanism remain hardware-unqualified.
+PAC temperatures inside climates are held observations during retention; an
+explicitly configured external temperature source continues to update independently.
+Separate PAC measurement sensors, the device clock and technical readings do not
+gain retention. Retained control displays never enable writes outside fresh `0x21`.
+Energy, costs,
 vacation dates and selected configuration observations retain their last valid
 value across page changes and connection loss while the gateway runs. They are
 not restored from Home Assistant history after a gateway restart. The

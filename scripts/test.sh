@@ -2,6 +2,7 @@
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 mkdir -p "$ROOT/build/tests"
+python3 -B "$ROOT/tests/test_queue_captures.py"
 "${CXX:-c++}" -DUSE_ALDES_USB_APPLICATION_TX -std=c++17 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
   -I "$ROOT/components/aldes_usb" "$ROOT/components/aldes_usb/protocol.cpp" \
   "$ROOT/tests/test_protocol.cpp" -o "$ROOT/build/tests/protocol"

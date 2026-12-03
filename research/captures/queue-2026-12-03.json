@@ -1,0 +1,796 @@
+{
+  "schema": 1,
+  "equipment": "One reference T.One AIR, K1-K3, no ECS",
+  "provenance": "Owner-selected ESPHome log excerpts from the 3 December 2026 working document and inline persistence reports; exact tested firmware hash not supplied. Times are log times, not electrical or UTC timestamps. Omitted lines are not evidence of absence.",
+  "redaction": "Report 0x21 bytes 5-12 and 77-80 zeroed. Trailing checksum adjusted to preserve original sum modulo 256, including 206 for rejected frames. Partial prefixes remain partial. No private source filenames, network data or credentials. Identical normalized payloads are deduplicated and referenced by sequence.",
+  "frames": {
+    "f00": {
+      "kind": "RAW RX",
+      "length": 90,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "7847fd8b",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 40 06 40 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 33 06 40 06 14 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 02 00 00 0B 00 FE 59"
+    },
+    "f01": {
+      "kind": "Settings TX",
+      "length": 88,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "97f5903f",
+      "hex": "FD FA 58 FF 10 FF FF FF FF FF FF FF FF 72 06 FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF FF FE 67"
+    },
+    "f02": {
+      "kind": "Rejected RX",
+      "length": 90,
+      "complete": true,
+      "original_sum_mod256": 206,
+      "fnv1a32": "a64845f5",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 40 06 40 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 33 06 40 06 14 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 02 00 00 0B 00 FE 27"
+    },
+    "f03": {
+      "kind": "RAW RX",
+      "length": 90,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "85d6e2eb",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 72 06 40 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 33 06 40 06 14 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 02 00 00 0B 00 FE 27"
+    },
+    "f04": {
+      "kind": "Settings TX",
+      "length": 88,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "8246a40f",
+      "hex": "FD FA 58 FF 10 FF FF FF FF FF FF FF FF D6 06 FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF FF FE 03"
+    },
+    "f05": {
+      "kind": "RAW RX",
+      "length": 90,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "e3ad06fb",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 D6 06 40 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 33 06 40 06 14 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 02 00 00 0B 00 FE C3"
+    },
+    "f07": {
+      "kind": "Rejected RX",
+      "length": 90,
+      "complete": true,
+      "original_sum_mod256": 206,
+      "fnv1a32": "7617d719",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 72 06 40 06 40 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 33 06 4C 06 14 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 02 00 00 0B 00 FE A3"
+    },
+    "f08": {
+      "kind": "RAW RX",
+      "length": 90,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "7176e887",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 72 06 72 06 40 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 33 06 4C 06 14 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 02 00 00 0B 00 FE A3"
+    },
+    "f09": {
+      "kind": "Settings TX",
+      "length": 88,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "f327aea3",
+      "hex": "FD FA 58 FF 10 FF FF FF FF FF FF FF FF FF FF A4 06 FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF FF FE 35"
+    },
+    "f10": {
+      "kind": "Rejected RX",
+      "length": 90,
+      "complete": true,
+      "original_sum_mod256": 206,
+      "fnv1a32": "23766dbd",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 72 06 72 06 40 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 33 06 4C 06 14 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 02 00 00 0B 00 FE 71"
+    },
+    "f11": {
+      "kind": "RAW RX",
+      "length": 90,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "8cf45897",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 72 06 A4 06 40 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 33 06 4C 06 14 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 02 00 00 0B 00 FE 71"
+    },
+    "f12": {
+      "kind": "Settings TX",
+      "length": 88,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "790deb5f",
+      "hex": "FD FA 58 FF 10 FF FF FF FF FF FF FF FF FF FF FF FF D6 06 FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF FF FE 03"
+    },
+    "f13": {
+      "kind": "RAW RX",
+      "length": 90,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "20f61b8f",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 72 06 A4 06 D6 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 33 06 4C 06 14 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 02 00 00 0B 00 FE DB"
+    },
+    "f14": {
+      "kind": "RAW RX",
+      "length": 90,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "a040fd7d",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 72 06 A4 06 D6 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 06 4C 06 14 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 02 00 00 0B 00 FE CE"
+    },
+    "f15": {
+      "kind": "Control TX",
+      "length": 8,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "c5bd5da5",
+      "hex": "FD FA 08 FF 45 25 FE 9A"
+    },
+    "f16": {
+      "kind": "RAW RX",
+      "length": 175,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "837fd609",
+      "hex": "FA FD AF FF 26 00 00 00 00 1A 00 00 00 00 00 00 00 00 00 00 00 6C 1B 00 00 00 00 00 00 00 00 00 00 19 00 00 00 00 00 00 00 00 00 00 00 5E 1A 00 00 00 00 00 00 00 00 00 00 09 00 00 00 00 00 00 00 00 00 00 00 7E 09 00 00 00 00 00 00 00 00 00 00 00 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 54 06 00 00 00 00 00 00 00 00 00 00 43 00 00 00 00 00 00 00 00 00 00 00 02 38 00 00 00 00 00 00 00 00 00 00 05 00 00 00 00 00 00 00 00 00 00 00 2E 04 00 00 00 00 00 00 77 00 00 00 5F 0C 00 00 00 00 00 00 7A 63 00 00 6A 57 0A 00 FE D7"
+    },
+    "f17": {
+      "kind": "Control TX",
+      "length": 8,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "5eb3ca59",
+      "hex": "FD FA 08 FF 46 26 FE 98"
+    },
+    "f18": {
+      "kind": "Rejected RX",
+      "length": 64,
+      "complete": false,
+      "original_sum_mod256": null,
+      "fnv1a32": "a4f6fab9",
+      "hex": "FA FD AF FF 26 00 00 00 00 1A 00 00 00 00 00 00 00 00 00 00 00 6C 1B 00 00 00 00 00 00 00 00 00 00 19 00 00 00 00 00 00 00 00 00 00 00 5E 1A 00 00 00 00 00 00 00 00 00 00 09 00 00 00 00 00 00"
+    },
+    "f20": {
+      "kind": "Settings TX",
+      "length": 88,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "72d317d7",
+      "hex": "FD FA 58 FF 10 FF FF FF FF FF FF FF FF 40 06 FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF FF FE 99"
+    },
+    "f21": {
+      "kind": "Rejected RX",
+      "length": 64,
+      "complete": false,
+      "original_sum_mod256": null,
+      "fnv1a32": "e56c33bb",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 72 06 A4 06 D6 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 06 4C 06 14 06 00 00 00 00 00"
+    },
+    "f22": {
+      "kind": "RAW RX",
+      "length": 90,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "5b1d38a5",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 40 06 A4 06 D6 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 06 4C 06 14 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 02 00 00 0B 00 FE 00"
+    },
+    "f23": {
+      "kind": "Settings TX",
+      "length": 88,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "37e06573",
+      "hex": "FD FA 58 FF 10 FF FF FF FF FF FF FF FF FF FF 40 06 FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF FF FE 99"
+    },
+    "f24": {
+      "kind": "RAW RX",
+      "length": 90,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "a47cad45",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 40 06 40 06 D6 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 06 4C 06 14 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 02 00 00 0B 00 FE 64"
+    },
+    "f25": {
+      "kind": "Settings TX",
+      "length": 88,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "e52042cf",
+      "hex": "FD FA 58 FF 10 FF FF FF FF FF FF FF FF FF FF FF FF 40 06 FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF FF FE 99"
+    },
+    "f26": {
+      "kind": "RAW RX",
+      "length": 90,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "afaec431",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 40 06 40 06 40 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 06 4C 06 14 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 02 00 00 0B 00 FE FA"
+    },
+    "f28": {
+      "kind": "Settings TX",
+      "length": 88,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "aaf77619",
+      "hex": "FD FA 58 FF 10 FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF 02 FF FF FF FF FE DE"
+    },
+    "f29": {
+      "kind": "RAW RX",
+      "length": 90,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "d56cf761",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 40 06 40 06 40 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 06 4C 06 14 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 02 00 02 00 00 0B 00 FE F9"
+    },
+    "f32": {
+      "kind": "RAW RX",
+      "length": 90,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "25a2a849",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 72 06 40 06 40 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 06 4C 06 14 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 C8 00 00 00 00 00 02 00 02 00 00 0B 00 FE FF"
+    },
+    "f34": {
+      "kind": "RAW RX",
+      "length": 90,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "e210d369",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 72 06 A4 06 40 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 06 4C 06 14 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 C8 00 00 00 00 00 02 00 02 00 00 0B 00 FE 9B"
+    },
+    "f36": {
+      "kind": "RAW RX",
+      "length": 90,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "8b0cc71d",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 72 06 A4 06 D6 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 06 4C 06 14 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 C8 00 00 00 00 00 02 00 02 00 00 0B 00 FE 05"
+    },
+    "f37": {
+      "kind": "RAW RX",
+      "length": 90,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "f5414f65",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 72 06 A4 06 D6 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 4C 06 4C 06 14 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 C8 00 00 00 00 00 02 00 02 00 00 0B 00 FE F9"
+    },
+    "f38": {
+      "kind": "Settings TX",
+      "length": 88,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "cf933787",
+      "hex": "FD FA 58 FF 10 FF FF FF FF FF FF FF FF A4 06 FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF FF FE 35"
+    },
+    "f39": {
+      "kind": "Rejected RX",
+      "length": 90,
+      "complete": true,
+      "original_sum_mod256": 206,
+      "fnv1a32": "6ce70f37",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 72 06 A4 06 D6 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 4C 06 52 06 14 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 C8 00 00 00 00 00 02 00 02 00 00 0B 00 FE C1"
+    },
+    "f40": {
+      "kind": "RAW RX",
+      "length": 90,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "57bc8fa5",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 A4 06 A4 06 D6 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 4C 06 52 06 14 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 C8 00 00 00 00 00 02 00 02 00 00 0B 00 FE C1"
+    },
+    "f41": {
+      "kind": "Settings TX",
+      "length": 88,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "9bf4ffa1",
+      "hex": "FD FA 58 FF 10 FF FF FF FF FF FF FF FF FF FF 08 07 FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF FF FE D0"
+    },
+    "f42": {
+      "kind": "RAW RX",
+      "length": 90,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "b97ccb33",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 A4 06 08 07 D6 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 4C 06 52 06 14 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 C8 00 00 00 00 00 02 00 02 00 00 0B 00 FE 5C"
+    },
+    "f43": {
+      "kind": "RAW RX",
+      "length": 90,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "fnv1a32": "6d665473",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 A4 06 6C 07 D6 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 4C 06 52 06 14 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 C8 00 00 00 00 00 02 00 02 00 00 0B 00 FE F8"
+    }
+  },
+  "sequences": [
+    {
+      "id": "coalescing",
+      "sample_section": 1,
+      "replay": true,
+      "steps": [
+        {
+          "time": "11:32:12.468",
+          "op": "rx",
+          "frame": "f00"
+        },
+        {
+          "time": "11:32:23.412",
+          "op": "target",
+          "zone": 0,
+          "value": 1650
+        },
+        {
+          "time": "11:32:23.412",
+          "op": "tx",
+          "frame": "f01"
+        },
+        {
+          "time": "11:32:26.918",
+          "op": "target",
+          "zone": 0,
+          "value": 1700
+        },
+        {
+          "time": "11:32:28.688",
+          "op": "target",
+          "zone": 0,
+          "value": 1750
+        },
+        {
+          "time": "11:32:32.469",
+          "op": "done",
+          "length": 88
+        },
+        {
+          "time": "11:32:32.474",
+          "op": "rx",
+          "frame": "f02"
+        },
+        {
+          "time": "11:32:32.617",
+          "op": "rx",
+          "frame": "f03"
+        },
+        {
+          "time": "11:32:32.623",
+          "op": "tx",
+          "frame": "f04"
+        },
+        {
+          "time": "11:32:32.652",
+          "op": "done",
+          "length": 88
+        },
+        {
+          "time": "11:32:32.660",
+          "op": "rx",
+          "frame": "f05"
+        },
+        {
+          "time": "11:32:52.466",
+          "op": "rx",
+          "frame": "f05"
+        }
+      ]
+    },
+    {
+      "id": "fast_multizone_events",
+      "sample_section": 2,
+      "replay": false,
+      "limitations": "Selected event lines; initial state, K1 submission and full frames absent. Confirmation span is 79 ms.",
+      "confirmations": [
+        "11:40:52.536",
+        "11:40:52.586",
+        "11:40:52.615"
+      ],
+      "deliveries": [
+        "11:40:52.396",
+        "11:40:52.573",
+        "11:40:52.612"
+      ]
+    },
+    {
+      "id": "host_paced_multizone",
+      "sample_section": 3,
+      "replay": false,
+      "limitations": "Initial state and first TX bytes absent; partial sequence only.",
+      "steps": [
+        {
+          "time": "11:42:54.478",
+          "op": "target",
+          "zone": 1,
+          "value": 1650
+        },
+        {
+          "time": "11:42:56.284",
+          "op": "target",
+          "zone": 1,
+          "value": 1700
+        },
+        {
+          "time": "11:43:00.690",
+          "op": "target",
+          "zone": 2,
+          "value": 1750
+        },
+        {
+          "time": "11:43:12.455",
+          "op": "done",
+          "length": 88
+        },
+        {
+          "time": "11:43:12.457",
+          "op": "rx",
+          "frame": "f07"
+        },
+        {
+          "time": "11:43:12.619",
+          "op": "rx",
+          "frame": "f08"
+        },
+        {
+          "time": "11:43:12.621",
+          "op": "tx",
+          "frame": "f09"
+        },
+        {
+          "time": "11:43:32.382",
+          "op": "done",
+          "length": 88
+        },
+        {
+          "time": "11:43:32.388",
+          "op": "rx",
+          "frame": "f10"
+        },
+        {
+          "time": "11:43:32.529",
+          "op": "rx",
+          "frame": "f11"
+        },
+        {
+          "time": "11:43:32.541",
+          "op": "tx",
+          "frame": "f12"
+        },
+        {
+          "time": "11:43:32.563",
+          "op": "done",
+          "length": 88
+        },
+        {
+          "time": "11:43:32.571",
+          "op": "rx",
+          "frame": "f13"
+        }
+      ]
+    },
+    {
+      "id": "energy_three_zones",
+      "sample_section": 4,
+      "replay": true,
+      "energy": true,
+      "steps": [
+        {
+          "time": "11:48:12.400",
+          "op": "rx",
+          "frame": "f14"
+        },
+        {
+          "time": "11:48:12.407",
+          "op": "tx",
+          "frame": "f15"
+        },
+        {
+          "time": "11:48:12.431",
+          "op": "done",
+          "length": 8
+        },
+        {
+          "time": "11:48:12.435",
+          "op": "rx",
+          "frame": "f16"
+        },
+        {
+          "time": "11:48:14.836",
+          "op": "target",
+          "zone": 0,
+          "value": 1600
+        },
+        {
+          "time": "11:48:17.446",
+          "op": "tx",
+          "frame": "f17"
+        },
+        {
+          "time": "11:48:17.691",
+          "op": "target",
+          "zone": 1,
+          "value": 1600
+        },
+        {
+          "time": "11:48:20.420",
+          "op": "target",
+          "zone": 2,
+          "value": 1600
+        },
+        {
+          "time": "11:48:32.498",
+          "op": "done",
+          "length": 8
+        },
+        {
+          "time": "11:48:32.498",
+          "op": "prefix",
+          "frame": "f18"
+        },
+        {
+          "time": "11:48:32.498",
+          "op": "rx",
+          "frame": "f14"
+        },
+        {
+          "time": "11:48:32.499",
+          "op": "tx",
+          "frame": "f20"
+        },
+        {
+          "time": "11:48:52.432",
+          "op": "done",
+          "length": 88
+        },
+        {
+          "time": "11:48:52.584",
+          "op": "prefix",
+          "frame": "f21"
+        },
+        {
+          "time": "11:48:52.592",
+          "op": "rx",
+          "frame": "f22"
+        },
+        {
+          "time": "11:48:52.597",
+          "op": "tx",
+          "frame": "f23"
+        },
+        {
+          "time": "11:48:52.620",
+          "op": "done",
+          "length": 88
+        },
+        {
+          "time": "11:48:52.624",
+          "op": "rx",
+          "frame": "f24"
+        },
+        {
+          "time": "11:48:52.635",
+          "op": "tx",
+          "frame": "f25"
+        },
+        {
+          "time": "11:48:52.659",
+          "op": "done",
+          "length": 88
+        },
+        {
+          "time": "11:48:52.666",
+          "op": "rx",
+          "frame": "f26"
+        }
+      ]
+    },
+    {
+      "id": "air_then_three_zones",
+      "sample_section": 5,
+      "replay": true,
+      "confirmations": [
+        "11:50:12.466",
+        "11:50:12.542",
+        "11:50:12.576",
+        "11:50:12.619"
+      ],
+      "steps": [
+        {
+          "time": "11:49:52.460",
+          "op": "rx",
+          "frame": "f26"
+        },
+        {
+          "time": "11:50:02.668",
+          "op": "air",
+          "value": 2
+        },
+        {
+          "time": "11:50:02.668",
+          "op": "tx",
+          "frame": "f28"
+        },
+        {
+          "time": "11:50:05.403",
+          "op": "target",
+          "zone": 0,
+          "value": 1650
+        },
+        {
+          "time": "11:50:08.483",
+          "op": "target",
+          "zone": 1,
+          "value": 1700
+        },
+        {
+          "time": "11:50:11.657",
+          "op": "target",
+          "zone": 2,
+          "value": 1750
+        },
+        {
+          "time": "11:50:12.466",
+          "op": "done",
+          "length": 88
+        },
+        {
+          "time": "11:50:12.467",
+          "op": "rx",
+          "frame": "f29"
+        },
+        {
+          "time": "11:50:12.467",
+          "op": "tx",
+          "frame": "f01"
+        },
+        {
+          "time": "11:50:12.536",
+          "op": "rx",
+          "frame": "f29"
+        },
+        {
+          "time": "11:50:12.541",
+          "op": "done",
+          "length": 88
+        },
+        {
+          "time": "11:50:12.542",
+          "op": "rx",
+          "frame": "f32"
+        },
+        {
+          "time": "11:50:12.554",
+          "op": "tx",
+          "frame": "f09"
+        },
+        {
+          "time": "11:50:12.575",
+          "op": "done",
+          "length": 88
+        },
+        {
+          "time": "11:50:12.583",
+          "op": "rx",
+          "frame": "f34"
+        },
+        {
+          "time": "11:50:12.594",
+          "op": "tx",
+          "frame": "f12"
+        },
+        {
+          "time": "11:50:12.615",
+          "op": "done",
+          "length": 88
+        },
+        {
+          "time": "11:50:12.620",
+          "op": "rx",
+          "frame": "f36"
+        }
+      ]
+    },
+    {
+      "id": "physical_after_confirmation",
+      "replay": true,
+      "limitations": "The physical edit was first observed after K2 completed. Does not test cancellation of an unsent conflicting intention.",
+      "steps": [
+        {
+          "time": "11:51:52.428",
+          "op": "rx",
+          "frame": "f37"
+        },
+        {
+          "time": "11:52:08.212",
+          "op": "target",
+          "zone": 0,
+          "value": 1700
+        },
+        {
+          "time": "11:52:08.212",
+          "op": "tx",
+          "frame": "f38"
+        },
+        {
+          "time": "11:52:12.041",
+          "op": "target",
+          "zone": 1,
+          "value": 1800
+        },
+        {
+          "time": "11:52:12.407",
+          "op": "done",
+          "length": 88
+        },
+        {
+          "time": "11:52:12.408",
+          "op": "rx",
+          "frame": "f39"
+        },
+        {
+          "time": "11:52:12.587",
+          "op": "rx",
+          "frame": "f40"
+        },
+        {
+          "time": "11:52:12.587",
+          "op": "tx",
+          "frame": "f41"
+        },
+        {
+          "time": "11:52:12.588",
+          "op": "done",
+          "length": 88
+        },
+        {
+          "time": "11:52:12.591",
+          "op": "rx",
+          "frame": "f42"
+        },
+        {
+          "time": "11:52:32.523",
+          "op": "rx",
+          "frame": "f43"
+        },
+        {
+          "time": "11:52:52.430",
+          "op": "rx",
+          "frame": "f43"
+        },
+        {
+          "time": "11:53:12.463",
+          "op": "rx",
+          "frame": "f43"
+        },
+        {
+          "time": "11:53:32.428",
+          "op": "rx",
+          "frame": "f43"
+        }
+      ],
+      "sample_sections": [
+        6,
+        7
+      ]
+    },
+    {
+      "id": "no_remembered_target",
+      "sample_section": 8,
+      "replay": false,
+      "limitations": "K3 off, no remembered target; explicit activation refused. Follow-up work only.",
+      "steps": [
+        {
+          "time": "11:33:32.409",
+          "op": "rx",
+          "frame": "f00"
+        },
+        {
+          "time": "11:33:45.010",
+          "op": "refused",
+          "reason": "No saved temperature; set one on the thermostat."
+        },
+        {
+          "time": "11:33:52.472",
+          "op": "rx",
+          "frame": "f00"
+        }
+      ]
+    }
+  ]
+}

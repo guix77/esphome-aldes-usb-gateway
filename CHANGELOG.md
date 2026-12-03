@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Keep climate and global mode controls available briefly during a healthy periodic energy cycle, using the last observed state; writes still require fresh report 0x21.
+- Serialize ordinary settings through nine volatile waiting slots, with latest-per-field replacement, fixed 90-second expiry and cancellation on USB faults, unsafe context or detected external changes; no submitted-command replay.
+- Recheck modes, zone state, limits and vacation dates at dispatch; preserve K1 ownership and use existing feedback entities without adding request-history diagnostics.
+- Validate coalescing, multizone commands, energy-cycle usability and mode/target serialization on the reference three-zone AIR; preserve anonymized captures and native replay tests. Physical overrides after confirmation were preserved; pending-conflict cancellation remains hardware-unqualified. Queued optimistic display and activation without a remembered target remain separate follow-ups.
+
 ## 0.2.0 — 2026-12-02
 
 - Add atomic vacation date programming with separate drafts and PAC readback sensors; AIR write validated, AquaAIR pending.

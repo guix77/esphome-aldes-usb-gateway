@@ -46,6 +46,13 @@ for path in (ROOT / 'research/captures').glob('*.jsonl'):
 for row in json.loads((ROOT/'research/captures/writes-2026-11-27.json').read_text()):
     if 'original_sum_mod256' in row:
         require(sum(bytes.fromhex(row['hex']))%256 == row['original_sum_mod256'], 'Write capture syndrome changed')
+from test_queue_captures import validate as validate_queue_captures, render_header, HEADER
+try:
+    queue_corpus = validate_queue_captures()
+    require(HEADER.read_text() == render_header(queue_corpus), 'Queue capture native fixture differs from corpus')
+    count += sum(frame['complete'] for frame in queue_corpus['frames'].values())
+except (AssertionError, KeyError, ValueError) as error:
+    require(False, f'Queue capture validation failed: {error}')
 for path in (ROOT/'research/captures/ihm').glob('*.jpeg'):
     data=path.read_bytes()
     require(not any(marker in data for marker in (b'Exif\x00\x00', b'http://ns.adobe.com/xap/', b'Photoshop 3.0')), f'{path.name}: image metadata')
