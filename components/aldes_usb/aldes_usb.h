@@ -152,6 +152,7 @@ class AldesUSB : public Component {
   void set_unknown_word(uint8_t index, ObservedSensor *sensor) { unknown_words_[index] = sensor; }
   void set_heating_setback(ObservedSensor *sensor) { heating_setback_ = sensor; }
   void set_unknown_83(ObservedSensor *sensor) { unknown_83_ = sensor; }
+  void set_unknown_86(ObservedSensor *sensor) { unknown_86_ = sensor; }
   void set_vacation_departure(ObservedTextSensor *ent) { vacation_departure_ = ent; }
   void set_vacation_departure_draft(VacationDateTime *ent) { vacation_departure_draft_ = ent; }
   void set_vacation_return(ObservedTextSensor *ent) { vacation_return_ = ent; }
@@ -243,6 +244,7 @@ class AldesUSB : public Component {
   std::array<ObservedSensor *, 8> unknown_words_{};
   ObservedSensor *heating_setback_{nullptr};
   ObservedSensor *unknown_83_{nullptr};
+  ObservedSensor *unknown_86_{nullptr};
   VacationDateTime *vacation_departure_draft_{nullptr}, *vacation_return_draft_{nullptr};
   ObservedTextSensor *vacation_departure_{nullptr}, *vacation_return_{nullptr};
   ObservedTextSensor *pac_clock_{nullptr};

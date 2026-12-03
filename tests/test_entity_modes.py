@@ -39,6 +39,12 @@ for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
         assert 'Device clock' in entries
         assert 'Synchronize clock' not in entries
         if dev:
+            assert 'category:diagnostic' in entries['Unknown 86']
+            assert 'disabled_by_default' not in entries['Unknown 86']
+            assert 'uom:' not in entries['Unknown 86']
+            unknown86_id = re.search(r'App.register_sensor\((\w+),', entries['Unknown 86']).group(1)
+            assert f'{unknown86_id}->set_accuracy_decimals(0);' in generated
+            assert f'gateway->set_unknown_86({unknown86_id});' in generated
             required = {'Temperature limits source', 'Automatic recovery',
                         'Debug pong 0x13',
                         'Report: System information (0x20)', 'Report: Tariffs and limits (0x22)',
@@ -51,7 +57,7 @@ for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
         for name in ('Top version', 'Program A schedule', 'Outside temperature',
                      'Unknown 25-26', 'Unknown 27-28', 'Unknown 29-30', 'Unknown 31-32',
                      'Unknown 65-66', 'Unknown 67-68', 'Unknown 69-70', 'Unknown 71-72',
-                     'Unknown 83', 'Report: System information (0x20)'):
+                     'Unknown 83', 'Unknown 86', 'Report: System information (0x20)'):
             assert (name in entries) == dev, (model, mode, name)
         for name in ('Cooling cost', 'Heating cost', 'Total cost'):
             assert 'disabled_by_default' not in entries[name]

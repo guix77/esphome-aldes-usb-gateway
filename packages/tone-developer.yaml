@@ -75,6 +75,8 @@ aldes_usb:
     name: Unknown 71-72
   unknown_83:
     name: Unknown 83
+  unknown_86:
+    name: Unknown 86
   temperature_limits_source:
     name: Temperature limits source
   effective_heating_min:

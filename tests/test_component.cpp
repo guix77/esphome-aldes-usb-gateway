@@ -1038,6 +1038,34 @@ static void test_unknown_83() {
   receive(f.gateway,frame(0x20),11100);assert(!routing.has_state());
  }
 }
+static void test_unknown_86() {
+ clean(); {
+  ObservedSensor raw;Fixture f;f.gateway.set_unknown_86(&raw);assert(!raw.has_state());
+  const uint8_t values[]={0,9,10,11,128,255};
+  for(unsigned i=0;i<6;i++) {
+   auto r=frame();r.bytes[85]=0xA5;r.bytes[86]=values[i];r.bytes[87]=0x5A;seal(r.bytes.data(),r.size);
+   receive(f.gateway,r,1100+i*1100);
+   assert(raw.has_state() && raw.state==values[i] && f.gateway.session().report.unknown_86==values[i]);
+  }
+  const auto count=raw.publications;
+  auto r=frame(0x21,2350);r.bytes[81]=2;r.bytes[86]=255;seal(r.bytes.data(),r.size);receive(f.gateway,r,7700);
+  assert(raw.state==255 && raw.publications==count); // No interpretation from mode/target changes.
+ }
+ for(unsigned loss=0;loss<4;loss++) {
+  clean();ObservedSensor raw;Fixture f;f.gateway.set_unknown_86(&raw);stable(f.gateway);assert(raw.has_state());
+  if(loss==0)receive(f.gateway,frame(0x20),41200);
+  else if(loss==1){time_at(100101);f.gateway.loop();}
+  else if(loss==2){fake_suspended=true;time_at(41200);f.gateway.loop();}
+  else {auto bad=frame();bad.bytes[89]^=1;receive(f.gateway,bad,41200);}
+  assert(!raw.has_state());
+ }
+ clean(); {
+  ObservedSensor raw;Fixture f;f.gateway.set_unknown_86(&raw);stable(f.gateway);
+  f.gateway.set_energy_poll_interval(3600000);time_at(41100);f.gateway.loop();complete_poll_tx(f,44000);
+  Frame energy{};energy.size=sizeof(capture_26);std::copy(capture_26,capture_26+energy.size,energy.bytes.begin());
+  receive(f.gateway,energy,44500);assert(f.climate.has_state() && !raw.has_state()); // Ordinary P21 availability.
+ }
+}
 static void test_unknown_words() {
  clean(); {Fixture f; ObservedSensor sensors[8];
   for (unsigned i=0;i<8;i++) f.gateway.set_unknown_word(i,&sensors[i]);
@@ -1676,7 +1704,7 @@ int main(){
  test_manual_acquisition_retries();
  test_acquisition_stabilization_priority();
  test_monitoring_unlimited();test_monitoring_interruptions_and_energy();
- test_requested_monitoring();test_data_policy_and_limits();test_one_shot_secondary_safety();test_startup_and_feedback();test_individual_off();test_individual_mode_compatibility();test_spontaneous_navigation_and_expiry();test_indoor_fan_speed();test_air_probe_sensors();test_unknown_83();test_unknown_words();test_heating_setback();test_new_diagnostic_sensors();test_developer_write_serialization();test_schedule_entities();test_optimistic_controls();test_optimistic_rollback();
+ test_requested_monitoring();test_data_policy_and_limits();test_one_shot_secondary_safety();test_startup_and_feedback();test_individual_off();test_individual_mode_compatibility();test_spontaneous_navigation_and_expiry();test_indoor_fan_speed();test_air_probe_sensors();test_unknown_83();test_unknown_86();test_unknown_words();test_heating_setback();test_new_diagnostic_sensors();test_developer_write_serialization();test_schedule_entities();test_optimistic_controls();test_optimistic_rollback();
  test_fast_write_partial_timeout();
  test_fast_successive_writes_and_status();
  test_diagnostic_classification_and_age_cadence();

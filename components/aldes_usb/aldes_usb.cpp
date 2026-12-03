@@ -1260,6 +1260,10 @@ void AldesUSB::publish_(uint32_t now) {
     if (r != nullptr) publish_changed(unknown_83_, float(r->unknown_83));
     else unknown_83_->invalidate();
   }
+  if (unknown_86_ != nullptr) {
+    if (r != nullptr) publish_changed(unknown_86_, float(r->unknown_86));
+    else unknown_86_->invalidate();
+  }
   publish_timestamp_(pac_clock_, r != nullptr ? r->clock : 0);
   if(r) {publish_timestamp_(vacation_departure_,r->departure);publish_timestamp_(vacation_return_,r->return_date);}
   if(r) {if(vacation_departure_draft_) vacation_departure_draft_->observed(r->departure);if(vacation_return_draft_) vacation_return_draft_->observed(r->return_date);}

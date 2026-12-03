@@ -55,7 +55,7 @@ struct Report21 {
   uint32_t departure{0}, return_date{0}, clock{0};
   std::array<uint16_t, 8> unknown_words{};
   uint16_t heating_setback{0};  // UInt16 LE, hundredths of a degree Celsius
-  uint8_t unknown_83{0};
+  uint8_t unknown_83{0}, unknown_86{0};
   uint8_t air{0xFF}, ecs{0xFF}, ecs_level{0xFF};
 };
 bool decode21(const Frame &frame, Report21 &out);

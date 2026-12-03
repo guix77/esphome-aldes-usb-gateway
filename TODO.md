@@ -47,8 +47,15 @@ completed checks stay in the [validation record](research/validation/validation.
   programmed modes and cooling remain open.
   The PAC applies the setback; climate targets are unchanged. See the
   [field evidence](research/reports/0x21.md#heating-setback-at-7576).
-- Offset 86 of `0x21` also observed at `0x0B` (11) on 3 December 2026; record this
-  additional value only, without interpretation or a new entity.
+- **Developer `unknown_86` implemented, awaiting hardware validation**: raw UInt8
+  from `0x21` offset 86, Diagnostic, enabled by default, no unit or interpretation.
+  HA history can observe future changes during normal use. Reported chronology:
+  26 November `0x09`, 27 November `0x0A`, 3 December `0x0B`; stable across observed
+  setting/mode, damper-opening and energy-acquisition changes. Counter/internal
+  event index remains hypothetical; electrical restarts appear more numerous than
+  increments, and a wider field is not excluded. See the
+  [existing investigation](research/reports/0x21.md#report-21-offset-86-investigation-after-first-hardware-write).
+  No acquisition change or new research campaign; validate the entity before committing.
 - Decode unknown fields while separating correlation, community hypotheses and
   independent validation; retain rejected interpretations. See the
   [report analyses](research/reports/README.md), especially

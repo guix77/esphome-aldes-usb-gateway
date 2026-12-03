@@ -226,6 +226,14 @@ diagnostics alongside retained values when deciding whether information is curre
 
 ## Technical readings and actions
 
+The developer package includes **Unknown 86**, enabled by default, to record the
+raw unsigned byte at offset 86 of report `0x21` in HA history. It has no unit or
+assigned meaning and follows the same P21 availability as the other unknown
+readings, including unavailability during energy acquisition. It does not initiate
+acquisitions or change controls. A counter or internal-event index is only a
+hypothesis; this byte may also belong to a larger field. See the
+[existing observations](../research/reports/0x21.md#report-21-offset-86-investigation-after-first-hardware-write).
+
 The optional [developer package](configuration.md#developer-package) adds system
 information, tariffs, limits, schedules, technical measurements and acquisition
 buttons. These additions are intended for a user who understands their effect on
