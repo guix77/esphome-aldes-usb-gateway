@@ -1050,14 +1050,44 @@ static void test_unknown_words() {
   for (auto &sensor:sensors) assert(!sensor.has_state());
  }
 }
+static void test_heating_setback() {
+ clean(); {
+  ObservedSensor setback;Fixture f;f.gateway.set_developer_mode(false);f.gateway.set_heating_setback(&setback);
+  auto r=frame();receive(f.gateway,r,1100);assert(setback.has_state() && setback.state==0);
+  r.bytes[81]=2;seal(r.bytes.data(),r.size);receive(f.gateway,r,2200);
+  assert(setback.state==0); // Eco alone must not synthesize the setback.
+  r.bytes[75]=0xC8;seal(r.bytes.data(),r.size);receive(f.gateway,r,3300);
+  assert(setback.state==2 && f.climate.target_temperature==22 && f.gateway.session().report.setpoints[0]==2200);
+  r.bytes[81]=1;seal(r.bytes.data(),r.size);receive(f.gateway,r,4400);
+  assert(setback.state==2 && f.climate.target_temperature==22); // One-report lag back to Comfort.
+  r.bytes[75]=0;seal(r.bytes.data(),r.size);receive(f.gateway,r,5500);assert(setback.state==0);
+  for(uint16_t raw:{uint16_t(0x1234),uint16_t(0xFFFF)}) {
+   r.bytes[75]=raw&255;r.bytes[76]=raw>>8;seal(r.bytes.data(),r.size);receive(f.gateway,r,uint32_t(fake_time/1000)+1100);
+   assert(f.gateway.session().report.heating_setback==raw);
+   assert(std::fabs(setback.state-raw/100.0f)<0.0001f); // Unsigned LE16, no guessed sentinel/clamp.
+   assert(f.climate.target_temperature==22);
+  }
+ }
+ for(unsigned loss=0;loss<4;loss++) {
+  clean();ObservedSensor setback;Fixture f;f.gateway.set_heating_setback(&setback);stable(f.gateway);assert(setback.has_state());
+  if(loss==0)receive(f.gateway,frame(0x20),41200);
+  else if(loss==1){time_at(100101);f.gateway.loop();}
+  else if(loss==2){fake_suspended=true;time_at(41200);f.gateway.loop();}
+  else {auto bad=frame();bad.bytes[89]^=1;receive(f.gateway,bad,41200);}
+  assert(!setback.has_state());
+ }
+ // A healthy energy cycle retains controls, never this P21 measurement.
+ clean(); {
+  ObservedSensor setback;Fixture f;f.gateway.set_heating_setback(&setback);stable(f.gateway);
+  f.gateway.set_energy_poll_interval(3600000);time_at(41100);f.gateway.loop();complete_poll_tx(f,44000);
+  Frame energy{};energy.size=sizeof(capture_26);std::copy(capture_26,capture_26+energy.size,energy.bytes.begin());
+  receive(f.gateway,energy,44500);assert(f.climate.has_state() && !setback.has_state());
+ }
+}
 static void test_new_diagnostic_sensors() {
  clean(); {Fixture f;f.gateway.set_developer_mode(false);
-  ObservedSensor setback,peak,offpeak;f.gateway.set_unknown_75_76(&setback);
+  ObservedSensor peak,offpeak;
   f.gateway.set_secondary_sensor(20,&peak);f.gateway.set_secondary_sensor(21,&offpeak);
-  auto report=frame();report.bytes[75]=0xC8;report.bytes[76]=0;seal(report.bytes.data(),report.size);
-  receive(f.gateway,report,1100);assert(setback.has_state() && std::fabs(setback.state-200.0f)<0.0001f);
-  report.bytes[75]=0;seal(report.bytes.data(),report.size);receive(f.gateway,report,2200);
-  assert(std::fabs(setback.state)<0.0001f); // mode unchanged: publish the report, not a mode-derived value
   Frame tariff{};tariff.size=sizeof(capture_22);std::copy(capture_22,capture_22+tariff.size,tariff.bytes.begin());
   receive(f.gateway,tariff,3300);assert(std::fabs(peak.state-0.270f)<0.0001f && std::fabs(offpeak.state-0.207f)<0.0001f);
   tariff.bytes[87]=0x0f;seal(tariff.bytes.data(),tariff.size);receive(f.gateway,tariff,4400);
@@ -1646,7 +1676,7 @@ int main(){
  test_manual_acquisition_retries();
  test_acquisition_stabilization_priority();
  test_monitoring_unlimited();test_monitoring_interruptions_and_energy();
- test_requested_monitoring();test_data_policy_and_limits();test_one_shot_secondary_safety();test_startup_and_feedback();test_individual_off();test_individual_mode_compatibility();test_spontaneous_navigation_and_expiry();test_indoor_fan_speed();test_air_probe_sensors();test_unknown_83();test_unknown_words();test_new_diagnostic_sensors();test_developer_write_serialization();test_schedule_entities();test_optimistic_controls();test_optimistic_rollback();
+ test_requested_monitoring();test_data_policy_and_limits();test_one_shot_secondary_safety();test_startup_and_feedback();test_individual_off();test_individual_mode_compatibility();test_spontaneous_navigation_and_expiry();test_indoor_fan_speed();test_air_probe_sensors();test_unknown_83();test_unknown_words();test_heating_setback();test_new_diagnostic_sensors();test_developer_write_serialization();test_schedule_entities();test_optimistic_controls();test_optimistic_rollback();
  test_fast_write_partial_timeout();
  test_fast_successive_writes_and_status();
  test_diagnostic_classification_and_age_cadence();

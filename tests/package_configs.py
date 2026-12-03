@@ -67,6 +67,14 @@ def validate(label, data, expected=True):
     print(f'PASS package: {label}', flush=True)
     return yaml.load(result.stdout, Loader=Loader) if expected else None
 
+def check_heating_setback(a):
+    setback = a['heating_setback']
+    assert setback['name'] == 'Heating setback' and setback['unit_of_measurement'] == '°C'
+    assert setback['entity_category'] == 'diagnostic' and setback['disabled_by_default'] is True
+    assert setback['accuracy_decimals'] == 1 and setback['state_class'] == 'measurement'
+    assert setback['icon'] == 'mdi:thermometer'
+    assert 'unknown_75_76' not in a
+
 if __name__ == '__main__':
     prepare()
     count = 0
@@ -81,6 +89,7 @@ if __name__ == '__main__':
                 assert 'secondary_polling' not in a
                 assert a['energy_poll_interval'] == '1h'
                 assert a['developer_mode'] == developer
+                check_heating_setback(a)
                 normal_enabled = {"usb_mounted", "data_available", "active_page", "status"}
                 operational = normal_enabled | {"writes_available", "last_command",
                     "usb_errors", "queue_overflows", "frame_errors", "bus_resets"}

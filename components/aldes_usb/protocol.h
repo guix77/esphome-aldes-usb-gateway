@@ -54,7 +54,7 @@ struct Report21 {
   std::array<bool, 6> candidate_valid{};
   uint32_t departure{0}, return_date{0}, clock{0};
   std::array<uint16_t, 8> unknown_words{};
-  uint16_t unknown_75_76{0};
+  uint16_t heating_setback{0};  // UInt16 LE, hundredths of a degree Celsius
   uint8_t unknown_83{0};
   uint8_t air{0xFF}, ecs{0xFF}, ecs_level{0xFF};
 };

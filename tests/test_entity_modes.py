@@ -28,6 +28,14 @@ for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
                    'USB CDC get line coding requests', 'USB CDC set line coding requests',
                    'USB CDC set control line state requests', 'USB CDC send break requests')
         assert not set(removed) & entries.keys()
+        assert 'Heating setback' in entries
+        setback_id = re.search(r'App.register_sensor\((\w+),', entries['Heating setback']).group(1)
+        assert f'{setback_id}->set_accuracy_decimals(1);' in generated
+        assert 'mdi:thermometer' in entries['Heating setback']
+        assert 'disabled_by_default' in entries['Heating setback']
+        assert 'category:diagnostic' in entries['Heating setback']
+        assert 'Unknown 75-76' not in entries
+        assert 'set_heating_setback(' in generated and 'set_unknown_75_76(' not in generated
         assert 'Device clock' in entries
         assert 'Synchronize clock' not in entries
         if dev:
@@ -39,11 +47,11 @@ for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
             required.update(prefix + limit for prefix in ('', 'Effective ')
                             for limit in ('heating minimum','heating maximum','cooling minimum','cooling maximum'))
             assert {name.lower() for name in required} <= {name.lower() for name in entries}
-            assert all('disabled_by_default' not in line for line in entries.values())
+            assert all('disabled_by_default' not in line for name, line in entries.items() if name != 'Heating setback')
         for name in ('Top version', 'Program A schedule', 'Outside temperature',
                      'Unknown 25-26', 'Unknown 27-28', 'Unknown 29-30', 'Unknown 31-32',
                      'Unknown 65-66', 'Unknown 67-68', 'Unknown 69-70', 'Unknown 71-72',
-                     'Unknown 75-76', 'Unknown 83', 'Report: System information (0x20)'):
+                     'Unknown 83', 'Report: System information (0x20)'):
             assert (name in entries) == dev, (model, mode, name)
         for name in ('Cooling cost', 'Heating cost', 'Total cost'):
             assert 'disabled_by_default' not in entries[name]

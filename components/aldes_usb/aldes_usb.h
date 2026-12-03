@@ -150,7 +150,7 @@ class AldesUSB : public Component {
   void set_time_source(time::RealTimeClock *source) { time_source_ = source; }
   void set_pac_clock(ObservedTextSensor *sensor) { pac_clock_ = sensor; }
   void set_unknown_word(uint8_t index, ObservedSensor *sensor) { unknown_words_[index] = sensor; }
-  void set_unknown_75_76(ObservedSensor *sensor) { unknown_75_76_ = sensor; }
+  void set_heating_setback(ObservedSensor *sensor) { heating_setback_ = sensor; }
   void set_unknown_83(ObservedSensor *sensor) { unknown_83_ = sensor; }
   void set_vacation_departure(ObservedTextSensor *ent) { vacation_departure_ = ent; }
   void set_vacation_departure_draft(VacationDateTime *ent) { vacation_departure_draft_ = ent; }
@@ -241,7 +241,7 @@ class AldesUSB : public Component {
   bool recovering_message_{false}, startup_message_{true}, connection_seen_{false};
   ObservedSensor *ecs_level_{nullptr};
   std::array<ObservedSensor *, 8> unknown_words_{};
-  ObservedSensor *unknown_75_76_{nullptr};
+  ObservedSensor *heating_setback_{nullptr};
   ObservedSensor *unknown_83_{nullptr};
   VacationDateTime *vacation_departure_draft_{nullptr}, *vacation_return_draft_{nullptr};
   ObservedTextSensor *vacation_departure_{nullptr}, *vacation_return_{nullptr};

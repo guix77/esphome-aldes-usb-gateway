@@ -73,8 +73,6 @@ aldes_usb:
     name: Unknown 69-70
   unknown_71_72:
     name: Unknown 71-72
-  unknown_75_76:
-    name: Unknown 75-76
   unknown_83:
     name: Unknown 83
   temperature_limits_source:

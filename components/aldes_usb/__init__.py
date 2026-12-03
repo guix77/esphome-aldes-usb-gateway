@@ -103,7 +103,7 @@ USER_DIAGNOSTIC_SENSORS = set()
 USER_DIAGNOSTIC_TEXT = {"status", "active_page", "last_command"}
 USER_DIAGNOSTIC_BINARY = {"usb_mounted", "data_available", "writes_available"}
 UNKNOWN_WORDS = ['unknown_25_26', 'unknown_27_28', 'unknown_29_30', 'unknown_31_32', 'unknown_65_66', 'unknown_67_68', 'unknown_69_70', 'unknown_71_72']
-DEVELOPER_ROOT = {*UNKNOWN_WORDS, *ACQUISITION_BUTTONS, "unknown_75_76", "unknown_83",
+DEVELOPER_ROOT = {*UNKNOWN_WORDS, *ACQUISITION_BUTTONS, "unknown_83",
     "temperature_limits_source", *("effective_" + k for k in LIMIT_KEYS),
     "recovery_switch", "pong_13",
     *(f"ack_{p:02x}" for p in range(0x20, 0x29))}
@@ -174,7 +174,7 @@ TONE_SCHEMA = cv.All(default_diagnostics, cv.Schema({
     cv.Optional("unknown_67_68"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
     cv.Optional("unknown_69_70"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
     cv.Optional("unknown_71_72"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
-    cv.Optional("unknown_75_76"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
+    cv.Optional("heating_setback"): diagnostic_disabled(sensor.sensor_schema(ObservedSensor, unit_of_measurement="°C", icon="mdi:thermometer", accuracy_decimals=1, state_class="measurement", entity_category="diagnostic")),
     cv.Optional("unknown_83"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
     cv.Optional("time_id"): cv.use_id(time.RealTimeClock),
     cv.Optional("pac_clock"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp", entity_category="diagnostic"),
@@ -372,8 +372,8 @@ async def to_code(config):
     for index, key in enumerate(UNKNOWN_WORDS):
         if key in config:
             cg.add(var.set_unknown_word(index, await sensor.new_sensor(config[key])))
-    if "unknown_75_76" in config:
-        cg.add(var.set_unknown_75_76(await sensor.new_sensor(config["unknown_75_76"])))
+    if "heating_setback" in config:
+        cg.add(var.set_heating_setback(await sensor.new_sensor(config["heating_setback"])))
     if "unknown_83" in config:
         cg.add(var.set_unknown_83(await sensor.new_sensor(config["unknown_83"])))
     if "time_id" in config:

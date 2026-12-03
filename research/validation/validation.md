@@ -1111,3 +1111,30 @@ This record uses the owner's results and the existing automated validation
 identified above. No new capture, compilation or test run was needed; the
 corresponding component and test sources are unchanged from the prepared patches.
 No release, tag or push accompanies these two fixes.
+
+## Heating setback — 3 December 2026
+
+On T.One AIR, the owner reports several successive Heating eco/Heating comfort
+alternations with unchanged zone setpoints. Report `0x21` offsets 75–76 read
+`C8 00` in Eco (UInt16 LE 200, 2 °C) and `00 00` in Comfort (0 °C). The update
+was sometimes delayed by one `0x21` report. These controlled observations
+corroborate Aldes' documented 2 °C Eco reduction, as reported by the owner.
+
+This qualifies the AIR field interpretation for Eco/Comfort. AquaAIR, programmed
+modes and cooling behavior remain unqualified. The new standard **Heating setback**
+entity replaces developer `unknown_75_76`, publishes the observed UInt16 /100 in
+°C, is read-only, Diagnostic and disabled by default, including in Web profiles.
+It uses ordinary P21 availability, without energy-cycle measurement retention.
+The PAC applies the setback; climate targets and acquisition behavior are unchanged.
+The owner subsequently confirmed hardware validation of the standard Heating
+setback entity on AIR. Before committing, its presentation was aligned with other
+temperature sensors using `mdi:thermometer` and `accuracy_decimals: 1`. These are
+presentation-only adjustments: decoding remains UInt16 LE /100, without internal
+rounding; Diagnostic category and disabled-by-default status are preserved.
+Existing native decoding/availability tests are reused, with targeted schema and
+entity-generation checks for the presentation change. AquaAIR, programmed modes
+and cooling remain unqualified. See the [report analysis](../reports/0x21.md#heating-setback-at-7576).
+No release, tag or push accompanies this feature.
+
+Separately, offset 86 of report `0x21` has also been observed at `0x0B` (11).
+This additional observation receives no interpretation or entity mapping.

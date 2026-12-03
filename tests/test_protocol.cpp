@@ -93,6 +93,10 @@ static void test_framing() {
 }
 static void test_decoding() {
   Report21 r; auto f = report(); assert(decode21(f, r));
+  for(uint16_t raw:{uint16_t(0),uint16_t(200),uint16_t(0x1234),uint16_t(0xFFFF)}) {
+    f.bytes[75]=raw&255;f.bytes[76]=raw>>8;seal(f.bytes.data(),f.size);
+    assert(decode21(f,r) && r.heating_setback==raw);
+  }
   assert(r.setpoints[0] == 2200 && r.setpoints[5] == 2250 && r.candidates[0] == 1981 && r.ecs_level == 75);
   const unsigned offsets[] = {25,27,29,31,65,67,69,71};
   const uint16_t words[] = {0, 0xffff, 0x8000, 0x1234, 1, 0xff00, 0x00ff, 0xabcd};

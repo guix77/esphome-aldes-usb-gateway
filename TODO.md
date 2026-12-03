@@ -38,6 +38,17 @@ completed checks stay in the [validation record](research/validation/validation.
 
 ### Unknown fields and proprietary protocols
 
+- **Heating setback at `0x21` offsets 75–76 validated on AIR, 3 December 2026**:
+  repeated Eco/Comfort alternations with unchanged targets give 200/0 (2/0 °C),
+  sometimes one report late. Promoted to standard read-only `heating_setback`,
+  Diagnostic and disabled by default, for AIR/AquaAIR and Web. The standard
+  entity is now hardware-validated on AIR; it uses the temperature icon and one
+  display decimal, without reducing internal decoding precision. AquaAIR,
+  programmed modes and cooling remain open.
+  The PAC applies the setback; climate targets are unchanged. See the
+  [field evidence](research/reports/0x21.md#heating-setback-at-7576).
+- Offset 86 of `0x21` also observed at `0x0B` (11) on 3 December 2026; record this
+  additional value only, without interpretation or a new entity.
 - Decode unknown fields while separating correlation, community hypotheses and
   independent validation; retain rejected interpretations. See the
   [report analyses](research/reports/README.md), especially

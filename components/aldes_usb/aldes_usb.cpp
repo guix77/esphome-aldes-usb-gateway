@@ -1252,9 +1252,9 @@ void AldesUSB::publish_(uint32_t now) {
     if (r != nullptr) publish_changed(unknown_words_[i], float(r->unknown_words[i]));
     else unknown_words_[i]->invalidate();
   }
-  if (unknown_75_76_ != nullptr) {
-    if (r != nullptr) publish_changed(unknown_75_76_, float(r->unknown_75_76));
-    else unknown_75_76_->invalidate();
+  if (heating_setback_ != nullptr) {
+    if (r != nullptr) publish_changed(heating_setback_, r->heating_setback / 100.0f);
+    else heating_setback_->invalidate();
   }
   if (unknown_83_ != nullptr) {
     if (r != nullptr) publish_changed(unknown_83_, float(r->unknown_83));

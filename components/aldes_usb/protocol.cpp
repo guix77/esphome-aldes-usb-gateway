@@ -116,7 +116,7 @@ bool decode21(const Frame &f, Report21 &out) {
     out.unknown_words[i] = le16(p + 25 + i * 2);
     out.unknown_words[i + 4] = le16(p + 65 + i * 2);
   }
-  out.unknown_75_76 = le16(p + 75);
+  out.heating_setback = le16(p + 75);
   out.unknown_83 = p[83];
   out.air = p[81]; out.ecs = p[82]; out.ecs_level = p[73];
   return true;
