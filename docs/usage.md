@@ -28,7 +28,11 @@ request that conflicts with the current global mode is refused rather than chang
 the whole installation. Select the appropriate global mode first.
 
 To change a room's target, select its climate entity and set a temperature in
-0.5 °C steps. Requests outside the current effective limits are refused. Change
+1 °C steps, in both heating and cooling, on all AIR and AquaAIR profiles.
+This follows the Aldes thermostat specification
+([ATec 14.5/17-2271_V9, §2.2.3.2](https://assets.aldes.fr/assets/docsFR/t.one-aquaair-t.one-air-avis-technique-14.5-17-2271_v9.pdf#page=18)).
+Measured-temperature precision and USB encoding are unchanged.
+Requests outside the current effective limits are refused. Change
 the zone mode and target separately; a combined request is refused. A climate's
 mode and target do not tell you whether a damper is physically open or whether the
 PAC is actively heating or cooling that room.

@@ -86,7 +86,13 @@ class ClimateTraits {
   bool get_supports_fan_modes()const{return supports_fan_;}
  private: bool supports_fan_{false};std::vector<ClimateMode> modes_;
  public:
-  void add_feature_flags(unsigned){};void set_visual_min_temperature(float){};void set_visual_max_temperature(float){};void set_visual_temperature_step(float){}
+  void add_feature_flags(unsigned){};void set_visual_min_temperature(float){};void set_visual_max_temperature(float){}
+  float get_visual_target_temperature_step()const{return target_step_;}
+  float get_visual_current_temperature_step()const{return current_step_;}
+  void set_visual_target_temperature_step(float step){target_step_=step;}
+  void set_visual_current_temperature_step(float step){current_step_=step;}
+  void set_visual_temperature_step(float step){target_step_=current_step_=step;}
+ private: float target_step_{0.1f},current_step_{0.1f};
 };
 class ClimateCall {
  public:

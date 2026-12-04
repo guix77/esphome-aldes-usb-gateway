@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Record Hugz's first community hardware validation: successful installation/USB operation, entity discovery and six-zone reading; K4–K6 writes remain unconfirmed.
+- Use 1 °C climate target steps across all T.One AIR/AquaAIR profiles in heating and cooling, following Aldes ATec 14.5/17-2271_V9 §2.2.3.2 and Hugz's community feedback; preserve measured-temperature precision and USB encoding.
+
 ## 0.3.1 — 2026-12-03
 
 - Synchronize project and distribution versions, component/package pins, adoption references and installation examples to 0.3.1; the v0.3.0 tag still carried 0.2.0 metadata and references.

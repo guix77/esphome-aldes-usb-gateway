@@ -341,6 +341,23 @@ static void test_report21_entities(){
  }
  clean();
 }
+static void test_zone_temperature_steps(){
+ for(bool aqua:{false,true}) for(bool developer:{false,true}) {
+  clean();Fixture f(false,developer);f.gateway.set_model_aqua(aqua);
+  for(uint8_t zone=0;zone<6;zone++) {
+   TestZoneClimate climate;climate.set_parent(&f.gateway,zone);
+   for(uint8_t air=1;air<=8;air++) {
+    Report21 report{};report.air=air;report.setpoints[zone]=2250;
+    climate.observed(&report,21.87f);
+    const auto traits=climate.traits();
+    assert(traits.get_visual_target_temperature_step()==1.0f);
+    assert(traits.get_visual_current_temperature_step()==0.5f);
+    assert(climate.current_temperature==21.87f && climate.target_temperature==22.5f);
+   }
+  }
+ }
+ clean();
+}
 static void test_no_fan_modes(){
  struct ExposedClimate : ZoneClimate {using ZoneClimate::traits;};
  ExposedClimate climate;assert(!climate.traits().get_supports_fan_modes() && !climate.fan_mode.has_value());
@@ -1717,7 +1734,7 @@ int main(){
  test_manual_pong();
  test_direct23_and_ack();
 
- test_rx_clock_races();test_no_fan_modes();test_report21_entities();test_rejections();
+ test_rx_clock_races();test_zone_temperature_steps();test_no_fan_modes();test_report21_entities();test_rejections();
  clean();{
   Fixture f;assert(std::isnan(f.climate.target_temperature) && !f.climate.has_state());stable(f.gateway);
   assert(f.climate.target_temperature==22 && f.available.state && f.status.state=="ready");

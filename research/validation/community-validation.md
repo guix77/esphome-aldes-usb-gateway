@@ -6,6 +6,9 @@ may cover just one observation; there is no requirement to complete every item.
 Hardware validation and compatibility exploration are distinguished below.
 The reference installation is one three-zone **T.One AIR without DHW**. Results
 from another gateway or this AIR do not validate this firmware on other models.
+The [first community report from Hugz](validation.md#first-community-hardware-validation-hugz-six-zone-reading--4-december-2026)
+adds successful first-attempt installation/USB operation, entity discovery and
+six-zone K1–K6 reading on another installation; K4–K6 writes remain unconfirmed.
 
 - [T.One AIR](#tone-air)
 - [T.One AquaAIR](#tone-aquaair)
@@ -46,8 +49,9 @@ Share installation feedback in the [T.One AIR and AquaAIR discussion](https://gi
 
 Use the **T.One AIR** profile with the installed thermostat count; see
 [installation](../../docs/installation.md). K1–K3 have local hardware evidence.
-K4–K6 still need checks with this ESP32-S3 firmware, even where an earlier gateway
-has community feedback. Cooling, scheduled modes, additional hardware/software
+K1–K6 reading now has community hardware evidence from Hugz, linked above;
+K4–K6 setpoint writes and individual OFF/restore still need hardware confirmation
+with this ESP32-S3 firmware. Cooling, scheduled modes, additional hardware/software
 versions and physical measurements also need broader coverage.
 
 | Current evidence | Observation to compare | Useful evidence |

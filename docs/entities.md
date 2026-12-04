@@ -31,7 +31,9 @@ select display overlay; true report values still exclusively authorize writes an
 confirm readback. Unsent ordinary settings may wait in bounded volatile slots;
 command buttons remain stateless and no intention survives reboot.
 **AIR evidence** is limited to the [validation record](../research/validation/validation.md).
-AquaAIR and K4–K6 remain experimental even if an entity is enabled by default.
+A [community report](../research/validation/validation.md#first-community-hardware-validation-hugz-six-zone-reading--4-december-2026)
+validates K1–K6 reading; K4–K6 writes remain unconfirmed. AquaAIR remains
+experimental even if an entity is enabled by default.
 
 ## Normal controls and readings
 
@@ -67,8 +69,12 @@ Submission requires mounted current USB generation, healthy persistence,
 fresh active 21, admissible mode/target and no competing operation.
 A clean startup may enable writes on the first report; genuine faults require
 three fresh reports; normal navigation on a stabilized connection needs one.
-USB pending ≤90 s, then readback ≤60 s; no automatic retry. Targets use exact 0.5 °C
-steps and effective mode limits. Special zero is only individual OFF.
+USB pending ≤90 s, then readback ≤60 s; no automatic retry. Climate controls expose
+1 °C target steps in all AIR/AquaAIR profiles, for heating and cooling (see
+[usage](usage.md#zones-and-global-air-mode)). The USB command layer still accepts
+exact 0.5 °C values within effective mode limits; this encoding granularity is not
+the thermostat control step. Measured temperatures retain their precision and
+their existing display step. Special zero is only individual OFF.
 
 ## Acquisition actions
 

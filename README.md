@@ -11,7 +11,8 @@
 You need an **[ESP32-S3 DevKitC-1 with a WROOM-1 N16R8 module](https://www.amazon.fr/dp/B0DMN5T1GQ?tag=guix77-21)** (affiliate link), with 16 MB flash and 8 MB PSRAM, and a USB data cable.
 
 - **T.One AIR:** validated on one installation with three thermostats, K1–K3.
-- **T.One AquaAIR:** experimental. Cooling and K4–K6 also lack equivalent hardware validation.
+- **T.One community validation:** Hugz reports successful first-attempt installation and USB connection, entity discovery and K1–K6 reading. K4–K6 writes remain unconfirmed; see the [evidence and limits](research/validation/validation.md#first-community-hardware-validation-hugz-six-zone-reading--4-december-2026).
+- **T.One AquaAIR:** experimental. Cooling also lacks equivalent hardware validation.
 - **T.Flow:** an experimental, read-only profile is available from a repository checkout. It exposes community-decoded temperatures, power, operating indicators and energy counters; it has not been tested on hardware, so compatibility with any T.Flow model or firmware, including Nano, is unestablished. It is not available in the Web installer. See the [T.Flow guide](docs/tflow.md) for installation and limitations.
 - **Other Aldes equipment:** use Discovery for generic passive exploration; it does not establish model compatibility.
 
