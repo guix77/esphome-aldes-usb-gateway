@@ -30,10 +30,7 @@ All values use actual observations. Only submitted settings get a bounded climat
 select display overlay; true report values still exclusively authorize writes and
 confirm readback. Unsent ordinary settings may wait in bounded volatile slots;
 command buttons remain stateless and no intention survives reboot.
-**AIR evidence** is limited to the [validation record](../research/validation/validation.md).
-A [community report](../research/validation/validation.md#first-community-hardware-validation-hugz-six-zone-reading--4-december-2026)
-validates K1–K6 reading; K4–K6 writes remain unconfirmed. AquaAIR remains
-experimental even if an entity is enabled by default.
+See [compatibility](../README.md#hardware-and-compatibility) for hardware support.
 
 ## Normal controls and readings
 

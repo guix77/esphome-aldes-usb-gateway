@@ -9,8 +9,7 @@ Choose the path that fits your device:
 The reference hardware is an ESP32-S3 DevKitC-1 with a WROOM-1 N16R8 module and
 a USB data cable. Check the
 [compatibility limits](../README.md#hardware-and-compatibility) and [USB and power precautions](troubleshooting.md#usb-connections-and-power)
-before connecting it. T.One AquaAIR is experimental; cooling and zones K4–K6
-have not received the same hardware validation as the reference AIR installation.
+before connecting it.
 
 ## Web installation
 

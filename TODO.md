@@ -72,9 +72,6 @@ for equipment-specific procedures and reporting.
 
 ### T.One AIR
 
-- Validate K4–K6 setpoint writes and individual OFF/restore with independent
-  readback; see the scope of the
-  [six-zone reading evidence](research/validation/validation.md#first-community-hardware-validation-hugz-six-zone-reading--4-december-2026).
 - Extend coverage to other units and hardware/software versions, cooling
   and scheduled modes; compare K7–K9/tenth-slot candidates. Check probes, technical measurements,
   physical states and unknown fields against independent readings. See

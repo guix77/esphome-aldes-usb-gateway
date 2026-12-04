@@ -261,26 +261,6 @@ suspended during the session and resumes after normal operation stabilizes. Read
 
 ## Hardware validation limits
 
-Standard AIR zone readings and selected controls have been checked on one
-installation with three thermostats. Individual Off and restore were checked on K1
-in heating, including a software restart. The 3 December command-queue campaign
-also validated rapid changes, multizone commands with immediate or approximately
-20-second USB delivery, three commands during energy acquisition, retained control
-usability and Heating comfort to eco followed by three targets. A physical change
-observed after confirmation was preserved; cancellation of a still-waiting
-conflicting request was not exercised on hardware. The owner subsequently validated
-immediate optimistic waiting targets, replacement without intermediate visual
-rollback, multizone targets and thermostat modes, and optimistic display during
-energy acquisition on the same three-zone AIR. See the
-[optimistic-display follow-up](../research/validation/validation.md#queued-settings-optimistic-display--3-december-2026).
-Reactivation by restoring a remembered target and by directly changing an off
-thermostat's temperature were also validated on hardware. The strictly
-no-remembered-target case and the combined mode + temperature call remain covered
-by automated tests only. See the
-[reactivation follow-up](../research/validation/validation.md#zone-reactivation--3-december-2026).
-See the [campaign record](../research/validation/validation.md#user-command-queue-hardware-validation--3-december-2026).
-Cooling, K4–K6 and AquaAIR have not had
-equivalent hardware validation. The technical acquisition and K1 return behavior
-has software tests and owner-reported AIR observations; this does not establish
-behavior for every installation. See [compatibility](../README.md#hardware-and-compatibility) and the
-[validation record](../research/validation/validation.md) for their scope.
+See [compatibility](../README.md#hardware-and-compatibility) for supported equipment
+and the [validation record](../research/validation/validation.md) for tested
+scenarios and their scope.

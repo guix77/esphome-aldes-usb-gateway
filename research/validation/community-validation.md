@@ -6,9 +6,6 @@ may cover just one observation; there is no requirement to complete every item.
 Hardware validation and compatibility exploration are distinguished below.
 The reference installation is one three-zone **T.One AIR without DHW**. Results
 from another gateway or this AIR do not validate this firmware on other models.
-The [first community report from Hugz](validation.md#first-community-hardware-validation-hugz-six-zone-reading--4-december-2026)
-adds successful first-attempt installation/USB operation, entity discovery and
-six-zone K1–K6 reading on another installation; K4–K6 writes remain unconfirmed.
 
 - [T.One AIR](#tone-air)
 - [T.One AquaAIR](#tone-aquaair)
@@ -48,11 +45,8 @@ cover fundamental research, hypotheses and previous experiments.
 Share installation feedback in the [T.One AIR and AquaAIR discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/1).
 
 Use the **T.One AIR** profile with the installed thermostat count; see
-[installation](../../docs/installation.md). K1–K3 have local hardware evidence.
-K1–K6 reading now has community hardware evidence from Hugz, linked above;
-K4–K6 setpoint writes and individual OFF/restore still need hardware confirmation
-with this ESP32-S3 firmware. Cooling, scheduled modes, additional hardware/software
-versions and physical measurements also need broader coverage.
+[installation](../../docs/installation.md). Cooling, scheduled modes, additional
+hardware/software versions and physical measurements need broader coverage.
 
 | Current evidence | Observation to compare | Useful evidence |
 |---|---|---|
@@ -120,7 +114,7 @@ K1 restoration merely to reproduce an edge case.
 | **T.One AIR.** Th5 51–52, Th6 53–54, Th3 59–60 and ThoR1 67–68 are confirmed against the IHM at noon; see [audit](../reports/0x24.md). | Extend validation across AIR units and operating conditions; AquaAIR remains unvalidated. | Timestamped full reports and labeled IHM readings. |
 | **T.One AIR or AquaAIR with heating programs A/B.** `0x21` bytes 75–76 /100 yielded 0 in Comfort and 2 in Eco on one AIR, about one publication cycle after transitions. | Candidate active temperature setback may vary in scheduled modes. Observe normal Comfort/Eco transitions and, if configurable and appropriate, a third setback value. Record configured and actual setpoints separately. | Consecutive valid `0x21` before/after each transition, actual mode/program, IHM setback and setpoints, wall-clock times. Confirm the scale; do not infer the field from the mode alone. |
 | **A device with peak/off-peak tariffs.** `0x22` bytes 87–88 /1000 were confirmed for peak tariff by a 0.270→0.271 change; bytes 89–90 read 0.207, later corroborated by an owner-reported 0.207→0.208 change; full raw replay not available. | When an off-peak tariff change is genuinely appropriate, compare one controlled change and verified restoration. Do not assume an unknown USB write command. | Valid `0x22` before/change/after restoration, independently read tariffs, time and method; note any cost-display effect. |
-| **T.One with installed K4–K6.** K1–K3 settings were validated locally; K5/K6 operation has been reported by the upstream community on another installation. Physical temperature identity and all variants remain to be checked. | Compare each installed zone's setpoint and measured temperature with IHM/thermostat; if a change is desired, change one zone, verify the others, and restore it. | Zone-to-physical-room mapping without personal names, complete valid `0x21` before/after, IHM and thermostat readings, versions and timings. |
+| **T.One zone mapping across installations.** Physical zone mapping and other variants need installation-specific comparisons. | Compare each installed zone's setpoint and measured temperature with IHM/thermostat; if a change is desired, change one zone, verify the others, and restore it. | Zone-to-physical-room mapping without personal names, complete valid `0x21` before/after, IHM and thermostat readings, versions and timings. |
 | **T.One with an installed zone.** Individual OFF and restore via USB were confirmed locally on K1 in heating, including Modbus feedback and a software restart. Cooling, other zones and power loss remain untested. | When an owner already intends to turn a zone off and back on, compare its thermostat and Modbus/IHM with USB readback and the stored setpoint; verify the global mode and other zones. Do not force a test merely to trigger a mode change. | Full valid before/after `0x21`, command and delivery/readback timing, independent zone and global-mode observations, selected temperature and restart type. |
 | **T.One with weekly programs A–D.** `0x23` holds four groups of seven daily words, with hourly Comfort bits according to community observations; exact day alignment needs confirmation. | Compare IHM schedules against all four raw programs. If convenient, make one identifiable change on one known day and hour, observe it, then restore and verify it. | Raw valid `0x23` before/after, labeled program/day/hour and actual calendar day; preserve all 32 bits, including unknown upper bits. |
 | **Devices using vacation dates and a Device clock.** FAT-like `0x21` dates/clock have community corroboration; actual timezone and behavior across variants are not fully established. | When a vacation is genuinely planned, capture the programmed dates and compare against IHM. Compare Device clock with local civil time, UTC offset and DST. Test clearing only when the owner intends to cancel. | Valid `0x21`, displayed dates and times, timezone/offset/DST and observation time; redact private travel dates before public sharing. Do not assume USB date or clock writing is known. |

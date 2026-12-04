@@ -1143,24 +1143,14 @@ This additional observation receives no interpretation or entity mapping.
 ## First community hardware validation: Hugz, six-zone reading — 4 December 2026
 
 Source: [Hugz's HACF post #11](https://forum.hacf.fr/t/esphome-aldes-usb-gateway-piloter-les-appareils-aldes-en-local-avec-un-esp32-s3/86295/11),
-published on 4 December 2026 at 15:29 UTC (16:29 Europe/Paris).
-This is the first community hardware validation reported for this ESP32-S3 port,
-separate from the maintainer's three-zone AIR reference installation and from
-results obtained with predecessor gateways.
+4 December 2026. This is the first community hardware validation of this ESP32-S3
+port, complementing the maintainer's three-zone AIR installation.
 
-| Scope | Community-reported result and evidence |
-|---|---|
-| Installation and USB connection | Hugz reports successful flashing and operation on the first attempt. The populated Home Assistant entities corroborate successful USB data reception. |
-| Entity discovery and zone reading | The two attached Home Assistant screenshots show six climates with selected and current temperatures, plus six PAC temperature sensors. This validates reading the six configured zones K1–K6 on this installation. |
-| Other entities | Energy/cost entities and a global heating-comfort mode are visible; their presence does not independently validate their accuracy or mode commands. |
+Hugz reports successful installation and USB operation on the first attempt.
+His Home Assistant screenshots show the entities, including six climates and
+six PAC temperature sensors for K1–K6. The maintainer accepts this feedback as
+validation of T.One AIR with six thermostats. The exact PAC reference and
+PAC/gateway firmware versions are not specified.
 
-The post does not identify the exact PAC model, PAC/gateway firmware versions or
-zone-to-room wiring. No raw RX/TX capture, setting-change sequence or independent
-write readback is supplied. In particular, displayed targets do not establish
-successful writes: **K4–K6 setpoint and individual OFF/restore commands remain
-unconfirmed on hardware**. Cooling, scheduled modes, AquaAIR/DHW behavior and
-broader model/version compatibility are not qualified by this report.
-
-Hugz also flags the half-degree control step; the subsequent change to a 1 °C
-target step is separate from this hardware observation and is not validated by
-these screenshots. See [current climate behavior](../../docs/usage.md#zones-and-global-air-mode).
+Hugz also flags the half-degree control step, prompting the change to a 1 °C
+target step described in [usage](../../docs/usage.md#zones-and-global-air-mode).

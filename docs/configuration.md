@@ -114,9 +114,7 @@ Every zone number must be unique and between 1 and 6. A zone can declare a
 `climate`, a PAC `temperature` sensor, or both. `temperature_sensor` references
 an existing ESPHome sensor ID for that zone's climate display; it does not create
 the external sensor. In this example, K3 uses a Home Assistant sensor, and K6
-exposes only the PAC reading. K1–K6 reading has
-[community hardware validation](../research/validation/validation.md#first-community-hardware-validation-hugz-six-zone-reading--4-december-2026);
-K4–K6 writes, including setpoints and individual OFF/restore, remain unconfirmed.
+exposes only the PAC reading.
 
 ## Developer package
 

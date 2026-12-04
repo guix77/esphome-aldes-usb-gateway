@@ -3,7 +3,7 @@
 ## 0.3.2 — 2026-12-04
 
 - Synchronize project/distribution metadata, component/package pins, adoption references and installation examples to 0.3.2.
-- Record Hugz's first community hardware validation: successful installation/USB operation, entity discovery and six-zone reading; K4–K6 writes remain unconfirmed.
+- Record Hugz's first community hardware validation.
 - Use 1 °C climate target steps across all T.One AIR/AquaAIR profiles in heating and cooling, following Aldes ATec 14.5/17-2271_V9 §2.2.3.2 and Hugz's community feedback; preserve measured-temperature precision and USB encoding.
 
 ## 0.3.1 — 2026-12-03
@@ -57,7 +57,7 @@ First public release, prepared against ESPHome 2026.11.0.
 - Cumulative costs use statistical state class `total`; energy remains `total_increasing`.
 - Original work under MIT; Apache-2.0 notices and upstream-derived materials retained.
 
-Hardware qualification is limited to one AIR installation with K1–K3 and the
-[documented scenarios](README.md#hardware-and-compatibility). Cooling, K4–K6 and AquaAIR do not
-have equivalent validation. Publication requires the release checks and public
+At this first release, hardware qualification was limited to one AIR installation
+with K1–K3 and the documented scenarios. See [current compatibility](README.md#hardware-and-compatibility)
+for subsequent validation. Publication requires the release checks and public
 tag-resolution check; this preparation entry does not assert a tag already exists.
