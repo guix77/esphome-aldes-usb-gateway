@@ -71,7 +71,6 @@ export const translations = {
     "collectiveThanksAfter": "and everyone who took part in this effort on the HACF forum.",
     "sourcesLink": "Explore the contributions and sources.",
     "participateTitle": "Take part in the project",
-    "predecessorsTitle": "Earlier projects",
     "connectionChecks": "In Home Assistant, open Settings → Devices & services → ESPHome and select the gateway. Check USB mounted, Data available and fresh zone temperatures before using controls. Check the PAC’s clock after restarting it.",
     "powerPrecaution": "Do not connect the computer and PAC as simultaneous power sources without checking the board’s wiring and power paths."
   },
@@ -146,7 +145,6 @@ export const translations = {
     "collectiveThanksAfter": "et à tous ceux qui ont participé à cette aventure sur le forum HACF.",
     "sourcesLink": "Découvrir les contributions et les sources.",
     "participateTitle": "Participer au projet",
-    "predecessorsTitle": "Projets précédents",
     "connectionChecks": "Dans Home Assistant, ouvrez Paramètres → Appareils et services → ESPHome et sélectionnez la passerelle. Vérifiez USB mounted, Data available et des températures de zone à jour avant de piloter. Vérifiez l’horloge de la PAC après son redémarrage.",
     "powerPrecaution": "Ne branchez pas l’ordinateur et la PAC comme sources d’alimentation simultanées sans vérifier le câblage et les circuits d’alimentation de la carte."
   },
@@ -221,7 +219,6 @@ export const translations = {
     "collectiveThanksAfter": "y a todos los que han participado en esta aventura en el foro HACF.",
     "sourcesLink": "Descubrir las contribuciones y las fuentes.",
     "participateTitle": "Participar en el proyecto",
-    "predecessorsTitle": "Proyectos anteriores",
     "connectionChecks": "En Home Assistant, abra Ajustes → Dispositivos y servicios → ESPHome y seleccione la pasarela. Compruebe USB mounted, Data available y temperaturas de zona actualizadas antes de usar los controles. Compruebe el reloj de la bomba tras reiniciarla.",
     "powerPrecaution": "No conecte el ordenador y la bomba como fuentes de alimentación simultáneas sin comprobar el cableado y los circuitos de alimentación de la placa."
   },
@@ -296,7 +293,6 @@ export const translations = {
     "collectiveThanksAfter": "e a todos os que participaram nesta aventura no fórum HACF.",
     "sourcesLink": "Descobrir as contribuições e as fontes.",
     "participateTitle": "Participar no projeto",
-    "predecessorsTitle": "Projetos anteriores",
     "connectionChecks": "No Home Assistant, abra Definições → Dispositivos e serviços → ESPHome e selecione a gateway. Verifique USB mounted, Data available e temperaturas de zona atualizadas antes de utilizar os comandos. Verifique o relógio da bomba após o reinício.",
     "powerPrecaution": "Não ligue o computador e a bomba como fontes de alimentação simultâneas sem verificar a cablagem e os circuitos de alimentação da placa."
   },
@@ -371,7 +367,6 @@ export const translations = {
     "collectiveThanksAfter": "e a tutti coloro che hanno partecipato a questa avventura sul forum HACF.",
     "sourcesLink": "Scopri i contributi e le fonti.",
     "participateTitle": "Partecipare al progetto",
-    "predecessorsTitle": "Progetti precedenti",
     "connectionChecks": "In Home Assistant, apri Impostazioni → Dispositivi e servizi → ESPHome e seleziona il gateway. Verifica USB mounted, Data available e temperature di zona aggiornate prima di usare i comandi. Controlla l’orologio della pompa dopo il riavvio.",
     "powerPrecaution": "Non collegare il computer e la pompa come fonti di alimentazione simultanee senza verificare il cablaggio e i circuiti di alimentazione della scheda."
   }
