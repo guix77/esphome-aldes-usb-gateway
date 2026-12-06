@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.3 — 2026-12-06
+
+- Reject fractional-degree zone targets on AIR and AquaAIR, including queued requests and remembered-target restoration.
+- Enable experimental AquaAIR developer acquisitions with the existing guarded K1 return; use 1 °C temporary changes on both models and retain legacy journal reconciliation. Hardware validation of these acquisitions and the 1 °C return remains pending.
+- Rename **Heating setback** to **Active heating setback**, retaining the YAML key `heating_setback`.
+- Default the Web installer to one thermostat.
+- Use the same persistent ESP-IDF cache for direct Docker commands and shell-based validation.
+- Record partial hardware validation on one five-zone AquaAIR installation and consolidate documentation. K1 confirmation remains under investigation; its confirmation logic is unchanged.
+- Update project metadata, component/package pins, adoption references and installation examples to 0.3.3.
+
 ## 0.3.2 — 2026-12-04
 
 - Synchronize project/distribution metadata, component/package pins, adoption references and installation examples to 0.3.2.

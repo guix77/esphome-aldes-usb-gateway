@@ -132,6 +132,9 @@ in `compose.yaml`, the mounted checkout and the Compose cache; no ESPHome instal
 on the host, device or private credentials are needed. Network access is needed
 for images, system packages and build dependencies.
 
+The Compose service fixes `ESPHOME_ESP_IDF_PREFIX` to `/cache/idf`, so direct
+ESPHome commands and shell-based checks share the persistent ESP-IDF cache.
+
 The reference ESPHome image includes GCC but not Clang. The native suite treats
 warnings as errors and CI uses Clang, so install it inside this **temporary**
 container and run the suite there:

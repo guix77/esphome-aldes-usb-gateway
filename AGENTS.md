@@ -29,3 +29,7 @@ Keep information concise, avoid duplication across these locations, and update t
 - Do not persist routine test/build reports or session summaries in documentation.
 - Do not turn untested ideas into detailed research documents. Record concise open questions until evidence is available.
 - When updating documentation, consolidate or replace obsolete information instead of accumulating successive descriptions.
+
+## External communication
+
+- Never create, edit or post GitHub issues, comments, discussions or other community messages without explicit maintainer approval. Prepare drafts for review instead.

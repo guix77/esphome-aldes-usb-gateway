@@ -2,6 +2,9 @@ services:
   esphome:
     image: ghcr.io/esphome/esphome:2026.11.0
     working_dir: /config
+    environment:
+      # Keep the ESP-IDF cache consistent when checks override the entrypoint.
+      ESPHOME_ESP_IDF_PREFIX: /cache/idf
     volumes:
       - .:/config
       - esphome-cache:/cache
