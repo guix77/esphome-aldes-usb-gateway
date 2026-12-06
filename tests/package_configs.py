@@ -69,7 +69,7 @@ def validate(label, data, expected=True):
 
 def check_heating_setback(a):
     setback = a['heating_setback']
-    assert setback['name'] == 'Heating setback' and setback['unit_of_measurement'] == '°C'
+    assert setback['name'] == 'Active heating setback' and setback['unit_of_measurement'] == '°C'
     assert setback['entity_category'] == 'diagnostic' and setback['disabled_by_default'] is True
     assert setback['accuracy_decimals'] == 1 and setback['state_class'] == 'measurement'
     assert setback['icon'] == 'mdi:thermometer'

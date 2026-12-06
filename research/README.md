@@ -14,6 +14,8 @@ hypothesis. Do not treat repeated copies of one capture as independent evidence.
 
 ## Topics
 
+- [AquaAIR](topics/aquaair/README.md): v0.3.2 field feedback, K1 confirmation investigation, developer acquisition validation and unexposed DHW settings.
+
 - [T.Flow](topics/tflow/README.md): experimental passive telemetry, sources, fixtures and hardware qualification limits.
 - [Clock writing](topics/clock-write/README.md): three failed AIR USB writes, including the post-IHM-initialization retry; TX/RX evidence, logs and archived patches.
 - [Energy history](topics/energy-history/README.md): block periods, IHM comparisons and open questions.

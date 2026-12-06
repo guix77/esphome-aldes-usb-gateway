@@ -49,7 +49,7 @@ See [compatibility](../README.md#hardware-and-compatibility) for hardware suppor
 | `unknown_67_68` <!-- entity: unknown_67_68 --> | Unidentified report 21 word at offsets 67–68; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
 | `unknown_69_70` <!-- entity: unknown_69_70 --> | Unidentified report 21 word at offsets 69–70; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
 | `unknown_71_72` <!-- entity: unknown_71_72 --> | Unidentified report 21 word at offsets 71–72; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
-| `heating_setback` <!-- entity: heating_setback --> | Heating setback; UInt16 LE at 75–76 /100; °C, one display decimal, temperature icon | Standard + developer + Web; Diagnostic; no | P21; read-only PAC observation, sometimes one report late; never subtracted from climate targets. AIR Eco/Comfort field and standard entity hardware-validated; AquaAIR, programmed modes and cooling remain unqualified. |
+| `heating_setback` <!-- entity: heating_setback --> | Active heating setback; UInt16 LE at 75–76 /100; °C, one display decimal, temperature icon | Standard + developer + Web; Diagnostic; no | P21; read-only PAC observation, sometimes one report late; never subtracted from climate targets. AIR Eco/Comfort field and standard entity hardware-validated; AquaAIR idle observation is consistent, but Eco transitions, programmed modes and cooling remain unqualified. |
 | `unknown_83` <!-- entity: unknown_83 --> | Unidentified report 21 byte; raw numeric value | Developer; Diagnostic; yes | P21; no semantic label or vent-position claim; see the report 21 research. |
 | `unknown_86` <!-- entity: unknown_86 --> | Raw UInt8 at report 21 offset 86; no unit | Developer only; Diagnostic; yes | P21; read-only, no inferred meaning; exposed for passive HA history. May belong to a wider field; see the report 21 research. |
 | `pac_clock` <!-- entity: pac_clock --> | PAC local clock as UTC ISO8601 timestamp | Standard + developer; Diagnostic; yes | P21; requires time_id and a valid time source/timezone; invalid or nonexistent local dates are unavailable. Read-only. |
@@ -68,9 +68,9 @@ A clean startup may enable writes on the first report; genuine faults require
 three fresh reports; normal navigation on a stabilized connection needs one.
 USB pending ≤90 s, then readback ≤60 s; no automatic retry. Climate controls expose
 1 °C target steps in all AIR/AquaAIR profiles, for heating and cooling (see
-[usage](usage.md#zones-and-global-air-mode)). The USB command layer still accepts
-exact 0.5 °C values within effective mode limits; this encoding granularity is not
-the thermostat control step. Measured temperatures retain their precision and
+[usage](usage.md#zones-and-global-air-mode)). The USB command layer rejects fractional-degree
+requests rather than rounding them, including direct service calls, queued requests
+and temporary K1 return writes. Effective mode limits still apply. Measured temperatures retain their precision and
 their existing display step. Special zero is only individual OFF.
 
 ## Acquisition actions

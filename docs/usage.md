@@ -32,7 +32,7 @@ To change a room's target, select its climate entity and set a temperature in
 This follows the Aldes thermostat specification
 ([ATec 14.5/17-2271_V9, §2.2.3.2](https://assets.aldes.fr/assets/docsFR/t.one-aquaair-t.one-air-avis-technique-14.5-17-2271_v9.pdf#page=18)).
 Measured-temperature precision and USB encoding are unchanged.
-Requests outside the current effective limits are refused. Change
+Fractional-degree requests and requests outside the current effective limits are refused. Change
 the zone mode and target separately; a combined request is refused. A climate's
 mode and target do not tell you whether a damper is physically open or whether the
 PAC is actively heating or cooling that room.
@@ -82,9 +82,9 @@ reactivation can restore it. A sudden loss of power can lose a recent saved valu
 renaming a climate can affect its saved target. No target is sent automatically
 when the gateway restarts.
 
-### Heating setback
+### Active heating setback
 
-**Heating setback** is a read-only diagnostic sensor included in all AIR and
+**Active heating setback** is a read-only diagnostic sensor included in all AIR and
 AquaAIR profiles, including Web firmware. It is disabled by default; enable it in
 HA if needed. It uses the temperature icon and displays one decimal; internal
 decoding retains hundredths of a degree. The value comes directly from report
@@ -97,8 +97,11 @@ On 3 December 2026, repeated Heating eco/Heating comfort alternations on AIR,
 with unchanged targets, confirmed 2 °C in Eco and 0 °C in Comfort. The field can
 update one report after the mode change; it is not calculated from the selected
 mode. The PAC applies this setback itself: climate targets remain unchanged.
-The standard entity has also been hardware-validated on AIR. AquaAIR, programmed
-modes and cooling behavior still need hardware qualification.
+The standard entity has also been hardware-validated on AIR. On one AquaAIR,
+0 °C was reported with no active schedule while the IHM configured Eco setback
+was 2 °C. This is consistent with an applied rather than configured setback;
+it does not validate AquaAIR Eco transitions. Programmed modes and cooling
+also still need qualification.
 See the [field validation](../research/reports/0x21.md#heating-setback-at-7576).
 
 Custom developer configurations using `unknown_75_76` must replace that removed
@@ -115,9 +118,14 @@ the PAC confirms it.
 **DHW level** is the PAC-reported hot-water gauge as a percentage. It is not a
 water temperature or a measured volume of hot water available. The mode and gauge
 need current PAC data and can become unavailable if communication is interrupted.
-The gateway does not provide a domestic-hot-water temperature setting. The AquaAIR
-implementation, including these controls, has not received equivalent hardware
-validation to the reference AIR installation.
+One five-zone AquaAIR running v0.3.2 has owner-reported hardware validation of
+Off/On/Boost (IHM agreement and readback in about 20 seconds), the gauge and
+energy/cost readings. Zone target reliability has an open investigation; technical
+probes remain unvalidated. See the [field record](../research/validation/validation.md#aquaair-field-feedback--6-december-2026).
+
+DHW temperature setpoint, household composition, anti-legionella, all-electric
+mode and anode maintenance/reset are not exposed. Their USB fields and write
+commands are unestablished; see the [research inventory](../research/topics/aquaair/README.md#unexposed-dhw-settings).
 
 ## Check the result of a command
 
@@ -251,11 +259,12 @@ schedules or technical monitoring. Monitor **Last message** for progress and use
 produce only partial data or temporarily make normal controls unavailable; a
 return is attempted, not guaranteed by the PAC.
 
-On AIR, an acquisition may need a temporary 0.5 °C change to K1 to return to
+On AIR and AquaAIR, an acquisition may need a temporary 1 °C change to K1 to return to
 normal operation, followed by restoration of its original target. The gateway
 checks the observed state before doing so. If the result or restoration is
 uncertain, inspect K1 on the physical thermostat or PAC interface before another
-operation. Automatic temporary return is not supported on AquaAIR. Technical monitoring stays on 0x24 without a duration limit until explicitly
+operation. AquaAIR acquisition and the revised whole-degree return await hardware
+validation by Edtech. Technical monitoring stays on 0x24 without a duration limit until explicitly
 ended or interrupted by changed/stale reports or USB loss. Periodic energy is
 suspended during the session and resumes after normal operation stabilizes. Read the [acquisition architecture](architecture.md#acquisition-and-return-to-normal-operation) before using these features.
 

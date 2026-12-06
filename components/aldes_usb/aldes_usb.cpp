@@ -245,9 +245,12 @@ bool AldesUSB::load_return_() {
   size_t size=sizeof(return_journal_);
   const auto result=nvs_get_blob(handle,"return",&return_journal_,&size); nvs_close(handle);
   if(result==ESP_ERR_NVS_NOT_FOUND) {return_journal_=ReturnJournal{};return true;}
+  // Keep recognizing legacy half-degree journals so reconciliation can preserve
+  // pending restoration evidence after an upgrade. New nudges use 1 degree.
+  const int delta=std::abs(int(return_journal_.original)-int(return_journal_.temporary));
   const bool valid=result==ESP_OK && size==sizeof(return_journal_) && return_journal_.version==1 && return_journal_.phase<=2 &&
       (!return_journal_.phase || (return_journal_.original>=500 && return_journal_.original<=3500 &&
-       std::abs(int(return_journal_.original)-int(return_journal_.temporary))==50 && return_journal_.mode>=1 && return_journal_.mode<=8));
+       (delta==50 || delta==100) && return_journal_.mode>=1 && return_journal_.mode<=8));
   if(valid) {saved_return_=return_journal_;saved_return_valid_=true;}
   return valid;
 }
@@ -347,21 +350,20 @@ bool AldesUSB::request_acquisition(uint8_t page) {
 
 bool AldesUSB::return_target_(uint16_t current,uint16_t &target,const char **reason) const {
   auto refused=[&](const char *message) { if(reason) *reason=message; return false; };
-  if(model_aqua_) return refused("temporary K1 return is not supported for AquaAIR");
   if(!zones_[0].enabled) return refused("K1 is not configured");
   if(!current) return refused("K1 is off or has no active setpoint");
-  if(current%50) return refused("K1 setpoint is not in 0.5 degree steps");
+  if(current%100) return refused("K1 setpoint is not in 1 degree steps");
   if(session_.report.air<1 || session_.report.air>8) return refused("PAC air mode is off or unknown");
   const bool cool=session_.report.air>=5;
 
   const float low=setpoint_limits_[cool?2:0], high=setpoint_limits_[cool?3:1];
   if(!std::isfinite(low) || !std::isfinite(high) || low<5 || high>35 || low>=high) return refused("effective temperature limits are invalid");
   if(current<low*100 || current>high*100) return refused("K1 setpoint is outside the effective temperature limits");
-  const int preferred=int(current)+(cool?50:-50);
-  for(int candidate : {preferred,int(current)+(cool?-50:50)}) {
+  const int preferred=int(current)+(cool?100:-100);
+  for(int candidate : {preferred,int(current)+(cool?-100:100)}) {
     if(candidate>=low*100 && candidate<=high*100) {target=uint16_t(candidate);return true;}
   }
-  return refused("no 0.5 degree K1 variation fits the effective temperature limits");
+  return refused("no 1 degree K1 variation fits the effective temperature limits");
 }
 void AldesUSB::finish_acquisition_(uint32_t now,bool suspended) {
   acquisition_phase_=ACQ_IDLE; acquisition_finished_=now;acquisition_finished_valid_=true;

@@ -137,10 +137,10 @@ static void check_mask(const Command &c) {
 }
 static void test_commands() {
   Command c;
-  for (uint8_t z=0;z<6;z++) for (float t=16;t<=30;t+=0.5f) {
+  for (uint8_t z=0;z<6;z++) for (float t=16;t<=30;t+=1.0f) {
     assert(setpoint_command(z,t,c)); check_mask(c); assert(le16(c.frame.bytes.data()+13+z*2)==uint16_t(t*100));
   }
-  for (float t : {NAN, INFINITY, -INFINITY, 0.0f, 15.5f, 30.5f, 22.25f}) assert(!setpoint_command(0,t,c));
+  for (float t : {NAN, INFINITY, -INFINITY, 0.0f, 15.5f, 30.5f, 21.5f, 22.5f, 22.25f}) assert(!setpoint_command(0,t,c));
   assert(!setpoint_command(6,22,c));
   for (uint8_t z=0;z<6;z++) { assert(zone_off_command(z,c)); check_mask(c); assert(le16(c.frame.bytes.data()+13+z*2)==0); }
   assert(!zone_off_command(6,c));
@@ -407,7 +407,7 @@ int main(int argc,char **argv) {
   if(argc>1 && std::string(argv[1])=="vectors") {
     Command c;
     auto emit=[](const Command &cmd){for(size_t i=0;i<cmd.frame.size;i++) std::printf("%02x",cmd.frame.bytes[i]);std::puts("");};
-    for(uint8_t z=0;z<6;z++)for(float t=16;t<=30;t+=0.5f){assert(setpoint_command(z,t,c));emit(c);}
+    for(uint8_t z=0;z<6;z++)for(float t=16;t<=30;t+=1.0f){assert(setpoint_command(z,t,c));emit(c);}
     for(uint8_t m=0;m<9;m++){air_command(m,c);emit(c);}for(uint8_t m=0;m<3;m++){ecs_command(m,c);emit(c);}
     emit(vacation_clear_command());for(uint8_t p:{0x20,0x25,0x26,0x27,0x28}){recovery_command(p,c);emit(c);}return 0;
   }

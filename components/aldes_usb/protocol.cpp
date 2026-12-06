@@ -142,10 +142,10 @@ static Command blank(CommandKind kind) {
 }
 bool setpoint_command(uint8_t zone, float t, Command &out, float minimum, float maximum) {
   if (zone >= 6 || !std::isfinite(t) || !std::isfinite(minimum) || !std::isfinite(maximum) || minimum < 5 || maximum > 35 || minimum > maximum || t < minimum || t > maximum) return false;
-  // Reject unrepresentable requests instead of silently changing them.
-  const float half = std::round(t * 2);
-  if (std::fabs(t * 2 - half) > 0.001f) return false;
-  out = blank(CommandKind::SETPOINT); out.zone = zone; out.value = uint16_t(half * 50);
+  // AIR/AquaAIR targets use whole degrees; reject fractional requests without rounding.
+  const float whole = std::round(t);
+  if (std::fabs(t - whole) > 0.001f) return false;
+  out = blank(CommandKind::SETPOINT); out.zone = zone; out.value = uint16_t(whole * 100);
   auto *p = out.frame.bytes.data() + 13 + 2 * zone;
   p[0] = out.value & 0xFF; p[1] = out.value >> 8;
   seal(out.frame.bytes.data(), out.frame.size); return true;
@@ -317,7 +317,7 @@ bool Session::begin_k1_variation(const Command &c, uint32_t now, float minimum, 
   tick(now); uint16_t current; uint8_t source; uint32_t observed_at; Command expected;
   if (!mounted_ || pending() || c.kind != CommandKind::SETPOINT || c.zone != 0 ||
       !observed_k1(current, source, observed_at) ||
-      !(int(c.value) - int(current) == 50 || int(c.value) - int(current) == -50) ||
+      !(int(c.value) - int(current) == 100 || int(c.value) - int(current) == -100) ||
       !setpoint_command(0, c.value / 100.0f, expected, minimum, maximum) || c.frame.size != expected.frame.size ||
       !std::equal(c.frame.bytes.begin(), c.frame.bytes.begin() + c.frame.size, expected.frame.bytes.begin())) return false;
   fast_write_ready_ = restore_write_ready_ = false; startup_clean_ = false; write_checksum_faults_ = 0;

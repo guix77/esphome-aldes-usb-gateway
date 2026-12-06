@@ -42,7 +42,7 @@ case('AIR probes rejected on AquaAIR', False, lambda c: c['aldes_usb']['secondar
 case('inverted limits', False, lambda c: c['aldes_usb'].update(fallback_temperature_limits={'heating_min':25,'heating_max':24}))
 case('fractional limits', False, lambda c: c['aldes_usb'].update(fallback_temperature_limits={'heating_min':16.1}))
 case('removed PAC identity', False, lambda c: c['aldes_usb'].update(pac_identity='old'))
-case('standard heating setback', True, lambda c: c.update(aldes_usb={'heating_setback':{'name':'Heating setback'}}))
+case('standard heating setback', True, lambda c: c.update(aldes_usb={'heating_setback':{'name':'Active heating setback'}}))
 case('passive minimal', True, lambda c: c.update(aldes_usb={}))
 for key in ('navigation_test','advance_page22','advance_page23','rewrite_current_setpoint','experimental_k6_16','experimental_k6_zero','active_temperature_setback','valve_routing'):
     case('removed '+key,False,lambda c,key=key:c['aldes_usb'].update({key:{'name':'obsolete'}}))

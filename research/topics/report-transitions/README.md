@@ -239,7 +239,7 @@ portable exit rule remain unproven.
 
 A temporary K1 variation is a **real settings write**, not a harmless page
 selection. One possible client strategy is to observe a fresh setting, choose
-an admissible ±0.5 °C variation, confirm the resulting setting in a new
+an admissible ±1 °C variation (current implementation on AIR/AquaAIR), confirm the resulting setting in a new
 `0x21`, and restore only if the current setting and mode still match the
 expected temporary state. External concurrent changes and uncertain delivery
 must not be overwritten or blindly replayed. The repository's durable return

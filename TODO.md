@@ -20,7 +20,7 @@ in the linked investigations.
 
 ### Unknown fields and proprietary protocols
 
-- Validate **Heating setback** on AquaAIR and characterize its behavior in
+- Validate **Active heating setback** across AquaAIR Eco/Comfort transitions and characterize its behavior in
   programmed modes and cooling, where applicable. See the
   [field analysis](research/reports/0x21.md#heating-setback-at-7576).
 - Identify the field at `0x21` offset 86 by observing future variations during
@@ -54,6 +54,10 @@ in the linked investigations.
 
 ## User command reliability
 
+- Obtain raw DEBUG RX/TX logs for [AquaAIR issue #6](https://github.com/guix77/esphome-aldes-usb-gateway/issues/6)
+  and establish why K1 was reported confirmed before changing confirmation logic.
+  See the [analysis and capture request](research/topics/aquaair/README.md#k1-confirmation-investigation).
+
 Hardware-validate the following cases across the remaining T.One equipment and
 modes listed under [Hardware validation](#hardware-validation):
 
@@ -80,10 +84,15 @@ for equipment-specific procedures and reporting.
 
 ### T.One AquaAIR
 
-- Validate USB connection and common AIR features, extra zones, DHW modes/gauge/
-  probes, heating/DHW transitions, energy/costs and model-specific unknown fields,
-  including command reliability for queued DHW and vacation actions. See
+- Have Edtech hardware-validate developer acquisitions and the 1 °C K1 return: acquired
+  reports, independent K1 temporary change/restoration, external-change protection
+  and final stable `0x21`. See [AquaAIR research](research/topics/aquaair/README.md).
+- Extend target-control coverage to K5/K6 and readings to K6, other units/versions, cooling and scheduled modes,
+  technical/DHW probes, natural heating/DHW transitions and unknown fields 83/86;
+  validate queued DHW/vacation command reliability. See
   [AquaAIR observations](research/validation/community-validation.md#tone-aquaair).
+- Identify unexposed DHW settings only from independent IHM observations and raw
+  reports; see the [DHW inventory](research/topics/aquaair/README.md#unexposed-dhw-settings).
 
 ### T.Flow Hygro+ and Nano
 

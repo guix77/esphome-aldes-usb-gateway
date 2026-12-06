@@ -229,7 +229,7 @@ A reboot does not resume monitoring; a pending K1 journal still takes precedence
 No initial or periodic 0x22 acquisition is introduced. See
 [technical readings](usage.md#technical-readings-and-actions).
 
-An AIR technical excursion may require a temporary K1 variation to return to
+An AIR or AquaAIR technical excursion may require a temporary K1 variation to return to
 ordinary observations. Before submission, the controller requires suitable
 current K1, global mode, effective limits, transport and persistence, and commits
 the original and temporary targets to a journal. It rechecks evidence after the
@@ -237,8 +237,10 @@ commit. Restoration is conditional on fresh observations still matching the
 temporary target and mode; a different observed target is preserved. An uncertain
 already-submitted restoration is not blindly replayed, including after reboot.
 The protocol has no conditional write, so an external change during transmission
-or to the exact temporary value cannot always be distinguished. AquaAIR automatic
-temporary return is not supported.
+or to the exact temporary value cannot always be distinguished. The temporary
+variation is 1 °C on both models. AquaAIR acquisition and this
+whole-degree return require hardware validation by Edtech; earlier AIR half-degree
+experiments do not qualify the revised return.
 
 ## Availability and persistence
 

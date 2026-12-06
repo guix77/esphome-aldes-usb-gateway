@@ -133,8 +133,8 @@ packages:
 
 It enables developer mode and DEBUG/raw logging and adds technical entities and
 manual acquisition tools. Energy is the only periodic acquisition. A manual
-acquisition can require a guarded temporary K1
-change and restoration; automatic temporary return is not supported on AquaAIR.
+acquisition can require a guarded temporary K1 change of 1 °C and restoration,
+using the same mechanism on AIR and AquaAIR.
 See [acquisition behavior](architecture.md#acquisition-and-return-to-normal-operation) and [developer tools](development.md)
 before using these actions. Raw logs can contain sensitive data; review them before
 sharing.
@@ -165,14 +165,16 @@ overridden under `aldes_usb:` in your personal YAML.
 Each fallback value must be in the range 5–35 °C, in 0.5 °C steps, and each
 minimum must be lower than its maximum. The gateway uses coherent PAC limits when
 available, then a model-bound persistent cache, then YAML fallback
-limits, then the built-in values. A fallback changes local command validation; it
+limits, then the built-in values. Limits may have half-degree boundaries, but sent targets must be whole degrees.
+A fallback changes local command validation; it
 does not change the PAC's settings. The cache is not tied to an individual PAC.
 Before moving the gateway to another PAC of the same model, erase its flash and
 reinstall the firmware; this also clears other stored settings and Wi-Fi credentials.
 
 `last_message` is created by default. Other entities require declarations; the
 model and developer packages supply their respective sets. Developer-only entities,
-raw logging are rejected without developer mode. Temporary K1 return is not supported on AquaAIR. See the
+and raw logging are rejected without developer mode. AquaAIR developer acquisition
+remains experimental pending Edtech’s hardware validation. See the
 [entity catalogue](entities.md) for the available entity keys and defaults.
 
 ## USB and timezone constraints

@@ -13,7 +13,7 @@ aldes_usb:
   pac_clock:
     name: Device clock
   heating_setback:
-    name: Heating setback
+    name: Active heating setback
   air_mode:
     name: Global air mode
   vacation_departure:

@@ -1154,3 +1154,34 @@ PAC/gateway firmware versions are not specified.
 
 Hugz also flags the half-degree control step, prompting the change to a 1 °C
 target step described in [usage](../../docs/usage.md#zones-and-global-air-mode).
+
+## AquaAIR field feedback — 6 December 2026
+
+**Owner-reported hardware validation of this gateway v0.3.2**, without raw logs
+available for independent replay. Source: field account supplied to the maintainer
+in the [AIR/AquaAIR discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/1)
+context and [K1 issue #6](https://github.com/guix77/esphome-aldes-usb-gateway/issues/6).
+The public discussion page did not expose the supplied account when checked.
+This covers one T.One AquaAIR with DHW, five thermostats K1–K5, IHM 197,
+TOP 8136, BOT 03; ESP32-S3 DevKitC-1 N16R8 in an enclosure with external antenna,
+ESPHome YAML/Docker 2026.11.0, AquaAIR profile and developer package enabled.
+The IHM used single tariff 0.150 EUR/kWh.
+
+| Observed comparison | Reported result and validation limit |
+|---|---|
+| Enumeration and passive traffic | Protocol ready, active `0x21`, writes available, no frame or USB errors reported. This does not validate every write. |
+| Device clock | PAC initially one hour ahead, still on summer time. Manual correction on IHM brought gateway clock into agreement. No USB time write validated. |
+| Zone temperatures | Within 0.5 °C of independent Netatmo probes in each room; K4 updates explicitly confirmed. The IHM does not display measured zone temperatures. This does not validate zone target writes or additional zones. |
+| DHW Off/On/Boost from HA | Each owner-commanded mode read back in about 20 seconds and agreed with IHM. This does not qualify queued contention/expiry cases. |
+| DHW gauge | HA 24% matched approximately a quarter bar; 100% after overnight heating. No volume or temperature equivalence inferred. |
+| Energy and costs | Energy counters matched integer IHM readings to within 1; reported costs equalled energy × 0.150 EUR/kWh. No independent raw tariff acquisition or historical period validation. |
+| Active heating setback | HA 0.0 °C while configured IHM “Réduit mode ECO” was 2.0 °C, no active schedule. Consistent with applied versus configured setback; no AquaAIR Eco transition validation. |
+| K1 targets | Half-degree and integer changes reportedly falsely confirmed; see issue #6 and the [investigation](../topics/aquaair/README.md#k1-confirmation-investigation). Successful 21 → 22 alone does not qualify target reliability. |
+| Developer acquisitions | `0x22` refused by the AquaAIR temporary-return guard. Technical `0x24` button had no visible message/change; active report stayed `0x21` and technical probes stayed unknown. Versions, tariffs and min/max remained unknown, with effective built-in limits. No acquisition or probe validation. |
+| Unknown fields at heating idle, full tank, no DHW production | `unknown_83 = 2`, `unknown_86 = 9`; blocks 25–32 and 65–72 all zero. No meaning or transition inferred. Owner intends to observe natural heating/DHW transitions. |
+
+DHW temperature setpoint, household composition (IHM 4), anti-legionella (IHM
+Off), all-electric mode and anode maintenance/reset remain unexposed; see the
+[DHW research inventory](../topics/aquaair/README.md#unexposed-dhw-settings).
+Developer acquisitions and the revised whole-degree K1 return await Edtech's
+hardware validation. Software tests do not extend the above hardware coverage.
