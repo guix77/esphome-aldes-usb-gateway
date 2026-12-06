@@ -84,28 +84,12 @@ when the gateway restarts.
 
 ### Active heating setback
 
-**Active heating setback** is a read-only diagnostic sensor included in all AIR and
-AquaAIR profiles, including Web firmware. It is disabled by default; enable it in
-HA if needed. It uses the temperature icon and displays one decimal; internal
-decoding retains hundredths of a degree. The value comes directly from report
-`0x21` offsets 75–76 (unsigned little-endian, divided by 100) and is shown in °C.
-Like other P21 measurements,
-it becomes unavailable on page changes, stale data or communication/trust loss;
-it is not retained during periodic energy acquisition.
-
-On 3 December 2026, repeated Heating eco/Heating comfort alternations on AIR,
-with unchanged targets, confirmed 2 °C in Eco and 0 °C in Comfort. The field can
-update one report after the mode change; it is not calculated from the selected
-mode. The PAC applies this setback itself: climate targets remain unchanged.
-The standard entity has also been hardware-validated on AIR. On one AquaAIR,
-0 °C was reported with no active schedule while the IHM configured Eco setback
-was 2 °C. This is consistent with an applied rather than configured setback;
-it does not validate AquaAIR Eco transitions. Programmed modes and cooling
-also still need qualification.
-See the [field validation](../research/reports/0x21.md#heating-setback-at-7576).
-
-Custom developer configurations using `unknown_75_76` must replace that removed
-key with `heating_setback`; the old raw value 200 is now published as 2 °C.
+**Active heating setback** (`heating_setback`) is a read-only diagnostic sensor,
+disabled by default in AIR/AquaAIR and Web profiles. It reports the PAC's active
+setback in °C, rather than the configured Eco setback. It can lag a mode change
+by one report; the gateway does not subtract it from climate targets. AquaAIR
+Eco transitions, programmed modes and cooling remain unqualified. See the
+[field analysis](../research/reports/0x21.md#heating-setback-at-7576).
 
 ## Domestic hot water on AquaAIR
 
@@ -118,14 +102,9 @@ the PAC confirms it.
 **DHW level** is the PAC-reported hot-water gauge as a percentage. It is not a
 water temperature or a measured volume of hot water available. The mode and gauge
 need current PAC data and can become unavailable if communication is interrupted.
-One five-zone AquaAIR running v0.3.2 has owner-reported hardware validation of
-Off/On/Boost (IHM agreement and readback in about 20 seconds), the gauge and
-energy/cost readings. Zone target reliability has an open investigation; technical
-probes remain unvalidated. See the [field record](../research/validation/validation.md#aquaair-field-feedback--6-december-2026).
 
 DHW temperature setpoint, household composition, anti-legionella, all-electric
-mode and anode maintenance/reset are not exposed. Their USB fields and write
-commands are unestablished; see the [research inventory](../research/topics/aquaair/README.md#unexposed-dhw-settings).
+mode and anode maintenance/reset are not exposed; their USB mapping is unknown.
 
 ## Check the result of a command
 
@@ -263,8 +242,8 @@ On AIR and AquaAIR, an acquisition may need a temporary 1 °C change to K1 to re
 normal operation, followed by restoration of its original target. The gateway
 checks the observed state before doing so. If the result or restoration is
 uncertain, inspect K1 on the physical thermostat or PAC interface before another
-operation. AquaAIR acquisition and the revised whole-degree return await hardware
-validation by Edtech. Technical monitoring stays on 0x24 without a duration limit until explicitly
+operation. AquaAIR acquisitions and the 1 °C return remain experimental.
+Technical monitoring stays on 0x24 without a duration limit until explicitly
 ended or interrupted by changed/stale reports or USB loss. Periodic energy is
 suspended during the session and resumes after normal operation stabilizes. Read the [acquisition architecture](architecture.md#acquisition-and-return-to-normal-operation) before using these features.
 

@@ -1,8 +1,6 @@
 # TODO
 
-Open work only. Completed checks belong in the
-[validation record](research/validation/validation.md); detailed experiments stay
-in the linked investigations.
+Open work only. Evidence and procedures belong in the linked records and guides.
 
 ## Open protocol research
 
@@ -34,11 +32,6 @@ in the linked investigations.
   See [T.Flow research](research/topics/tflow/README.md) and
   [equipment observations](research/validation/community-validation.md).
 
-### Vacation dates
-
-- Complete AquaAIR hardware validation of vacation date programming. See
-  [vacation-write evidence](research/topics/vacation-write/README.md).
-
 ### Device clock
 
 - Implement clock synchronization once a working USB clock-write command is
@@ -55,8 +48,7 @@ in the linked investigations.
 ## User command reliability
 
 - Obtain raw DEBUG RX/TX logs for [AquaAIR issue #6](https://github.com/guix77/esphome-aldes-usb-gateway/issues/6)
-  and establish why K1 was reported confirmed before changing confirmation logic.
-  See the [analysis and capture request](research/topics/aquaair/README.md#k1-confirmation-investigation).
+  before changing confirmation logic.
 
 Hardware-validate the following cases across the remaining T.One equipment and
 modes listed under [Hardware validation](#hardware-validation):
@@ -74,25 +66,14 @@ modes listed under [Hardware validation](#hardware-validation):
 Use the [community validation guide](research/validation/community-validation.md)
 for equipment-specific procedures and reporting.
 
-### T.One AIR
+### T.One AIR and AquaAIR
 
-- Extend coverage to other units and hardware/software versions, cooling
-  and scheduled modes; compare K7–K9/tenth-slot candidates. Check probes, technical measurements,
-  physical states and unknown fields against independent readings. See
-  [AIR observations](research/validation/community-validation.md#tone-air).
-- Validate queued vacation actions.
-
-### T.One AquaAIR
-
-- Have Edtech hardware-validate developer acquisitions and the 1 °C K1 return: acquired
-  reports, independent K1 temporary change/restoration, external-change protection
-  and final stable `0x21`. See [AquaAIR research](research/topics/aquaair/README.md).
-- Extend target-control coverage to K5/K6 and readings to K6, other units/versions, cooling and scheduled modes,
-  technical/DHW probes, natural heating/DHW transitions and unknown fields 83/86;
-  validate queued DHW/vacation command reliability. See
-  [AquaAIR observations](research/validation/community-validation.md#tone-aquaair).
-- Identify unexposed DHW settings only from independent IHM observations and raw
-  reports; see the [DHW inventory](research/topics/aquaair/README.md#unexposed-dhw-settings).
+- Extend hardware coverage using the [community validation guide](research/validation/community-validation.md#shared-tone-observations),
+  including vacation programming and queued DHW/vacation actions.
+- Validate developer acquisitions and the 1 °C K1 return on both models; see the
+  [AquaAIR procedure](research/validation/community-validation.md#tone-aquaair).
+- Identify USB fields for unexposed AquaAIR DHW settings: temperature setpoint,
+  household composition, anti-legionella, all-electric mode and anode maintenance/reset.
 
 ### T.Flow Hygro+ and Nano
 

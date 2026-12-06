@@ -11,7 +11,7 @@
 You need an **[ESP32-S3 DevKitC-1 with a WROOM-1 N16R8 module](https://www.amazon.fr/dp/B0DMN5T1GQ?tag=guix77-21)** (affiliate link), with 16 MB flash and 8 MB PSRAM, and a USB data cable.
 
 - **T.One AIR:** validated on installations with three and six thermostats, up to K6. See the [hardware validation record](research/validation/validation.md#first-community-hardware-validation-hugz-six-zone-reading--4-december-2026).
-- **T.One AquaAIR:** experimental, with [field validation on one five-zone unit](research/validation/validation.md#aquaair-field-feedback--6-december-2026) for USB, temperatures, DHW modes/gauge and energy/costs. K1 target confirmation remains under investigation; technical acquisitions and cooling remain unvalidated.
+- **T.One AquaAIR:** experimental; see [hardware coverage](research/validation/validation.md#aquaair-field-feedback--6-december-2026) and [K1 confirmation issue #6](https://github.com/guix77/esphome-aldes-usb-gateway/issues/6).
 - **T.Flow:** an experimental, read-only profile is available from a repository checkout. It exposes community-decoded temperatures, power, operating indicators and energy counters; it has not been tested on hardware, so compatibility with any T.Flow model or firmware, including Nano, is unestablished. It is not available in the Web installer. See the [T.Flow guide](docs/tflow.md) for installation and limitations.
 - **Other Aldes equipment:** use Discovery for generic passive exploration; it does not establish model compatibility.
 

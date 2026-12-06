@@ -69,17 +69,15 @@ fields, use the [shared observations](#shared-tone-observations).
 Share installation feedback in the [T.One AIR and AquaAIR discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/1).
 
 Use the experimental **T.One AquaAIR** profile with the installed thermostat
-count. The [6 December field record](validation.md#aquaair-field-feedback--6-december-2026)
-reports validation of this gateway v0.3.2 on one five-zone AquaAIR: USB, zone
-temperatures including K4, DHW modes/gauge and energy/costs. This does not
-qualify other installations, technical probes, acquisitions or target reliability.
-Begin with passive reports and independent comparisons; our AIR cannot validate DHW.
+count. See the [field record](validation.md#aquaair-field-feedback--6-december-2026)
+for current coverage. Begin with passive reports and independent comparisons.
+For developer acquisitions, compare requested reports, temporary K1 change and
+restoration on the thermostat, unchanged other zones and final stable `0x21`.
 
 | Current evidence | Observation to compare | Useful evidence |
 |---|---|---|
-| **T.One AquaAIR.** The linked field record covers one five-zone installation; our AIR cannot validate DHW. | Verify passive reports and DHW/routing observations first, then any owner-initiated changes with independent readback. | Equipment and firmware versions, model-specific `0x21`/`0x24` captures and independent IHM observations. |
 | **AquaAIR with DHW and Air.** `0x21` byte 83 is always `02` on our AIR while its independent Modbus sensor says Air; no routing transition was observed. | Candidate `unknown_83` may reflect the routing/state described by the old Modbus gateway and TOUG. Observe normal DHW production and heating, preferably including transition and standby. Do not assume the USB and Modbus registers are identical. | Valid raw `0x21` before/during/after, independently observed routing or IHM state, times and firmware; report unchanged bytes as well. |
-| **AquaAIR with DHW.** DHW gauge/modes have owner-reported v0.3.2 validation on one installation; technical fields remain unvalidated. | Compare normal DHW production, tank readings, modes and gauge against independent IHM values; capture transitions only when they occur naturally or are deliberately requested by the owner. | Valid `0x21`/`0x24`, model and connected probes, IHM readings, time, mode and gauge. Distinguish missing probes from genuine temperatures. |
+| **AquaAIR with DHW.** See the field record for DHW mode/gauge coverage; technical fields remain unvalidated. | Compare normal DHW production, tank readings, modes and gauge against independent IHM values; capture transitions only when they occur naturally or are deliberately requested by the owner. | Valid `0x21`/`0x24`, model and connected probes, IHM readings, time, mode and gauge. Distinguish missing probes from genuine temperatures. |
 
 Also compare K4–K6 and the K7–K9/tenth-slot candidates described for AIR, plus
 cooling and scheduled modes where fitted. Check model-specific energy totals and

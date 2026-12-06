@@ -1161,7 +1161,6 @@ target step described in [usage](../../docs/usage.md#zones-and-global-air-mode).
 available for independent replay. Source: field account supplied to the maintainer
 in the [AIR/AquaAIR discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/1)
 context and [K1 issue #6](https://github.com/guix77/esphome-aldes-usb-gateway/issues/6).
-The public discussion page did not expose the supplied account when checked.
 This covers one T.One AquaAIR with DHW, five thermostats K1–K5, IHM 197,
 TOP 8136, BOT 03; ESP32-S3 DevKitC-1 N16R8 in an enclosure with external antenna,
 ESPHome YAML/Docker 2026.11.0, AquaAIR profile and developer package enabled.
@@ -1176,12 +1175,9 @@ The IHM used single tariff 0.150 EUR/kWh.
 | DHW gauge | HA 24% matched approximately a quarter bar; 100% after overnight heating. No volume or temperature equivalence inferred. |
 | Energy and costs | Energy counters matched integer IHM readings to within 1; reported costs equalled energy × 0.150 EUR/kWh. No independent raw tariff acquisition or historical period validation. |
 | Active heating setback | HA 0.0 °C while configured IHM “Réduit mode ECO” was 2.0 °C, no active schedule. Consistent with applied versus configured setback; no AquaAIR Eco transition validation. |
-| K1 targets | Half-degree and integer changes reportedly falsely confirmed; see issue #6 and the [investigation](../topics/aquaair/README.md#k1-confirmation-investigation). Successful 21 → 22 alone does not qualify target reliability. |
+| K1 targets | Half-degree and integer changes reportedly falsely confirmed; see [issue #6](https://github.com/guix77/esphome-aldes-usb-gateway/issues/6). |
 | Developer acquisitions | `0x22` refused by the AquaAIR temporary-return guard. Technical `0x24` button had no visible message/change; active report stayed `0x21` and technical probes stayed unknown. Versions, tariffs and min/max remained unknown, with effective built-in limits. No acquisition or probe validation. |
-| Unknown fields at heating idle, full tank, no DHW production | `unknown_83 = 2`, `unknown_86 = 9`; blocks 25–32 and 65–72 all zero. No meaning or transition inferred. Owner intends to observe natural heating/DHW transitions. |
+| Unknown fields at heating idle, full tank, no DHW production | `unknown_83 = 2`, `unknown_86 = 9`; blocks 25–32 and 65–72 all zero. No meaning or transition inferred. |
 
-DHW temperature setpoint, household composition (IHM 4), anti-legionella (IHM
-Off), all-electric mode and anode maintenance/reset remain unexposed; see the
-[DHW research inventory](../topics/aquaair/README.md#unexposed-dhw-settings).
-Developer acquisitions and the revised whole-degree K1 return await Edtech's
-hardware validation. Software tests do not extend the above hardware coverage.
+The IHM also showed household composition 4 and anti-legionella Off, and offered
+an anode reset. These observations do not identify their USB fields or commands.

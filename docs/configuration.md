@@ -172,9 +172,9 @@ Before moving the gateway to another PAC of the same model, erase its flash and
 reinstall the firmware; this also clears other stored settings and Wi-Fi credentials.
 
 `last_message` is created by default. Other entities require declarations; the
-model and developer packages supply their respective sets. Developer-only entities,
+model and developer packages supply their respective sets. Developer-only entities
 and raw logging are rejected without developer mode. AquaAIR developer acquisition
-remains experimental pending Edtech’s hardware validation. See the
+remains experimental. See the
 [entity catalogue](entities.md) for the available entity keys and defaults.
 
 ## USB and timezone constraints

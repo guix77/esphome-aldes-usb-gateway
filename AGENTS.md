@@ -19,3 +19,13 @@ Maintain a clear separation between the project's information sources:
 - GitHub Discussions: community exchanges, protocol research, hardware feedback and validation. Issues: reproducible bugs and work accepted by the maintainer.
 
 Keep information concise, avoid duplication across these locations, and update the relevant existing documentation when behavior or knowledge changes. Write shared technical documentation in English.
+
+## Documentation changes
+
+- Maintain a single authoritative location for each piece of information.
+- Prefer updating existing documents. Create a new document only when it addresses a distinct subject that has no suitable existing location.
+- Reference documentation describes current behavior and limitations, not the history of its implementation or validation.
+- Keep bug investigations in their GitHub issues rather than creating parallel research documents.
+- Do not persist routine test/build reports or session summaries in documentation.
+- Do not turn untested ideas into detailed research documents. Record concise open questions until evidence is available.
+- When updating documentation, consolidate or replace obsolete information instead of accumulating successive descriptions.
