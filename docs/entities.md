@@ -14,10 +14,14 @@ Existing HA registry choices take precedence over firmware defaults; explicit
 `disabled_by_default` overrides are supported. Optional schema entities not
 supplied by a package are identified in the descriptions below.
 
-**P21** means refreshed on a valid active report 21, unavailable on page change, trust/USB loss or
-age >60 s. **P21-C** adds bounded display retention for controls during the healthy
-periodic energy cycle only: at most 60 s for both the cycle and source observation,
-ending on fault or unexpected navigation. Retention does not authorize USB writes.
+**P21** means refreshed on a valid active report 21. During a healthy normal
+energy acquisition initiated by the gateway, P21 values can remain displayed as
+held observations for at most 60 s of the cycle and while their original source
+report is at most 60 s old. Trust/USB loss, unexpected navigation, technical
+acquisition or expiry ends this exception; ordinary page changes invalidate live
+P21 values. The clock stays at its last observed value. Retention does not renew
+source timestamps, confirm settings or authorize USB writes. **P21-C** uses this
+same display base for controls, with valid optimistic intentions taking precedence.
 **P24** means live report 24 only, immediately NaN on leaving the page,
 explicit monitoring exit, communication/freshness loss (>60 s). **Retained** means
 last received valid value remains in RAM between reports and PAC disconnection,
@@ -151,7 +155,7 @@ U16LE is a neutral unsigned view, not proof of a physical field boundary or
 signedness. Values 0, 65535 and probe-marker bit patterns are preserved unchanged;
 no temperature scaling or sentinel filtering applies to these sensors.
 
-P21 follows ordinary live-sensor availability, including during energy acquisition.
+P21 raw candidates share the bounded energy-display retention defined above.
 P24 follows technical-report availability and is invalidated on report exit,
 staleness, transport interruption or return to normal monitoring. Retained raw
 values from P20/P22 stay in RAM until a new observation or restart; they are not

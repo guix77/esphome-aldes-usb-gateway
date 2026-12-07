@@ -35,7 +35,10 @@ are valid in the 30 November capture.
 For **only the final `0x26` block**, the component interprets the first three
 words as DHW, cooling and heating cumulative kWh, and the next three as
 corresponding PAC cost estimates in thousandths of a euro. On the reference AIR,
-cooling/heating and totals were compared with the IHM; DHW remains unqualified.
+cooling/heating and totals were compared with the IHM. AquaAIR DHW evidence is
+scoped in the [field record](../../validation/validation.md#aquaair-overnight-capture--67-december-2026):
+reported IHM agreement plus sample counter/cost increments around a recharge.
+This does not establish detailed periods or separate auxiliary consumption.
 The values are PAC estimates and tariff changes may recalculate costs; they are
 not independently validated historical invoices.
 

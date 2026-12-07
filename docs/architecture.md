@@ -263,9 +263,10 @@ delayed reversion.
 Live zone, mode, clock and technical readings depend on the appropriate current
 report, freshness and trusted USB session. For `0x21` and `0x24`, freshness is
 60 seconds; technical values also become unavailable on exit. During a healthy
-periodic energy cycle only, climates and Air/DHW mode selects retain the last real
-`0x21` observations as the display base so HA automations can continue issuing
-settings. Valid optimistic intentions take precedence over this base. This ends when the
+gateway-initiated normal energy cycle only, climates, Air/DHW mode selects and
+all P21 telemetry retain the last real `0x21` observations as the display base.
+This includes separate PAC zone temperatures, DHW gauge, applied setback, all
+raw Unknown views and the PAC clock (held, not extrapolated). Valid optimistic intentions take precedence over this base. This ends when the
 source `0x21` exceeds 60 seconds, the excursion reaches 60 seconds, communication
 becomes untrusted, or the controller leaves the normal energy path. Invalidations
 are published when retention ends, including USB loss. The captured reference
@@ -276,8 +277,12 @@ return, and the owner validated retained control usability. Retention expiration
 and USB-loss cancellation in this mechanism remain hardware-unqualified.
 PAC temperatures inside climates are held observations during retention; an
 explicitly configured external temperature source continues to update independently.
-Separate PAC measurement sensors, the device clock and technical readings do not
-gain retention. Retained control displays never enable writes outside fresh `0x21`.
+Technical readings do not gain retention. Publication uses the existing guarded
+energy-display predicate; it does not change `Session::available`, write readiness,
+confirmation, observation sequence/age, remembered targets or vacation drafts.
+No ACK pacing/deadline is changed. Retained displays never enable writes outside
+fresh `0x21`. The [AquaAIR overnight sample](../research/validation/validation.md#aquaair-overnight-capture--67-december-2026)
+provides the sensor-gap evidence; it predates the telemetry-retention extension.
 Energy, costs,
 vacation dates and selected configuration observations retain their last valid
 value across page changes and connection loss while the gateway runs. They are

@@ -288,6 +288,12 @@ The later [AIR restoration run](../../validation/validation.md#air-k1-restoratio
 qualifies the nominal delayed-restoration path on AIR only; AquaAIR and the
 warning-on-reversion path remain unqualified.
 
+The [AquaAIR overnight sample](../../validation/validation.md#aquaair-overnight-capture--67-december-2026)
+adds two normal energy cycles with delayed USB delivery on opposite legs of the
+same route. Interrupted P21 or P26 prefixes precede valid destination frames;
+they are not themselves valid measurements. The owner-reported hourly counts
+and timing distributions are distinguished from the two sample cycles there.
+
 ## Interrupted and hybrid frames
 
 **Recognized interruption:** captured energy navigation contains an incomplete

@@ -121,13 +121,16 @@ predecessor is confirmed. This display does not confirm PAC application. Expiry,
 cancellation or failure restores another valid request, or the real observation;
 normal availability rules then resume. Optimistic values are never saved.
 
-During the normal periodic energy cycle, climates and global mode selects keep
-their last observed state briefly so automations can continue issuing settings.
-The displayed PAC temperatures are held observations until report `0x21` returns;
-separate PAC temperature sensors still follow their normal availability rules.
-The controls become unavailable if the last `0x21` becomes older than 60 seconds,
-the cycle takes 60 seconds, USB fails, or unexpected navigation occurs. Settings
-are sent only after fresh normal observations authorize them.
+During a healthy normal energy acquisition initiated by the gateway, climates,
+global mode selects and all report `0x21` sensors keep their last observed values
+briefly. This includes PAC zone-temperature sensors, DHW level, active heating
+setback, Unknowns and the device clock. They are held readings; the displayed
+clock does not advance. External temperature sources continue independently.
+Retention ends if the last `0x21` becomes older than 60 seconds, the cycle takes
+60 seconds, communication fails, or unexpected navigation occurs. It does not
+apply to technical acquisitions or unsolicited energy reports. Settings are sent
+only after fresh normal observations authorize them. Vacation readings retain
+their existing separate lifetime rules.
 
 Waiting is not an execution guarantee. Invalid settings are refused, and waiting
 requests can expire or be cancelled when the connection or data becomes unsafe,

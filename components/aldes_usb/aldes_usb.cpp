@@ -644,7 +644,7 @@ void AldesUSB::observe_raw_sensors_(const Frame &frame) {
   for(auto &raw : raw_sensors_) {
     if(!raw.sensor || raw.page!=frame.opcode()) continue;
     raw.value=raw.width==1 ? frame.bytes[raw.offset] : le16(frame.bytes.data()+raw.offset);
-    // P21 follows ordinary live-sensor availability, not retained controls.
+    // P21 publication uses the bounded energy-display policy in publish_().
     if(raw.page!=0x21) publish_changed(raw.sensor,float(raw.value));
   }
 }
@@ -1251,6 +1251,9 @@ void AldesUSB::publish_(uint32_t now) {
   const Report21 *r = available ? &session_.report : nullptr;
   published_retained_controls_ = retain_energy_controls_(now);
   const Report21 *controls = (available || published_retained_controls_) ? &session_.report : nullptr;
+  // Display-only snapshot for all P21 telemetry; never renew report_at or use
+  // retained values for admission, confirmation, remembered targets or drafts.
+  const Report21 *telemetry = controls;
   // Projection only. Never feed this report to admission, confirmation or memory.
   const uint8_t refresh = control_display_.refresh;
   control_display_.refresh = 0; // Preserve changes made by publication callbacks.
@@ -1286,7 +1289,7 @@ void AldesUSB::publish_(uint32_t now) {
     if (z.climate != nullptr) z.climate->observed((fields & uint8_t((1U << i) | (1U << 6))) ? &display : controls, temperature);
     if (publication != control_display_.publication) return;
     if (z.report_temperature != nullptr) {
-      if (r != nullptr && r->candidate_valid[i]) publish_changed(z.report_temperature, r->candidates[i] / 100.0f);
+      if (telemetry != nullptr && telemetry->candidate_valid[i]) publish_changed(z.report_temperature, telemetry->candidates[i] / 100.0f);
       else z.report_temperature->invalidate();
     }
     if (publication != control_display_.publication) return;
@@ -1298,31 +1301,31 @@ void AldesUSB::publish_(uint32_t now) {
   if (ecs_ != nullptr) { if (ecs_report != nullptr && ecs_report->ecs <= 2) ecs_->observed(size_t(ecs_report->ecs)); else ecs_->invalidate(); }
   if (publication != control_display_.publication) return;
   if (ecs_level_ != nullptr) {
-    if (r != nullptr && r->ecs_level <= 100) publish_changed(ecs_level_, float(r->ecs_level));
+    if (telemetry != nullptr && telemetry->ecs_level <= 100) publish_changed(ecs_level_, float(telemetry->ecs_level));
     else ecs_level_->invalidate();
   }
   for (size_t i = 0; i < unknown_words_.size(); i++) {
     if (unknown_words_[i] == nullptr) continue;
-    if (r != nullptr) publish_changed(unknown_words_[i], float(r->unknown_words[i]));
+    if (telemetry != nullptr) publish_changed(unknown_words_[i], float(telemetry->unknown_words[i]));
     else unknown_words_[i]->invalidate();
   }
   for(auto &raw : raw_sensors_) if(raw.sensor && raw.page==0x21) {
-    if(r) publish_changed(raw.sensor,float(raw.value));
+    if(telemetry) publish_changed(raw.sensor,float(raw.value));
     else raw.sensor->invalidate();
   }
   if (heating_setback_ != nullptr) {
-    if (r != nullptr) publish_changed(heating_setback_, r->heating_setback / 100.0f);
+    if (telemetry != nullptr) publish_changed(heating_setback_, telemetry->heating_setback / 100.0f);
     else heating_setback_->invalidate();
   }
   if (unknown_83_ != nullptr) {
-    if (r != nullptr) publish_changed(unknown_83_, float(r->unknown_83));
+    if (telemetry != nullptr) publish_changed(unknown_83_, float(telemetry->unknown_83));
     else unknown_83_->invalidate();
   }
   if (unknown_86_ != nullptr) {
-    if (r != nullptr) publish_changed(unknown_86_, float(r->unknown_86));
+    if (telemetry != nullptr) publish_changed(unknown_86_, float(telemetry->unknown_86));
     else unknown_86_->invalidate();
   }
-  publish_timestamp_(pac_clock_, r != nullptr ? r->clock : 0);
+  publish_timestamp_(pac_clock_, telemetry != nullptr ? telemetry->clock : 0);
   if(r) {publish_timestamp_(vacation_departure_,r->departure);publish_timestamp_(vacation_return_,r->return_date);}
   if(r) {if(vacation_departure_draft_) vacation_departure_draft_->observed(r->departure);if(vacation_return_draft_) vacation_return_draft_->observed(r->return_date);}
   // The last real value is published once on termination, then normal freshness

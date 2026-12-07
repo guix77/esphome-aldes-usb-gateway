@@ -197,7 +197,9 @@ They have neutral names containing the report and offsets, no physical units and
 no statistical interpretation. Compare their raw values with complete timestamped
 frames, model/versions and independent IHM readings. For a proposed signed or
 scaled interpretation, retain the original raw value; do not infer state from a
-single zero or coincidental equality. Configuring them does not request reports.
+single zero or coincidental equality. P21 Unknowns share the existing bounded
+energy-display policy: unchanged held values during a healthy normal cycle are
+not new samples or renewed source freshness. Configuring them does not request reports.
 
 The package also provides individual diagnostic primitives:
 

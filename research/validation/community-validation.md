@@ -77,12 +77,12 @@ Treat successful report navigation separately from lasting K1 restoration. Exten
 the observations through both the pre-restoration hold and the 60-second passive
 watch; compare later K1 readings with the thermostat and IHM override icon. See
 the field record for the known limitation and issue #6 for its investigation.
-Report which entities become unavailable during hourly energy acquisitions:
-ordinary `0x21` sensors follow report availability, whereas climates and Air/DHW
-mode controls have bounded retention. Capture complete RX/TX and compare both
-groups before treating a sensor gap as a retained-control regression. For unknown
-fields, distinguish water draw from an independently observed production/routing
-transition; the latest field account supplies no recharge-transition result yet.
+Validate the shared bounded display retention for P21 sensors and controls during
+normal gateway-initiated energy cycles, including Unknowns and the held clock.
+Capture source age, cycle duration, complete RX/TX and HA availability; check expiry
+and fault cancellation separately. The [overnight evidence](validation.md#aquaair-overnight-capture--67-december-2026)
+records the older sensor gaps and unchanged 83/86 during a reported recharge;
+independent valve-state comparisons are still needed to identify these bytes.
 
 | Current evidence | Observation to compare | Useful evidence |
 |---|---|---|
@@ -201,7 +201,7 @@ sequences actually received. Fundamental work on neutral navigation belongs in
 | Current evidence | Observation to compare | Useful evidence |
 |---|---|---|
 | **T.One systems able to observe `0x24`.** Two real K1 setpoint changes via USB returned to `0x21` on the reference AIR; a spontaneous return also occurred after about 13 min 40 s. ACKs and USB resets were not reliable. | Find a reproducible, non-intrusive return that does not change thermal settings. The setpoint change is an experimental workaround, not an official navigation command. Review [previous trials](../topics/report-transitions/README.md#observations-de-navigation-sur-la-tone-air) before designing a new one. | Continuous timestamped TX/RX including the starting page, delivery and every valid/rejected/interrupted frame, independently observed settings, duration and outcome. A negative result needs a defined observation window. |
-| **Multiple T.One installations.** Automatic `0x21 → 0x26 → 0x21` energy cycles were validated locally; guarded AIR K1 return has owner-reported confirmation, while a neutral deterministic `0x24` exit remains unknown. | Compare documented, already validated secondary-report sequences across versions, always following reports actually received. Record starting and final state, without assuming the next page. | Full timeline and raw TX/RX, initial/final report and settings, equipment/version, timeouts, interruptions and any recovery. Distinguish submission, USB delivery and readback. |
+| **Multiple T.One installations.** Automatic `0x21 → 0x26 → 0x21` energy cycles have local AIR evidence and AquaAIR overnight evidence (see field record); guarded AIR K1 return has owner-reported confirmation, while a neutral deterministic `0x24` exit remains unknown. | Compare documented, already validated secondary-report sequences across versions, always following reports actually received. Record starting and final state, without assuming the next page. | Full timeline and raw TX/RX, initial/final report and settings, equipment/version, timeouts, interruptions and any recovery. Distinguish submission, USB delivery and readback. |
 
 ## T.Flow Hygro+ and Nano
 

@@ -1268,7 +1268,7 @@ static void test_unknown_86() {
   ObservedSensor raw;Fixture f;f.gateway.set_unknown_86(&raw);stable(f.gateway);
   f.gateway.set_energy_poll_interval(3600000);time_at(41100);f.gateway.loop();complete_poll_tx(f,44000);
   Frame energy{};energy.size=sizeof(capture_26);std::copy(capture_26,capture_26+energy.size,energy.bytes.begin());
-  receive(f.gateway,energy,44500);assert(f.climate.has_state() && !raw.has_state()); // Ordinary P21 availability.
+  receive(f.gateway,energy,44500);assert(f.climate.has_state() && raw.has_state()); // Bounded energy-display retention.
  }
 }
 static void test_unknown_words() {
@@ -1309,12 +1309,12 @@ static void test_heating_setback() {
   else {auto bad=frame();bad.bytes[89]^=1;receive(f.gateway,bad,41200);}
   assert(!setback.has_state());
  }
- // A healthy energy cycle retains controls, never this P21 measurement.
+ // A healthy energy cycle also retains this real P21 measurement.
  clean(); {
   ObservedSensor setback;Fixture f;f.gateway.set_heating_setback(&setback);stable(f.gateway);
   f.gateway.set_energy_poll_interval(3600000);time_at(41100);f.gateway.loop();complete_poll_tx(f,44000);
   Frame energy{};energy.size=sizeof(capture_26);std::copy(capture_26,capture_26+energy.size,energy.bytes.begin());
-  receive(f.gateway,energy,44500);assert(f.climate.has_state() && !setback.has_state());
+  receive(f.gateway,energy,44500);assert(f.climate.has_state() && setback.has_state());
  }
 }
 static void test_new_diagnostic_sensors() {
@@ -1717,6 +1717,69 @@ static void test_explicit_zone_reactivation() {
  }
  clean();{Fixture f;assert(f.climate.remembered()==0 && !fake_deferred && !f.gateway.waiting_count());}
 }
+static void test_energy_all_p21_retention() {
+ for(bool aqua:{false,true}) for(unsigned ending=0;ending<6;ending++) {
+  clean();ObservedSensor gauge,setback,routing,counter,legacy,raw_byte,raw_word,raw_tail;
+  ObservedTextSensor clock;esphome::time::RealTimeClock source;Fixture f;
+  f.gateway.set_model_aqua(aqua);f.gateway.set_ecs_level(&gauge);f.gateway.set_heating_setback(&setback);
+  f.gateway.set_unknown_83(&routing);f.gateway.set_unknown_86(&counter);f.gateway.set_unknown_word(0,&legacy);
+  f.gateway.set_raw_sensor(0,0x21,74,1,&raw_byte);f.gateway.set_raw_sensor(1,0x21,84,2,&raw_word);
+  f.gateway.set_raw_sensor(2,0x21,87,1,&raw_tail);f.gateway.set_time_source(&source);f.gateway.set_pac_clock(&clock);
+  auto state=frame();state.bytes[53]=2;state.bytes[54]=8; // 20.5 C
+  state.bytes[25]=0xFF;state.bytes[26]=0xFF;state.bytes[73]=24;state.bytes[74]=255;
+  state.bytes[75]=200;state.bytes[83]=2;state.bytes[84]=0x60;state.bytes[85]=0xF0;state.bytes[86]=10;
+  const auto when=fat(2026,12,7,1,1,0);for(unsigned i=0;i<4;i++)state.bytes[77+i]=when>>(8*i);
+  seal(state.bytes.data(),state.size);
+  receive(f.gateway,state,100);receive(f.gateway,state,20100);receive(f.gateway,state,40100);
+  assert(clock.has_state() && f.candidate.state==20.5f);
+  const auto clock_value=clock.state;const auto source_at=f.gateway.session().report_at;
+  const auto byte_publications=raw_byte.publications;
+  f.gateway.set_energy_poll_interval(3600000);time_at(41100);f.gateway.loop();
+  complete_poll_tx(f,44000);receive(f.gateway,energy_report(),44500);
+  assert(!f.gateway.session().available(44500) && !f.gateway.session().write_ready(44500));
+  assert(f.gateway.session().report_at==source_at && f.gateway.session().age(44500)==4400);
+  assert(f.candidate.has_state() && f.candidate.state==20.5f && gauge.state==24 && setback.state==2);
+  assert(routing.has_state() && routing.state==2 && counter.state==10 && legacy.state==65535);
+  assert(raw_byte.has_state() && raw_byte.state==255 && raw_word.state==61536 && raw_tail.state==0);
+  assert(clock.has_state() && clock.state==clock_value && raw_byte.publications==byte_publications);
+  f.gateway.request_setpoint(0,23);assert(!fake_deferred && in_count()==1 && f.gateway.waiting(0));
+  if(ending==0) { // Fresh P21 updates telemetry and only then permits dispatch.
+   time_at(46100);f.gateway.loop();complete_poll_tx(f,47000);
+   state.bytes[53]=0x34;state.bytes[54]=8;state.bytes[73]=50;state.bytes[86]=11;state.bytes[74]=7;
+   seal(state.bytes.data(),state.size);receive(f.gateway,state,48000);
+   assert(f.candidate.state==21 && gauge.state==50 && counter.state==11 && raw_byte.state==7);
+   assert(fake_deferred && f.gateway.session().report_at==48000);continue;
+  }
+  if(ending==1) { // Source expiry is not renewed by repeated P26 reports.
+   time_at(46100);f.gateway.loop();complete_poll_tx(f,47000);
+   receive(f.gateway,energy_report(),65000);receive(f.gateway,energy_report(),85000);
+   time_at(100101);f.gateway.loop();
+  } else if(ending==2) {fake_suspended=true;time_at(45000);f.gateway.loop();}
+  else if(ending==3)receive(f.gateway,report24(),45000);
+  else if(ending==4) {auto bad=frame();bad.bytes[89]^=1;receive(f.gateway,bad,45000);}
+  else if(ending==5) {driver->reset(0);open_interfaces();time_at(45000);f.gateway.loop();}
+  assert(!f.candidate.has_state() && !gauge.has_state() && !setback.has_state());
+  assert(!routing.has_state() && !counter.has_state() && !legacy.has_state());
+  assert(!raw_byte.has_state() && !raw_word.has_state() && !raw_tail.has_state() && !clock.has_state());
+  assert(!f.gateway.session().write_ready(uint32_t(fake_time/1000)));
+ }
+ // Independent cycle deadline: P21 arrives while entry USB delivery is still
+ // pending, refreshing source age without ending the active acquisition.
+ clean();{ObservedSensor raw;Fixture f;f.gateway.set_unknown_86(&raw);stable(f.gateway);
+  f.gateway.set_energy_poll_interval(3600000);time_at(41100);f.gateway.loop();
+  receive(f.gateway,frame(),60000);complete_poll_tx(f,80000);receive(f.gateway,energy_report(),80100);
+  assert(raw.has_state() && f.gateway.acquisition());
+  time_at(101099);f.gateway.loop();assert(raw.has_state());
+  time_at(101100);f.gateway.loop();
+  assert(!raw.has_state() && !f.candidate.has_state() && f.gateway.session().age(101100)==41100);
+ }
+ // An unsolicited energy report or a manual technical acquisition cannot retain P21.
+ for(bool manual:{false,true}) {
+  clean();ObservedSensor raw;Fixture f;f.gateway.set_unknown_86(&raw);stable(f.gateway);
+  if(manual) {assert(f.gateway.request_acquisition(0x20));complete_poll_tx(f,40200);}
+  receive(f.gateway,energy_report(),41000);assert(!raw.has_state() && !f.candidate.has_state());
+ }
+}
 static void test_energy_control_retention_and_settings() {
  clean(); {
   std::array<TestZoneClimate,5> extra;
@@ -1735,7 +1798,7 @@ static void test_energy_control_retention_and_settings() {
   assert(f.gateway.waiting_count()==9 && air.index()==5 && water.index()==2);
   complete_poll_tx(f,44300);receive(f.gateway,energy_report(),44400);
   assert(f.climate.has_state() && f.climate.target_temperature==25 && f.climate.current_temperature==20.5f);
-  assert(!f.candidate.has_state() && air.has_state() && water.has_state()); // telemetry is not fabricated
+  assert(f.candidate.has_state() && f.candidate.state==20.5f && air.has_state() && water.has_state()); // Held real telemetry, separate from optimistic targets.
   for(const auto &climate:extra)assert(climate.has_state() && climate.target_temperature==23);
   assert(f.gateway.session().active_page==0x26 && in_count()==1 && !fake_deferred);
   time_at(46100);f.gateway.loop();complete_poll_tx(f,64300);receive(f.gateway,state,64400);
@@ -1905,7 +1968,7 @@ int main(){
  uint8_t n;driver=usbd_app_driver_get_cb(&n);
  test_queue_hardware_replay();
  test_explicit_zone_reactivation();
- test_energy_control_retention_and_settings();test_energy_vacation_programming();
+ test_energy_all_p21_retention();test_energy_control_retention_and_settings();test_energy_vacation_programming();
  std::cout<<"PASS energy controls: nine settings, retained display, conflicts, Off/restore and vacation dates"<<std::endl;
  test_waiting_display_precedence();
  test_waiting_targets();std::cout<<"PASS waiting targets: rapid changes, six zones, pending RX"<<std::endl;

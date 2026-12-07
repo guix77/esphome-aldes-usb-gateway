@@ -15,9 +15,9 @@ Open work only. Evidence and procedures belong in the linked records and guides.
 - Find deterministic sequences to request T.One reports and return to `0x21`
   without changing PAC settings, including a neutral return from `0x24`. See
   [report transitions](research/topics/report-transitions/README.md).
-- Obtain a complete AquaAIR hourly energy-cycle RX/TX capture and identify which
-  HA entities become unavailable; compare ordinary sensor availability with
-  bounded control retention. See the [AquaAIR field record](research/validation/validation.md#aquaair-field-feedback--6-december-2026).
+- Hardware-validate bounded energy-display retention for all P21 telemetry on
+  AIR/AquaAIR, including Unknowns, frozen clock, source/cycle expiry and fault
+  cancellation; see the [overnight evidence](research/validation/validation.md#aquaair-overnight-capture--67-december-2026).
 
 ### Unknown fields and proprietary protocols
 
@@ -28,7 +28,8 @@ Open work only. Evidence and procedures belong in the linked records and guides.
   comparing an owner-intended setting change with new report data; see the
   [existing analysis](research/reports/0x21.md#heating-setback-at-7576).
 - Identify `0x21` fields `unknown_21_83` and `unknown_21_86` through natural variations,
-  including independently observed AquaAIR recharge/heating-to-DHW transitions.
+  using independent routing/operating-state readings alongside complete frames;
+  do not infer direct Air/ECS routing from either byte.
   See the [field analysis](research/reports/0x21.md#entities-and-remaining-hypotheses)
   and [AquaAIR procedure](research/validation/community-validation.md#tone-aquaair).
 - Decode unknown fields through independent observations. See the

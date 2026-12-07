@@ -1214,6 +1214,32 @@ changed the target. No supplied hardware result validates the subsequent
 that the unused off-peak tariff is retained in PAC memory is also a hypothesis;
 its display does not establish billing behavior on a single-tariff installation.
 
+### AquaAIR overnight capture — 6–7 December 2026
+
+Source: [Edtech's overnight report in issue #6](https://github.com/guix77/esphome-aldes-usb-gateway/issues/6#issuecomment-7476395841)
+and supplied `aldes-aquaair-night-sample.log`, selected original lines from
+`aldes-nuit-v0.3.3.log.gz`. The sample contains 16 independently reconstructed,
+length/framing/checksum-valid frames: 12 P21, one P22 and three P26. The supplied
+whole-file summary reports 4,105 P21 frames, 24 energy requests/returns and 96
+P21 frames in 01:23–01:54 UTC; those totals were not independently recomputed
+from the sample. The source includes v0.3.2 before reflash, notably the byte-86
+transition. Times below are UTC; omitted excerpts are not continuous observation.
+
+| Useful evidence | Observation and limit |
+|---|---|
+| P21 83/86 | Byte 86 changes 9 → 10 between 12:22:50 and 12:23:10 on 6 December, with unchanged targets/modes/gauge in the bracketing frames. Byte 83 remains 2. During the reported recharge, the sample retains (83,86) = (2,10); the whole-file summary reports this pair in all 96 interval frames. This contradicts straightforward use of these bytes as live Air/ECS routing labels on this installation, without establishing their actual meanings or the cause of the increment. |
+| P22 39–40 | The 13:11:10 frame contains `C8 00` = 200, consistent with the previously reported configured Eco setback of 2.0 °C under /100. No configured-setback change was captured, so this remains a candidate. |
+| ECS gauge | Sample sequence: 24 before recharge, then 25 at 01:24:09, 50 at 01:35:49, 25 at 01:38:49, 50 at 01:41:29, 75 at 01:43:49 and 100 at 01:53:49. The gauge is neither restricted to exact multiples of 25 nor monotonic during this recharge; no volume calibration or physical cause of the decrease is inferred. |
+| Cumulative energy | P26 at 01:01, 02:01 and 03:01 gives ECS 870 → 871 → 872 kWh and cost 130.500 → 130.650 → 130.800 EUR; cooling/heating stay 462/2553 kWh. This supports the implemented ECS counter/cost association and 0.150 EUR per added kWh in this interval, not a universal billing formula or historical block dates. |
+| Normal energy cycles | Sample A: ACK25 entry about 4 ms, ACK26 submission about 5 s later, USB delivery 14,919 ms later. Sample B: ACK25 delivery 19,842 ms, ACK26 delivery about 5 ms. Both return to valid P21 about 20 s after the initial request; interrupted prefixes precede valid frames. The owner reports 16 A / 8 B cycles. Timing supports host-polling dependence but does not establish that changing ACK pacing would improve it. |
+| Other fields and scheduling | All sample P21 bytes 33–52 are zero; the supplied summary reports this for all 4,105 frames. The owner reports hourly acquisition phase changing after reflash and subsequent roughly 20-second shifts. This is consistent with the controller's elapsed-time/readiness scheduling, not a PAC wall-clock appointment. |
+
+The report identifies temporary HA unavailability of P21 measurement sensors
+and Unknowns while climates/mode controls already had bounded display retention.
+The extension of that same retention to P21 telemetry is a software change;
+this older capture does not hardware-validate the extension or the new Unknown
+entities. AquaAIR delayed K1 restoration remains separately unvalidated.
+
 ## AIR K1 restoration — 7 December 2026
 
 Local hardware run on the three-zone T.One AIR, ESPHome 2026.11.0, project
