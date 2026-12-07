@@ -234,14 +234,28 @@ ordinary observations. Before submission, the controller requires an active
 whole-degree K1 target, room for a 1 °C variation within effective limits, fresh
 `0x24` K1 evidence, a suitable global mode, transport and persistence, and commits
 the original and temporary targets to a journal. It rechecks evidence after the
-commit. Restoration is conditional on fresh observations still matching the
-temporary target and mode; a different observed target is preserved. An uncertain
+commit. Before restoration, fresh `0x21` observations must show the temporary
+target and original mode over at least 60 seconds. Stale data, a report or mode
+change, or a receive/USB fault resets this observation window; a reboot starts
+a new window. This experimental delay allows time for propagation but has not
+been shown to prevent delayed setpoint reversion on hardware. Restoration is
+conditional on fresh observations still matching the temporary target and mode;
+a different observed target is preserved. An uncertain
 already-submitted restoration is not blindly replayed, including after reboot.
 The protocol has no conditional write, so an external change during transmission
 or to the exact temporary value cannot always be distinguished. The temporary
 variation is 1 °C on both models. AquaAIR acquisitions and the 1 °C return remain
 experimental. A pending legacy journal can restore a whole-degree original target;
 a fractional original requires manual attention.
+
+After the restoration command is confirmed, an independent, RAM-only watch checks
+valid `0x21` K1 readings for the next 60 seconds. A return to the temporary target
+produces a warning in the logs and **Last message**, without rewriting K1 or
+changing the command's confirmed result. The watch neither blocks controls nor
+extends its deadline when reports are unavailable. A new gateway K1 write
+supersedes it; a reboot discards it. It reports an observed value, not its cause,
+and cannot distinguish a physical user change to the temporary target from a
+delayed reversion.
 
 ## Availability and persistence
 

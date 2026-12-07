@@ -47,8 +47,10 @@ Open work only. Evidence and procedures belong in the linked records and guides.
 
 ## User command reliability
 
-- Obtain raw DEBUG RX/TX logs for [AquaAIR issue #6](https://github.com/guix77/esphome-aldes-usb-gateway/issues/6)
-  before changing confirmation logic.
+- Identify the cause of delayed K1 reversion and validate a safe mitigation in
+  [AquaAIR issue #6](https://github.com/guix77/esphome-aldes-usb-gateway/issues/6).
+  Hardware-test the 60-second pre-restoration hold and passive post-restoration
+  watch against subsequent PAC readbacks, thermostat and IHM override state.
 
 Hardware-validate the following cases across the remaining T.One equipment and
 modes listed under [Hardware validation](#hardware-validation):
@@ -70,7 +72,8 @@ for equipment-specific procedures and reporting.
 
 - Extend hardware coverage using the [community validation guide](research/validation/community-validation.md#shared-tone-observations),
   including vacation programming and queued DHW/vacation actions.
-- Validate developer acquisitions and the 1 °C K1 return on both models; see the
+- Validate remaining developer acquisitions on both models and extend `0x24`
+  coverage across operating conditions and installations; see the
   [AquaAIR procedure](research/validation/community-validation.md#tone-aquaair).
 - Identify USB fields for unexposed AquaAIR DHW settings: temperature setpoint,
   household composition, anti-legionella, all-electric mode and anode maintenance/reset.

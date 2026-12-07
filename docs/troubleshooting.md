@@ -148,7 +148,7 @@ Read **Last message** first. A request can be refused because current PAC data i
 not ready, another operation is in progress, the requested temperature or mode is
 not allowed, or storage or connectivity needs attention. Check the reported cause
 and wait for current data before trying again. For a zone, choose the correct
-**Global air mode**, use a valid half-degree target and change mode and target
+**Global air mode**, use a valid whole-degree target and change mode and target
 separately. An individually stopped zone must be reactivated before its target
 can be changed.
 
@@ -160,7 +160,11 @@ See [command feedback](usage.md#check-the-result-of-a-command) for the status
 meanings.
 
 If a technical acquisition or K1 restoration is unresolved, check K1 on the
-physical thermostat or PAC interface. Do not erase the gateway or interrupt it for
+physical thermostat or PAC interface. A confirmed restoration can still be
+followed by a return to the temporary target; see the
+[passive restoration watch](usage.md#technical-readings-and-actions).
+If that warning appears, check and correct the physical thermostat's target;
+the gateway does not automatically rewrite it. Do not erase the gateway or interrupt it for
 an unrelated test while the operation is unresolved. The Web firmware updater does
 not check for a command or acquisition in progress; wait until operations are
 complete before starting an update.

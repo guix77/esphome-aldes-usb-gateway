@@ -366,6 +366,7 @@ bool AldesUSB::return_target_(uint16_t current,uint16_t &target,const char **rea
   return refused("no 1 degree K1 variation fits the effective temperature limits");
 }
 void AldesUSB::finish_acquisition_(uint32_t now,bool suspended) {
+  return_stable_valid_=false;
   acquisition_phase_=ACQ_IDLE; acquisition_finished_=now;acquisition_finished_valid_=true;
   acquisition_suspended_=suspended; technical24_seen_=false;
   // Recovery/manual hold is released by the ordinary fresh-21 stabilization path.
@@ -417,6 +418,8 @@ bool AldesUSB::submit_return_(uint16_t value,bool restore,uint32_t now) {
   }
   if(!usb::submit(command.frame.bytes.data(),command.frame.size)) {session_.delivered(false,now);return refused("USB submission refused");}
   acquisition_phase_=restore?RESTORE_PENDING:NUDGE_PENDING;
+  return_stable_valid_=false;
+  return_watch_active_=false;
   ESP_LOGW(TAG,"Automatic return K1=%u, restoring=%u; awaiting delivery and report 0x21",unsigned(value),restore);
   return true;
 }
@@ -429,6 +432,7 @@ void AldesUSB::service_acquisition_(uint32_t now) {
   if(acquisition_phase_>=NUDGE_PENDING) {
     if(session_.pending()) return;
     if(!idle || !session_.available(now)) {
+      return_stable_valid_=false;
       if(now-acquisition_started_>300000) {acquisition_suspended_=true;user_message("K1 restoration unresolved. Waiting for fresh report 0x21; check K1.");}
       return;
     }
@@ -445,8 +449,16 @@ void AldesUSB::service_acquisition_(uint32_t now) {
       user_message("K1 restoration not confirmed. Check K1; no automatic replay.");return;
     }
     if(session_.report.air!=return_journal_.mode) {
+      return_stable_valid_=false;
       acquisition_suspended_=true;user_message("K1 restoration needs attention: mode changed.");return;
     }
+    // Experimental pacing: let the temporary target propagate before restoring.
+    // Require matching fresh observations spanning 60 s, including after reboot.
+    if(!return_stable_valid_) {
+      return_stable_since_=session_.report_at;return_stable_valid_=true;
+      user_message("Temporary K1 confirmed. Waiting for 60 seconds of stability before restoration.");
+    }
+    if(session_.report_at-return_stable_since_<60000U) return;
     // After a nudge timeout or reboot, fresh observations are required before restoration.
     if(!session_.write_ready(now)) return;
     if(!submit_return_(return_journal_.original,true,now) && !return_deferred_) {acquisition_suspended_=true;user_message(std::string("Restoration refused: ")+return_failure_);}
@@ -558,7 +570,7 @@ void AldesUSB::setup() {
 void AldesUSB::on_shutdown() {
   cancel_pending_settings_("Cancelled. Gateway is shutting down.");
   invalidate_technical_();
-  shutting_down_ = true; session_.transport_fault(); last_valid_=false; usb::stop();
+  shutting_down_ = true; return_stable_valid_=false; session_.transport_fault(); last_valid_=false; usb::stop();
   if (control_display_.active || control_display_.refresh || published_retained_controls_) publish_(now_ms());
 }
 void AldesUSB::dump_config() {
@@ -669,6 +681,9 @@ void AldesUSB::on_frame_(const Frame &frame) {
   }
   const auto before_status=session_.status;
   const auto before_sequence = session_.report_sequence;
+  if(return_stable_valid_ && (!session_.available(frame_at_) || frame.opcode()!=0x21 || !last_valid_ ||
+      checked.setpoints[0]!=return_journal_.temporary || checked.air!=return_journal_.mode))
+    return_stable_valid_=false;
   session_.observe(frame, frame_at_);
   if (session_.report_sequence != before_sequence) observe_pending_settings_();
   if (frame.opcode() == 0x21 && !last_valid_) {
@@ -679,6 +694,15 @@ void AldesUSB::on_frame_(const Frame &frame) {
     else if (startup_message_ && session_.write_ready(frame_at_)) user_message("Connected. Ready.");
   }
   update_transaction_message_(before_status);
+  if(before_status!=session_.status && session_.status==CommandStatus::CONFIRMED &&
+      acquisition_phase_==RESTORE_PENDING && return_journal_.phase==2 &&
+      session_.command().kind==CommandKind::SETPOINT && session_.command().zone==0 &&
+      session_.command().value==return_journal_.original) {
+    // Independent RAM-only observation; the transaction remains confirmed and
+    // journal reconciliation can finish normally. This never schedules a write.
+    return_watch_started_=frame_at_;return_watch_temporary_=return_journal_.temporary;
+    return_watch_active_=true;
+  }
   if (session_.report_sequence != before_sequence) {
     control_display_.observe(session_.report);
     if (session_.report.air <= 8) for (size_t i=0;i<zones_.size();i++) {
@@ -689,6 +713,15 @@ void AldesUSB::on_frame_(const Frame &frame) {
   }
 
   if(before_status!=session_.status && session_.status==protocol::CommandStatus::CONFIRMED) ESP_LOGI(TAG,"Settings confirmed by new matching report 0x21 (USB completion alone was not sufficient)");
+
+  if(return_watch_active_) {
+    if(frame_at_-return_watch_started_>60000U) return_watch_active_=false;
+    else if(session_.report_sequence!=before_sequence && session_.report.setpoints[0]==return_watch_temporary_) {
+      return_watch_active_=false;
+      ESP_LOGW(TAG,"K1 reverted to temporary setpoint %u within 60 seconds of restoration; no automatic rewrite",unsigned(return_watch_temporary_));
+      user_message("K1 reverted to the temporary setpoint after restoration. Check the thermostat or PAC interface; no automatic rewrite.");
+    }
+  }
 
   if (manual_hold_ && !ack_active_ && !manual_tx_pending_ && session_.ready(frame_at_))
     manual_hold_ = false;
@@ -704,7 +737,7 @@ void AldesUSB::cancel_transport_(uint32_t now) {
   invalidate_technical_();
   acquisition_response_seen_=false;
   const auto before = session_.status;
-  session_.transport_fault(); session_.set_mounted(false); last_valid_=false; framer_.reset();
+  return_stable_valid_=false; session_.transport_fault(); session_.set_mounted(false); last_valid_=false; framer_.reset();
   recovering_message_ = true;
   if (before == CommandStatus::USB_PENDING || before == CommandStatus::AWAITING_READBACK) update_transaction_message_(before);
   else user_message("Connection interrupted. Check the gateway and cable.");
@@ -760,7 +793,7 @@ void AldesUSB::loop() {
     recovering_message_ = true; if (!session_.pending()) user_message("Connection problem. Waiting for recovery checks.");
     seen_overflows_ = stats.overflows; seen_errors_ = errors;
     if (manual_tx_pending_) { manual_tx_pending_ = false; ESP_LOGE(TAG, "Manual page-control receive gap; delivery unknown, no retry"); cancel_transport_(now); }
-    session_.transport_fault(); last_valid_=false; framer_.reset();
+    return_stable_valid_=false; session_.transport_fault(); last_valid_=false; framer_.reset();
     // Discard every buffered packet after a gap, not just the missing fragment.
     usb::Event discarded;
     while (usb::pop(discarded)) {}
@@ -782,7 +815,7 @@ void AldesUSB::loop() {
         const auto before = session_.status;
         const bool single_checksum = framer_.checksum_errors - old_checksums == 1 &&
             framer_.invalid + framer_.truncated - failures == 1;
-        session_.application_rx_fault(single_checksum); last_valid_=false;
+        return_stable_valid_=false; session_.application_rx_fault(single_checksum); last_valid_=false;
         if (!session_.readback_can_restore_writes(event.at))
           cancel_pending_settings_("Cancelled. Invalid PAC data; recovery required.");
         ESP_LOGW(TAG, "Application RX framing rejected: command %s -> %s; RX packet size=%u at=%lu; no replay",
@@ -796,6 +829,7 @@ void AldesUSB::loop() {
       if (manual_tx_pending_) { manual_tx_pending_ = false; ack_active_=false; ESP_LOGE(TAG, "Manual page-control USB reset; delivery unknown, no retry"); }
       const bool pending_before_reset = session_.pending();
       framer_.reset();
+      return_stable_valid_=false;
       if (event.initial_reset) {
         session_.initial_bus_reset();
         if (session_.recovery_stabilizing()) { recovering_message_ = true; if (!session_.pending()) user_message("Connection restarted. Waiting for recovery checks."); }
@@ -839,11 +873,12 @@ void AldesUSB::loop() {
   if (framer_.truncated != before_expiry) {
     cancel_pending_settings_("Cancelled. Incomplete PAC data; recovery required.");
     recovering_message_ = true; if (!session_.pending()) user_message("Connection problem. Waiting for recovery checks.");
-    session_.application_rx_fault(false); last_valid_ = false;
+    return_stable_valid_=false; session_.application_rx_fault(false); last_valid_ = false;
     if (session_.status == CommandStatus::DELIVERY_UNKNOWN) cancel_transport_(now);
   }
   session_.tick(now);
   update_transaction_message_(status_at_start);
+  if(return_watch_active_ && now-return_watch_started_>60000U) return_watch_active_=false;
   if (manual_tx_pending_ && now - manual_tx_at_ >= protocol::TX_TIMEOUT_MS) {
     manual_tx_pending_ = false; ack_active_=false; ESP_LOGE(TAG, "Manual page-control USB delivery timeout; no retry"); cancel_transport_(now);
   }
@@ -1163,6 +1198,7 @@ bool AldesUSB::submit_setting_(const PendingSetting &setting) {
     cancel_pending_settings_("Cancelled. USB submission failed.");
     command_message_(command, "Not sent. Check the connection and try again.");
   } else {
+    if(command.kind==CommandKind::SETPOINT && command.zone==0) return_watch_active_=false;
     command_message_(command, "Request accepted. Waiting for delivery.");
     control_display_.begin(command);
     if (control_display_.active) { publish_(now); last_publish_ = now; }

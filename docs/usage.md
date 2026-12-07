@@ -240,7 +240,12 @@ return is attempted, not guaranteed by the PAC.
 
 On AIR and AquaAIR, an acquisition may need a temporary 1 °C change to K1 to return to
 normal operation, followed by restoration of its original target. The gateway
-checks the observed state before doing so. If the result or restoration is
+waits for at least 60 seconds of matching fresh normal reports before restoring
+the target. This experimental delay does not guarantee lasting restoration.
+For 60 seconds after restoration is confirmed, the gateway passively watches K1.
+A return to the temporary target produces a log warning and **Last message**;
+it does not trigger an automatic rewrite. A new gateway K1 write ends this watch.
+If the result or restoration is
 uncertain, inspect K1 on the physical thermostat or PAC interface before another
 operation. AquaAIR acquisitions and the 1 °C return remain experimental.
 Technical monitoring stays on 0x24 without a duration limit until explicitly

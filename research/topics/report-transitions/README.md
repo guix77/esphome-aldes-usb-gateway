@@ -22,6 +22,8 @@ Alexandre’s Pico implementation, djtef’s preliminary analysis of tiagfernand
 USB captures, and RD13’s AquaAIR observations of secondary reports, startup-only
 data and page `4A` lockups; see [references](../../sources.md). Early navigation
 hypotheses are not validated routes, and AquaAIR findings do not establish AIR behavior.
+Later AquaAIR evidence from issue #6 is distinguished below and summarized in the
+[existing field record](../../validation/validation.md#aquaair-field-feedback--6-december-2026).
 
 Evidence labels below are deliberately narrower than “proven protocol”:
 
@@ -89,7 +91,7 @@ and model-specific confidence are detailed in the linked references.
 | `0x21` | 90 | Normal operating report: K1–K6 settings and zone temperatures, global air mode, vacation dates, clock; ECS fields where applicable. | Local AIR zone and mode observations; ECS behavior is not validated by that AIR installation. [Audit](../../reports/0x21.md). |
 | `0x22` | 112 | Heating/cooling temperature limits and peak/off-peak electricity tariffs. | Tariff changes and limits were reported against independent interfaces on AIR; no USB tariff write established. |
 | `0x23` | 119 | Four weekly programs, seven 32-bit day words each; low 24 bits interpreted as hourly slots. | A targeted program-A change was observed; weekday order and remaining interpretations still need independent validation. |
-| `0x24` | 87 | Technical monitoring: K1 and operating measurements. On AIR, outside temperature, indoor fan, compressor frequency candidates and probes TH5, TH6, TH3 and ThoR1 have varying degrees of corroboration. | The four probes were matched to IHM values on AIR; compressor candidates and other offsets need further independent tests. AquaAIR has a different candidate layout. [Audit](../../reports/0x24.md). |
+| `0x24` | 87 | Technical monitoring: K1 and operating measurements. On AIR, outside temperature, indoor fan, compressor frequency candidates and probes TH5, TH6, TH3 and ThoR1 have varying degrees of corroboration. | The four probes were matched to IHM values on AIR; compressor candidates and other offsets need further independent tests. AquaAIR tank/outside corroboration is scoped in the [field record](../../validation/validation.md#aquaair-field-feedback--6-december-2026); do not transfer model-specific layouts. [Audit](../../reports/0x24.md). |
 | `0x25`, `0x26` | 175 each | Seven blocks of six little-endian 32-bit values; the final `0x26` block carries cumulative energy and cost candidates. | The `0x26` final block was compared with the AIR IHM; do not assign dates to the other blocks without evidence. `0x25`'s precise role remains open. |
 | `0x27`, `0x28` | 151, 127 | Raw blocks in community layouts, potentially historical energy data. | Layouts are candidates; archive chronology and period labels are unverified. Report 0x27 was captured locally on 30 November 2026; chronology remains unverified. |
 | `0x4A` | 7 in the exact Ping observed | Ping-like message; `0x13` is the tested Pong. | One observed exchange can remain on `0x4A` despite ACK `0x21`; see below. |
@@ -130,7 +132,7 @@ in one row are separate observations, not an ordered sequence. Full sources:
 | `0x26` + ACK `0x26` | `0x21` or `0x24` | Captured return to `0x21` from an energy excursion starting there; `0x24` return reported after starting from `0x24`. |
 | `0x28` + ACK `0x28` | `0x24` | Reported. |
 | `0x4A` + Pong `0x13` | `0x24`, or `0x21` when a setting had changed | Reported in different contexts. ACK `0x21` from `0x4A` did not produce `0x21` during a >3-minute trial. |
-| `0x24` + effective K1 change | `0x21` | Two USB trials reported; not a neutral navigation command. A Modbus change was also followed by `0x21`. |
+| `0x24` + effective K1 change | `0x21` | AIR USB trials reported; a Modbus change was also followed by `0x21`. AquaAIR issue #6 adds a logged return, with unresolved delayed setpoint reversion; see below. Not a neutral navigation command. |
 | `0x24` + no observed gateway action | `0x21` | Reported spontaneous returns, including after approximately 2 min 20 s and 13 min 40 s. Trigger unknown. |
 
 The latest owner-reported manual weekly-schedule requests produced two partial
@@ -243,10 +245,11 @@ an admissible ±1 °C variation (current implementation on AIR/AquaAIR), confirm
 `0x21`, and restore only if the current setting and mode still match the
 expected temporary state. External concurrent changes and uncertain delivery
 must not be overwritten or blindly replayed. The repository's durable return
-strategy is described in [automatic acquisition](../../../docs/architecture.md#acquisition-and-return-to-normal-operation);
-its automated K1 return was not established as hardware validated in the
-recorded evidence. A matching readback confirms the observed value, not why
-the report changed.
+strategy is described in [automatic acquisition](../../../docs/architecture.md#acquisition-and-return-to-normal-operation).
+The original trials did not establish its hardware validation; subsequent AIR
+and AquaAIR observations have the narrower scope described below. A matching
+readback confirms the observed value, not why the report changed or whether the
+target will persist.
 
 Spontaneous `0x24 → 0x21` returns were also reported with no effective
 setpoint change observed: around 2 min 20 s in one midday sequence and
@@ -265,6 +268,15 @@ The exact moment of the PAC's internal temperature updates is unknown, so this
 observation neither proves nor disproves an event-triggered navigation rule.
 The ten-minute interval is the configured client monitoring duration, not an
 inferred PAC timeout. [Controller details](../../../docs/architecture.md#acquisition-and-return-to-normal-operation).
+
+**AquaAIR v0.3.3 follow-up:** issue #6 supplies raw logs of a return from `0x24`
+to valid `0x21` after the automatic K1 variation. Navigation succeeded, but the
+restored target later reverted despite two matching readbacks. The
+[field record](../../validation/validation.md#aquaair-field-feedback--6-december-2026)
+separates log evidence, IHM/thermostat observations and unconfirmed explanations;
+the bug chronology remains in the linked issue. This adds cross-model evidence
+for a return involving a real setting change, not a deterministic neutral exit
+or hardware validation of the newer restoration timing and passive watch.
 
 ## Interrupted and hybrid frames
 

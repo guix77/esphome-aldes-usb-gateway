@@ -888,11 +888,114 @@ static void test_legacy_return_journal() {
   {Fixture f;f.gateway.seed_legacy_return(scenario==1?2250:2200,scenario==1?2200:2150,scenario==2?2:1);}
   fake_deferred=nullptr;fake_transfers.clear();time_at(0);
   {Fixture f;receive(f.gateway,frame(0x21,scenario==1?2200:2150),100);
+   if(scenario!=2) {
+    assert(!fake_deferred);
+    receive(f.gateway,frame(0x21,scenario==1?2200:2150),20100);
+    receive(f.gateway,frame(0x21,scenario==1?2200:2150),40100);
+    receive(f.gateway,frame(0x21,scenario==1?2200:2150),60100);
+   }
    if(scenario==0) {
     assert(fake_deferred && f.gateway.session().command().value==2200);
-    complete_poll_tx(f,200,88);receive(f.gateway,frame(),300);assert(!f.gateway.journal());
+    complete_poll_tx(f,60200,88);receive(f.gateway,frame(),60300);assert(!f.gateway.journal());
    } else assert(!fake_deferred && f.gateway.journal() && f.gateway.suspended());
   }
+ }
+}
+static void test_return_stability_window() {
+ // Reconcile an unsent restoration with the same fast write aptitude as the
+ // reported failure. Neither aptitude nor elapsed wall time bypasses the hold.
+ for(unsigned interruption=0;interruption<6;interruption++) {
+  clean();Fixture f;f.gateway.seed_legacy_return(2200,2100,1);
+  receive(f.gateway,frame(0x21,2100),100);
+  receive(f.gateway,frame(0x21,2100),20100);
+  receive(f.gateway,frame(0x21,2100),40100);
+  assert(!fake_deferred && f.gateway.journal()==1);
+  uint32_t first=100;
+  if(interruption) {
+   if(interruption==2) receive(f.gateway,frame(0x20),50100);
+   if(interruption==3) {
+    auto changed=frame(0x21,2100);changed.bytes[81]=2;seal(changed.bytes.data(),changed.size);
+    receive(f.gateway,changed,50100);
+   }
+   if(interruption==4) {driver->reset(0);open_interfaces();time_at(50100);f.gateway.loop();}
+   if(interruption==5) {auto corrupt=frame(0x21,2100);corrupt.bytes[30]^=1;receive(f.gateway,corrupt,50100);}
+   // A stale interval is also detected when no loop ran during the gap.
+   first=interruption==1?100101:60100;
+   receive(f.gateway,frame(0x21,2100),first);
+   receive(f.gateway,frame(0x21,2100),first+20000);
+   receive(f.gateway,frame(0x21,2100),first+40000);
+  }
+  receive(f.gateway,frame(0x21,2100),first+59999);assert(!fake_deferred);
+  time_at(first+60000);f.gateway.loop();assert(!fake_deferred);
+  receive(f.gateway,frame(0x21,2100),first+60000);
+  assert(fake_deferred && f.gateway.journal()==2 && f.gateway.session().command().value==2200);
+ }
+ // A physical change during the hold is preserved, including an early manual
+ // restoration to the original target. No delayed write may follow it.
+ for(uint16_t external:{uint16_t(2200),uint16_t(2300)}) {
+  clean();Fixture f;f.gateway.seed_legacy_return(2200,2100,1);
+  receive(f.gateway,frame(0x21,2100),100);
+  receive(f.gateway,frame(0x21,external),20100);
+  receive(f.gateway,frame(0x21,external),80100);
+  assert(!fake_deferred && !f.gateway.journal() && !f.gateway.acquisition());
+ }
+}
+static void confirm_k1_restoration(Fixture &f) {
+ f.gateway.seed_legacy_return(2200,2100,1);
+ receive(f.gateway,frame(0x21,2100),100);
+ receive(f.gateway,frame(0x21,2100),20100);
+ receive(f.gateway,frame(0x21,2100),40100);
+ assert(!fake_deferred);
+ receive(f.gateway,frame(0x21,2100),60100);
+ assert(fake_deferred && f.gateway.session().command().value==2200);
+ complete_poll_tx(f,60200,88);receive(f.gateway,frame(0x21,2200),60300);
+ assert(!f.gateway.journal() && !f.gateway.acquisition() && !fake_deferred);
+ assert(f.gateway.session().status==CommandStatus::CONFIRMED);
+}
+static size_t k1_reversion_warnings() {
+ return std::count_if(fake_logs.begin(),fake_logs.end(),[](const std::string &line){
+  return line.find("K1 reverted to temporary setpoint")==0;
+ });
+}
+static void test_passive_k1_restoration_watch() {
+ for(uint32_t delay:{40000U,60000U,60001U}) {
+  clean();Fixture f;confirm_k1_restoration(f);
+  const auto writes=in_count();
+  receive(f.gateway,frame(0x21,2200),80300);
+  receive(f.gateway,frame(0x21,2100),60300+delay);
+  assert(k1_reversion_warnings()==(delay<=60000U?1U:0U));
+  if(delay<=60000U) {
+   assert(f.last_message.state=="K1 reverted to the temporary setpoint after restoration. Check the thermostat or PAC interface; no automatic rewrite.");
+   // Repeated reports do not repeat the warning or trigger a write.
+   receive(f.gateway,frame(0x21,2100),60301+delay);
+   assert(k1_reversion_warnings()==1);
+  }
+  assert(in_count()==writes && !fake_deferred && !f.gateway.journal() && !f.gateway.acquisition());
+  assert(f.gateway.session().status==CommandStatus::CONFIRMED);
+ }
+ // Only complete valid 0x21 reports count. A fault does not extend the watch.
+ clean();{Fixture f;confirm_k1_restoration(f);const auto writes=in_count();
+  auto corrupt=frame(0x21,2100);corrupt.bytes[30]^=1;
+  receive(f.gateway,corrupt,80300);assert(!k1_reversion_warnings());
+  receive(f.gateway,report24(2100),90300);assert(!k1_reversion_warnings());
+  time_at(120301);f.gateway.loop();
+  receive(f.gateway,frame(0x21,2100),120302);
+  assert(!k1_reversion_warnings() && in_count()==writes && !fake_deferred);
+ }
+ // Normal controls remain usable; an explicit new K1 write supersedes the watch.
+ clean();{Fixture f;confirm_k1_restoration(f);const auto writes=in_count();
+  f.gateway.request_setpoint(0,21);assert(fake_deferred);
+  complete_poll_tx(f,60400,88);receive(f.gateway,frame(0x21,2100),60500);
+  assert(!k1_reversion_warnings() && in_count()==writes+1 && !fake_deferred);
+  assert(f.gateway.session().status==CommandStatus::CONFIRMED);
+ }
+ // Observing a manual restoration without a confirmed restore command cannot
+ // arm the watch. Neither can a phase-2 journal recovered after reboot.
+ for(uint8_t phase:{uint8_t(1),uint8_t(2)}) {
+  clean();Fixture f;f.gateway.seed_legacy_return(2200,2100,phase);
+  receive(f.gateway,frame(0x21,2200),100);
+  receive(f.gateway,frame(0x21,2100),20100);
+  assert(!k1_reversion_warnings() && !fake_deferred);
  }
 }
 static void test_monitoring_unlimited() {
@@ -908,8 +1011,9 @@ static void test_monitoring_unlimited() {
  assert(f.gateway.request_acquisition(0x21));time_at(first+1200001);f.gateway.loop();assert(fake_deferred && f.gateway.session().command().value==1700);
  complete_poll_tx(f,first+1200100,88);receive(f.gateway,frame(0x21,1700),first+1200200);
  receive(f.gateway,frame(0x21,1700),first+1220200);receive(f.gateway,frame(0x21,1700),first+1240200);
+ assert(!fake_deferred);receive(f.gateway,frame(0x21,1700),first+1260200);
  assert(fake_deferred && f.gateway.session().command().value==1600);
- complete_poll_tx(f,first+1240300,88);receive(f.gateway,frame(0x21,1600),first+1240400);assert(!f.gateway.journal());
+ complete_poll_tx(f,first+1260300,88);receive(f.gateway,frame(0x21,1600),first+1260400);assert(!f.gateway.journal());
 }
 static void test_requested_monitoring() {
  for(bool developer : {false,true}) for(bool raw : {false,true}) for(bool explicit_stop : {false,true}) {
@@ -923,8 +1027,9 @@ static void test_requested_monitoring() {
   assert(fake_deferred && f.gateway.session().command().value==1700);
   complete_poll_tx(f,100400,88);receive(f.gateway,frame(0x21,1700),100500);
   receive(f.gateway,frame(0x21,1700),120500);receive(f.gateway,frame(0x21,1700),140500);
-  assert(f.gateway.session().command().value==1600);complete_poll_tx(f,140600,88);
-  receive(f.gateway,frame(0x21,1600),140700);assert(!f.gateway.journal());
+  assert(!fake_deferred);receive(f.gateway,frame(0x21,1700),160500);
+  assert(f.gateway.session().command().value==1600);complete_poll_tx(f,160600,88);
+  receive(f.gateway,frame(0x21,1600),160700);assert(!f.gateway.journal());
   assert(f.last_message.state=="Acquisition complete. Normal operation restored.");
  }
 }
@@ -978,11 +1083,12 @@ static void test_one_shot_secondary_safety() {
    assert(!fake_deferred && !f.gateway.journal());
   }
   else {
-   // Three fresh reports restore normal write aptitude after departure from 24.
+   // Write aptitude alone does not bypass the 60-second temporary-target hold.
    receive(f.gateway,frame(0x21,2200),100500);receive(f.gateway,frame(0x21,2200),120500);
+   assert(!fake_deferred);receive(f.gateway,frame(0x21,2200),140500);
    assert(fake_deferred && f.gateway.journal()==2);
    assert(f.gateway.session().command().value==2300);
-   complete_poll_tx(f,120600,88);receive(f.gateway,frame(0x21,2300),120700);
+   complete_poll_tx(f,140600,88);receive(f.gateway,frame(0x21,2300),140700);
    assert(!f.gateway.journal() && !f.gateway.acquisition());
   }
   // A completed one-shot request never starts another technical acquisition.
@@ -1032,6 +1138,7 @@ static void test_one_shot_secondary_safety() {
    if(restore_sent) {
     complete_poll_tx(f,80400,88);receive(f.gateway,frame(0x21,2100),80500);
     receive(f.gateway,frame(0x21,2100),100500);receive(f.gateway,frame(0x21,2100),120500);
+    assert(!fake_deferred);receive(f.gateway,frame(0x21,2100),140500);
     assert(f.gateway.journal()==2);
    }
   }
@@ -1039,8 +1146,11 @@ static void test_one_shot_secondary_safety() {
   {Fixture f;receive(f.gateway,frame(0x21,2100),100);
    if(restore_sent) {assert(!fake_deferred && f.gateway.suspended());}
    else {
+    assert(!fake_deferred && f.gateway.journal()==1);
+    receive(f.gateway,frame(0x21,2100),20100);receive(f.gateway,frame(0x21,2100),40100);
+    receive(f.gateway,frame(0x21,2100),60100);
     assert(fake_deferred && f.gateway.journal()==2);
-    complete_poll_tx(f,200,88);receive(f.gateway,frame(0x21,2200),300);
+    complete_poll_tx(f,60200,88);receive(f.gateway,frame(0x21,2200),60300);
     assert(!f.gateway.journal());
    }
   }
@@ -1776,7 +1886,8 @@ int main(){
  test_acquisition_admission_messages();
  test_manual_acquisition_retries();
  test_acquisition_stabilization_priority();
- test_legacy_return_journal();test_monitoring_unlimited();test_monitoring_interruptions_and_energy();
+ test_legacy_return_journal();test_return_stability_window();test_monitoring_unlimited();test_monitoring_interruptions_and_energy();
+ test_passive_k1_restoration_watch();
  test_requested_monitoring();test_one_shot_secondary_safety();}
  fixture_aqua=false;
  test_data_policy_and_limits();test_startup_and_feedback();test_individual_off();test_individual_mode_compatibility();test_spontaneous_navigation_and_expiry();test_indoor_fan_speed();test_air_probe_sensors();test_unknown_83();test_unknown_86();test_unknown_words();test_heating_setback();test_new_diagnostic_sensors();test_developer_write_serialization();test_schedule_entities();test_optimistic_controls();test_optimistic_rollback();

@@ -296,6 +296,11 @@ class AldesUSB : public Component {
   const char *return_failure_{"none"}; bool return_deferred_{false};
   bool suspension_message_{false};
   bool acquisition_suspended_{false};
+  uint32_t return_stable_since_{0};
+  bool return_stable_valid_{false};
+  uint32_t return_watch_started_{0};
+  uint16_t return_watch_temporary_{0};
+  bool return_watch_active_{false};
   std::array<uint32_t,5> report_seen_at_{};
   std::array<bool,5> report_seen_{};
   uint32_t acquisition_finished_{0}, technical24_at_{0};

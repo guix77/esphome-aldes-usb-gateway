@@ -1175,9 +1175,30 @@ The IHM used single tariff 0.150 EUR/kWh.
 | DHW gauge | HA 24% matched approximately a quarter bar; 100% after overnight heating. No volume or temperature equivalence inferred. |
 | Energy and costs | Energy counters matched integer IHM readings to within 1; reported costs equalled energy × 0.150 EUR/kWh. No independent raw tariff acquisition or historical period validation. |
 | Active heating setback | HA 0.0 °C while configured IHM “Réduit mode ECO” was 2.0 °C, no active schedule. Consistent with applied versus configured setback; no AquaAIR Eco transition validation. |
-| K1 targets | Half-degree and integer changes reportedly falsely confirmed; see [issue #6](https://github.com/guix77/esphome-aldes-usb-gateway/issues/6). |
+| K1 targets | Half-degree and integer changes reportedly falsely confirmed. After the 22 → 21 °C request, the hand icon disappeared while the IHM still showed 22 °C; see [issue #6](https://github.com/guix77/esphome-aldes-usb-gateway/issues/6). The later raw-log follow-up below distinguishes transient readback from lasting application. |
 | Developer acquisitions | `0x22` refused by the AquaAIR temporary-return guard. Technical `0x24` button had no visible message/change; active report stayed `0x21` and technical probes stayed unknown. Versions, tariffs and min/max remained unknown, with effective built-in limits. No acquisition or probe validation. |
 | Unknown fields at heating idle, full tank, no DHW production | `unknown_83 = 2`, `unknown_86 = 9`; blocks 25–32 and 65–72 all zero. No meaning or transition inferred. |
 
 The IHM also showed household composition 4 and anti-legionella Off, and offered
 an anode reset. These observations do not identify their USB fields or commands.
+
+**v0.3.3 follow-up with local developer components:** Edtech's
+[latest issue #6 report](https://github.com/guix77/esphome-aldes-usb-gateway/issues/6#issuecomment-7458098270)
+supersedes the earlier lack of acquisition evidence above. The
+[attached raw log](https://github.com/user-attachments/files/35938281/aldes-issue.log)
+covers the technical acquisition return; the separate ordinary HA changes and
+IHM/thermostat observations below are owner-reported, not independently captured.
+
+| Observed comparison | Result and validation limit |
+|---|---|
+| Whole-degree enforcement | The owner reports rejection of 21.5 °C without sending it to the PAC. Ordinary HA K1 changes 21 → 22 → 21 °C worked at 13:06–13:07 UTC; this does not establish reliability for all command sequences. |
+| Technical acquisition and temperatures | Acquisition of `0x24` succeeded. The complete frame at 13:15:30 UTC carries DHW tank top/bottom and outside readings reported as 49.8/47.8/4.5 °C, matching the IHM. This corroborates these three fields on one AquaAIR, not all technical fields. |
+| Return to normal reports | After the automatic temporary K1 write to 20 °C, a valid `0x21` read back that target and the gateway sent restoration to 21 °C. An interrupted frame still contained 20 °C, followed by a valid `0x21` at 21 °C. Thus navigation `0x24 → 0x21` occurred; it does not establish lasting restoration or neutral navigation. |
+| Restoration persistence and manual correction | Two complete valid `0x21` reports read K1 = 21 °C at 13:16:10 and 13:16:30 UTC, followed by 20 °C at 13:16:50, without a new gateway setpoint command in the log. The owner saw 20 °C on the IHM without the hand/manual-override icon and corrected K1 to 21 °C on the room thermostat. Matching readbacks therefore do not establish lasting application. The detailed chronology and bug investigation remain in issue #6. |
+
+**Unconfirmed explanations:** reassertion by the room thermostat or IHM, and the
+same mechanism causing the earlier v0.3.2 22 → 21 °C failure, are the owner's
+hypotheses. Closely spaced temporary/restoration writes are another hypothesis,
+not an established cause. The icon observation does not identify which device
+changed the target. No supplied hardware result validates the subsequent
+60-second pre-restoration hold or passive post-restoration watch.
