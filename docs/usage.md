@@ -217,7 +217,7 @@ diagnostics alongside retained values when deciding whether information is curre
 
 ## Technical readings and actions
 
-The developer package includes **Unknown 86**, enabled by default, to record the
+The developer package includes **Unknown 0x21 86**, enabled by default, to record the
 raw unsigned byte at offset 86 of report `0x21` in HA history. It has no unit or
 assigned meaning and follows the same P21 availability as the other unknown
 readings, including unavailability during energy acquisition. It does not initiate

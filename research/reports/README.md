@@ -94,6 +94,12 @@ assigned calendar labels.
 | `0x22` | 112 | Four little-endian 16-bit heating/cooling limits at offsets 9, 11, 13 and 15, divided by 100. Peak and off-peak tariffs are at 87 and 89, divided by 1000. The peak tariff association was corroborated by an owner-reported 0.270→0.271 change; an off-peak 0.207→0.208 change was also reported. This does not establish a USB tariff-write command. |
 | `0x23` | 119 | Four programs of seven little-endian 32-bit day words beginning at offset 5. The low 24 bits represent hourly comfort, bit 0 corresponding to 00:00; upper bits remain unknown. Monday-first ordering is not universally qualified. |
 
+Report `0x22` also exposes the neutral word `unknown_22_39_40`. Its candidate
+relationship to the **configured** Eco setback is examined in the existing
+[setback analysis](0x21.md#heating-setback-at-7576); it is not the applied P21
+setback and does not authorize a new setting command. Other unidentified P22
+parameters, including possible ECS configuration, remain unassigned.
+
 Model-specific `0x24` mappings must not be transferred between AIR and AquaAIR
 by position alone. Local AIR probe comparisons and community AquaAIR candidates
 have different evidence; see the [0x24 audit](0x24.md). Every implemented decoder

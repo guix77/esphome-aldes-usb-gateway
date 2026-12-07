@@ -191,6 +191,14 @@ system information, tariff/limit, schedule and technical monitoring actions. The
 navigation and temporary K1 return conditions are described in
 [acquisition behavior](architecture.md#acquisition-and-return-to-normal-operation).
 
+The package also exposes selected [raw report candidates](entities.md#raw-report-candidates)
+for community comparisons, including unqualified AquaAIR probe/frequency positions.
+They have neutral names containing the report and offsets, no physical units and
+no statistical interpretation. Compare their raw values with complete timestamped
+frames, model/versions and independent IHM readings. For a proposed signed or
+scaled interpretation, retain the original raw value; do not infer state from a
+single zero or coincidental equality. Configuring them does not request reports.
+
 The package also provides individual diagnostic primitives:
 
 | YAML key | Reference name | Action |

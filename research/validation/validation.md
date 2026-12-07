@@ -1177,7 +1177,7 @@ The IHM used single tariff 0.150 EUR/kWh.
 | Active heating setback | HA 0.0 °C while configured IHM “Réduit mode ECO” was 2.0 °C, no active schedule. Consistent with applied versus configured setback; no AquaAIR Eco transition validation. |
 | K1 targets | Half-degree and integer changes reportedly falsely confirmed. After the 22 → 21 °C request, the hand icon disappeared while the IHM still showed 22 °C; see [issue #6](https://github.com/guix77/esphome-aldes-usb-gateway/issues/6). The later raw-log follow-up below distinguishes transient readback from lasting application. |
 | Developer acquisitions | `0x22` refused by the AquaAIR temporary-return guard. Technical `0x24` button had no visible message/change; active report stayed `0x21` and technical probes stayed unknown. Versions, tariffs and min/max remained unknown, with effective built-in limits. No acquisition or probe validation. |
-| Unknown fields at heating idle, full tank, no DHW production | `unknown_83 = 2`, `unknown_86 = 9`; blocks 25–32 and 65–72 all zero. No meaning or transition inferred. |
+| Unknown fields at heating idle, full tank, no DHW production | `unknown_21_83 = 2`, `unknown_21_86 = 9`; blocks 25–32 and 65–72 all zero. No meaning or transition inferred. |
 
 The IHM also showed household composition 4 and anti-legionella Off, and offered
 an anode reset. These observations do not identify their USB fields or commands.
@@ -1203,7 +1203,7 @@ IHM/thermostat observations below are owner-reported, not independently captured
 | Restoration persistence and manual correction | Two complete valid `0x21` reports read K1 = 21 °C at 13:16:10 and 13:16:30 UTC, followed by 20 °C at 13:16:50, without a new gateway setpoint command in the log. The owner saw 20 °C on the IHM without the hand/manual-override icon and corrected K1 to 21 °C on the room thermostat. Matching readbacks therefore do not establish lasting application. The detailed chronology and bug investigation remain in issue #6. |
 | Hourly energy acquisition and HA availability | At each reported xx:43:30 acquisition, `0x21` sensors became unknown in HA for about 20 seconds. The owner describes about 15 seconds before the `0x26` acknowledgement was sent and an interrupted `0x21` at the transition. No additional raw energy-cycle log is supplied with this update; the report does not identify which entities were affected or establish a failure of retained climate/mode controls. |
 | DHW gauge | The owner reports 25-percentage-point steps, including 100 → 75 at 12:19 after drawing water. This is observed display behavior, not proof of a universal resolution or a calibrated tank volume. |
-| Unknown fields during water draw | `unknown_83` remained 2 during the draw. `unknown_86` changed 9 → 10 at 13:23, with no apparent association to DHW or outside temperature. A recharge/heating-to-DHW transition capture was planned, but no result was supplied; water draw alone does not establish a routing transition. Neither field's meaning is validated. |
+| Unknown fields during water draw | `unknown_21_83` remained 2 during the draw. `unknown_21_86` changed 9 → 10 at 13:23, with no apparent association to DHW or outside temperature. A recharge/heating-to-DHW transition capture was planned, but no result was supplied; water draw alone does not establish a routing transition. Neither field's meaning is validated. |
 
 **Unconfirmed explanations:** reassertion by the room thermostat or IHM, and the
 same mechanism causing the earlier v0.3.2 22 → 21 °C failure, are the owner's
@@ -1229,5 +1229,5 @@ RX frames have valid lengths, framing and checksums; this is not a full capture.
 
 The owner confirms this AIR test succeeded. It validates the nominal delayed
 return/restoration on this installation, not the warning-on-reversion path or
-AquaAIR, which still require hardware validation. Unknown 86 is recorded in its
+AquaAIR, which still require hardware validation. Unknown 0x21 86 is recorded in its
 [existing history](../reports/0x21.md#reported-chronology-and-passive-history).

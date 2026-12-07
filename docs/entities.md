@@ -41,17 +41,17 @@ See [compatibility](../README.md#hardware-and-compatibility) for hardware suppor
 | `air_mode` <!-- entity: air_mode --> | Global Air mode: Off, heating or cooling modes | Standard + developer; Normal; yes | P21-C; guarded mode change affects all zones. |
 | `ecs_mode` <!-- entity: ecs_mode --> | AquaAIR domestic hot water mode: Off / On / Boost | Standard + developer; Normal; yes | P21-C; guarded mode change; omitted from AIR packages. |
 | `ecs_level` <!-- entity: ecs_level --> | AquaAIR domestic hot water gauge; % | Standard + developer; Normal; yes | P21; not a temperature or measured volume. |
-| `unknown_25_26` <!-- entity: unknown_25_26 --> | Unidentified report 21 word at offsets 25–26; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
-| `unknown_27_28` <!-- entity: unknown_27_28 --> | Unidentified report 21 word at offsets 27–28; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
-| `unknown_29_30` <!-- entity: unknown_29_30 --> | Unidentified report 21 word at offsets 29–30; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
-| `unknown_31_32` <!-- entity: unknown_31_32 --> | Unidentified report 21 word at offsets 31–32; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
-| `unknown_65_66` <!-- entity: unknown_65_66 --> | Unidentified report 21 word at offsets 65–66; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
-| `unknown_67_68` <!-- entity: unknown_67_68 --> | Unidentified report 21 word at offsets 67–68; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
-| `unknown_69_70` <!-- entity: unknown_69_70 --> | Unidentified report 21 word at offsets 69–70; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
-| `unknown_71_72` <!-- entity: unknown_71_72 --> | Unidentified report 21 word at offsets 71–72; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
+| `unknown_21_25_26` <!-- entity: unknown_21_25_26 --> | Unidentified report 21 word at offsets 25–26; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
+| `unknown_21_27_28` <!-- entity: unknown_21_27_28 --> | Unidentified report 21 word at offsets 27–28; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
+| `unknown_21_29_30` <!-- entity: unknown_21_29_30 --> | Unidentified report 21 word at offsets 29–30; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
+| `unknown_21_31_32` <!-- entity: unknown_21_31_32 --> | Unidentified report 21 word at offsets 31–32; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
+| `unknown_21_65_66` <!-- entity: unknown_21_65_66 --> | Unidentified report 21 word at offsets 65–66; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
+| `unknown_21_67_68` <!-- entity: unknown_21_67_68 --> | Unidentified report 21 word at offsets 67–68; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
+| `unknown_21_69_70` <!-- entity: unknown_21_69_70 --> | Unidentified report 21 word at offsets 69–70; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
+| `unknown_21_71_72` <!-- entity: unknown_21_71_72 --> | Unidentified report 21 word at offsets 71–72; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
 | `heating_setback` <!-- entity: heating_setback --> | Active heating setback; UInt16 LE at 75–76 /100; °C, one display decimal, temperature icon | Standard + developer + Web; Diagnostic; no | P21; read-only PAC observation, sometimes one report late; never subtracted from climate targets. AquaAIR Eco transitions, programmed modes and cooling remain unqualified. |
-| `unknown_83` <!-- entity: unknown_83 --> | Unidentified report 21 byte; raw numeric value | Developer; Diagnostic; yes | P21; no semantic label or vent-position claim; see the report 21 research. |
-| `unknown_86` <!-- entity: unknown_86 --> | Raw UInt8 at report 21 offset 86; no unit | Developer only; Diagnostic; yes | P21; read-only, no inferred meaning; exposed for passive HA history. May belong to a wider field; see the report 21 research. |
+| `unknown_21_83` <!-- entity: unknown_21_83 --> | Unidentified report 21 byte; raw numeric value | Developer; Diagnostic; yes | P21; no semantic label or vent-position claim; see the report 21 research. |
+| `unknown_21_86` <!-- entity: unknown_21_86 --> | Raw UInt8 at report 21 offset 86; no unit | Developer only; Diagnostic; yes | P21; read-only, no inferred meaning; exposed for passive HA history. May belong to a wider field; see the report 21 research. |
 | `pac_clock` <!-- entity: pac_clock --> | PAC local clock as UTC ISO8601 timestamp | Standard + developer; Diagnostic; yes | P21; requires time_id and a valid time source/timezone; invalid or nonexistent local dates are unavailable. Read-only. |
 | `vacation_departure` <!-- entity: vacation_departure --> | Vacation departure as UTC timestamp | Standard + developer; none; yes | Retained; zero or invalid field clears it. Requires time_id and a valid time source. |
 | `vacation_return` <!-- entity: vacation_return --> | Vacation return as UTC timestamp | Standard + developer; none; yes | Retained independently of departure; zero or invalid field clears it. Requires time_id and a valid time source. |
@@ -127,8 +127,8 @@ of −40 are unavailable; zero fan speed is valid. AIR packages omit DHW entitie
 | `secondary.outdoor_exchanger_thor1_temperature` <!-- entity: secondary.outdoor_exchanger_thor1_temperature --> | Outdoor exchanger ThoR1 temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AIR only. |
 | `secondary.compressor_target_frequency` <!-- entity: secondary.compressor_target_frequency --> | Compressor target frequency; Hz / frequency / measurement | Developer; Diagnostic; yes | P24; AIR only. |
 | `secondary.compressor_frequency` <!-- entity: secondary.compressor_frequency --> | Compressor frequency; Hz / frequency / measurement | Developer; Diagnostic; yes | P24; AIR only. |
-| `secondary.dhw_top_temperature` <!-- entity: secondary.dhw_top_temperature --> | DHW top temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR only; hardware unqualified. |
-| `secondary.dhw_bottom_temperature` <!-- entity: secondary.dhw_bottom_temperature --> | DHW bottom temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR only; hardware unqualified. |
+| `secondary.dhw_top_temperature` <!-- entity: secondary.dhw_top_temperature --> | DHW top temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR only; see [field validation](../research/validation/validation.md#aquaair-field-feedback--6-december-2026). |
+| `secondary.dhw_bottom_temperature` <!-- entity: secondary.dhw_bottom_temperature --> | DHW bottom temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR only; see [field validation](../research/validation/validation.md#aquaair-field-feedback--6-december-2026). |
 | `secondary.gas_temperature` <!-- entity: secondary.gas_temperature --> | Gas temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR only; hardware unqualified. |
 | `secondary.outside_exchanger_temperature` <!-- entity: secondary.outside_exchanger_temperature --> | Outside exchanger temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR only; hardware unqualified. |
 | `secondary.compressor_outlet_temperature` <!-- entity: secondary.compressor_outlet_temperature --> | Compressor outlet temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR only; hardware unqualified. |
@@ -140,6 +140,62 @@ of −40 are unavailable; zero fan speed is valid. AIR packages omit DHW entitie
 | `secondary.cooling_cost` <!-- entity: secondary.cooling_cost --> | Cooling cost; EUR / monetary / total | Standard + developer; Normal; yes | Retained; PAC-provided value. |
 | `secondary.heating_cost` <!-- entity: secondary.heating_cost --> | Heating cost; EUR / monetary / total | Standard + developer; Normal; yes | Retained; PAC-provided value. |
 | `secondary.total_cost` <!-- entity: secondary.total_cost --> | Total cost; EUR / monetary / total | Standard + developer; Normal; yes | Retained; sum of PAC-provided values. |
+
+## Raw report candidates
+
+The developer package includes 33 candidate definitions: 27 on AIR and 31 on
+AquaAIR. All are read-only Diagnostic sensors, enabled by default when configured,
+with integer precision and no unit, device class or state class. The report number
+in each key is hexadecimal; offsets are decimal within the complete frame.
+U16LE is a neutral unsigned view, not proof of a physical field boundary or
+signedness. Values 0, 65535 and probe-marker bit patterns are preserved unchanged;
+no temperature scaling or sentinel filtering applies to these sensors.
+
+P21 follows ordinary live-sensor availability, including during energy acquisition.
+P24 follows technical-report availability and is invalidated on report exit,
+staleness, transport interruption or return to normal monitoring. Retained raw
+values from P20/P22 stay in RAM until a new observation or restart; they are not
+persistent configuration. These sensors never initiate an acquisition or write.
+Existing semantic sensors retain their mappings and IDs. The older P21 Unknown
+keys use the same report-qualified convention as the new candidates; their raw
+interpretations and availability are unchanged.
+Interpretations and evidence belong in the [report analyses](../research/reports/README.md).
+
+| Key | Report / offsets | Raw view | Models | Lifetime |
+|---|---|---|---|---|
+| `unknown_20_7_8` <!-- entity: unknown_20_7_8 --> | `0x20` / 7–8 | U16LE | AIR + AquaAIR | Retained |
+| `unknown_20_11_12` <!-- entity: unknown_20_11_12 --> | `0x20` / 11–12 | U16LE | AIR + AquaAIR | Retained |
+| `unknown_20_21` <!-- entity: unknown_20_21 --> | `0x20` / 21 | U8 | AIR + AquaAIR | Retained |
+| `unknown_20_25` <!-- entity: unknown_20_25 --> | `0x20` / 25 | U8 | AIR + AquaAIR | Retained |
+| `unknown_20_26_27` <!-- entity: unknown_20_26_27 --> | `0x20` / 26–27 | U16LE | AIR + AquaAIR | Retained |
+| `unknown_20_28_29` <!-- entity: unknown_20_28_29 --> | `0x20` / 28–29 | U16LE | AIR + AquaAIR | Retained |
+| `unknown_20_30` <!-- entity: unknown_20_30 --> | `0x20` / 30 | U8 | AIR + AquaAIR | Retained |
+| `unknown_20_31` <!-- entity: unknown_20_31 --> | `0x20` / 31 | U8 | AIR + AquaAIR | Retained |
+| `unknown_21_74` <!-- entity: unknown_21_74 --> | `0x21` / 74 | U8 | AIR + AquaAIR | P21 |
+| `unknown_21_84_85` <!-- entity: unknown_21_84_85 --> | `0x21` / 84–85 | U16LE | AIR + AquaAIR | P21 |
+| `unknown_21_87` <!-- entity: unknown_21_87 --> | `0x21` / 87 | U8 | AIR + AquaAIR | P21 |
+| `unknown_22_39_40` <!-- entity: unknown_22_39_40 --> | `0x22` / 39–40 | U16LE | AIR + AquaAIR | Retained |
+| `unknown_24_25_26` <!-- entity: unknown_24_25_26 --> | `0x24` / 25–26 | U16LE | AIR + AquaAIR | P24 |
+| `unknown_24_29_30` <!-- entity: unknown_24_29_30 --> | `0x24` / 29–30 | U16LE | AIR + AquaAIR | P24 |
+| `unknown_24_31_32` <!-- entity: unknown_24_31_32 --> | `0x24` / 31–32 | U16LE | AIR + AquaAIR | P24 |
+| `unknown_24_33_34` <!-- entity: unknown_24_33_34 --> | `0x24` / 33–34 | U16LE | AIR + AquaAIR | P24 |
+| `unknown_24_35_36` <!-- entity: unknown_24_35_36 --> | `0x24` / 35–36 | U16LE | AIR + AquaAIR | P24 |
+| `unknown_24_37_38` <!-- entity: unknown_24_37_38 --> | `0x24` / 37–38 | U16LE | AIR + AquaAIR | P24 |
+| `unknown_24_55_56` <!-- entity: unknown_24_55_56 --> | `0x24` / 55–56 | U16LE | AIR + AquaAIR | P24 |
+| `unknown_24_63_64` <!-- entity: unknown_24_63_64 --> | `0x24` / 63–64 | U16LE | AIR + AquaAIR | P24 |
+| `unknown_24_65_66` <!-- entity: unknown_24_65_66 --> | `0x24` / 65–66 | U16LE | AIR + AquaAIR | P24 |
+| `unknown_24_69_70` <!-- entity: unknown_24_69_70 --> | `0x24` / 69–70 | U16LE | AIR + AquaAIR | P24 |
+| `unknown_24_71_72` <!-- entity: unknown_24_71_72 --> | `0x24` / 71–72 | U16LE | AIR + AquaAIR | P24 |
+| `unknown_24_73_74` <!-- entity: unknown_24_73_74 --> | `0x24` / 73–74 | U16LE | AIR + AquaAIR | P24 |
+| `unknown_24_77_78` <!-- entity: unknown_24_77_78 --> | `0x24` / 77–78 | U16LE | AIR + AquaAIR | P24 |
+| `unknown_24_61_62` <!-- entity: unknown_24_61_62 --> | `0x24` / 61–62 | U16LE | AIR | P24 |
+| `unknown_24_75_76` <!-- entity: unknown_24_75_76 --> | `0x24` / 75–76 | U16LE | AIR | P24 |
+| `unknown_24_41_42` <!-- entity: unknown_24_41_42 --> | `0x24` / 41–42 | U16LE | AquaAIR | P24 |
+| `unknown_24_43_44` <!-- entity: unknown_24_43_44 --> | `0x24` / 43–44 | U16LE | AquaAIR | P24 |
+| `unknown_24_51_52` <!-- entity: unknown_24_51_52 --> | `0x24` / 51–52 | U16LE | AquaAIR | P24 |
+| `unknown_24_53_54` <!-- entity: unknown_24_53_54 --> | `0x24` / 53–54 | U16LE | AquaAIR | P24 |
+| `unknown_24_59_60` <!-- entity: unknown_24_59_60 --> | `0x24` / 59–60 | U16LE | AquaAIR | P24 |
+| `unknown_24_67_68` <!-- entity: unknown_24_67_68 --> | `0x24` / 67–68 | U16LE | AquaAIR | P24 |
 
 ## Weekly schedules
 

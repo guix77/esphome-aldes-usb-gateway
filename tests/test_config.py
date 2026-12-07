@@ -24,6 +24,17 @@ def case(name, expected, change):
     cases.append((name, expected, value))
 
 case('developer package', True, lambda c: None)
+for suffix in ('25_26', '27_28', '29_30', '31_32', '65_66', '67_68', '69_70', '71_72', '83', '86'):
+    key='unknown_'+suffix
+    case('obsolete '+key,False,lambda c,key=key:c['aldes_usb'].update({key:{'name':'obsolete'}}))
+
+for key in ('unknown_20_7_8','unknown_21_74','unknown_22_39_40','unknown_24_25_26'):
+    case('standard rejects '+key,False,lambda c,key=key:c.update(aldes_usb={key:{'name':'forbidden'}}))
+for key in ('unknown_24_61_62','unknown_24_75_76'):
+    case('AquaAIR rejects '+key,False,lambda c,key=key:c['aldes_usb'].update({key:{'name':'wrong model'}}))
+for key in ('unknown_24_41_42','unknown_24_43_44','unknown_24_51_52','unknown_24_53_54','unknown_24_59_60','unknown_24_67_68'):
+    case('AIR rejects '+key,False,lambda c,key=key:c.update(aldes_usb={'developer_mode':True,'model':'TONE_AIR',key:{'name':'wrong model'}}))
+
 for key in ('unknown_75_76','experimental_k1_plus','experimental_k1_minus','technical_poll_interval','technical_monitoring_duration','secondary_polling'):
     case('removed '+key,False,lambda c,key=key:c['aldes_usb'].update({key:{}}))
 for key in ('reconnect_usb','reset_usb'):
@@ -46,7 +57,7 @@ case('standard heating setback', True, lambda c: c.update(aldes_usb={'heating_se
 case('passive minimal', True, lambda c: c.update(aldes_usb={}))
 for key in ('navigation_test','advance_page22','advance_page23','rewrite_current_setpoint','experimental_k6_16','experimental_k6_zero','active_temperature_setback','valve_routing'):
     case('removed '+key,False,lambda c,key=key:c['aldes_usb'].update({key:{'name':'obsolete'}}))
-for key in ('unknown_25_26','unknown_27_28','unknown_29_30','unknown_31_32','unknown_65_66','unknown_67_68','unknown_69_70','unknown_71_72','unknown_83','unknown_86','report_system_information','ack_21'):
+for key in ('unknown_21_25_26','unknown_21_27_28','unknown_21_29_30','unknown_21_31_32','unknown_21_65_66','unknown_21_67_68','unknown_21_69_70','unknown_21_71_72','unknown_21_83','unknown_21_86','report_system_information','ack_21'):
     def forbidden(c, key=key):
         c['aldes_usb']={'developer_mode':False,key:{'name':'forbidden'}}
     case('standard rejects '+key,False,forbidden)

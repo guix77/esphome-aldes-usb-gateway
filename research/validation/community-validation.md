@@ -86,7 +86,7 @@ transition; the latest field account supplies no recharge-transition result yet.
 
 | Current evidence | Observation to compare | Useful evidence |
 |---|---|---|
-| **AquaAIR with DHW and Air.** `0x21` byte 83 is always `02` on our AIR while its independent Modbus sensor says Air; no routing transition was observed. | Candidate `unknown_83` may reflect the routing/state described by the old Modbus gateway and TOUG. Observe normal DHW production and heating, preferably including transition and standby. Do not assume the USB and Modbus registers are identical. | Valid raw `0x21` before/during/after, independently observed routing or IHM state, times and firmware; report unchanged bytes as well. |
+| **AquaAIR with DHW and Air.** `0x21` byte 83 is always `02` on our AIR while its independent Modbus sensor says Air; no routing transition was observed. | Candidate `unknown_21_83` may reflect the routing/state described by the old Modbus gateway and TOUG. Observe normal DHW production and heating, preferably including transition and standby. Do not assume the USB and Modbus registers are identical. | Valid raw `0x21` before/during/after, independently observed routing or IHM state, times and firmware; report unchanged bytes as well. |
 | **AquaAIR with DHW.** See the [field record](validation.md#aquaair-field-feedback--6-december-2026) for DHW mode/gauge coverage and three IHM-corroborated `0x24` temperatures. | Extend tank/outside temperature comparisons across operating points and validate other technical fields. Compare normal DHW production, modes and gauge; capture transitions only when they occur naturally or are deliberately requested by the owner. | Valid `0x21`/`0x24`, model and connected probes, IHM readings, time, mode and gauge. Distinguish missing probes from genuine temperatures. |
 
 Also compare K4–K6 and the K7–K9/tenth-slot candidates described for AIR, plus
@@ -105,6 +105,18 @@ programs, vacations, firmware versions, sensors, physical states and energy data
 The evidence column states which results were obtained on AIR; it is not a
 universal mapping. Compare an IHM, physical observation or independently sourced
 measurement, rather than a second entity derived from the same USB bytes.
+
+### Raw candidate comparisons
+
+The [developer candidate catalogue](../../docs/entities.md#raw-report-candidates)
+lists the available neutral views. For cross-installation comparisons, include
+model, TOP/BOTTOM/IHM versions, installed zones/options and complete frames from
+the same report. For P24 candidates, compare independently identified actual and
+target values at stopped and nonzero operating points; distinguish AIR and
+AquaAIR offsets. For P22 39–40, record the configured Eco setback separately from
+the applied P21 setback and capture any owner-intended configuration change.
+Report zero, unchanged and marker values as well as changes. Unknown publication
+is research support, not validation of a physical interpretation.
 
 ### Decoded fields
 

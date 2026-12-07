@@ -79,7 +79,7 @@ struct Fixture {
   // boots without resetting those globals. Losses injected after setup still count.
   gateway.initial_counters();
  }
- ~Fixture(){for(unsigned i=0;i<27;i++)gateway.set_secondary_sensor(i,nullptr);gateway.on_shutdown();}
+ ~Fixture(){for(unsigned i=0;i<27;i++)gateway.set_secondary_sensor(i,nullptr);for(unsigned i=0;i<33;i++)gateway.set_raw_sensor(i,0,0,0,nullptr);gateway.on_shutdown();}
 };
 static void test_startup_and_feedback() {
  clean(); {
@@ -1172,6 +1172,39 @@ static void test_one_shot_secondary_safety() {
  // 80 second report20 interval remains available, while writes remain unavailable.
  clean();{Fixture f;receive(f.gateway,frame(0x20),100);time_at(80100);f.gateway.loop();assert(f.available.state);}
 }
+static void test_raw_report_sensors() {
+ for(bool aqua:{false,true}) {
+  clean();Fixture f;f.gateway.set_model_aqua(aqua);
+  ObservedSensor system,parameter,byte,word,tail,technical;
+  f.gateway.set_raw_sensor(0,0x20,7,2,&system);
+  f.gateway.set_raw_sensor(1,0x22,39,2,&parameter);
+  f.gateway.set_raw_sensor(2,0x21,74,1,&byte);
+  f.gateway.set_raw_sensor(3,0x21,84,2,&word);
+  f.gateway.set_raw_sensor(4,0x21,87,1,&tail);
+  f.gateway.set_raw_sensor(5,0x24,65,2,&technical);
+  auto info=frame(0x20);info.bytes[7]=0xFF;info.bytes[8]=0xFF;seal(info.bytes.data(),info.size);
+  receive(f.gateway,info,1100);assert(system.has_state() && system.state==65535);
+  auto limits=report22();limits.bytes[39]=200;limits.bytes[40]=0;seal(limits.bytes.data(),limits.size);
+  receive(f.gateway,limits,2200);assert(parameter.has_state() && parameter.state==200 && system.state==65535);
+  auto normal=frame();normal.bytes[74]=255;normal.bytes[75]=0x5A;normal.bytes[84]=0xFF;normal.bytes[85]=0xFF;
+  normal.bytes[86]=12;normal.bytes[87]=0;seal(normal.bytes.data(),normal.size);
+  receive(f.gateway,normal,3300);
+  assert(byte.has_state() && byte.state==255 && word.state==65535 && tail.has_state() && tail.state==0);
+  auto probes=report24();probes.bytes[65]=0x60;probes.bytes[66]=0xF0;seal(probes.bytes.data(),probes.size);
+  receive(f.gateway,probes,4400);
+  assert(technical.has_state() && technical.state==61536); // Raw marker is not a physical -40 C.
+  assert(!byte.has_state() && !word.has_state() && !tail.has_state());
+  assert(system.has_state() && parameter.has_state());
+  time_at(64401);f.gateway.loop();assert(!technical.has_state());
+  receive(f.gateway,probes,65000);assert(technical.has_state());
+  auto corrupt=normal;corrupt.bytes[87]=99; // Invalid checksum must not publish the new byte.
+  receive(f.gateway,corrupt,66000);assert(!tail.has_state() && !technical.has_state());
+  receive(f.gateway,normal,67100);assert(tail.has_state() && tail.state==0 && !technical.has_state());
+  normal.bytes[0]=0xFA;normal.bytes[87]=42;seal(normal.bytes.data(),normal.size);
+  receive(f.gateway,normal,68200);assert(!tail.has_state()); // Wrong report-21 signature.
+  assert(system.has_state() && parameter.has_state() && !fake_deferred && in_count()==0);
+ }
+}
 static void test_indoor_fan_speed() {
  for(bool aqua : {false,true}) {
   clean(); {Fixture f;f.gateway.set_developer_mode(false);f.gateway.set_model_aqua(aqua);
@@ -1890,7 +1923,7 @@ int main(){
  test_passive_k1_restoration_watch();
  test_requested_monitoring();test_one_shot_secondary_safety();}
  fixture_aqua=false;
- test_data_policy_and_limits();test_startup_and_feedback();test_individual_off();test_individual_mode_compatibility();test_spontaneous_navigation_and_expiry();test_indoor_fan_speed();test_air_probe_sensors();test_unknown_83();test_unknown_86();test_unknown_words();test_heating_setback();test_new_diagnostic_sensors();test_developer_write_serialization();test_schedule_entities();test_optimistic_controls();test_optimistic_rollback();
+ test_raw_report_sensors();test_data_policy_and_limits();test_startup_and_feedback();test_individual_off();test_individual_mode_compatibility();test_spontaneous_navigation_and_expiry();test_indoor_fan_speed();test_air_probe_sensors();test_unknown_83();test_unknown_86();test_unknown_words();test_heating_setback();test_new_diagnostic_sensors();test_developer_write_serialization();test_schedule_entities();test_optimistic_controls();test_optimistic_rollback();
  test_fast_write_partial_timeout();
  test_fast_successive_writes_and_status();
  test_diagnostic_classification_and_age_cadence();

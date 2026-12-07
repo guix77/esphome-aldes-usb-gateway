@@ -24,7 +24,10 @@ Open work only. Evidence and procedures belong in the linked records and guides.
 - Validate **Active heating setback** across AquaAIR Eco/Comfort transitions and characterize its behavior in
   programmed modes and cooling, where applicable. See the
   [field analysis](research/reports/0x21.md#heating-setback-at-7576).
-- Identify `0x21` fields `unknown_83` and `unknown_86` through natural variations,
+- Validate whether `0x22` bytes 39–40 represent the configured Eco setback by
+  comparing an owner-intended setting change with new report data; see the
+  [existing analysis](research/reports/0x21.md#heating-setback-at-7576).
+- Identify `0x21` fields `unknown_21_83` and `unknown_21_86` through natural variations,
   including independently observed AquaAIR recharge/heating-to-DHW transitions.
   See the [field analysis](research/reports/0x21.md#entities-and-remaining-hypotheses)
   and [AquaAIR procedure](research/validation/community-validation.md#tone-aquaair).

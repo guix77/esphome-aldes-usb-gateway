@@ -1,3 +1,6 @@
+packages:
+  raw_candidates:
+    aldes_usb: ${dict(developer_raw_common, **(developer_raw_air if model == "TONE_AIR" else developer_raw_aquaair))}
 logger:
   level: DEBUG
 aldes_usb:
@@ -57,26 +60,26 @@ aldes_usb:
       name: Dropped USB diagnostic traces
     bus_resets:
       name: USB bus resets
-  unknown_25_26:
-    name: Unknown 25-26
-  unknown_27_28:
-    name: Unknown 27-28
-  unknown_29_30:
-    name: Unknown 29-30
-  unknown_31_32:
-    name: Unknown 31-32
-  unknown_65_66:
-    name: Unknown 65-66
-  unknown_67_68:
-    name: Unknown 67-68
-  unknown_69_70:
-    name: Unknown 69-70
-  unknown_71_72:
-    name: Unknown 71-72
-  unknown_83:
-    name: Unknown 83
-  unknown_86:
-    name: Unknown 86
+  unknown_21_25_26:
+    name: Unknown 0x21 25-26
+  unknown_21_27_28:
+    name: Unknown 0x21 27-28
+  unknown_21_29_30:
+    name: Unknown 0x21 29-30
+  unknown_21_31_32:
+    name: Unknown 0x21 31-32
+  unknown_21_65_66:
+    name: Unknown 0x21 65-66
+  unknown_21_67_68:
+    name: Unknown 0x21 67-68
+  unknown_21_69_70:
+    name: Unknown 0x21 69-70
+  unknown_21_71_72:
+    name: Unknown 0x21 71-72
+  unknown_21_83:
+    name: Unknown 0x21 83
+  unknown_21_86:
+    name: Unknown 0x21 86
   temperature_limits_source:
     name: Temperature limits source
   effective_heating_min:
@@ -98,6 +101,75 @@ aldes_usb:
   report_switch_to_normal_monitoring:
     name: "Report: Switch to normal monitoring (0x21)"
 substitutions:
+  developer_raw_common:
+    unknown_20_7_8:
+      name: Unknown 0x20 7-8
+    unknown_20_11_12:
+      name: Unknown 0x20 11-12
+    unknown_20_21:
+      name: Unknown 0x20 21
+    unknown_20_25:
+      name: Unknown 0x20 25
+    unknown_20_26_27:
+      name: Unknown 0x20 26-27
+    unknown_20_28_29:
+      name: Unknown 0x20 28-29
+    unknown_20_30:
+      name: Unknown 0x20 30
+    unknown_20_31:
+      name: Unknown 0x20 31
+    unknown_21_74:
+      name: Unknown 0x21 74
+    unknown_21_84_85:
+      name: Unknown 0x21 84-85
+    unknown_21_87:
+      name: Unknown 0x21 87
+    unknown_22_39_40:
+      name: Unknown 0x22 39-40
+    unknown_24_25_26:
+      name: Unknown 0x24 25-26
+    unknown_24_29_30:
+      name: Unknown 0x24 29-30
+    unknown_24_31_32:
+      name: Unknown 0x24 31-32
+    unknown_24_33_34:
+      name: Unknown 0x24 33-34
+    unknown_24_35_36:
+      name: Unknown 0x24 35-36
+    unknown_24_37_38:
+      name: Unknown 0x24 37-38
+    unknown_24_55_56:
+      name: Unknown 0x24 55-56
+    unknown_24_63_64:
+      name: Unknown 0x24 63-64
+    unknown_24_65_66:
+      name: Unknown 0x24 65-66
+    unknown_24_69_70:
+      name: Unknown 0x24 69-70
+    unknown_24_71_72:
+      name: Unknown 0x24 71-72
+    unknown_24_73_74:
+      name: Unknown 0x24 73-74
+    unknown_24_77_78:
+      name: Unknown 0x24 77-78
+  developer_raw_air:
+    unknown_24_61_62:
+      name: Unknown 0x24 61-62
+    unknown_24_75_76:
+      name: Unknown 0x24 75-76
+  developer_raw_aquaair:
+    unknown_24_41_42:
+      name: Unknown 0x24 41-42
+    unknown_24_43_44:
+      name: Unknown 0x24 43-44
+    unknown_24_51_52:
+      name: Unknown 0x24 51-52
+    unknown_24_53_54:
+      name: Unknown 0x24 53-54
+    unknown_24_59_60:
+      name: Unknown 0x24 59-60
+    unknown_24_67_68:
+      name: Unknown 0x24 67-68
   developer_secondary_common:
     top_version:
       name: Top version

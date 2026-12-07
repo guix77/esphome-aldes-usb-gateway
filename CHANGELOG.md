@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add 33 model-scoped raw developer candidate definitions for T.One reports 0x20, 0x21, 0x22 and 0x24, without physical units or inferred meanings.
+- Rename the ten older P21 Unknown YAML keys to `unknown_21_<offsets>` and their display names to `Unknown 0x21 <offsets>`.
+
 ## 0.3.3 — 2026-12-06
 
 - Reject fractional-degree zone targets on AIR and AquaAIR, including queued requests and remembered-target restoration.

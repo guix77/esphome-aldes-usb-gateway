@@ -67,6 +67,9 @@ def validate_zones(config):
     interval = config.get("energy_poll_interval")
     if interval is not None and 0 < interval.total_milliseconds < 900000:
         raise cv.Invalid("energy_poll_interval must be disabled (0s) or at least 15min")
+    for key, _, _, _, model in RAW_FIELDS:
+        if key in config and model != "both" and config.get("model", "TONE_AIR") != model:
+            raise cv.Invalid(f"{key} is only available on {model}")
     secondary = config.get("secondary", {})
     air_only = ("compressor_target_frequency", "compressor_frequency", "air_coil_th5_temperature", "air_coil_th6_temperature", "gas_line_th3_temperature", "outdoor_exchanger_thor1_temperature")
     aqua_only = ("dhw_top_temperature", "dhw_bottom_temperature", "gas_temperature", "outside_exchanger_temperature", "compressor_outlet_temperature")
@@ -102,8 +105,45 @@ ENERGY_SENSORS = {f"{post}_{kind}" for post in ("dhw", "cooling", "heating", "to
 USER_DIAGNOSTIC_SENSORS = set()
 USER_DIAGNOSTIC_TEXT = {"status", "active_page", "last_command"}
 USER_DIAGNOSTIC_BINARY = {"usb_mounted", "data_available", "writes_available"}
-UNKNOWN_WORDS = ['unknown_25_26', 'unknown_27_28', 'unknown_29_30', 'unknown_31_32', 'unknown_65_66', 'unknown_67_68', 'unknown_69_70', 'unknown_71_72']
-DEVELOPER_ROOT = {*UNKNOWN_WORDS, *ACQUISITION_BUTTONS, "unknown_83", "unknown_86",
+UNKNOWN_WORDS = ['unknown_21_25_26', 'unknown_21_27_28', 'unknown_21_29_30', 'unknown_21_31_32', 'unknown_21_65_66', 'unknown_21_67_68', 'unknown_21_69_70', 'unknown_21_71_72']
+# Neutral views of selected report bytes, not physical field declarations.
+RAW_FIELDS = [
+    ('unknown_20_7_8', 0x20, 7, 2, 'both'),
+    ('unknown_20_11_12', 0x20, 11, 2, 'both'),
+    ('unknown_20_21', 0x20, 21, 1, 'both'),
+    ('unknown_20_25', 0x20, 25, 1, 'both'),
+    ('unknown_20_26_27', 0x20, 26, 2, 'both'),
+    ('unknown_20_28_29', 0x20, 28, 2, 'both'),
+    ('unknown_20_30', 0x20, 30, 1, 'both'),
+    ('unknown_20_31', 0x20, 31, 1, 'both'),
+    ('unknown_21_74', 0x21, 74, 1, 'both'),
+    ('unknown_21_84_85', 0x21, 84, 2, 'both'),
+    ('unknown_21_87', 0x21, 87, 1, 'both'),
+    ('unknown_22_39_40', 0x22, 39, 2, 'both'),
+    ('unknown_24_25_26', 0x24, 25, 2, 'both'),
+    ('unknown_24_29_30', 0x24, 29, 2, 'both'),
+    ('unknown_24_31_32', 0x24, 31, 2, 'both'),
+    ('unknown_24_33_34', 0x24, 33, 2, 'both'),
+    ('unknown_24_35_36', 0x24, 35, 2, 'both'),
+    ('unknown_24_37_38', 0x24, 37, 2, 'both'),
+    ('unknown_24_55_56', 0x24, 55, 2, 'both'),
+    ('unknown_24_63_64', 0x24, 63, 2, 'both'),
+    ('unknown_24_65_66', 0x24, 65, 2, 'both'),
+    ('unknown_24_69_70', 0x24, 69, 2, 'both'),
+    ('unknown_24_71_72', 0x24, 71, 2, 'both'),
+    ('unknown_24_73_74', 0x24, 73, 2, 'both'),
+    ('unknown_24_77_78', 0x24, 77, 2, 'both'),
+    ('unknown_24_61_62', 0x24, 61, 2, 'TONE_AIR'),
+    ('unknown_24_75_76', 0x24, 75, 2, 'TONE_AIR'),
+    ('unknown_24_41_42', 0x24, 41, 2, 'TONE_AQUAAIR'),
+    ('unknown_24_43_44', 0x24, 43, 2, 'TONE_AQUAAIR'),
+    ('unknown_24_51_52', 0x24, 51, 2, 'TONE_AQUAAIR'),
+    ('unknown_24_53_54', 0x24, 53, 2, 'TONE_AQUAAIR'),
+    ('unknown_24_59_60', 0x24, 59, 2, 'TONE_AQUAAIR'),
+    ('unknown_24_67_68', 0x24, 67, 2, 'TONE_AQUAAIR'),
+]
+RAW_KEYS = {field[0] for field in RAW_FIELDS}
+DEVELOPER_ROOT = {*RAW_KEYS, *UNKNOWN_WORDS, *ACQUISITION_BUTTONS, "unknown_21_83", "unknown_21_86",
     "temperature_limits_source", *("effective_" + k for k in LIMIT_KEYS),
     "recovery_switch", "pong_13",
     *(f"ack_{p:02x}" for p in range(0x20, 0x29))}
@@ -166,17 +206,18 @@ TONE_SCHEMA = cv.All(default_diagnostics, cv.Schema({
     cv.Optional("air_mode"): select.select_schema(ModeSelect),
     cv.Optional("ecs_mode"): select.select_schema(ModeSelect),
     cv.Optional("ecs_level"): sensor.sensor_schema(ObservedSensor, unit_of_measurement="%", accuracy_decimals=0),
-    cv.Optional("unknown_25_26"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
-    cv.Optional("unknown_27_28"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
-    cv.Optional("unknown_29_30"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
-    cv.Optional("unknown_31_32"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
-    cv.Optional("unknown_65_66"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
-    cv.Optional("unknown_67_68"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
-    cv.Optional("unknown_69_70"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
-    cv.Optional("unknown_71_72"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
+    **{cv.Optional(key): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic") for key in RAW_KEYS},
+    cv.Optional("unknown_21_25_26"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
+    cv.Optional("unknown_21_27_28"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
+    cv.Optional("unknown_21_29_30"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
+    cv.Optional("unknown_21_31_32"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
+    cv.Optional("unknown_21_65_66"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
+    cv.Optional("unknown_21_67_68"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
+    cv.Optional("unknown_21_69_70"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
+    cv.Optional("unknown_21_71_72"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
     cv.Optional("heating_setback"): diagnostic_disabled(sensor.sensor_schema(ObservedSensor, unit_of_measurement="°C", icon="mdi:thermometer", accuracy_decimals=1, state_class="measurement", entity_category="diagnostic")),
-    cv.Optional("unknown_83"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
-    cv.Optional("unknown_86"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
+    cv.Optional("unknown_21_83"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
+    cv.Optional("unknown_21_86"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
     cv.Optional("time_id"): cv.use_id(time.RealTimeClock),
     cv.Optional("pac_clock"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp", entity_category="diagnostic"),
     cv.Optional("vacation_departure"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp"),
@@ -370,15 +411,18 @@ async def to_code(config):
             cg.add(getattr(var, "set_" + key)(ent))
     if "ecs_level" in config:
         cg.add(var.set_ecs_level(await sensor.new_sensor(config["ecs_level"])))
+    for index, (key, page, offset, width, _) in enumerate(RAW_FIELDS):
+        if key in config:
+            cg.add(var.set_raw_sensor(index, page, offset, width, await sensor.new_sensor(config[key])))
     for index, key in enumerate(UNKNOWN_WORDS):
         if key in config:
             cg.add(var.set_unknown_word(index, await sensor.new_sensor(config[key])))
     if "heating_setback" in config:
         cg.add(var.set_heating_setback(await sensor.new_sensor(config["heating_setback"])))
-    if "unknown_83" in config:
-        cg.add(var.set_unknown_83(await sensor.new_sensor(config["unknown_83"])))
-    if "unknown_86" in config:
-        cg.add(var.set_unknown_86(await sensor.new_sensor(config["unknown_86"])))
+    if "unknown_21_83" in config:
+        cg.add(var.set_unknown_83(await sensor.new_sensor(config["unknown_21_83"])))
+    if "unknown_21_86" in config:
+        cg.add(var.set_unknown_86(await sensor.new_sensor(config["unknown_21_86"])))
     if "time_id" in config:
         cg.add(var.set_time_source(await cg.get_variable(config["time_id"])))
     for key in ("pac_clock", "vacation_departure", "vacation_return"):

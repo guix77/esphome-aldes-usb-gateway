@@ -287,6 +287,7 @@ bool AldesUSB::load_limits_() {
   setpoint_limits_=cache.values;limits_source_="persistent";saved_limits_=cache.values;saved_limits_valid_=true;return true;
 }
 void AldesUSB::invalidate_technical_() {
+  for(auto &raw : raw_sensors_) if(raw.sensor && raw.page==0x24) raw.sensor->invalidate();
   for(unsigned i=6;i<secondary_sensors_.size();i++)
     if((i<=11 || i>=22) && secondary_sensors_[i]) secondary_sensors_[i]->invalidate();
 }
@@ -637,10 +638,21 @@ void AldesUSB::rejected_callback_(void *context, const uint8_t *data, size_t siz
   self->log_frame_("Rejected RX",data,size);
 }
 void AldesUSB::frame_callback_(void *context, const Frame &frame) { static_cast<AldesUSB *>(context)->on_frame_(frame); }
+void AldesUSB::observe_raw_sensors_(const Frame &frame) {
+  // Only called after the model's existing decoder has accepted this layout.
+  if(frame.opcode()==0x24 && (stop_monitoring_ || return_journal_.phase)) return;
+  for(auto &raw : raw_sensors_) {
+    if(!raw.sensor || raw.page!=frame.opcode()) continue;
+    raw.value=raw.width==1 ? frame.bytes[raw.offset] : le16(frame.bytes.data()+raw.offset);
+    // P21 follows ordinary live-sensor availability, not retained controls.
+    if(raw.page!=0x21) publish_changed(raw.sensor,float(raw.value));
+  }
+}
 void AldesUSB::on_frame_(const Frame &frame) {
   if(frame.opcode()!=0x24) invalidate_technical_();
   protocol::Secondary secondary;
   if(protocol::decode_secondary(frame,model_aqua_,secondary)) {
+    observe_raw_sensors_(frame);
     const uint8_t pages[]={0x20,0x22,0x23,0x24,0x26};
     for(unsigned i=0;i<5;i++) if(frame.opcode()==pages[i]) {report_seen_[i]=true;report_seen_at_[i]=frame_at_;}
     if(acquisition_phase_==TECHNICAL && frame.opcode()==0x24 && !technical24_seen_) {technical24_seen_=true;technical24_at_=frame_at_;}
@@ -685,6 +697,7 @@ void AldesUSB::on_frame_(const Frame &frame) {
       checked.setpoints[0]!=return_journal_.temporary || checked.air!=return_journal_.mode))
     return_stable_valid_=false;
   session_.observe(frame, frame_at_);
+  if(session_.report_sequence!=before_sequence) observe_raw_sensors_(frame);
   if (session_.report_sequence != before_sequence) observe_pending_settings_();
   if (frame.opcode() == 0x21 && !last_valid_) {
     recovering_message_ = true; user_message("Connection problem. Waiting for recovery checks.");
@@ -1292,6 +1305,10 @@ void AldesUSB::publish_(uint32_t now) {
     if (unknown_words_[i] == nullptr) continue;
     if (r != nullptr) publish_changed(unknown_words_[i], float(r->unknown_words[i]));
     else unknown_words_[i]->invalidate();
+  }
+  for(auto &raw : raw_sensors_) if(raw.sensor && raw.page==0x21) {
+    if(r) publish_changed(raw.sensor,float(raw.value));
+    else raw.sensor->invalidate();
   }
   if (heating_setback_ != nullptr) {
     if (r != nullptr) publish_changed(heating_setback_, r->heating_setback / 100.0f);
