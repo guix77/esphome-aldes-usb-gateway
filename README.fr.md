@@ -54,9 +54,9 @@ Voir aussi le [changelog](CHANGELOG.md), l’[index documentaire](docs/README.md
 
 ## Remerciements
 
-Ce projet s'inscrit dans la continuité de plusieurs années de recherches et de développements menés par la communauté autour des équipements Aldes.
+Cette intégration s’appuie sur les recherches historiques de la communauté et les projets antérieurs autour des équipements Aldes.
 
-Un grand merci à :
+Ces travaux ont rendu possible cette implémentation ESPHome :
 
 - **[Alexandre (kikisarem)](https://github.com/kikisarem/aldes-pilot-community)**, dont les travaux sur la passerelle USB T.One et le pilotage local constituent une base essentielle de cette implémentation ESPHome.
 - **[tiagfernandes](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/505)**, pour ses captures USB de référence et ses premières identifications des données des thermostats.
@@ -67,7 +67,7 @@ Un grand merci à :
 - **[saniho](https://github.com/saniho/aldes-bridge)**, pour ses travaux sur les échanges avec l'infrastructure Aldes et les correspondances des modes de fonctionnement.
 - **[Yanis (arreus)](https://github.com/kikisarem/aldes-pilot-community/pull/2)**, pour l'extension de la prise en charge aux zones K5 et K6.
 
-Merci également à tous les participants du [forum HACF](https://forum.hacf.fr/) qui ont partagé leurs observations, leurs expérimentations et leurs connaissances au fil des années.
+Merci à tous les contributeurs passés et actuels, sur le [forum HACF](https://forum.hacf.fr/) et dans ce projet, pour leurs recherches, développements, essais matériels, captures, retours et contributions à la maintenance.
 
 Les contributions et leurs sources sont détaillées dans le [dossier de recherche](research/sources.md).
 
