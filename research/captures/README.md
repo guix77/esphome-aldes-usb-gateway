@@ -1,6 +1,6 @@
-# T.One AIR captures,26–27 November2026
+# T.One USB captures
 
-One AIR with three thermostats and no ECS. Offsets are zero-based in complete
+The original 26–27 November corpus concerns one AIR with three thermostats and no ECS. Offsets are zero-based in complete
 frames. These anonymized files are evidence with the limitations below, not an
 exhaustive TX/RX transaction recording or manufacturer specification.
 
@@ -188,3 +188,49 @@ expiration, USB-loss cancellation, uncertain delivery, AquaAIR/DHW and queued
 vacation actions remain hardware-unqualified. See the
 [validation record](../validation/validation.md#user-command-queue-hardware-validation--3-december-2026)
 and [remaining work](../../TODO.md#user-command-reliability).
+
+## Selected AIR/AquaAIR field evidence, 6–7 December 2026
+
+[Deduplicated corpus](tone-field-evidence-2026-12.json): selected complete frames,
+interrupted prefixes and delivery/confirmation events from three supplied excerpts.
+Source metadata includes equipment, firmware scope, public issue/comment links
+where available, UTC log timestamps, input line references and SHA-256 digests of
+the **supplied excerpts**, not the linked full logs. The local AIR excerpt has no
+public source URL. Original logs and network/HA telemetry dumps are not copied.
+
+The corpus stores **56 distinct payloads**: 49 complete RX, two ACK controls and
+five incomplete 64-byte prefixes. The three original sequences reference 33
+complete RX observations. The developer-research sequence adds references to
+35 selected observations (nine P24, 24 P26 and P21 endpoints), including overlaps
+with those earlier sequences; repeated normalized bytes are stored once. This covers AquaAIR
+restoration/reversion, AIR delayed restoration and 100 seconds of subsequent
+readbacks, AquaAIR 83/86, the P22 configured-setback candidate, recharge gauge and
+three energy samples including both observed host-delivery timing patterns.
+Interpretations and scope remain in the
+[field record](../validation/validation.md#aquaair-field-feedback--6-december-2026)
+and [AIR validation](../validation/validation.md#air-k1-restoration--7-december-2026).
+
+P21 vacation bytes 5–12 and PAC-clock bytes 77–80 are zeroed, and complete-frame
+checksums recomputed; original checksum bytes are not retained. Partial P21
+prefixes mask only present private offsets and remain incomplete, without an
+invented checksum. External UTC log times preserve intervals. The source's RX
+log time (`received_at_utc`) is distinguished from payload-dump time (`time_utc`);
+USB delivery messages retain their own reported durations. None is an electrical
+bus timestamp. Unknown fields and energy readings remain pseudonymous observations.
+
+The owner's 4,105-report / 24-cycle / 96-recharge-frame totals, IHM readings and
+physical actions are **not independently reproducible from this selection**.
+No frame, setting write, omitted interval or whole-log statistic is reconstructed
+from a hypothesis. `python3 -B tests/test_field_evidence.py` checks redaction,
+framing/checksums, deduplication, provenance references and the derived sequences
+without requiring private files or firmware builds.
+
+The `aquaair_research` source metadata adds the supplied developer-research
+excerpt's SHA-256 and the reported upstream compressed-source digest, which was
+not independently recomputed. Its 64 complete records were checksum-checked;
+only the needed 35 are retained. The identical P22, unrelated P23 and additional
+P21 level-transition samples add no necessary evidence for the new dependency
+claims and are omitted. `original_log_line` identifies the upstream log line;
+`input_lines` identifies the supplied excerpt. The exact nine-frame dependencies
+and 24-frame block chronology are checked offline; constancy across all 4,105
+P21 frames still depends on the owner's full-file analysis.

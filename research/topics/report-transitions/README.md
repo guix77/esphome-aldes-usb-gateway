@@ -294,6 +294,12 @@ same route. Interrupted P21 or P26 prefixes precede valid destination frames;
 they are not themselves valid measurements. The owner-reported hourly counts
 and timing distributions are distinguished from the two sample cycles there.
 
+The [December corpus](../../captures/tone-field-evidence-2026-12.json)
+preserves complete frames, interrupted prefixes and selected delivery events for
+these newer AIR/AquaAIR returns and the overnight energy examples. It distinguishes
+RX-log, raw-dump and delivery-message timestamps; see its
+[scope and redaction policy](../../captures/README.md#selected-airaquaair-field-evidence-67-december-2026).
+
 ## Interrupted and hybrid frames
 
 **Recognized interruption:** captured energy navigation contains an incomplete

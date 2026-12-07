@@ -18,6 +18,11 @@ introduce entities or change the component.
 - [Protocol reference](../../reports/README.md#other-reports) and [decoder](../../../components/aldes_usb/secondary.h): current layout and implemented cumulative values.
 - [Community protocol, pinned revision](https://github.com/kikisarem/aldes-pilot-community/blob/17f6ae941552a4dd8db7d1866445fdb7361c05a8/COMMUNITY_PROTOCOL.md): reports community comparisons attributed to RD13; the monthly and archive interpretations remain explicitly tentative.
 
+The [December field corpus](../../captures/tone-field-evidence-2026-12.json)
+also retains three AquaAIR P26 frames around the reported recharge. Derived
+counter increments and their limits are in the linked field record; the frames
+add no established historical dates or periods.
+
 ## Established observations and limits
 
 Each frame begins its payload at byte 5. Treating the payload as 24-byte blocks
@@ -161,6 +166,35 @@ Potential future independent comparisons include dated `.hst` exports, available
 AldesConnect data, complete community captures with reliable dates, and already
 available captures across dates or tariffs. None is assumed available or directly
 comparable, and no new hardware action is part of this consolidation.
+
+## AquaAIR block updates, 6–7 December 2026
+
+The supplied developer-research excerpt retains all 24 P26 observations from the
+night's source, including the three already examined around recharge. All 24
+complete frames independently pass framing/checksum checks. They are retained
+without duplicate payloads in the [December corpus](../../captures/tone-field-evidence-2026-12.json),
+sequence `aquaair_research`; repeated observations and overlaps are not new
+independent samples. The source spans the reported v0.3.2 → v0.3.3 reflash.
+
+Using the seven 24-byte blocks starting at 5 + 24×b:
+
+| Blocks (1-based) | Distinct contents across 24 observations | Observation |
+|---|---:|---|
+| 1–5 | One each | Unchanged throughout the selected night, not proven immutable or unused. |
+| 6, offset 125 | Four | Changes first observed at 14:59:50.348, 21:00:50.026 on 6 December and 03:01:29.744 on 7 December UTC. |
+| 7, offset 149 | Seventeen | More frequent updates to the already interpreted cumulative counters/costs. |
+
+The intervals between the last three observed B6 changes are approximately six
+hours; hourly sampling only brackets actual update times. Its six raw words are
+`[11,0,50,1650,0,7500]`, then `[11,0,54,1650,0,8100]`,
+`[11,0,58,1650,0,8700]`, and `[13,0,61,1950,0,9150]`.
+Under the candidate energy/cost interpretation, these could be a current-period
+block refreshed less often than cumulative totals. The five stable predecessors
+are compatible with completed periods. This strengthens the existing historical
+blocks followed by cumulative counters hypothesis, including its **monthly**
+variant, but does not discriminate months from other periods or cached snapshots.
+A six-hour refresh interval is not a six-hour accounting period. No month, order,
+calendar boundary or new energy entity is assigned.
 
 ## Hypotheses, not established mappings
 

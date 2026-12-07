@@ -27,6 +27,7 @@ Keep information concise, avoid duplication across these locations, and update t
 - Reference documentation describes current behavior and limitations, not the history of its implementation or validation.
 - Keep bug investigations in their GitHub issues rather than creating parallel research documents.
 - Do not persist routine test/build reports or session summaries in documentation.
+- For protocol observations, retain the minimal excerpts needed for independent reproduction in `research/captures/`, with their provenance and any transformations explicitly recorded. Anonymize sensitive data when necessary, preserve relevant timing and byte-level evidence, avoid duplicate captures, and reference them from the relevant existing research documents. A summary or an external link alone is not sufficient; do not retain full logs when selected excerpts suffice.
 - Do not turn untested ideas into detailed research documents. Record concise open questions until evidence is available.
 - When updating documentation, consolidate or replace obsolete information instead of accumulating successive descriptions.
 

@@ -53,6 +53,12 @@ try:
     count += sum(frame['complete'] for frame in queue_corpus['frames'].values())
 except (AssertionError, KeyError, ValueError) as error:
     require(False, f'Queue capture validation failed: {error}')
+from test_field_evidence import validate as validate_field_evidence
+try:
+    field_corpus = validate_field_evidence()
+    count += sum(row['complete'] for row in field_corpus['payloads'].values())
+except (AssertionError, KeyError, ValueError) as error:
+    require(False, f'December field evidence validation failed: {error}')
 for path in (ROOT/'research/captures/ihm').glob('*.jpeg'):
     data=path.read_bytes()
     require(not any(marker in data for marker in (b'Exif\x00\x00', b'http://ns.adobe.com/xap/', b'Photoshop 3.0')), f'{path.name}: image metadata')

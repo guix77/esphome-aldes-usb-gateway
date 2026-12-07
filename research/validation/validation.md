@@ -1189,7 +1189,7 @@ supersede the earlier lack of acquisition evidence above. The discussion reports
 flashing v0.3.3 at 13:58; its clock labels below are reproduced as supplied,
 without assuming a timezone or merging them with the issue's UTC timeline. The
 [attached raw log](https://github.com/user-attachments/files/35938281/aldes-issue.log)
-covers the technical acquisition return; the separate ordinary HA changes and
+covers the technical acquisition return; its [selected normalized frames and events](../captures/tone-field-evidence-2026-12.json) are retained locally in the repository. The separate ordinary HA changes and
 IHM/thermostat observations below are owner-reported, not independently captured.
 
 | Observed comparison | Result and validation limit |
@@ -1218,7 +1218,10 @@ its display does not establish billing behavior on a single-tariff installation.
 
 Source: [Edtech's overnight report in issue #6](https://github.com/guix77/esphome-aldes-usb-gateway/issues/6#issuecomment-7476395841)
 and supplied `aldes-aquaair-night-sample.log`, selected original lines from
-`aldes-nuit-v0.3.3.log.gz`. The sample contains 16 independently reconstructed,
+`aldes-nuit-v0.3.3.log.gz`. The [selected normalized corpus](../captures/tone-field-evidence-2026-12.json)
+preserves the sample's useful frames and energy timing events, with source digests
+and the [redaction/scope policy](../captures/README.md#selected-airaquaair-field-evidence-67-december-2026).
+The sample contains 16 independently reconstructed,
 length/framing/checksum-valid frames: 12 P21, one P22 and three P26. The supplied
 whole-file summary reports 4,105 P21 frames, 24 energy requests/returns and 96
 P21 frames in 01:23–01:54 UTC; those totals were not independently recomputed
@@ -1234,6 +1237,19 @@ transition. Times below are UTC; omitted excerpts are not continuous observation
 | Normal energy cycles | Sample A: ACK25 entry about 4 ms, ACK26 submission about 5 s later, USB delivery 14,919 ms later. Sample B: ACK25 delivery 19,842 ms, ACK26 delivery about 5 ms. Both return to valid P21 about 20 s after the initial request; interrupted prefixes precede valid frames. The owner reports 16 A / 8 B cycles. Timing supports host-polling dependence but does not establish that changing ACK pacing would improve it. |
 | Other fields and scheduling | All sample P21 bytes 33–52 are zero; the supplied summary reports this for all 4,105 frames. The owner reports hourly acquisition phase changing after reflash and subsequent roughly 20-second shifts. This is consistent with the controller's elapsed-time/readiness scheduling, not a PAC wall-clock appointment. |
 
+A later developer-research excerpt from the same compressed source supplies
+64 complete records, all independently framing/checksum-checked: 28 selected P21,
+one P22, two identical P23, all nine P24 and all 24 P26. The retained
+[research sequence](../captures/tone-field-evidence-2026-12.json) adds only the
+needed P21 endpoints, P24 series and P26 chronology, reusing earlier payloads.
+Full-file constancy of the three new P21 Unknowns remains an attributed 4,105-frame
+result; [P21 limits](../reports/0x21.md#entities-and-remaining-hypotheses),
+[P24 dependencies](../reports/0x24.md#aquaair-nine-frame-series-6-december-2026)
+and [energy-block updates](../topics/energy-history/README.md#aquaair-block-updates-67-december-2026)
+are maintained in their respective analyses. The source reports compressed-log
+SHA-256 `9ef09b21e7254016c63a6fa445ec011330d0e7bb27255d20d64bde41fc292879`;
+this digest is supplied provenance, not independently checked against the full log.
+
 The report identifies temporary HA unavailability of P21 measurement sensors
 and Unknowns while climates/mode controls already had bounded display retention.
 The extension of that same retention to P21 telemetry is a software change;
@@ -1245,7 +1261,9 @@ entities. AquaAIR delayed K1 restoration remains separately unvalidated.
 Local hardware run on the three-zone T.One AIR, ESPHome 2026.11.0, project
 v0.3.3 with local experimental changes. Source: user-supplied filtered excerpt
 `aldes-air-k1-restoration-2026-12-07.log`, 08:02:16–08:05:36 UTC. Its 12 complete
-RX frames have valid lengths, framing and checksums; this is not a full capture.
+RX frames have valid lengths, framing and checksums; their
+[normalized payloads and selected timing events](../captures/tone-field-evidence-2026-12.json)
+are retained with source provenance. This is not a full capture.
 
 | Useful evidence (UTC) | Observation |
 |---|---|
