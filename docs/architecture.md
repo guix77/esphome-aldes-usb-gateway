@@ -237,8 +237,9 @@ the original and temporary targets to a journal. It rechecks evidence after the
 commit. Before restoration, fresh `0x21` observations must show the temporary
 target and original mode over at least 60 seconds. Stale data, a report or mode
 change, or a receive/USB fault resets this observation window; a reboot starts
-a new window. This experimental delay allows time for propagation but has not
-been shown to prevent delayed setpoint reversion on hardware. Restoration is
+a new window. The [AIR hardware run](../research/validation/validation.md#air-k1-restoration--7-december-2026)
+validates the nominal delayed restoration on one installation. Prevention of
+delayed reversion on AquaAIR remains unvalidated. Restoration is
 conditional on fresh observations still matching the temporary target and mode;
 a different observed target is preserved. An uncertain
 already-submitted restoration is not blindly replayed, including after reboot.

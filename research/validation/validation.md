@@ -1183,22 +1183,51 @@ The IHM also showed household composition 4 and anti-legionella Off, and offered
 an anode reset. These observations do not identify their USB fields or commands.
 
 **v0.3.3 follow-up with local developer components:** Edtech's
-[latest issue #6 report](https://github.com/guix77/esphome-aldes-usb-gateway/issues/6#issuecomment-7458098270)
-supersedes the earlier lack of acquisition evidence above. The
+[issue #6 report](https://github.com/guix77/esphome-aldes-usb-gateway/issues/6#issuecomment-7458098270)
+and [discussion update](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/1#discussioncomment-20181905)
+supersede the earlier lack of acquisition evidence above. The discussion reports
+flashing v0.3.3 at 13:58; its clock labels below are reproduced as supplied,
+without assuming a timezone or merging them with the issue's UTC timeline. The
 [attached raw log](https://github.com/user-attachments/files/35938281/aldes-issue.log)
 covers the technical acquisition return; the separate ordinary HA changes and
 IHM/thermostat observations below are owner-reported, not independently captured.
 
 | Observed comparison | Result and validation limit |
 |---|---|
-| Whole-degree enforcement | The owner reports rejection of 21.5 °C without sending it to the PAC. Ordinary HA K1 changes 21 → 22 → 21 °C worked at 13:06–13:07 UTC; this does not establish reliability for all command sequences. |
-| Technical acquisition and temperatures | Acquisition of `0x24` succeeded. The complete frame at 13:15:30 UTC carries DHW tank top/bottom and outside readings reported as 49.8/47.8/4.5 °C, matching the IHM. This corroborates these three fields on one AquaAIR, not all technical fields. |
+| Whole-degree enforcement | The owner reports rejection of 21.5 °C with “Not sent. Choose a valid temperature.” and no transmission to the PAC. Ordinary HA K1 changes 21 → 22 → 21 °C worked at 13:06–13:07 UTC; this does not establish reliability for all command sequences. |
+| Active heating setback | The owner accepts 0.0 °C as the applied setback with no active schedule, distinct from the IHM's configured 2.0 °C Eco setback. This resolves the reported discrepancy, not AquaAIR Eco-transition validation. |
+| Report `0x22` | Acquisition succeeded. Peak tariff 0.150 EUR/kWh matched the IHM; off-peak read 0.120 EUR/kWh on a single-tariff installation, without independent confirmation of that value's origin or use. Reported heating limits were 16–24 °C and cooling limits 22–31 °C. TOP/BOTTOM versions remained unknown; `0x20` acquisition is not validated by this result. |
+| Technical acquisition and temperatures | Acquisition of `0x24` succeeded. The complete frame at 13:15:30 UTC carries tank top/bottom and outside readings reported as 49.8/47.8/4.5 °C. The discussion corroborates the tank readings and clarifies that the IHM displayed outside as 4 °C. It also reports exchanger 8.4 °C, gas 30.3 °C, compressor outlet 31.6 °C and fan 0 as coherent, without independent IHM comparisons for those additional fields. This does not validate all technical fields. |
+| Acquisition latency and intermediate reports | In the discussion, the `0x24` button press at 14:10:56 was followed by `0x22`, then `0x21`, then `0x24` at 14:12:50 (114 seconds). This is an owner-reported sequence, not a raw capture proving which controls or retries caused each transition, nor a fixed PAC delay. |
 | Return to normal reports | After the automatic temporary K1 write to 20 °C, a valid `0x21` read back that target and the gateway sent restoration to 21 °C. An interrupted frame still contained 20 °C, followed by a valid `0x21` at 21 °C. Thus navigation `0x24 → 0x21` occurred; it does not establish lasting restoration or neutral navigation. |
 | Restoration persistence and manual correction | Two complete valid `0x21` reports read K1 = 21 °C at 13:16:10 and 13:16:30 UTC, followed by 20 °C at 13:16:50, without a new gateway setpoint command in the log. The owner saw 20 °C on the IHM without the hand/manual-override icon and corrected K1 to 21 °C on the room thermostat. Matching readbacks therefore do not establish lasting application. The detailed chronology and bug investigation remain in issue #6. |
+| Hourly energy acquisition and HA availability | At each reported xx:43:30 acquisition, `0x21` sensors became unknown in HA for about 20 seconds. The owner describes about 15 seconds before the `0x26` acknowledgement was sent and an interrupted `0x21` at the transition. No additional raw energy-cycle log is supplied with this update; the report does not identify which entities were affected or establish a failure of retained climate/mode controls. |
+| DHW gauge | The owner reports 25-percentage-point steps, including 100 → 75 at 12:19 after drawing water. This is observed display behavior, not proof of a universal resolution or a calibrated tank volume. |
+| Unknown fields during water draw | `unknown_83` remained 2 during the draw. `unknown_86` changed 9 → 10 at 13:23, with no apparent association to DHW or outside temperature. A recharge/heating-to-DHW transition capture was planned, but no result was supplied; water draw alone does not establish a routing transition. Neither field's meaning is validated. |
 
 **Unconfirmed explanations:** reassertion by the room thermostat or IHM, and the
 same mechanism causing the earlier v0.3.2 22 → 21 °C failure, are the owner's
 hypotheses. Closely spaced temporary/restoration writes are another hypothesis,
 not an established cause. The icon observation does not identify which device
 changed the target. No supplied hardware result validates the subsequent
-60-second pre-restoration hold or passive post-restoration watch.
+60-second pre-restoration hold or passive post-restoration watch. The suggestion
+that the unused off-peak tariff is retained in PAC memory is also a hypothesis;
+its display does not establish billing behavior on a single-tariff installation.
+
+## AIR K1 restoration — 7 December 2026
+
+Local hardware run on the three-zone T.One AIR, ESPHome 2026.11.0, project
+v0.3.3 with local experimental changes. Source: user-supplied filtered excerpt
+`aldes-air-k1-restoration-2026-12-07.log`, 08:02:16–08:05:36 UTC. Its 12 complete
+RX frames have valid lengths, framing and checksums; this is not a full capture.
+
+| Useful evidence (UTC) | Observation |
+|---|---|
+| 08:02:16–08:02:36 | `0x24` K1 = 16 °C; automatic temporary write to 17 °C, followed by valid `0x21` K1 = 17 °C (`A4 06`, bytes 13–14). An interrupted `0x24` precedes that valid report. |
+| 08:02:36–08:03:56 | Five matching temporary-target reports span about 80 seconds before the restoration write. The report near 60 seconds is slightly before the threshold; the next report permits restoration. This satisfies the 60-second minimum, not a programmed 80-second delay. |
+| 08:03:56–08:05:36 | Restoration to 16 °C is confirmed by valid `0x21` (`40 06`), with writes available and status ready. Six reports including confirmation retain 16 °C for about 100 seconds, spanning the passive watch without observed reversion. |
+
+The owner confirms this AIR test succeeded. It validates the nominal delayed
+return/restoration on this installation, not the warning-on-reversion path or
+AquaAIR, which still require hardware validation. Unknown 86 is recorded in its
+[existing history](../reports/0x21.md#reported-chronology-and-passive-history).

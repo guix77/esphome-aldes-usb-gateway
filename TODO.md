@@ -15,15 +15,19 @@ Open work only. Evidence and procedures belong in the linked records and guides.
 - Find deterministic sequences to request T.One reports and return to `0x21`
   without changing PAC settings, including a neutral return from `0x24`. See
   [report transitions](research/topics/report-transitions/README.md).
+- Obtain a complete AquaAIR hourly energy-cycle RX/TX capture and identify which
+  HA entities become unavailable; compare ordinary sensor availability with
+  bounded control retention. See the [AquaAIR field record](research/validation/validation.md#aquaair-field-feedback--6-december-2026).
 
 ### Unknown fields and proprietary protocols
 
 - Validate **Active heating setback** across AquaAIR Eco/Comfort transitions and characterize its behavior in
   programmed modes and cooling, where applicable. See the
   [field analysis](research/reports/0x21.md#heating-setback-at-7576).
-- Identify the field at `0x21` offset 86 by observing future variations during
-  normal use. See the
-  [existing investigation](research/reports/0x21.md#report-21-offset-86-investigation-after-first-hardware-write).
+- Identify `0x21` fields `unknown_83` and `unknown_86` through natural variations,
+  including independently observed AquaAIR recharge/heating-to-DHW transitions.
+  See the [field analysis](research/reports/0x21.md#entities-and-remaining-hypotheses)
+  and [AquaAIR procedure](research/validation/community-validation.md#tone-aquaair).
 - Decode unknown fields through independent observations. See the
   [report analyses](research/reports/README.md), especially
   [0x20](research/reports/0x20.md), [0x21](research/reports/0x21.md) and
@@ -50,7 +54,9 @@ Open work only. Evidence and procedures belong in the linked records and guides.
 - Identify the cause of delayed K1 reversion and validate a safe mitigation in
   [AquaAIR issue #6](https://github.com/guix77/esphome-aldes-usb-gateway/issues/6).
   Hardware-test the 60-second pre-restoration hold and passive post-restoration
-  watch against subsequent PAC readbacks, thermostat and IHM override state.
+  watch on AquaAIR against subsequent PAC readbacks, thermostat and IHM override
+  state. The remaining warning-on-reversion path also needs hardware evidence;
+  see the [AIR validation scope](research/validation/validation.md#air-k1-restoration--7-december-2026).
 
 Hardware-validate the following cases across the remaining T.One equipment and
 modes listed under [Hardware validation](#hardware-validation):

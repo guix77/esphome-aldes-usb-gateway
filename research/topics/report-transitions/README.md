@@ -141,6 +141,13 @@ excursions, `0x21 → 0x20 → 0x21` and `0x21 → 0x22 → 0x21`, without recei
 specific requests are not included here. The later bounded retry logic is
 covered by software tests and still requires its own hardware qualification.
 
+The AquaAIR v0.3.3 discussion also reports a technical request passing through
+`0x22 → 0x21` before eventually reaching `0x24`; see the
+[field record](../../validation/validation.md#aquaair-field-feedback--6-december-2026)
+for reported timing and evidence limits. That supports following observed pages
+rather than assuming an immediate destination, but does not independently
+validate the controller's retry sequence or establish a universal delay.
+
 ```mermaid
 flowchart LR
   R21["0x21 operating"] -->|"ACK 0x21"| R20["0x20 information"]
@@ -277,6 +284,9 @@ separates log evidence, IHM/thermostat observations and unconfirmed explanations
 the bug chronology remains in the linked issue. This adds cross-model evidence
 for a return involving a real setting change, not a deterministic neutral exit
 or hardware validation of the newer restoration timing and passive watch.
+The later [AIR restoration run](../../validation/validation.md#air-k1-restoration--7-december-2026)
+qualifies the nominal delayed-restoration path on AIR only; AquaAIR and the
+warning-on-reversion path remain unqualified.
 
 ## Interrupted and hybrid frames
 

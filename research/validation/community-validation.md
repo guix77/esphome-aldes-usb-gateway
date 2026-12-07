@@ -77,6 +77,12 @@ Treat successful report navigation separately from lasting K1 restoration. Exten
 the observations through both the pre-restoration hold and the 60-second passive
 watch; compare later K1 readings with the thermostat and IHM override icon. See
 the field record for the known limitation and issue #6 for its investigation.
+Report which entities become unavailable during hourly energy acquisitions:
+ordinary `0x21` sensors follow report availability, whereas climates and Air/DHW
+mode controls have bounded retention. Capture complete RX/TX and compare both
+groups before treating a sensor gap as a retained-control regression. For unknown
+fields, distinguish water draw from an independently observed production/routing
+transition; the latest field account supplies no recharge-transition result yet.
 
 | Current evidence | Observation to compare | Useful evidence |
 |---|---|---|
