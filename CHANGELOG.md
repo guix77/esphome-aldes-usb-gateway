@@ -1,11 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-12-07
 
+- Offer the standard AquaAIR profile alongside AIR in the Web installer, without an experimental label; retain equipment-specific hardware coverage and developer-feature limitations.
+- Delay K1 restoration until matching temporary-target reports span at least 60 seconds; passively watch for reversion for 60 seconds after restoration confirmation, warning without automatic rewriting. AIR nominal operation is hardware-validated; AquaAIR restoration remains under investigation.
 - Extend the existing bounded normal-energy display retention to all P21 telemetry, including raw Unknowns and the held PAC clock, without changing source freshness, write guards or ACK timing.
-
 - Add 33 model-scoped raw developer candidate definitions for T.One reports 0x20, 0x21, 0x22 and 0x24, without physical units or inferred meanings.
 - Rename the ten older P21 Unknown YAML keys to `unknown_21_<offsets>` and their display names to `Unknown 0x21 <offsets>`.
+- Preserve anonymized, deduplicated AIR/AquaAIR field evidence with provenance and offline reproducibility checks.
 
 ## 0.3.3 — 2026-12-06
 

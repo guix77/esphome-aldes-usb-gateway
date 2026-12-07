@@ -11,7 +11,7 @@
 You need an **[ESP32-S3 DevKitC-1 with a WROOM-1 N16R8 module](https://www.amazon.fr/dp/B0DMN5T1GQ?tag=guix77-21)** (affiliate link), with 16 MB flash and 8 MB PSRAM, and a USB data cable.
 
 - **T.One AIR:** validated on installations with three and six thermostats, up to K6. See the [hardware validation record](research/validation/validation.md#first-community-hardware-validation-hugz-six-zone-reading--4-december-2026).
-- **T.One AquaAIR:** experimental; [partially validated on one five-zone installation](research/validation/validation.md#aquaair-field-feedback--6-december-2026).
+- **T.One AquaAIR:** standard support; [partially validated on one five-zone installation](research/validation/validation.md#aquaair-field-feedback--6-december-2026).
 - **T.Flow:** an experimental, read-only profile is available from a repository checkout. It exposes community-decoded temperatures, power, operating indicators and energy counters; it has not been tested on hardware, so compatibility with any T.Flow model or firmware, including Nano, is unestablished. It is not available in the Web installer. See the [T.Flow guide](docs/tflow.md) for installation and limitations.
 - **Other Aldes equipment:** use Discovery for generic passive exploration; it does not establish model compatibility.
 
@@ -36,7 +36,7 @@ Install the gateway directly from your browser, without ESPHome Device Builder o
 
 Web firmware provides user controls, zone temperatures, Air mode, vacation information and cancellation, plus PAC-provided energy and cost readings. Energy readings are requested every hour. Costs are PAC estimates, not historical bills.
 
-AquaAIR also exposes domestic hot water mode and level; its support remains experimental.
+AquaAIR also exposes domestic hot water mode and level. Both models are available in the Web installer.
 
 Controls are enabled with the controller’s safety checks. Web firmware includes no developer tools, advanced technical acquisitions or automatic temporary K1 changes.
 

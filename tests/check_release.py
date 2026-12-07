@@ -95,11 +95,16 @@ for href in re.findall(r'href="([^"]+)"', site):
 translations_source = (ROOT / 'site/translations.js').read_text()
 zone_select = re.search(r'<select id="zones">(.*?)</select>', site, re.S)
 require(zone_select is not None and re.findall(r'<option(?:\s+selected)?>(\d+)</option>', zone_select.group(1)) == list('123456'), 'Web zone selector must offer exactly 1–6 zones')
+model_select = re.search(r'<select id="model">(.*?)</select>', site, re.S)
+require(model_select is not None and re.findall(r'value="([^"]+)"', model_select.group(1)) == ['aldes-tone-air','aldes-tone-aquaair'], 'Web installer must offer AIR and AquaAIR equally')
+aqua_row = re.search(r'<tr><th scope="row">T.One AquaAIR</th>(.*?)</tr>',site,re.S)
+require(aqua_row is not None and 'experimental' not in aqua_row.group(1), 'Standard Web AquaAIR must not be experimental')
 translation_json = translations_source.split('export const translations = ', 1)[1].strip().removesuffix(';')
 translations = json.loads(translation_json)
 site_keys = set(re.findall(r'data-i18n="([^"]+)"', site)) | {'checking', 'unavailable', 'version'}
 require(set(translations) == {'en', 'fr', 'es', 'pt', 'it'}, 'Site languages differ from README languages')
 for language, values in translations.items():
+    require(values.get('aquaOption') == 'T.One AquaAIR', f'Standard AquaAIR label: {language}')
     for key in site_keys:
         require(isinstance(values.get(key), str) and bool(values[key]), f'Site: missing {language}.{key}')
 navigation = [site.find('docs/installation.md#'+anchor) for anchor in ('web-installation', 'adoption-into-esphome', 'esphome-packages-installation')]

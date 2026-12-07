@@ -11,7 +11,7 @@
 Il vous faut une **[ESP32-S3 DevKitC-1 équipée du module WROOM-1 N16R8](https://www.amazon.fr/dp/B0DMN5T1GQ?tag=guix77-21)** (lien affilié), avec 16 Mo de flash et 8 Mo de PSRAM, et un câble USB de données.
 
 - **T.One AIR :** validé sur des installations à trois et six thermostats, jusqu’à K6. Voir le [dossier de validation matérielle](research/validation/validation.md#first-community-hardware-validation-hugz-six-zone-reading--4-december-2026).
-- **T.One AquaAIR :** expérimental ; [validation partielle sur une installation à cinq zones](research/validation/validation.md#aquaair-field-feedback--6-december-2026).
+- **T.One AquaAIR :** prise en charge standard ; [validation partielle sur une installation à cinq zones](research/validation/validation.md#aquaair-field-feedback--6-december-2026).
 - **T.Flow :** un profil expérimental en lecture seule est disponible depuis un checkout du dépôt. Il expose des températures, la puissance, des indicateurs de fonctionnement et des compteurs d’énergie décodés par la communauté. Il n’a pas été testé sur matériel : la compatibilité avec chaque modèle ou firmware T.Flow, y compris le Nano, reste inconnue. Le profil n’est pas proposé par l’installateur Web. Voir le [guide T.Flow](docs/tflow.md) pour l’installation et les limites.
 - **Autres équipements Aldes :** Discovery permet une exploration passive générique, sans établir la compatibilité d’un modèle.
 
@@ -36,7 +36,7 @@ Installez la passerelle directement depuis votre navigateur, sans ESPHome Device
 
 Le firmware Web permet les commandes utilisateur, les températures de zone, le mode Air, les informations et l’annulation des vacances, ainsi que les consommations et coûts fournis par la PAC. Les relevés énergétiques sont demandés toutes les heures. Les coûts sont des estimations de la PAC, pas des factures historiques.
 
-AquaAIR expose également le mode et le niveau d’eau chaude sanitaire ; sa prise en charge reste expérimentale.
+AquaAIR expose également le mode et le niveau d’eau chaude sanitaire. Les deux modèles sont disponibles dans l’installateur Web.
 
 Les commandes sont activées avec les protections du contrôleur. Le firmware Web ne propose ni outils développeur, ni acquisitions techniques avancées, ni modification temporaire automatique de K1.
 

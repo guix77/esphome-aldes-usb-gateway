@@ -11,7 +11,7 @@
 É necessária uma **[ESP32-S3 DevKitC-1 com módulo WROOM-1 N16R8](https://www.amazon.fr/dp/B0DMN5T1GQ?tag=guix77-21)** (link de afiliado), com 16 MB de flash e 8 MB de PSRAM, e um cabo USB de dados.
 
 - **T.One AIR:** validado em instalações com três e seis termóstatos, até K6. Consulte o [registo de validação física](research/validation/validation.md#first-community-hardware-validation-hugz-six-zone-reading--4-december-2026).
-- **T.One AquaAIR:** experimental; [validação parcial numa instalação de cinco zonas](research/validation/validation.md#aquaair-field-feedback--6-december-2026).
+- **T.One AquaAIR:** suporte padrão; [validação parcial numa instalação de cinco zonas](research/validation/validation.md#aquaair-field-feedback--6-december-2026).
 - **T.Flow:** existe um perfil experimental só de leitura, disponível a partir de uma cópia do repositório. Expõe temperaturas, potência, indicadores de funcionamento e contadores de energia descodificados pela comunidade. Ainda não foi testado em hardware: a compatibilidade com cada modelo ou firmware T.Flow, incluindo o Nano, não está estabelecida. O instalador Web não disponibiliza este perfil. Consulte o [guia T.Flow](docs/tflow.md) para instalação e limitações.
 - **Outros equipamentos Aldes:** o Discovery permite exploração passiva genérica, mas não estabelece a compatibilidade de qualquer modelo.
 
@@ -36,7 +36,7 @@ Instale a gateway diretamente no navegador, sem ESPHome Device Builder nem linha
 
 O firmware Web disponibiliza comandos de utilizador, temperaturas das zonas, modo Air, informações e cancelamento de férias, além das leituras de energia e custos da bomba. As leituras energéticas são pedidas a cada hora. Os custos são estimativas da bomba, não faturas históricas.
 
-AquaAIR também disponibiliza o modo e o nível de água quente sanitária; o suporte continua experimental.
+AquaAIR também disponibiliza o modo e o nível de água quente sanitária. Ambos os modelos estão disponíveis no instalador Web.
 
 Os comandos estão ativados com as proteções do controlador. O firmware Web não inclui ferramentas de desenvolvimento, aquisições técnicas avançadas nem alterações temporárias automáticas de K1.
 

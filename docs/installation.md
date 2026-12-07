@@ -13,6 +13,10 @@ before connecting it.
 
 ## Web installation
 
+The standard AIR and AquaAIR profiles use the same Web installation workflow.
+Technical acquisitions and protocol-research entities remain developer features;
+see the [developer tools](development.md#developer-tools) for their limitations.
+
 Use the [Web installer](https://guix77.github.io/esphome-aldes-usb-gateway/)
 for the standard installation procedure, prerequisites, first PAC connection and
 checks before using controls. It offers AIR and AquaAIR firmware for 1–6 configured
@@ -138,7 +142,7 @@ substitutions:
   name: aldes-tone-air-3
   zone_1_name: Living room
 packages:
-  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/aldes-tone-air-3.yaml@v0.3.3
+  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/aldes-tone-air-3.yaml@v0.4.0
 esphome:
   friendly_name: Aldes T.One AIR
   name_add_mac_suffix: true
@@ -167,7 +171,7 @@ python3 -c 'import base64, secrets; print(base64.b64encode(secrets.token_bytes(3
 ```
 
 The example removes the Web provisioning window because this configuration already
-supplies Wi-Fi and API credentials. It pins the `v0.3.3` tag; remote installation requires that tag to be published.
+supplies Wi-Fi and API credentials. It pins the `v0.4.0` tag; remote installation requires that tag to be published.
 
 ### Create and install with Device Builder
 
@@ -202,7 +206,7 @@ esphome run my-device.yaml --device /dev/YOUR_USB_UART_PORT
 
 After flashing, follow the same connection and Home Assistant checks. The component
 and packages require ESPHome **2026.11.0 or newer**; the project reference builds
-use 2026.11.0. Remote validation requires the `v0.3.3` tag to be published; local checkout
+use 2026.11.0. Remote validation requires the `v0.4.0` tag to be published; local checkout
 validation does not establish a successful hardware installation.
 
 ### Package updates
