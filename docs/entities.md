@@ -157,7 +157,7 @@ The bundled developer package already makes this replacement.
 
 ## Raw report candidates
 
-The developer package includes 31 candidate definitions: 27 on AIR and 29 on
+The developer package includes 32 candidate definitions: 28 on AIR and 30 on
 AquaAIR. All are read-only Diagnostic sensors, enabled by default when configured,
 with integer precision and no unit, device class or state class. The report number
 in each key is hexadecimal; offsets are decimal within the complete frame.
@@ -190,6 +190,7 @@ Interpretations and evidence belong in the [report analyses](../research/reports
 | `unknown_21_87` <!-- entity: unknown_21_87 --> | `0x21` / 87 | U8 | AIR + AquaAIR | P21 |
 | `unknown_22_39_40` <!-- entity: unknown_22_39_40 --> | `0x22` / 39–40 | U16LE | AIR + AquaAIR | Retained |
 | `unknown_24_25_26` <!-- entity: unknown_24_25_26 --> | `0x24` / 25–26 | U16LE | AIR + AquaAIR | P24 |
+| `unknown_24_27_28` <!-- entity: unknown_24_27_28 --> | `0x24` / 27–28 | U16LE | AIR + AquaAIR | P24 |
 | `unknown_24_29_30` <!-- entity: unknown_24_29_30 --> | `0x24` / 29–30 | U16LE | AIR + AquaAIR | P24 |
 | `unknown_24_31_32` <!-- entity: unknown_24_31_32 --> | `0x24` / 31–32 | U16LE | AIR + AquaAIR | P24 |
 | `unknown_24_33_34` <!-- entity: unknown_24_33_34 --> | `0x24` / 33–34 | U16LE | AIR + AquaAIR | P24 |

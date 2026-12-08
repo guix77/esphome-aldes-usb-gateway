@@ -91,12 +91,13 @@ if __name__ == '__main__':
                 assert a['developer_mode'] == developer
                 check_heating_setback(a)
                 raw = {k: v for k, v in a.items() if k.startswith(('unknown_20_', 'unknown_21_', 'unknown_22_', 'unknown_24_'))}
-                assert len(raw) == ((37 if model == 'aldes-tone-air' else 39) if developer else 0)
+                assert len(raw) == ((38 if model == 'aldes-tone-air' else 40) if developer else 0)
                 for key, entity in raw.items():
                     assert entity['entity_category'] == 'diagnostic' and not entity['disabled_by_default']
                     assert entity['accuracy_decimals'] == 0
                     assert not any(entity.get(k) for k in ('unit_of_measurement','device_class','state_class'))
                 if developer:
+                    assert a['unknown_24_27_28']['name'] == 'Unknown 0x24 27-28'
                     assert ('unknown_24_61_62' in raw) == (model == 'aldes-tone-air')
                     assert not {'unknown_24_41_42','unknown_24_43_44'} & raw.keys()
                     for key in ('compressor_target_frequency','compressor_frequency'):

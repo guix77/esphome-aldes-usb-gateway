@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add raw developer `unknown_24_27_28` on AIR and AquaAIR, exposing P24 bytes 27–28 as U16LE without units or inferred meaning.
+
 ## 0.4.1 — 2026-12-08
 
 - Extend the existing compressor target/actual frequency diagnostics to AquaAIR, replacing raw Unknowns at P24 bytes 41–44. The mapping is accepted from convergent AquaAIR captures and independent AIR validation; direct AquaAIR IHM comparison remains outstanding.

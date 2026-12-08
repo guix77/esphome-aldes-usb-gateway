@@ -22,7 +22,8 @@ for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
                    for line in lines if 'ESPHOME_PSTR(' in line}
         dev = mode == 'developer'
         raw_calls = re.findall(r'gateway->set_raw_sensor\((\d+), (\d+), (\d+), (\d+), (\w+)\);', generated)
-        assert len(raw_calls) == ((27 if model == 'aldes-tone-air' else 29) if dev else 0)
+        assert len(raw_calls) == ((28 if model == 'aldes-tone-air' else 30) if dev else 0)
+        assert sum((page, offset, width) == ('36', '27', '2') for _, page, offset, width, _ in raw_calls) == int(dev)
         for _, page, offset, width, sensor_id in raw_calls:
             name = f'Unknown 0x{int(page):02X} {offset}' + (f'-{int(offset)+1}' if width == '2' else '')
             registration = entries[name]

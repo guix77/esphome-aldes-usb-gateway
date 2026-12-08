@@ -31,7 +31,7 @@ for suffix in ('25_26', '27_28', '29_30', '31_32', '65_66', '67_68', '69_70', '7
 for key in ('unknown_24_41_42','unknown_24_43_44'):
     case('removed '+key,False,lambda c,key=key:c['aldes_usb'].update({key:{'name':'obsolete'}}))
 
-for key in ('unknown_20_7_8','unknown_21_74','unknown_22_39_40','unknown_24_25_26'):
+for key in ('unknown_20_7_8','unknown_21_74','unknown_22_39_40','unknown_24_25_26','unknown_24_27_28'):
     case('standard rejects '+key,False,lambda c,key=key:c.update(aldes_usb={key:{'name':'forbidden'}}))
 for key in ('unknown_24_61_62','unknown_24_75_76'):
     case('AquaAIR rejects '+key,False,lambda c,key=key:c['aldes_usb'].update({key:{'name':'wrong model'}}))

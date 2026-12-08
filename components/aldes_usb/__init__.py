@@ -121,6 +121,7 @@ RAW_FIELDS = [
     ('unknown_21_87', 0x21, 87, 1, 'both'),
     ('unknown_22_39_40', 0x22, 39, 2, 'both'),
     ('unknown_24_25_26', 0x24, 25, 2, 'both'),
+    ('unknown_24_27_28', 0x24, 27, 2, 'both'),
     ('unknown_24_29_30', 0x24, 29, 2, 'both'),
     ('unknown_24_31_32', 0x24, 31, 2, 'both'),
     ('unknown_24_33_34', 0x24, 33, 2, 'both'),

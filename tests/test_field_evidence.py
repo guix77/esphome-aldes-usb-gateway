@@ -112,6 +112,7 @@ def validate():
     active = frames('aquaair_v040','0x24')[0][1]
     assert [value(active,o) for o in (39,41,43,51,53,59,67)] == [4422,538,402,3538,3483,3575,65466]
     assert int.from_bytes(active[67:69],'little',signed=True) == -70
+    assert value(active,27) == 1
     assert value(active,83) == value(active,43) % 256 == 146
     energy40 = frames('aquaair_v040','0x26')
     assert len(energy40) == 22

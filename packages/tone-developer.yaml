@@ -128,6 +128,8 @@ substitutions:
       name: Unknown 0x22 39-40
     unknown_24_25_26:
       name: Unknown 0x24 25-26
+    unknown_24_27_28:
+      name: Unknown 0x24 27-28
     unknown_24_29_30:
       name: Unknown 0x24 29-30
     unknown_24_31_32:
