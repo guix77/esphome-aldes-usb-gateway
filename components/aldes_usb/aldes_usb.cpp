@@ -666,7 +666,13 @@ void AldesUSB::on_frame_(const Frame &frame) {
         if(!valid_limits_(limits)) continue;
       }
       if(secondary.page==0x24 && (stop_monitoring_ || return_journal_.phase)) continue;
-      const unsigned index = secondary.page==0x22 && i>=4 ? 20+i-4 : secondary.page==0x24 && i==secondary.count-1 ? 22 : secondary.page==0x24 && !model_aqua_ && i>=3 ? 23+i-3 : base+i;
+      unsigned index = secondary.page==0x22 && i>=4 ? 20+i-4 : base+i;
+      if(secondary.page==0x24) {
+        if(i==secondary.count-1) index=22; // Shared indoor fan.
+        else if(model_aqua_ && i>=6) index=27+i-6; // Shared compressor frequencies.
+        else if(!model_aqua_ && (i==1 || i==2)) index=26+i;
+        else if(!model_aqua_ && i>=3) index=23+i-3; // AIR-only probes.
+      }
       const double value=secondary.values[i];
       if((secondary.page==0x24 && value==-40) || !std::isfinite(value)) { if(secondary_sensors_[index]) secondary_sensors_[index]->invalidate(); }
       else publish_changed(secondary_sensors_[index],float(value));

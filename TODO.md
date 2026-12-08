@@ -15,9 +15,8 @@ Open work only. Evidence and procedures belong in the linked records and guides.
 - Find deterministic sequences to request T.One reports and return to `0x21`
   without changing PAC settings, including a neutral return from `0x24`. See
   [report transitions](research/topics/report-transitions/README.md).
-- Hardware-validate bounded energy-display retention for all P21 telemetry on
-  AIR/AquaAIR, including Unknowns, frozen clock, source/cycle expiry and fault
-  cancellation; see the [overnight evidence](research/validation/validation.md#aquaair-overnight-capture--67-december-2026).
+- Extend hardware coverage of P21 energy-display retention to source/cycle expiry
+  and fault cancellation; see the [validation scope](research/validation/validation.md#p21-energy-display-retention-validated-behavior-and-capture-scope).
 
 ### Unknown fields and proprietary protocols
 
@@ -55,12 +54,10 @@ Open work only. Evidence and procedures belong in the linked records and guides.
 
 ## User command reliability
 
-- Identify the cause of delayed K1 reversion and validate a safe mitigation in
-  [AquaAIR issue #6](https://github.com/guix77/esphome-aldes-usb-gateway/issues/6).
-  Hardware-test the 60-second pre-restoration hold and passive post-restoration
-  watch on AquaAIR against subsequent PAC readbacks, thermostat and IHM override
-  state. The remaining warning-on-reversion path also needs hardware evidence;
-  see the [AIR validation scope](research/validation/validation.md#air-k1-restoration--7-december-2026).
+- Investigate the underlying cause of delayed K1 reversion in
+  [AquaAIR issue #6](https://github.com/guix77/esphome-aldes-usb-gateway/issues/6)
+  and extend coverage to other scenarios, including the warning-on-reversion path. See the
+  [AquaAIR validation scope](research/validation/validation.md#aquaair-v040-validation-sample--78-december-2026).
 
 Hardware-validate the following cases across the remaining T.One equipment and
 modes listed under [Hardware validation](#hardware-validation):

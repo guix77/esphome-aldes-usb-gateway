@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "provenance": "Selected owner-supplied ESPHome excerpts, not complete logs or electrical USB traces. No new hardware run. Payloads deduplicated after redaction; repeated observations reference the same payload. Input line numbers refer to the supplied excerpts, not the upstream full log.",
+  "provenance": "Selected owner-supplied ESPHome excerpts, not complete logs or electrical USB traces. No new hardware run. Payloads deduplicated after redaction; repeated observations reference the same payload. Input line numbers refer to the supplied excerpts, not the upstream full log; original_log_line is upstream numbering where supplied.",
   "redaction": "P21 bytes 5-12 (vacation) and 77-80 (PAC clock) zeroed; checksum recomputed on complete valid frames. Incomplete P21 prefixes have only present private offsets zeroed and remain incomplete, without a checksum claim. No network/authentication data, local paths or original P21 checksum bytes retained. External log timestamps, energy, temperatures and unknown bytes kept as pseudonymous observations. U16 groupings do not establish physical meanings.",
-  "limits": "IHM/thermostat comparisons, physical recharge, absent gateway commands between omitted lines, full-file counts (4105 P21 / 24 energy cycles / 96 recharge-interval frames) and warning-on-reversion behavior cannot be independently established from these excerpts. Whole-file statistics remain attributed to the owner in the validation record.",
+  "limits": "IHM/thermostat comparisons, physical recharge, absent gateway commands between omitted lines, full-file counts and continuous HA availability cannot be independently established from these excerpts. Whole-file statistics remain attributed to the owner in the validation record. Warning-on-reversion behavior is not exercised.",
   "sources": {
     "aquaair_restoration": {
       "equipment": "T.One AquaAIR, five configured zones",
@@ -37,6 +37,16 @@
       "timezone": "UTC",
       "source_url": "https://github.com/guix77/esphome-aldes-usb-gateway/issues/6#issuecomment-7476395841",
       "scope": "All 64 supplied complete records independently checksum-checked. Retain all nine P24 and 24 P26 observations plus first/last sampled P21. Other sampled P21, identical P22 and unrelated P23 omitted. Overlap with earlier excerpts is the same physical observation, not new independent evidence. original_log_line refers to the upstream full log, input_lines to this supplied research excerpt. UTC record times are RX-log timestamps, not raw chunk dump or electrical times. The 4105-frame constant-field totals remain owner-reported; the full P21 population is not retained."
+    },
+    "aquaair_v040": {
+      "equipment": "Same five-zone T.One AquaAIR reported by Edtech/Aarklendoia; no new independently verified hardware inventory",
+      "firmware": "Source described as v0.4.0 validation; full-file summary includes two pre-OTA P21, no version banner in supplied selection",
+      "input_kind": "Owner-supplied selected validation sample, not the full compressed log",
+      "input_sha256": "c454b966813347d7d9a3ca364207fb0c6431726290d71eb277b70c844d63cd00",
+      "upstream_compressed_sha256_reported": "2fcadc96aaa34419193733050ba623469f2a081efb7ae9a63b993954c29b2562",
+      "timezone": "UTC",
+      "source_url": null,
+      "scope": "70 complete supplied records independently checked (45 P21, 22 P26, one each P22/P23/P24). Keep selected P21 bracketing byte 86, energy return, K1 restoration and gauge changes, all 22 P26 for block chronology, and the sole P24. Omit redundant P21 and already represented P22/P23. original_log_line is upstream numbering; input_lines refer to the supplied validation sample. Full-file totals (3909 complete frames, 1820 post-restoration P21) remain attributed source claims. No continuous HA availability or IHM readings are supplied."
     }
   },
   "payloads": {
@@ -481,6 +491,342 @@
       "length": 90,
       "complete": true,
       "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 21 08 14 08 7F 08 BD 08 2D 08 00 00 00 00 00 00 00 00 00 00 64 00 00 00 00 00 00 00 01 01 02 00 00 0A 00 FE 28",
+      "original_sum_mod256": 0
+    },
+    "p56": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 4D 08 3A 08 A4 08 BD 08 34 08 00 00 00 00 00 00 00 00 00 00 64 00 00 00 00 00 00 00 01 01 02 00 00 0A 00 FE AA",
+      "original_sum_mod256": 0
+    },
+    "p57": {
+      "kind": "RAW RX",
+      "opcode": "0x26",
+      "length": 175,
+      "complete": true,
+      "hex": "FA FD AF FF 26 36 00 00 00 98 00 00 00 00 00 00 00 A4 1F 00 00 10 59 00 00 00 00 00 00 25 00 00 00 55 00 00 00 00 00 00 00 AE 15 00 00 CE 31 00 00 00 00 00 00 2E 00 00 00 11 00 00 00 00 00 00 00 F4 1A 00 00 F6 09 00 00 00 00 00 00 3D 00 00 00 00 00 00 00 59 00 00 00 BE 23 00 00 00 00 00 00 26 34 00 00 49 00 00 00 00 00 00 00 DB 00 00 00 C6 2A 00 00 00 00 00 00 52 80 00 00 0D 00 00 00 00 00 00 00 44 00 00 00 9E 07 00 00 00 00 00 00 D8 27 00 00 68 03 00 00 CE 01 00 00 02 0A 00 00 F0 FE 01 00 B4 0E 01 00 2C DD 05 00 FE 03",
+      "original_sum_mod256": 0
+    },
+    "p58": {
+      "kind": "RAW RX",
+      "opcode": "0x26",
+      "length": 175,
+      "complete": true,
+      "hex": "FA FD AF FF 26 36 00 00 00 98 00 00 00 00 00 00 00 A4 1F 00 00 10 59 00 00 00 00 00 00 25 00 00 00 55 00 00 00 00 00 00 00 AE 15 00 00 CE 31 00 00 00 00 00 00 2E 00 00 00 11 00 00 00 00 00 00 00 F4 1A 00 00 F6 09 00 00 00 00 00 00 3D 00 00 00 00 00 00 00 59 00 00 00 BE 23 00 00 00 00 00 00 26 34 00 00 49 00 00 00 00 00 00 00 DB 00 00 00 C6 2A 00 00 00 00 00 00 52 80 00 00 0D 00 00 00 00 00 00 00 44 00 00 00 9E 07 00 00 00 00 00 00 D8 27 00 00 68 03 00 00 CE 01 00 00 03 0A 00 00 F0 FE 01 00 B4 0E 01 00 C2 DD 05 00 FE 6C",
+      "original_sum_mod256": 0
+    },
+    "p59": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 4D 08 34 08 A4 08 B7 08 4D 08 00 00 00 00 00 00 00 00 00 00 4B 00 00 00 00 00 00 00 01 01 02 00 00 0A 00 FE B6",
+      "original_sum_mod256": 0
+    },
+    "p60": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 4D 08 34 08 A4 08 B7 08 4D 08 00 00 00 00 00 00 00 00 00 00 4B 00 00 00 00 00 00 00 01 01 02 00 00 0B 00 FE B5",
+      "original_sum_mod256": 0
+    },
+    "p61": {
+      "kind": "RAW RX",
+      "opcode": "0x26",
+      "length": 175,
+      "complete": true,
+      "hex": "FA FD AF FF 26 36 00 00 00 98 00 00 00 00 00 00 00 A4 1F 00 00 10 59 00 00 00 00 00 00 25 00 00 00 55 00 00 00 00 00 00 00 AE 15 00 00 CE 31 00 00 00 00 00 00 2E 00 00 00 11 00 00 00 00 00 00 00 F4 1A 00 00 F6 09 00 00 00 00 00 00 3D 00 00 00 00 00 00 00 59 00 00 00 BE 23 00 00 00 00 00 00 26 34 00 00 49 00 00 00 00 00 00 00 DB 00 00 00 C6 2A 00 00 00 00 00 00 52 80 00 00 0D 00 00 00 00 00 00 00 44 00 00 00 9E 07 00 00 00 00 00 00 D8 27 00 00 68 03 00 00 CE 01 00 00 04 0A 00 00 F0 FE 01 00 B4 0E 01 00 58 DE 05 00 FE D4",
+      "original_sum_mod256": 0
+    },
+    "p62": {
+      "kind": "RAW RX",
+      "opcode": "0x26",
+      "length": 175,
+      "complete": true,
+      "hex": "FA FD AF FF 26 36 00 00 00 98 00 00 00 00 00 00 00 A4 1F 00 00 10 59 00 00 00 00 00 00 25 00 00 00 55 00 00 00 00 00 00 00 AE 15 00 00 CE 31 00 00 00 00 00 00 2E 00 00 00 11 00 00 00 00 00 00 00 F4 1A 00 00 F6 09 00 00 00 00 00 00 3D 00 00 00 00 00 00 00 59 00 00 00 BE 23 00 00 00 00 00 00 26 34 00 00 49 00 00 00 00 00 00 00 DB 00 00 00 C6 2A 00 00 00 00 00 00 52 80 00 00 0D 00 00 00 00 00 00 00 44 00 00 00 9E 07 00 00 00 00 00 00 D8 27 00 00 68 03 00 00 CE 01 00 00 05 0A 00 00 F0 FE 01 00 B4 0E 01 00 EE DE 05 00 FE 3D",
+      "original_sum_mod256": 0
+    },
+    "p63": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 46 08 4D 08 9E 08 B7 08 3A 08 00 00 00 00 00 00 00 00 00 00 4B 00 00 00 00 00 00 00 01 01 02 00 00 0B 00 FE BC",
+      "original_sum_mod256": 0
+    },
+    "p64": {
+      "kind": "RAW RX",
+      "opcode": "0x26",
+      "length": 175,
+      "complete": true,
+      "hex": "FA FD AF FF 26 36 00 00 00 98 00 00 00 00 00 00 00 A4 1F 00 00 10 59 00 00 00 00 00 00 25 00 00 00 55 00 00 00 00 00 00 00 AE 15 00 00 CE 31 00 00 00 00 00 00 2E 00 00 00 11 00 00 00 00 00 00 00 F4 1A 00 00 F6 09 00 00 00 00 00 00 3D 00 00 00 00 00 00 00 59 00 00 00 BE 23 00 00 00 00 00 00 26 34 00 00 49 00 00 00 00 00 00 00 DB 00 00 00 C6 2A 00 00 00 00 00 00 52 80 00 00 0D 00 00 00 00 00 00 00 4A 00 00 00 9E 07 00 00 00 00 00 00 5C 2B 00 00 68 03 00 00 CE 01 00 00 06 0A 00 00 F0 FE 01 00 B4 0E 01 00 84 DF 05 00 FE 17",
+      "original_sum_mod256": 0
+    },
+    "p65": {
+      "kind": "RAW RX",
+      "opcode": "0x26",
+      "length": 175,
+      "complete": true,
+      "hex": "FA FD AF FF 26 36 00 00 00 98 00 00 00 00 00 00 00 A4 1F 00 00 10 59 00 00 00 00 00 00 25 00 00 00 55 00 00 00 00 00 00 00 AE 15 00 00 CE 31 00 00 00 00 00 00 2E 00 00 00 11 00 00 00 00 00 00 00 F4 1A 00 00 F6 09 00 00 00 00 00 00 3D 00 00 00 00 00 00 00 59 00 00 00 BE 23 00 00 00 00 00 00 26 34 00 00 49 00 00 00 00 00 00 00 DB 00 00 00 C6 2A 00 00 00 00 00 00 52 80 00 00 0D 00 00 00 00 00 00 00 4A 00 00 00 9E 07 00 00 00 00 00 00 5C 2B 00 00 68 03 00 00 CE 01 00 00 07 0A 00 00 F0 FE 01 00 B4 0E 01 00 1A E0 05 00 FE 7F",
+      "original_sum_mod256": 0
+    },
+    "p66": {
+      "kind": "RAW RX",
+      "opcode": "0x26",
+      "length": 175,
+      "complete": true,
+      "hex": "FA FD AF FF 26 36 00 00 00 98 00 00 00 00 00 00 00 A4 1F 00 00 10 59 00 00 00 00 00 00 25 00 00 00 55 00 00 00 00 00 00 00 AE 15 00 00 CE 31 00 00 00 00 00 00 2E 00 00 00 11 00 00 00 00 00 00 00 F4 1A 00 00 F6 09 00 00 00 00 00 00 3D 00 00 00 00 00 00 00 59 00 00 00 BE 23 00 00 00 00 00 00 26 34 00 00 49 00 00 00 00 00 00 00 DB 00 00 00 C6 2A 00 00 00 00 00 00 52 80 00 00 0D 00 00 00 00 00 00 00 4A 00 00 00 9E 07 00 00 00 00 00 00 5C 2B 00 00 68 03 00 00 CE 01 00 00 08 0A 00 00 F0 FE 01 00 B4 0E 01 00 B0 E0 05 00 FE E8",
+      "original_sum_mod256": 0
+    },
+    "p67": {
+      "kind": "RAW RX",
+      "opcode": "0x26",
+      "length": 175,
+      "complete": true,
+      "hex": "FA FD AF FF 26 36 00 00 00 98 00 00 00 00 00 00 00 A4 1F 00 00 10 59 00 00 00 00 00 00 25 00 00 00 55 00 00 00 00 00 00 00 AE 15 00 00 CE 31 00 00 00 00 00 00 2E 00 00 00 11 00 00 00 00 00 00 00 F4 1A 00 00 F6 09 00 00 00 00 00 00 3D 00 00 00 00 00 00 00 59 00 00 00 BE 23 00 00 00 00 00 00 26 34 00 00 49 00 00 00 00 00 00 00 DB 00 00 00 C6 2A 00 00 00 00 00 00 52 80 00 00 0D 00 00 00 00 00 00 00 4A 00 00 00 9E 07 00 00 00 00 00 00 5C 2B 00 00 68 03 00 00 CE 01 00 00 09 0A 00 00 F0 FE 01 00 B4 0E 01 00 46 E1 05 00 FE 50",
+      "original_sum_mod256": 0
+    },
+    "p68": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 4D 08 59 08 91 08 AA 08 34 08 00 00 00 00 00 00 00 00 00 00 4B 00 00 00 00 00 00 00 01 01 02 00 00 0B 00 FE C9",
+      "original_sum_mod256": 0
+    },
+    "p69": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 4D 08 59 08 91 08 AA 08 34 08 00 00 00 00 00 00 00 00 00 00 32 00 00 00 00 00 00 00 01 01 02 00 00 0B 00 FE E2",
+      "original_sum_mod256": 0
+    },
+    "p70": {
+      "kind": "RAW RX",
+      "opcode": "0x26",
+      "length": 175,
+      "complete": true,
+      "hex": "FA FD AF FF 26 36 00 00 00 98 00 00 00 00 00 00 00 A4 1F 00 00 10 59 00 00 00 00 00 00 25 00 00 00 55 00 00 00 00 00 00 00 AE 15 00 00 CE 31 00 00 00 00 00 00 2E 00 00 00 11 00 00 00 00 00 00 00 F4 1A 00 00 F6 09 00 00 00 00 00 00 3D 00 00 00 00 00 00 00 59 00 00 00 BE 23 00 00 00 00 00 00 26 34 00 00 49 00 00 00 00 00 00 00 DB 00 00 00 C6 2A 00 00 00 00 00 00 52 80 00 00 0D 00 00 00 00 00 00 00 4A 00 00 00 9E 07 00 00 00 00 00 00 5C 2B 00 00 68 03 00 00 CE 01 00 00 0A 0A 00 00 F0 FE 01 00 B4 0E 01 00 DC E1 05 00 FE B9",
+      "original_sum_mod256": 0
+    },
+    "p71": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 59 08 2D 08 5F 08 BD 08 5F 08 00 00 00 00 00 00 00 00 00 00 32 00 00 00 00 00 00 00 01 01 02 00 00 0B 00 FE F6",
+      "original_sum_mod256": 0
+    },
+    "p72": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 59 08 2D 08 5F 08 BD 08 5F 08 00 00 00 00 00 00 00 00 00 00 19 00 00 00 00 00 00 00 01 01 02 00 00 0B 00 FE 0F",
+      "original_sum_mod256": 0
+    },
+    "p73": {
+      "kind": "RAW RX",
+      "opcode": "0x26",
+      "length": 175,
+      "complete": true,
+      "hex": "FA FD AF FF 26 36 00 00 00 98 00 00 00 00 00 00 00 A4 1F 00 00 10 59 00 00 00 00 00 00 25 00 00 00 55 00 00 00 00 00 00 00 AE 15 00 00 CE 31 00 00 00 00 00 00 2E 00 00 00 11 00 00 00 00 00 00 00 F4 1A 00 00 F6 09 00 00 00 00 00 00 3D 00 00 00 00 00 00 00 59 00 00 00 BE 23 00 00 00 00 00 00 26 34 00 00 49 00 00 00 00 00 00 00 DB 00 00 00 C6 2A 00 00 00 00 00 00 52 80 00 00 0D 00 00 00 00 00 00 00 4F 00 00 00 9E 07 00 00 00 00 00 00 4A 2E 00 00 68 03 00 00 CE 01 00 00 0C 0A 00 00 F0 FE 01 00 B4 0E 01 00 08 E3 05 00 FE 93",
+      "original_sum_mod256": 0
+    },
+    "p74": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 14 08 2D 08 4D 08 CA 08 3A 08 00 00 00 00 00 00 00 00 00 00 19 00 00 00 00 00 00 00 01 01 02 00 00 0B 00 FE 7E",
+      "original_sum_mod256": 0
+    },
+    "p75": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 14 08 2D 08 4D 08 CA 08 2D 08 00 00 00 00 00 00 00 00 00 00 18 00 00 00 00 00 00 00 01 01 02 00 00 0B 00 FE 8C",
+      "original_sum_mod256": 0
+    },
+    "p76": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 14 08 21 08 4D 08 CA 08 2D 08 00 00 00 00 00 00 00 00 00 00 18 00 00 00 00 00 00 00 01 01 02 00 00 0B 00 FE 98",
+      "original_sum_mod256": 0
+    },
+    "p77": {
+      "kind": "RAW RX",
+      "opcode": "0x24",
+      "length": 87,
+      "complete": true,
+      "hex": "FA FD 57 FF 24 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 03 00 01 00 00 00 00 00 00 00 00 00 4E 01 46 11 1A 02 92 01 82 00 E9 10 89 06 D2 0D 9B 0D 37 06 4F 0B F7 0D 98 FA 9A 01 60 F0 BA FF 20 09 2F 09 26 09 F2 0B 8B 13 3F 31 43 67 92 00 FE D3",
+      "original_sum_mod256": 0
+    },
+    "p78": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 D0 07 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 1B 08 21 08 46 08 CA 08 2D 08 00 00 00 00 00 00 00 00 00 00 18 00 00 00 00 00 00 00 01 01 02 00 00 0B 00 FE FD",
+      "original_sum_mod256": 0
+    },
+    "p79": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 D0 07 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 1B 08 21 08 46 08 BD 08 2D 08 00 00 00 00 00 00 00 00 00 00 18 00 00 00 00 00 00 00 01 01 02 00 00 0B 00 FE 0A",
+      "original_sum_mod256": 0
+    },
+    "p80": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 1B 08 21 08 46 08 BD 08 2D 08 00 00 00 00 00 00 00 00 00 00 18 00 00 00 00 00 00 00 01 01 02 00 00 0B 00 FE A5",
+      "original_sum_mod256": 0
+    },
+    "p81": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 21 08 21 08 46 08 BD 08 2D 08 00 00 00 00 00 00 00 00 00 00 18 00 00 00 00 00 00 00 01 01 02 00 00 0B 00 FE 9F",
+      "original_sum_mod256": 0
+    },
+    "p82": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 21 08 21 08 3A 08 BD 08 2D 08 00 00 00 00 00 00 00 00 00 00 18 00 00 00 00 00 00 00 01 01 02 00 00 0B 00 FE AB",
+      "original_sum_mod256": 0
+    },
+    "p83": {
+      "kind": "RAW RX",
+      "opcode": "0x26",
+      "length": 175,
+      "complete": true,
+      "hex": "FA FD AF FF 26 36 00 00 00 98 00 00 00 00 00 00 00 A4 1F 00 00 10 59 00 00 00 00 00 00 25 00 00 00 55 00 00 00 00 00 00 00 AE 15 00 00 CE 31 00 00 00 00 00 00 2E 00 00 00 11 00 00 00 00 00 00 00 F4 1A 00 00 F6 09 00 00 00 00 00 00 3D 00 00 00 00 00 00 00 59 00 00 00 BE 23 00 00 00 00 00 00 26 34 00 00 49 00 00 00 00 00 00 00 DB 00 00 00 C6 2A 00 00 00 00 00 00 52 80 00 00 0D 00 00 00 00 00 00 00 4F 00 00 00 9E 07 00 00 00 00 00 00 4A 2E 00 00 68 03 00 00 CE 01 00 00 0D 0A 00 00 F0 FE 01 00 B4 0E 01 00 9E E3 05 00 FE FC",
+      "original_sum_mod256": 0
+    },
+    "p84": {
+      "kind": "RAW RX",
+      "opcode": "0x26",
+      "length": 175,
+      "complete": true,
+      "hex": "FA FD AF FF 26 36 00 00 00 98 00 00 00 00 00 00 00 A4 1F 00 00 10 59 00 00 00 00 00 00 25 00 00 00 55 00 00 00 00 00 00 00 AE 15 00 00 CE 31 00 00 00 00 00 00 2E 00 00 00 11 00 00 00 00 00 00 00 F4 1A 00 00 F6 09 00 00 00 00 00 00 3D 00 00 00 00 00 00 00 59 00 00 00 BE 23 00 00 00 00 00 00 26 34 00 00 49 00 00 00 00 00 00 00 DB 00 00 00 C6 2A 00 00 00 00 00 00 52 80 00 00 0D 00 00 00 00 00 00 00 4F 00 00 00 9E 07 00 00 00 00 00 00 4A 2E 00 00 68 03 00 00 CE 01 00 00 0E 0A 00 00 F0 FE 01 00 B4 0E 01 00 34 E4 05 00 FE 64",
+      "original_sum_mod256": 0
+    },
+    "p85": {
+      "kind": "RAW RX",
+      "opcode": "0x26",
+      "length": 175,
+      "complete": true,
+      "hex": "FA FD AF FF 26 36 00 00 00 98 00 00 00 00 00 00 00 A4 1F 00 00 10 59 00 00 00 00 00 00 25 00 00 00 55 00 00 00 00 00 00 00 AE 15 00 00 CE 31 00 00 00 00 00 00 2E 00 00 00 11 00 00 00 00 00 00 00 F4 1A 00 00 F6 09 00 00 00 00 00 00 3D 00 00 00 00 00 00 00 59 00 00 00 BE 23 00 00 00 00 00 00 26 34 00 00 49 00 00 00 00 00 00 00 DB 00 00 00 C6 2A 00 00 00 00 00 00 52 80 00 00 0D 00 00 00 00 00 00 00 4F 00 00 00 9E 07 00 00 00 00 00 00 4A 2E 00 00 69 03 00 00 CE 01 00 00 0F 0A 00 00 86 FF 01 00 B4 0E 01 00 CA E4 05 00 FE 35",
+      "original_sum_mod256": 0
+    },
+    "p86": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 14 08 14 08 66 08 BD 08 14 08 00 00 00 00 00 00 00 00 00 00 18 00 00 00 00 00 00 00 01 01 02 00 00 0B 00 FE B2",
+      "original_sum_mod256": 0
+    },
+    "p87": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 14 08 14 08 66 08 BD 08 14 08 00 00 00 00 00 00 00 00 00 00 32 00 00 00 00 00 00 00 01 01 02 00 00 0B 00 FE 98",
+      "original_sum_mod256": 0
+    },
+    "p88": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 14 08 14 08 66 08 BD 08 14 08 00 00 00 00 00 00 00 00 00 00 4B 00 00 00 00 00 00 00 01 01 02 00 00 0B 00 FE 7F",
+      "original_sum_mod256": 0
+    },
+    "p89": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 F5 07 F5 07 66 08 BD 08 14 08 00 00 00 00 00 00 00 00 00 00 4B 00 00 00 00 00 00 00 01 01 02 00 00 0B 00 FE BF",
+      "original_sum_mod256": 0
+    },
+    "p90": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 F5 07 F5 07 66 08 BD 08 14 08 00 00 00 00 00 00 00 00 00 00 64 00 00 00 00 00 00 00 01 01 02 00 00 0B 00 FE A6",
+      "original_sum_mod256": 0
+    },
+    "p91": {
+      "kind": "RAW RX",
+      "opcode": "0x26",
+      "length": 175,
+      "complete": true,
+      "hex": "FA FD AF FF 26 36 00 00 00 98 00 00 00 00 00 00 00 A4 1F 00 00 10 59 00 00 00 00 00 00 25 00 00 00 55 00 00 00 00 00 00 00 AE 15 00 00 CE 31 00 00 00 00 00 00 2E 00 00 00 11 00 00 00 00 00 00 00 F4 1A 00 00 F6 09 00 00 00 00 00 00 3D 00 00 00 00 00 00 00 59 00 00 00 BE 23 00 00 00 00 00 00 26 34 00 00 49 00 00 00 00 00 00 00 DB 00 00 00 C6 2A 00 00 00 00 00 00 52 80 00 00 0F 00 00 00 00 00 00 00 53 00 00 00 CA 08 00 00 00 00 00 00 A2 30 00 00 6A 03 00 00 CE 01 00 00 0F 0A 00 00 1C 00 02 00 B4 0E 01 00 CA E4 05 00 FE 0F",
+      "original_sum_mod256": 0
+    },
+    "p92": {
+      "kind": "RAW RX",
+      "opcode": "0x26",
+      "length": 175,
+      "complete": true,
+      "hex": "FA FD AF FF 26 36 00 00 00 98 00 00 00 00 00 00 00 A4 1F 00 00 10 59 00 00 00 00 00 00 25 00 00 00 55 00 00 00 00 00 00 00 AE 15 00 00 CE 31 00 00 00 00 00 00 2E 00 00 00 11 00 00 00 00 00 00 00 F4 1A 00 00 F6 09 00 00 00 00 00 00 3D 00 00 00 00 00 00 00 59 00 00 00 BE 23 00 00 00 00 00 00 26 34 00 00 49 00 00 00 00 00 00 00 DB 00 00 00 C6 2A 00 00 00 00 00 00 52 80 00 00 0F 00 00 00 00 00 00 00 53 00 00 00 CA 08 00 00 00 00 00 00 A2 30 00 00 6B 03 00 00 CE 01 00 00 11 0A 00 00 B2 00 02 00 B4 0E 01 00 F6 E5 05 00 FE 49",
+      "original_sum_mod256": 0
+    },
+    "p93": {
+      "kind": "RAW RX",
+      "opcode": "0x26",
+      "length": 175,
+      "complete": true,
+      "hex": "FA FD AF FF 26 36 00 00 00 98 00 00 00 00 00 00 00 A4 1F 00 00 10 59 00 00 00 00 00 00 25 00 00 00 55 00 00 00 00 00 00 00 AE 15 00 00 CE 31 00 00 00 00 00 00 2E 00 00 00 11 00 00 00 00 00 00 00 F4 1A 00 00 F6 09 00 00 00 00 00 00 3D 00 00 00 00 00 00 00 59 00 00 00 BE 23 00 00 00 00 00 00 26 34 00 00 49 00 00 00 00 00 00 00 DB 00 00 00 C6 2A 00 00 00 00 00 00 52 80 00 00 0F 00 00 00 00 00 00 00 53 00 00 00 CA 08 00 00 00 00 00 00 A2 30 00 00 6B 03 00 00 CE 01 00 00 12 0A 00 00 B2 00 02 00 B4 0E 01 00 8C E6 05 00 FE B1",
+      "original_sum_mod256": 0
+    },
+    "p94": {
+      "kind": "RAW RX",
+      "opcode": "0x26",
+      "length": 175,
+      "complete": true,
+      "hex": "FA FD AF FF 26 36 00 00 00 98 00 00 00 00 00 00 00 A4 1F 00 00 10 59 00 00 00 00 00 00 25 00 00 00 55 00 00 00 00 00 00 00 AE 15 00 00 CE 31 00 00 00 00 00 00 2E 00 00 00 11 00 00 00 00 00 00 00 F4 1A 00 00 F6 09 00 00 00 00 00 00 3D 00 00 00 00 00 00 00 59 00 00 00 BE 23 00 00 00 00 00 00 26 34 00 00 49 00 00 00 00 00 00 00 DB 00 00 00 C6 2A 00 00 00 00 00 00 52 80 00 00 0F 00 00 00 00 00 00 00 53 00 00 00 CA 08 00 00 00 00 00 00 A2 30 00 00 6B 03 00 00 CE 01 00 00 13 0A 00 00 B2 00 02 00 B4 0E 01 00 22 E7 05 00 FE 19",
+      "original_sum_mod256": 0
+    },
+    "p95": {
+      "kind": "RAW RX",
+      "opcode": "0x26",
+      "length": 175,
+      "complete": true,
+      "hex": "FA FD AF FF 26 36 00 00 00 98 00 00 00 00 00 00 00 A4 1F 00 00 10 59 00 00 00 00 00 00 25 00 00 00 55 00 00 00 00 00 00 00 AE 15 00 00 CE 31 00 00 00 00 00 00 2E 00 00 00 11 00 00 00 00 00 00 00 F4 1A 00 00 F6 09 00 00 00 00 00 00 3D 00 00 00 00 00 00 00 59 00 00 00 BE 23 00 00 00 00 00 00 26 34 00 00 49 00 00 00 00 00 00 00 DB 00 00 00 C6 2A 00 00 00 00 00 00 52 80 00 00 0F 00 00 00 00 00 00 00 53 00 00 00 CA 08 00 00 00 00 00 00 A2 30 00 00 6B 03 00 00 CE 01 00 00 14 0A 00 00 B2 00 02 00 B4 0E 01 00 B8 E7 05 00 FE 82",
+      "original_sum_mod256": 0
+    },
+    "p96": {
+      "kind": "RAW RX",
+      "opcode": "0x26",
+      "length": 175,
+      "complete": true,
+      "hex": "FA FD AF FF 26 36 00 00 00 98 00 00 00 00 00 00 00 A4 1F 00 00 10 59 00 00 00 00 00 00 25 00 00 00 55 00 00 00 00 00 00 00 AE 15 00 00 CE 31 00 00 00 00 00 00 2E 00 00 00 11 00 00 00 00 00 00 00 F4 1A 00 00 F6 09 00 00 00 00 00 00 3D 00 00 00 00 00 00 00 59 00 00 00 BE 23 00 00 00 00 00 00 26 34 00 00 49 00 00 00 00 00 00 00 DB 00 00 00 C6 2A 00 00 00 00 00 00 52 80 00 00 0F 00 00 00 00 00 00 00 53 00 00 00 CA 08 00 00 00 00 00 00 A2 30 00 00 6B 03 00 00 CE 01 00 00 15 0A 00 00 B2 00 02 00 B4 0E 01 00 4E E8 05 00 FE EA",
+      "original_sum_mod256": 0
+    },
+    "p97": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 3A 08 2D 08 7F 08 CA 08 34 08 00 00 00 00 00 00 00 00 00 00 64 00 00 00 00 00 00 00 01 01 02 00 00 0B 00 FE E1",
       "original_sum_mod256": 0
     }
   },
@@ -1361,6 +1707,887 @@
         ],
         "original_log_line": 41065,
         "payload": "p55"
+      }
+    ],
+    "aquaair_v040": [
+      {
+        "time_utc": "2026-12-07T10:20:09.390Z",
+        "input_lines": [
+          7,
+          7
+        ],
+        "original_log_line": 2,
+        "payload": "p56"
+      },
+      {
+        "time_utc": "2026-12-07T10:21:29.407Z",
+        "input_line": 80,
+        "original_log_line": 114,
+        "message": "ACK 0x25 submitted from report 0x21"
+      },
+      {
+        "time_utc": "2026-12-07T10:21:29.431Z",
+        "input_line": 81,
+        "original_log_line": 116,
+        "message": "ACK 0x25 USB delivery confirmed after 4 ms"
+      },
+      {
+        "time_utc": "2026-12-07T10:21:29.433Z",
+        "input_line": 82,
+        "original_log_line": 117,
+        "message": "ACK 0x25 observed report 0x26 after 6 ms"
+      },
+      {
+        "time_utc": "2026-12-07T10:21:29.437Z",
+        "input_lines": [
+          10,
+          10
+        ],
+        "original_log_line": 118,
+        "payload": "p57"
+      },
+      {
+        "time_utc": "2026-12-07T10:21:29.504Z",
+        "input_line": 84,
+        "original_log_line": 128,
+        "message": "'Writes available' >> OFF"
+      },
+      {
+        "time_utc": "2026-12-07T10:21:34.414Z",
+        "input_line": 85,
+        "original_log_line": 140,
+        "message": "ACK 0x26 submitted from report 0x26"
+      },
+      {
+        "time_utc": "2026-12-07T11:21:29.432Z",
+        "input_lines": [
+          13,
+          13
+        ],
+        "original_log_line": 1949,
+        "payload": "p58"
+      },
+      {
+        "time_utc": "2026-12-07T12:16:29.295Z",
+        "input_lines": [
+          14,
+          14
+        ],
+        "original_log_line": 3555,
+        "payload": "p59"
+      },
+      {
+        "time_utc": "2026-12-07T12:16:49.309Z",
+        "input_lines": [
+          15,
+          15
+        ],
+        "original_log_line": 3570,
+        "payload": "p60"
+      },
+      {
+        "time_utc": "2026-12-07T12:21:29.431Z",
+        "input_lines": [
+          16,
+          16
+        ],
+        "original_log_line": 3723,
+        "payload": "p61"
+      },
+      {
+        "time_utc": "2026-12-07T13:21:29.435Z",
+        "input_lines": [
+          17,
+          17
+        ],
+        "original_log_line": 5504,
+        "payload": "p62"
+      },
+      {
+        "time_utc": "2026-12-07T14:21:29.211Z",
+        "input_lines": [
+          18,
+          18
+        ],
+        "original_log_line": 7298,
+        "payload": "p63"
+      },
+      {
+        "time_utc": "2026-12-07T14:21:29.393Z",
+        "input_line": 87,
+        "original_log_line": 7302,
+        "message": "ACK 0x25 submitted from report 0x21"
+      },
+      {
+        "time_utc": "2026-12-07T14:21:29.495Z",
+        "input_line": 88,
+        "original_log_line": 7307,
+        "message": "'Writes available' >> OFF"
+      },
+      {
+        "time_utc": "2026-12-07T14:21:49.204Z",
+        "input_line": 89,
+        "original_log_line": 7311,
+        "message": "ACK 0x25 USB delivery confirmed after 19804 ms"
+      },
+      {
+        "time_utc": "2026-12-07T14:21:49.221Z",
+        "input_line": 90,
+        "original_log_line": 7315,
+        "message": "ACK 0x25 observed report 0x26 after 19806 ms"
+      },
+      {
+        "time_utc": "2026-12-07T14:21:49.221Z",
+        "input_lines": [
+          19,
+          19
+        ],
+        "original_log_line": 7316,
+        "payload": "p64"
+      },
+      {
+        "time_utc": "2026-12-07T14:21:49.247Z",
+        "input_line": 92,
+        "original_log_line": 7323,
+        "message": "ACK 0x26 submitted from report 0x26"
+      },
+      {
+        "time_utc": "2026-12-07T14:22:09.202Z",
+        "input_line": 93,
+        "original_log_line": 7336,
+        "message": "ACK 0x26 USB delivery confirmed after 19949 ms"
+      },
+      {
+        "time_utc": "2026-12-07T14:22:09.225Z",
+        "input_line": 94,
+        "original_log_line": 7340,
+        "message": "ACK 0x26 observed report 0x21 after 19950 ms"
+      },
+      {
+        "time_utc": "2026-12-07T14:22:09.229Z",
+        "input_lines": [
+          20,
+          20
+        ],
+        "original_log_line": 7341,
+        "payload": "p63"
+      },
+      {
+        "time_utc": "2026-12-07T14:22:09.311Z",
+        "input_line": 96,
+        "original_log_line": 7349,
+        "message": "'Writes available' >> ON"
+      },
+      {
+        "time_utc": "2026-12-07T14:23:09.209Z",
+        "input_lines": [
+          23,
+          23
+        ],
+        "original_log_line": 7372,
+        "payload": "p63"
+      },
+      {
+        "time_utc": "2026-12-07T15:21:49.221Z",
+        "input_lines": [
+          24,
+          24
+        ],
+        "original_log_line": 9046,
+        "payload": "p65"
+      },
+      {
+        "time_utc": "2026-12-07T16:21:49.209Z",
+        "input_lines": [
+          25,
+          25
+        ],
+        "original_log_line": 10806,
+        "payload": "p66"
+      },
+      {
+        "time_utc": "2026-12-07T17:21:49.215Z",
+        "input_lines": [
+          26,
+          26
+        ],
+        "original_log_line": 12525,
+        "payload": "p67"
+      },
+      {
+        "time_utc": "2026-12-07T17:29:09.060Z",
+        "input_lines": [
+          27,
+          27
+        ],
+        "original_log_line": 12762,
+        "payload": "p68"
+      },
+      {
+        "time_utc": "2026-12-07T17:29:29.062Z",
+        "input_lines": [
+          28,
+          28
+        ],
+        "original_log_line": 12771,
+        "payload": "p69"
+      },
+      {
+        "time_utc": "2026-12-07T18:22:09.043Z",
+        "input_lines": [
+          29,
+          29
+        ],
+        "original_log_line": 14303,
+        "payload": "p67"
+      },
+      {
+        "time_utc": "2026-12-07T19:22:28.996Z",
+        "input_lines": [
+          30,
+          30
+        ],
+        "original_log_line": 16039,
+        "payload": "p70"
+      },
+      {
+        "time_utc": "2026-12-07T20:05:48.931Z",
+        "input_lines": [
+          31,
+          31
+        ],
+        "original_log_line": 17308,
+        "payload": "p71"
+      },
+      {
+        "time_utc": "2026-12-07T20:06:08.933Z",
+        "input_lines": [
+          32,
+          32
+        ],
+        "original_log_line": 17317,
+        "payload": "p72"
+      },
+      {
+        "time_utc": "2026-12-07T20:22:28.988Z",
+        "input_lines": [
+          33,
+          33
+        ],
+        "original_log_line": 17786,
+        "payload": "p73"
+      },
+      {
+        "time_utc": "2026-12-07T21:22:28.985Z",
+        "input_lines": [
+          34,
+          34
+        ],
+        "original_log_line": 19527,
+        "payload": "p73"
+      },
+      {
+        "time_utc": "2026-12-07T21:41:48.858Z",
+        "input_lines": [
+          35,
+          35
+        ],
+        "original_log_line": 20108,
+        "payload": "p74"
+      },
+      {
+        "time_utc": "2026-12-07T21:42:08.858Z",
+        "input_lines": [
+          36,
+          36
+        ],
+        "original_log_line": 20123,
+        "payload": "p75"
+      },
+      {
+        "time_utc": "2026-12-07T21:45:28.857Z",
+        "input_lines": [
+          41,
+          41
+        ],
+        "original_log_line": 20238,
+        "payload": "p76"
+      },
+      {
+        "time_utc": "2026-12-07T21:45:42.914Z",
+        "input_line": 105,
+        "original_log_line": 20246,
+        "message": "ACK 0x21 submitted from report 0x21"
+      },
+      {
+        "time_utc": "2026-12-07T21:45:43.021Z",
+        "input_line": 106,
+        "original_log_line": 20248,
+        "message": "'Last message' >> 'Acquisition started. User commands temporarily unavailable.'"
+      },
+      {
+        "time_utc": "2026-12-07T21:45:43.021Z",
+        "input_line": 107,
+        "original_log_line": 20249,
+        "message": "'Writes available' >> OFF"
+      },
+      {
+        "time_utc": "2026-12-07T21:45:48.854Z",
+        "input_line": 108,
+        "original_log_line": 20252,
+        "message": "ACK 0x21 USB delivery confirmed after 5932 ms"
+      },
+      {
+        "time_utc": "2026-12-07T21:45:48.871Z",
+        "input_line": 109,
+        "original_log_line": 20256,
+        "message": "ACK 0x21 observed report 0x22 after 5932 ms"
+      },
+      {
+        "time_utc": "2026-12-07T21:45:49.861Z",
+        "input_line": 111,
+        "original_log_line": 20274,
+        "message": "ACK 0x22 submitted from report 0x22"
+      },
+      {
+        "time_utc": "2026-12-07T21:46:08.868Z",
+        "input_line": 112,
+        "original_log_line": 20278,
+        "message": "ACK 0x22 USB delivery confirmed after 18985 ms"
+      },
+      {
+        "time_utc": "2026-12-07T21:46:08.869Z",
+        "input_line": 113,
+        "original_log_line": 20282,
+        "message": "ACK 0x22 observed report 0x21 after 18987 ms"
+      },
+      {
+        "time_utc": "2026-12-07T21:46:08.978Z",
+        "input_line": 115,
+        "original_log_line": 20338,
+        "message": "'Writes available' >> ON"
+      },
+      {
+        "time_utc": "2026-12-07T21:46:48.876Z",
+        "input_line": 118,
+        "original_log_line": 20362,
+        "message": "ACK 0x21 submitted from report 0x21"
+      },
+      {
+        "time_utc": "2026-12-07T21:46:48.898Z",
+        "input_line": 119,
+        "original_log_line": 20364,
+        "message": "ACK 0x21 USB delivery confirmed after 7 ms"
+      },
+      {
+        "time_utc": "2026-12-07T21:46:48.903Z",
+        "input_line": 120,
+        "original_log_line": 20365,
+        "message": "ACK 0x21 observed report 0x23 after 7 ms"
+      },
+      {
+        "time_utc": "2026-12-07T21:46:48.966Z",
+        "input_line": 122,
+        "original_log_line": 20371,
+        "message": "'Last message' >> 'Requested report not received. Retrying after normal operation stabilized.'"
+      },
+      {
+        "time_utc": "2026-12-07T21:46:48.967Z",
+        "input_line": 123,
+        "original_log_line": 20374,
+        "message": "'Writes available' >> OFF"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.850Z",
+        "input_line": 125,
+        "original_log_line": 20391,
+        "message": "ACK 0x23 submitted from report 0x23"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.876Z",
+        "input_line": 126,
+        "original_log_line": 20393,
+        "message": "ACK 0x23 USB delivery confirmed after 9 ms"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.880Z",
+        "input_line": 127,
+        "original_log_line": 20394,
+        "message": "ACK 0x23 observed report 0x24 after 9 ms"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.885Z",
+        "input_lines": [
+          47,
+          47
+        ],
+        "original_log_line": 20395,
+        "payload": "p77"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.985Z",
+        "input_line": 129,
+        "original_log_line": 20399,
+        "message": "'Unknown 0x24 25-26' >> 3"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.985Z",
+        "input_line": 130,
+        "original_log_line": 20400,
+        "message": "'Unknown 0x24 29-30' >> 0"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.986Z",
+        "input_line": 131,
+        "original_log_line": 20401,
+        "message": "'Unknown 0x24 31-32' >> 0"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.986Z",
+        "input_line": 132,
+        "original_log_line": 20402,
+        "message": "'Unknown 0x24 33-34' >> 0"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.986Z",
+        "input_line": 133,
+        "original_log_line": 20403,
+        "message": "'Unknown 0x24 35-36' >> 0"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.986Z",
+        "input_line": 134,
+        "original_log_line": 20404,
+        "message": "'Unknown 0x24 37-38' >> 334"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.986Z",
+        "input_line": 135,
+        "original_log_line": 20405,
+        "message": "'Unknown 0x24 55-56' >> 1591"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.986Z",
+        "input_line": 136,
+        "original_log_line": 20406,
+        "message": "'Unknown 0x24 63-64' >> 410"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.986Z",
+        "input_line": 137,
+        "original_log_line": 20407,
+        "message": "'Unknown 0x24 65-66' >> 61536"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.987Z",
+        "input_line": 138,
+        "original_log_line": 20408,
+        "message": "'Unknown 0x24 69-70' >> 2336"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.987Z",
+        "input_line": 139,
+        "original_log_line": 20409,
+        "message": "'Unknown 0x24 71-72' >> 2351"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.987Z",
+        "input_line": 140,
+        "original_log_line": 20410,
+        "message": "'Unknown 0x24 73-74' >> 2342"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.987Z",
+        "input_line": 141,
+        "original_log_line": 20411,
+        "message": "'Unknown 0x24 77-78' >> 5003"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.987Z",
+        "input_line": 142,
+        "original_log_line": 20412,
+        "message": "'Unknown 0x24 41-42' >> 538"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.987Z",
+        "input_line": 143,
+        "original_log_line": 20413,
+        "message": "'Unknown 0x24 43-44' >> 402"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.988Z",
+        "input_line": 144,
+        "original_log_line": 20414,
+        "message": "'Unknown 0x24 51-52' >> 3538"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.988Z",
+        "input_line": 145,
+        "original_log_line": 20415,
+        "message": "'Unknown 0x24 53-54' >> 3483"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.988Z",
+        "input_line": 146,
+        "original_log_line": 20416,
+        "message": "'Unknown 0x24 59-60' >> 3575"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.988Z",
+        "input_line": 147,
+        "original_log_line": 20417,
+        "message": "'Unknown 0x24 67-68' >> 65466"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.989Z",
+        "input_line": 148,
+        "original_log_line": 20418,
+        "message": "'Last message' >> 'Technical monitoring active. Use Report: Switch to normal monitoring (0x21) to exit.'"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.989Z",
+        "input_line": 149,
+        "original_log_line": 20419,
+        "message": "'Outside temperature' >> 1.30 \u00b0C"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.989Z",
+        "input_line": 150,
+        "original_log_line": 20420,
+        "message": "'DHW top temperature' >> 43.29 \u00b0C"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.989Z",
+        "input_line": 151,
+        "original_log_line": 20421,
+        "message": "'DHW bottom temperature' >> 16.73 \u00b0C"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.989Z",
+        "input_line": 152,
+        "original_log_line": 20422,
+        "message": "'Gas temperature' >> 28.95 \u00b0C"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.989Z",
+        "input_line": 153,
+        "original_log_line": 20423,
+        "message": "'Outside exchanger temperature' >> -13.84 \u00b0C"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:09.990Z",
+        "input_line": 154,
+        "original_log_line": 20424,
+        "message": "'Compressor outlet temperature' >> 30.58 \u00b0C"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:18.439Z",
+        "input_line": 155,
+        "original_log_line": 20430,
+        "message": "Automatic return K1=2000, restoring=0; awaiting delivery and report 0x21"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:18.540Z",
+        "input_line": 156,
+        "original_log_line": 20431,
+        "message": "'Last message' >> 'Return to normal operation requested.'"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:29.956Z",
+        "input_line": 157,
+        "original_log_line": 20436,
+        "message": "'Last message' >> 'Thermostat K1: Sent. Waiting for confirmation.'"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:30.014Z",
+        "input_lines": [
+          48,
+          48
+        ],
+        "original_log_line": 20441,
+        "payload": "p78"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:30.102Z",
+        "input_line": 159,
+        "original_log_line": 20445,
+        "message": "'Last message' >> 'Temporary K1 confirmed. Waiting for 60 seconds of stability before restoration.'"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:30.351Z",
+        "input_line": 160,
+        "original_log_line": 20498,
+        "message": "'Last command result' >> 'confirmed_by_readback'"
+      },
+      {
+        "time_utc": "2026-12-07T21:47:49.848Z",
+        "input_lines": [
+          49,
+          49
+        ],
+        "original_log_line": 20502,
+        "payload": "p78"
+      },
+      {
+        "time_utc": "2026-12-07T21:48:09.861Z",
+        "input_lines": [
+          50,
+          50
+        ],
+        "original_log_line": 20511,
+        "payload": "p79"
+      },
+      {
+        "time_utc": "2026-12-07T21:48:29.860Z",
+        "input_lines": [
+          51,
+          51
+        ],
+        "original_log_line": 20526,
+        "payload": "p79"
+      },
+      {
+        "time_utc": "2026-12-07T21:48:49.855Z",
+        "input_lines": [
+          52,
+          52
+        ],
+        "original_log_line": 20535,
+        "payload": "p79"
+      },
+      {
+        "time_utc": "2026-12-07T21:48:49.879Z",
+        "input_line": 165,
+        "original_log_line": 20539,
+        "message": "Automatic return K1=2100, restoring=1; awaiting delivery and report 0x21"
+      },
+      {
+        "time_utc": "2026-12-07T21:48:49.910Z",
+        "input_lines": [
+          53,
+          53
+        ],
+        "original_log_line": 20542,
+        "payload": "p80"
+      },
+      {
+        "time_utc": "2026-12-07T21:48:50.014Z",
+        "input_line": 167,
+        "original_log_line": 20546,
+        "message": "'Last message' >> 'Acquisition complete. Normal operation restored.'"
+      },
+      {
+        "time_utc": "2026-12-07T21:48:50.014Z",
+        "input_line": 168,
+        "original_log_line": 20549,
+        "message": "'Writes available' >> ON"
+      },
+      {
+        "time_utc": "2026-12-07T21:49:09.849Z",
+        "input_lines": [
+          54,
+          54
+        ],
+        "original_log_line": 20559,
+        "payload": "p81"
+      },
+      {
+        "time_utc": "2026-12-07T21:49:29.858Z",
+        "input_lines": [
+          55,
+          55
+        ],
+        "original_log_line": 20574,
+        "payload": "p81"
+      },
+      {
+        "time_utc": "2026-12-07T21:49:50.056Z",
+        "input_lines": [
+          56,
+          56
+        ],
+        "original_log_line": 20584,
+        "payload": "p81"
+      },
+      {
+        "time_utc": "2026-12-07T21:50:09.846Z",
+        "input_lines": [
+          57,
+          57
+        ],
+        "original_log_line": 20593,
+        "payload": "p81"
+      },
+      {
+        "time_utc": "2026-12-07T21:50:29.857Z",
+        "input_lines": [
+          58,
+          58
+        ],
+        "original_log_line": 20602,
+        "payload": "p81"
+      },
+      {
+        "time_utc": "2026-12-07T21:55:09.851Z",
+        "input_lines": [
+          59,
+          59
+        ],
+        "original_log_line": 20745,
+        "payload": "p82"
+      },
+      {
+        "time_utc": "2026-12-07T22:22:29.860Z",
+        "input_lines": [
+          60,
+          60
+        ],
+        "original_log_line": 21539,
+        "payload": "p83"
+      },
+      {
+        "time_utc": "2026-12-07T23:22:29.859Z",
+        "input_lines": [
+          61,
+          61
+        ],
+        "original_log_line": 23274,
+        "payload": "p83"
+      },
+      {
+        "time_utc": "2026-12-08T00:22:49.754Z",
+        "input_lines": [
+          62,
+          62
+        ],
+        "original_log_line": 25055,
+        "payload": "p84"
+      },
+      {
+        "time_utc": "2026-12-08T01:22:49.747Z",
+        "input_lines": [
+          63,
+          63
+        ],
+        "original_log_line": 26780,
+        "payload": "p85"
+      },
+      {
+        "time_utc": "2026-12-08T01:49:49.661Z",
+        "input_lines": [
+          64,
+          64
+        ],
+        "original_log_line": 27567,
+        "payload": "p86"
+      },
+      {
+        "time_utc": "2026-12-08T01:50:09.655Z",
+        "input_lines": [
+          65,
+          65
+        ],
+        "original_log_line": 27582,
+        "payload": "p87"
+      },
+      {
+        "time_utc": "2026-12-08T01:52:09.657Z",
+        "input_lines": [
+          66,
+          66
+        ],
+        "original_log_line": 27637,
+        "payload": "p87"
+      },
+      {
+        "time_utc": "2026-12-08T01:52:29.660Z",
+        "input_lines": [
+          67,
+          67
+        ],
+        "original_log_line": 27646,
+        "payload": "p88"
+      },
+      {
+        "time_utc": "2026-12-08T02:06:09.651Z",
+        "input_lines": [
+          68,
+          68
+        ],
+        "original_log_line": 28027,
+        "payload": "p89"
+      },
+      {
+        "time_utc": "2026-12-08T02:06:29.645Z",
+        "input_lines": [
+          69,
+          69
+        ],
+        "original_log_line": 28036,
+        "payload": "p90"
+      },
+      {
+        "time_utc": "2026-12-08T02:22:49.748Z",
+        "input_lines": [
+          70,
+          70
+        ],
+        "original_log_line": 28515,
+        "payload": "p91"
+      },
+      {
+        "time_utc": "2026-12-08T03:22:49.752Z",
+        "input_lines": [
+          71,
+          71
+        ],
+        "original_log_line": 30242,
+        "payload": "p92"
+      },
+      {
+        "time_utc": "2026-12-08T04:22:49.751Z",
+        "input_lines": [
+          72,
+          72
+        ],
+        "original_log_line": 32026,
+        "payload": "p93"
+      },
+      {
+        "time_utc": "2026-12-08T05:22:49.740Z",
+        "input_lines": [
+          73,
+          73
+        ],
+        "original_log_line": 33789,
+        "payload": "p94"
+      },
+      {
+        "time_utc": "2026-12-08T06:23:09.487Z",
+        "input_lines": [
+          74,
+          74
+        ],
+        "original_log_line": 35566,
+        "payload": "p95"
+      },
+      {
+        "time_utc": "2026-12-08T07:23:09.471Z",
+        "input_lines": [
+          75,
+          75
+        ],
+        "original_log_line": 37300,
+        "payload": "p96"
+      },
+      {
+        "time_utc": "2026-12-08T07:55:29.380Z",
+        "input_lines": [
+          76,
+          76
+        ],
+        "original_log_line": 38253,
+        "payload": "p97"
       }
     ]
   }

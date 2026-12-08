@@ -91,7 +91,7 @@ and model-specific confidence are detailed in the linked references.
 | `0x21` | 90 | Normal operating report: K1–K6 settings and zone temperatures, global air mode, vacation dates, clock; ECS fields where applicable. | Local AIR zone and mode observations; ECS behavior is not validated by that AIR installation. [Audit](../../reports/0x21.md). |
 | `0x22` | 112 | Heating/cooling temperature limits and peak/off-peak electricity tariffs. | Tariff changes and limits were reported against independent interfaces on AIR; no USB tariff write established. |
 | `0x23` | 119 | Four weekly programs, seven 32-bit day words each; low 24 bits interpreted as hourly slots. | A targeted program-A change was observed; weekday order and remaining interpretations still need independent validation. |
-| `0x24` | 87 | Technical monitoring: K1 and operating measurements. On AIR, outside temperature, indoor fan, compressor frequency candidates and probes TH5, TH6, TH3 and ThoR1 have varying degrees of corroboration. | The four probes were matched to IHM values on AIR; compressor candidates and other offsets need further independent tests. AquaAIR tank/outside corroboration is scoped in the [field record](../../validation/validation.md#aquaair-field-feedback--6-december-2026); do not transfer model-specific layouts. [Audit](../../reports/0x24.md). |
+| `0x24` | 87 | Technical monitoring: K1 and operating measurements, including compressor target/actual frequencies on AIR and AquaAIR. | Frequencies have independent IHM validation on AIR and are accepted from convergent captures on AquaAIR, without a direct AquaAIR IHM comparison. TH5, TH6, TH3 and ThoR1 are IHM-validated on AIR only; AquaAIR thermal candidates remain raw. Tank/outside corroboration is scoped in the [field record](../../validation/validation.md#aquaair-field-feedback--6-december-2026). [Audit](../../reports/0x24.md). |
 | `0x25`, `0x26` | 175 each | Seven blocks of six little-endian 32-bit values; the final `0x26` block carries cumulative energy and cost candidates. | The `0x26` final block was compared with the AIR IHM; do not assign dates to the other blocks without evidence. `0x25`'s precise role remains open. |
 | `0x27`, `0x28` | 151, 127 | Raw blocks in community layouts, potentially historical energy data. | Layouts are candidates; archive chronology and period labels are unverified. Report 0x27 was captured locally on 30 November 2026; chronology remains unverified. |
 | `0x4A` | 7 in the exact Ping observed | Ping-like message; `0x13` is the tested Pong. | One observed exchange can remain on `0x4A` despite ACK `0x21`; see below. |
@@ -285,8 +285,10 @@ the bug chronology remains in the linked issue. This adds cross-model evidence
 for a return involving a real setting change, not a deterministic neutral exit
 or hardware validation of the newer restoration timing and passive watch.
 The later [AIR restoration run](../../validation/validation.md#air-k1-restoration--7-december-2026)
-qualifies the nominal delayed-restoration path on AIR only; AquaAIR and the
-warning-on-reversion path remain unqualified.
+qualifies the nominal delayed-restoration path on AIR. The later
+[AquaAIR v0.4.0 sample](../../validation/validation.md#aquaair-v040-validation-sample--78-december-2026)
+supports that nominal path in AquaAIR readbacks; independent IHM comparisons
+and the warning-on-reversion path remain unqualified.
 
 The [AquaAIR overnight sample](../../validation/validation.md#aquaair-overnight-capture--67-december-2026)
 adds two normal energy cycles with delayed USB delivery on opposite legs of the

@@ -11,8 +11,8 @@ inline bool decode_secondary(const Frame &f, bool aqua, Secondary &out) {
  if(r.page==0x20 && f.size==41){r.count=2;r.values[0]=le16(p+5);r.values[1]=le16(p+9);}
  else if(r.page==0x22 && f.size==112){r.count=6;for(unsigned i=0;i<4;i++)r.values[i]=le16(p+9+2*i)/100.0;r.values[4]=le16(p+87)/1000.0;r.values[5]=le16(p+89)/1000.0;}
  else if(r.page==0x24 && f.size==87){
-  r.count=aqua?7:8;
-  if(aqua){const unsigned off[]={45,47,49,57,61,75};for(unsigned i=0;i<6;i++)r.values[i]=int16_t(le16(p+off[i]))/100.0;}
+  r.count=aqua?9:8;
+  if(aqua){const unsigned off[]={45,47,49,57,61,75};for(unsigned i=0;i<6;i++)r.values[i]=int16_t(le16(p+off[i]))/100.0;r.values[6]=le16(p+41)/10.0;r.values[7]=le16(p+43)/10.0;}
   else {r.values[0]=int16_t(le16(p+45))/100.0;r.values[1]=le16(p+41)/10.0;r.values[2]=le16(p+43)/10.0;const unsigned off[]={51,53,59,67};for(unsigned i=0;i<4;i++)r.values[3+i]=int16_t(le16(p+off[i]))/100.0;}
   r.values[r.count-1]=le16(p+39)/10.0;
  }

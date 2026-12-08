@@ -68,19 +68,22 @@ fields, use the [shared observations](#shared-tone-observations).
 
 Share installation feedback in the [T.One AIR and AquaAIR discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/1).
 
-Use the experimental **T.One AquaAIR** profile with the installed thermostat
+Use the **T.One AquaAIR** profile with the installed thermostat
 count. See the [field record](validation.md#aquaair-field-feedback--6-december-2026)
 for current coverage. Begin with passive reports and independent comparisons.
 For developer acquisitions, compare requested reports, temporary K1 change and
 restoration on the thermostat, unchanged other zones and final stable `0x21`.
-Treat successful report navigation separately from lasting K1 restoration. Extend
+Treat successful report navigation separately from lasting K1 restoration. The
+[v0.4.0 sample](validation.md#aquaair-v040-validation-sample--78-december-2026)
+supports nominal delayed restoration in raw readbacks on this installation;
+independent thermostat/IHM comparisons and warning-on-reversion remain open. Extend
 the observations through both the pre-restoration hold and the 60-second passive
 watch; compare later K1 readings with the thermostat and IHM override icon. See
 the field record for the known limitation and issue #6 for its investigation.
-Validate the shared bounded display retention for P21 sensors and controls during
-normal gateway-initiated energy cycles, including Unknowns and the held clock.
-Capture source age, cycle duration, complete RX/TX and HA availability; check expiry
-and fault cancellation separately. The [overnight evidence](validation.md#aquaair-overnight-capture--67-december-2026)
+The maintainer confirms the two v0.4.0 fixes are validated; see the
+[record and evidence limits](validation.md#p21-energy-display-retention-validated-behavior-and-capture-scope).
+Extend display-retention coverage to other equipment and expiry/fault scenarios,
+with source age, cycle duration, RX/TX and HA availability. The [overnight evidence](validation.md#aquaair-overnight-capture--67-december-2026)
 records the older sensor gaps and unchanged 83/86 during a reported recharge;
 independent valve-state comparisons are still needed to identify these bytes.
 

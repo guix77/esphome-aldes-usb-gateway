@@ -129,8 +129,8 @@ of −40 are unavailable; zero fan speed is valid. AIR packages omit DHW entitie
 | `secondary.air_coil_th6_temperature` <!-- entity: secondary.air_coil_th6_temperature --> | Air coil TH6 temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AIR only. |
 | `secondary.gas_line_th3_temperature` <!-- entity: secondary.gas_line_th3_temperature --> | Gas line TH3 temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AIR only. |
 | `secondary.outdoor_exchanger_thor1_temperature` <!-- entity: secondary.outdoor_exchanger_thor1_temperature --> | Outdoor exchanger ThoR1 temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AIR only. |
-| `secondary.compressor_target_frequency` <!-- entity: secondary.compressor_target_frequency --> | Compressor target frequency; Hz / frequency / measurement | Developer; Diagnostic; yes | P24; AIR only. |
-| `secondary.compressor_frequency` <!-- entity: secondary.compressor_frequency --> | Compressor frequency; Hz / frequency / measurement | Developer; Diagnostic; yes | P24; AIR only. |
+| `secondary.compressor_target_frequency` <!-- entity: secondary.compressor_target_frequency --> | Compressor target frequency; Hz / frequency / measurement | Developer; Diagnostic; yes | P24; AIR + AquaAIR; see [mapping evidence](../research/reports/0x24.md#aquaair-active-sample-7-december-2026-candidate-identities). |
+| `secondary.compressor_frequency` <!-- entity: secondary.compressor_frequency --> | Compressor frequency; Hz / frequency / measurement | Developer; Diagnostic; yes | P24; AIR + AquaAIR; see [mapping evidence](../research/reports/0x24.md#aquaair-active-sample-7-december-2026-candidate-identities). |
 | `secondary.dhw_top_temperature` <!-- entity: secondary.dhw_top_temperature --> | DHW top temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR only; see [field validation](../research/validation/validation.md#aquaair-field-feedback--6-december-2026). |
 | `secondary.dhw_bottom_temperature` <!-- entity: secondary.dhw_bottom_temperature --> | DHW bottom temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR only; see [field validation](../research/validation/validation.md#aquaair-field-feedback--6-december-2026). |
 | `secondary.gas_temperature` <!-- entity: secondary.gas_temperature --> | Gas temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR only; hardware unqualified. |
@@ -145,9 +145,19 @@ of −40 are unavailable; zero fan speed is valid. AIR packages omit DHW entitie
 | `secondary.heating_cost` <!-- entity: secondary.heating_cost --> | Heating cost; EUR / monetary / total | Standard + developer; Normal; yes | Retained; PAC-provided value. |
 | `secondary.total_cost` <!-- entity: secondary.total_cost --> | Total cost; EUR / monetary / total | Standard + developer; Normal; yes | Retained; sum of PAC-provided values. |
 
+Compressor target/actual frequencies use P24 bytes 41–42 / 43–44 respectively,
+unsigned little-endian words divided by ten. AIR has independent IHM validation;
+AquaAIR mappings are accepted with high confidence from convergent raw captures
+and the AIR evidence, without a direct simultaneous AquaAIR IHM comparison.
+The four AquaAIR thermal candidates remain raw Unknowns pending IHM comparisons.
+For custom developer YAML, replace `unknown_24_41_42` and `unknown_24_43_44` with
+`secondary.compressor_target_frequency` and `secondary.compressor_frequency`;
+the old raw keys are removed. Values now use Hz rather than raw tenths of Hz.
+The bundled developer package already makes this replacement.
+
 ## Raw report candidates
 
-The developer package includes 33 candidate definitions: 27 on AIR and 31 on
+The developer package includes 31 candidate definitions: 27 on AIR and 29 on
 AquaAIR. All are read-only Diagnostic sensors, enabled by default when configured,
 with integer precision and no unit, device class or state class. The report number
 in each key is hexadecimal; offsets are decimal within the complete frame.
@@ -194,8 +204,6 @@ Interpretations and evidence belong in the [report analyses](../research/reports
 | `unknown_24_77_78` <!-- entity: unknown_24_77_78 --> | `0x24` / 77–78 | U16LE | AIR + AquaAIR | P24 |
 | `unknown_24_61_62` <!-- entity: unknown_24_61_62 --> | `0x24` / 61–62 | U16LE | AIR | P24 |
 | `unknown_24_75_76` <!-- entity: unknown_24_75_76 --> | `0x24` / 75–76 | U16LE | AIR | P24 |
-| `unknown_24_41_42` <!-- entity: unknown_24_41_42 --> | `0x24` / 41–42 | U16LE | AquaAIR | P24 |
-| `unknown_24_43_44` <!-- entity: unknown_24_43_44 --> | `0x24` / 43–44 | U16LE | AquaAIR | P24 |
 | `unknown_24_51_52` <!-- entity: unknown_24_51_52 --> | `0x24` / 51–52 | U16LE | AquaAIR | P24 |
 | `unknown_24_53_54` <!-- entity: unknown_24_53_54 --> | `0x24` / 53–54 | U16LE | AquaAIR | P24 |
 | `unknown_24_59_60` <!-- entity: unknown_24_59_60 --> | `0x24` / 59–60 | U16LE | AquaAIR | P24 |

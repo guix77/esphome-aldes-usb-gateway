@@ -198,7 +198,7 @@ where available, UTC log timestamps, input line references and SHA-256 digests o
 the **supplied excerpts**, not the linked full logs. The local AIR excerpt has no
 public source URL. Original logs and network/HA telemetry dumps are not copied.
 
-The corpus stores **56 distinct payloads**: 49 complete RX, two ACK controls and
+Before the v0.4.0 extension below, the corpus stored **56 distinct payloads**: 49 complete RX, two ACK controls and
 five incomplete 64-byte prefixes. The three original sequences reference 33
 complete RX observations. The developer-research sequence adds references to
 35 selected observations (nine P24, 24 P26 and P21 endpoints), including overlaps
@@ -234,3 +234,41 @@ claims and are omitted. `original_log_line` identifies the upstream log line;
 `input_lines` identifies the supplied excerpt. The exact nine-frame dependencies
 and 24-frame block chronology are checked offline; constancy across all 4,105
 P21 frames still depends on the owner's full-file analysis.
+
+
+### AquaAIR v0.4.0 selection, 7–8 December 2026
+
+The existing [December corpus](tone-field-evidence-2026-12.json) now also contains
+sequence `aquaair_v040`. Source: supplied
+`aldes-aquaair-v0.4.0-validation-sample.log` (Edtech/Aarklendoia), selected upstream
+lines with UTC timestamps and compact unchanged full-frame hex. Its independently
+computed SHA-256 is
+`c454b966813347d7d9a3ca364207fb0c6431726290d71eb277b70c844d63cd00`.
+The sample attributes upstream compressed-log SHA-256
+`2fcadc96aaa34419193733050ba623469f2a081efb7ae9a63b993954c29b2562`;
+the compressed source was not supplied or independently checked. No public URL
+was supplied for this selection. The two identical upstream P23 observations
+are represented by only one record in the supplied sample.
+
+All 70 supplied records pass length, header, terminator and additive checksum
+checks: 45 P21, 22 P26, one each P22/P23/P24. Retain 32 P21 spanning the byte-86
+increment, energy return, temporary/restored K1 and gauge transitions; the sole
+P24 for physical-field candidates; and all 22 P26 for block chronology. Omit the
+remaining redundant P21, already represented P22 and unrelated P23. This adds
+55 retained frame observations and 42 distinct normalized payloads, reusing
+existing payload IDs where equal. The corpus now has **98 distinct payloads**:
+91 complete RX, two ACK controls and five interrupted prefixes.
+Selected original event messages retain ACK timing, write availability and raw
+candidate publications; RX event duplicates are omitted because the corresponding
+frame already records that physical observation. They do not prove continuous
+HA availability or absence of events between selected lines.
+
+The existing P21 redaction applies: zero vacation bytes 5–12 and clock bytes
+77–80, then recompute the checksum; other frame bytes are unchanged. UTC event
+times, upstream line numbers and sample line numbers remain. P24/P26 bytes are
+unchanged. Midnight wrap is normalized to 8 December. Do not recover PAC clock
+behavior from these redacted bytes or promote supplied whole-file totals to
+locally verified counts. [Validation scope](../validation/validation.md#aquaair-v040-validation-sample--78-december-2026)
+and [P24 candidates](../reports/0x24.md#aquaair-active-sample-7-december-2026-candidate-identities)
+are maintained separately from this provenance record. The existing offline
+field-evidence check covers these additions without hardware access.

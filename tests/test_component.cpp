@@ -79,7 +79,7 @@ struct Fixture {
   // boots without resetting those globals. Losses injected after setup still count.
   gateway.initial_counters();
  }
- ~Fixture(){for(unsigned i=0;i<27;i++)gateway.set_secondary_sensor(i,nullptr);for(unsigned i=0;i<33;i++)gateway.set_raw_sensor(i,0,0,0,nullptr);gateway.on_shutdown();}
+ ~Fixture(){for(unsigned i=0;i<29;i++)gateway.set_secondary_sensor(i,nullptr);for(unsigned i=0;i<33;i++)gateway.set_raw_sensor(i,0,0,0,nullptr);gateway.on_shutdown();}
 };
 static void test_startup_and_feedback() {
  clean(); {
@@ -704,7 +704,7 @@ static void test_data_policy_and_limits() {
  auto captured_limits=[](){Frame f{};f.size=sizeof(capture_22);std::copy(capture_22,capture_22+f.size,f.bytes.begin());return f;};
  for(bool aqua : {false,true}) {
   clean();Fixture f;f.gateway.set_model_aqua(aqua);
-  std::array<ObservedSensor,27> sensors;
+  std::array<ObservedSensor,29> sensors;
   for(unsigned i=0;i<sensors.size();i++)f.gateway.set_secondary_sensor(i,&sensors[i]);
   auto r=report24(1600);receive(f.gateway,r,100);
   assert(sensors[6].has_state() && sensors[22].has_state());
@@ -1214,6 +1214,31 @@ static void test_indoor_fan_speed() {
    report.bytes[39]=0;report.bytes[40]=0;seal(report.bytes.data(),report.size);
    receive(f.gateway,report,2200);assert(fan.has_state() && fan.state==0);
    report.bytes[39]=100;receive(f.gateway,report,3300);assert(std::isnan(fan.state) && !fan.has_state());
+  }
+ }
+}
+static void test_compressor_frequencies() {
+ for(bool aqua : {false,true}) {
+  clean(); {Fixture f;f.gateway.set_model_aqua(aqua);
+   ObservedSensor target,actual,top,bottom,fan;
+   f.gateway.set_secondary_sensor(27,&target);f.gateway.set_secondary_sensor(28,&actual);
+   f.gateway.set_secondary_sensor(7,&top);f.gateway.set_secondary_sensor(8,&bottom);
+   f.gateway.set_secondary_sensor(22,&fan);
+   // Nonzero full-width values from the AquaAIR 7 December capture.
+   auto r=report24();const unsigned offsets[]={39,41,43,47,49};const uint16_t values[]={4422,538,402,4329,1673};
+   for(unsigned i=0;i<5;i++){r.bytes[offsets[i]]=values[i]&255;r.bytes[offsets[i]+1]=values[i]>>8;}
+   seal(r.bytes.data(),r.size);receive(f.gateway,r,1100);
+   assert(target.has_state() && std::fabs(target.state-53.8f)<0.001f);
+   assert(actual.has_state() && std::fabs(actual.state-40.2f)<0.001f);
+   assert(fan.has_state() && std::fabs(fan.state-442.2f)<0.001f);
+   if(aqua){assert(std::fabs(top.state-43.29f)<0.001f && std::fabs(bottom.state-16.73f)<0.001f);}
+   else assert(!top.has_state() && !bottom.has_state());
+   r.bytes[41]=r.bytes[42]=r.bytes[43]=r.bytes[44]=0;seal(r.bytes.data(),r.size);
+   receive(f.gateway,r,2200);assert(target.has_state() && target.state==0 && actual.has_state() && actual.state==0);
+   r.bytes[41]=1;receive(f.gateway,r,3300);assert(!target.has_state() && !actual.has_state());
+   seal(r.bytes.data(),r.size);receive(f.gateway,r,4400);assert(target.has_state() && actual.has_state());
+   time_at(64401);f.gateway.loop();assert(!target.has_state() && !actual.has_state());
+   receive(f.gateway,r,65000);receive(f.gateway,frame(),66100);assert(!target.has_state() && !actual.has_state());
   }
  }
 }
@@ -1986,7 +2011,7 @@ int main(){
  test_passive_k1_restoration_watch();
  test_requested_monitoring();test_one_shot_secondary_safety();}
  fixture_aqua=false;
- test_raw_report_sensors();test_data_policy_and_limits();test_startup_and_feedback();test_individual_off();test_individual_mode_compatibility();test_spontaneous_navigation_and_expiry();test_indoor_fan_speed();test_air_probe_sensors();test_unknown_83();test_unknown_86();test_unknown_words();test_heating_setback();test_new_diagnostic_sensors();test_developer_write_serialization();test_schedule_entities();test_optimistic_controls();test_optimistic_rollback();
+ test_raw_report_sensors();test_data_policy_and_limits();test_startup_and_feedback();test_individual_off();test_individual_mode_compatibility();test_spontaneous_navigation_and_expiry();test_indoor_fan_speed();test_compressor_frequencies();test_air_probe_sensors();test_unknown_83();test_unknown_86();test_unknown_words();test_heating_setback();test_new_diagnostic_sensors();test_developer_write_serialization();test_schedule_entities();test_optimistic_controls();test_optimistic_rollback();
  test_fast_write_partial_timeout();
  test_fast_successive_writes_and_status();
  test_diagnostic_classification_and_age_cadence();

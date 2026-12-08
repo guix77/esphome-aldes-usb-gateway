@@ -238,8 +238,10 @@ commit. Before restoration, fresh `0x21` observations must show the temporary
 target and original mode over at least 60 seconds. Stale data, a report or mode
 change, or a receive/USB fault resets this observation window; a reboot starts
 a new window. The [AIR hardware run](../research/validation/validation.md#air-k1-restoration--7-december-2026)
-validates the nominal delayed restoration on one installation. Prevention of
-delayed reversion on AquaAIR remains unvalidated. Restoration is
+validates the nominal delayed restoration on one AIR installation. The
+[AquaAIR validation record](../research/validation/validation.md#aquaair-v040-validation-sample--78-december-2026)
+includes nominal readbacks and the maintainer's confirmation of the v0.4.0 fixes.
+Restoration is
 conditional on fresh observations still matching the temporary target and mode;
 a different observed target is preserved. An uncertain
 already-submitted restoration is not blindly replayed, including after reboot.
@@ -282,7 +284,10 @@ energy-display predicate; it does not change `Session::available`, write readine
 confirmation, observation sequence/age, remembered targets or vacation drafts.
 No ACK pacing/deadline is changed. Retained displays never enable writes outside
 fresh `0x21`. The [AquaAIR overnight sample](../research/validation/validation.md#aquaair-overnight-capture--67-december-2026)
-provides the sensor-gap evidence; it predates the telemetry-retention extension.
+provides the sensor-gap evidence; it predates the telemetry-retention extension. The
+[later validation record](../research/validation/validation.md#p21-energy-display-retention-validated-behavior-and-capture-scope)
+distinguishes maintainer-confirmed nominal retention from the selected raw capture
+and remaining expiry/fault coverage.
 Energy, costs,
 vacation dates and selected configuration observations retain their last valid
 value across page changes and connection loss while the gateway runs. They are

@@ -91,14 +91,19 @@ if __name__ == '__main__':
                 assert a['developer_mode'] == developer
                 check_heating_setback(a)
                 raw = {k: v for k, v in a.items() if k.startswith(('unknown_20_', 'unknown_21_', 'unknown_22_', 'unknown_24_'))}
-                assert len(raw) == ((37 if model == 'aldes-tone-air' else 41) if developer else 0)
+                assert len(raw) == ((37 if model == 'aldes-tone-air' else 39) if developer else 0)
                 for key, entity in raw.items():
                     assert entity['entity_category'] == 'diagnostic' and not entity['disabled_by_default']
                     assert entity['accuracy_decimals'] == 0
                     assert not any(entity.get(k) for k in ('unit_of_measurement','device_class','state_class'))
                 if developer:
                     assert ('unknown_24_61_62' in raw) == (model == 'aldes-tone-air')
-                    assert ('unknown_24_41_42' in raw) == (model == 'aldes-tone-aquaair')
+                    assert not {'unknown_24_41_42','unknown_24_43_44'} & raw.keys()
+                    for key in ('compressor_target_frequency','compressor_frequency'):
+                        entity = a['secondary'][key]
+                        assert entity['unit_of_measurement'] == 'Hz' and entity['device_class'] == 'frequency'
+                        assert entity['state_class'] == 'measurement' and entity['entity_category'] == 'diagnostic'
+                        assert not entity['disabled_by_default']
                 normal_enabled = {"usb_mounted", "data_available", "active_page", "status"}
                 operational = normal_enabled | {"writes_available", "last_command",
                     "usb_errors", "queue_overflows", "frame_errors", "bus_resets"}

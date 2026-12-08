@@ -196,6 +196,24 @@ variant, but does not discriminate months from other periods or cached snapshots
 A six-hour refresh interval is not a six-hour accounting period. No month, order,
 calendar boundary or new energy entity is assigned.
 
+## AquaAIR follow-up, 7–8 December 2026
+
+All 22 supplied complete P26 from the [v0.4.0 sample](../../validation/validation.md#aquaair-v040-validation-sample--78-december-2026)
+are retained in `aquaair_v040` of the [December corpus](../../captures/tone-field-evidence-2026-12.json).
+Blocks 1–7 have respectively **1,1,1,1,1,4,19** distinct contents. B6 raw words
+are `[13,0,68,1950,0,10200]`, `[13,0,74,1950,0,11100]`,
+`[13,0,79,1950,0,11850]`, `[15,0,83,2250,0,12450]`; changes are first sampled
+at 14:21:49.221, 20:22:28.988 on 7 December and 02:22:49.748 on 8 December UTC.
+Roughly six-hour spacing corroborates the older refresh observation, without
+identifying its accounting period. Stable predecessors and no sampled midnight
+rollover do not distinguish monthly archives from other cached periods.
+
+B7 gives DHW 872 → 875 kWh, cooling unchanged at 462, heating 2562 → 2581;
+costs respectively 130.800 → 131.250, 69.300 unchanged, 384.300 → 387.150 EUR.
+These increments again match 0.150 EUR/kWh; no independent IHM totals are
+supplied. Hourly sampling and gauge changes support a DHW recharge interval,
+without identifying the exact physical switching instant or valve state.
+
 ## Hypotheses, not established mappings
 
 The community reference describes a six-word energy/cost pattern across the

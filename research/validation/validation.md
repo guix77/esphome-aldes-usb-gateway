@@ -1254,7 +1254,8 @@ The report identifies temporary HA unavailability of P21 measurement sensors
 and Unknowns while climates/mode controls already had bounded display retention.
 The extension of that same retention to P21 telemetry is a software change;
 this older capture does not hardware-validate the extension or the new Unknown
-entities. AquaAIR delayed K1 restoration remains separately unvalidated.
+entities. For the later nominal AquaAIR delayed-restoration evidence, see the
+[v0.4.0 sample](#aquaair-v040-validation-sample--78-december-2026).
 
 ## AIR K1 restoration — 7 December 2026
 
@@ -1272,6 +1273,69 @@ are retained with source provenance. This is not a full capture.
 | 08:03:56–08:05:36 | Restoration to 16 °C is confirmed by valid `0x21` (`40 06`), with writes available and status ready. Six reports including confirmation retain 16 °C for about 100 seconds, spanning the passive watch without observed reversion. |
 
 The owner confirms this AIR test succeeded. It validates the nominal delayed
-return/restoration on this installation, not the warning-on-reversion path or
-AquaAIR, which still require hardware validation. Unknown 0x21 86 is recorded in its
+return/restoration on this AIR installation, not the warning-on-reversion path.
+The later [v0.4.0 sample](#aquaair-v040-validation-sample--78-december-2026)
+supports the nominal path on AquaAIR. Unknown 0x21 86 is recorded in its
 [existing history](../reports/0x21.md#reported-chronology-and-passive-history).
+
+
+## AquaAIR v0.4.0 validation sample — 7–8 December 2026
+
+Source: owner-supplied `aldes-aquaair-v0.4.0-validation-sample.log`, attributed
+to Edtech/Aarklendoia, selected lines of `aldes-v0.4.0-redacted.log.gz`.
+[Capture provenance and retained excerpts](../captures/README.md#aquaair-v040-selection-78-december-2026)
+record the independently computed sample digest and attributed upstream digest.
+All 70 supplied full-frame records independently pass length/framing/checksum
+checks: 45 P21, 22 P26 and one each P22/P23/P24. This is one five-zone AquaAIR
+field capture, not a new hardware experiment or family-wide qualification.
+The source labels the run v0.4.0 and says two P21 precede OTA; no version banner
+is supplied. Whole-file totals of 38,260 lines, 3,909 valid frames (3,883 P21)
+and 1,820 post-restoration P21 are source-reported, not recomputed here.
+Times below are UTC; midnight advances to 8 December.
+
+### Delayed K1 restoration: nominal path supported by raw readbacks
+
+| Time, 7 December UTC | Observed evidence |
+|---|---|
+| 21:47:09.885 | Valid technical P24 with all five targets at 21 °C. |
+| 21:47:18.439 → 21:47:30.014 | Automatic temporary K1 = 2000 request followed by valid P21 K1 = 20 °C. |
+| 21:47:30.014–21:48:49.855 | Five complete matching P21 at 20 °C span **79.841 s**. The report at 21:48:29.860 is only 59.846 s after the first; restoration follows the next report. This meets the minimum 60 s hold, rather than implying an 80 s policy. |
+| 21:48:49.879 → 21:48:49.910 | Restoration request to 2100, then valid P21 K1 = 21 °C, 31 ms later; this is request-to-readback, not a measured USB-completion delay. Completion message and writes ON at 21:48:50.014. |
+| 21:49:09.849–21:50:29.857 | Five subsequent valid P21 retain 21 °C, extending 99.947 s beyond restoration confirmation and spanning the 60 s passive watch. K2–K5 stay 21 °C in all selected temporary/restored readbacks. |
+| 21:55:09.851 and 07:55:29.380 next day | Selected later readbacks still show 21 °C; last is 10 h 6 min 39.470 s after confirmation. The source reports every one of 1,820 post-restoration P21 at 21 °C; omitted records cannot be independently checked. |
+
+This supports the **nominal delayed-restoration path on this AquaAIR**, including
+persistence across the watch in sampled readbacks. It does not prove that the
+underlying reversion cause is identified or permanently fixed, qualify every
+acquisition, or exercise the warning-on-reversion path. There is no new independent
+thermostat/IHM override-icon comparison. Keep the bug investigation in issue #6;
+this section records field evidence, not a parallel bug chronology.
+
+### P21 energy-display retention: validated behavior and capture scope
+
+The 14:21 cycle is the discriminating supplied example: last valid P21 at
+14:21:29.211, ACK25 submitted 29.393, USB completion after 19,804 ms,
+P26 at 14:21:49.221, ACK26 submitted 49.247 and delivered after 19,949 ms,
+then valid P21 at 14:22:09.229. P21-to-P21 gap is **40.018 s**. Writes are
+OFF at 14:21:29.495 and ON at 14:22:09.311. This validates the observed
+21→26→21 transport/guard recovery for this cycle, separately from sensor display.
+The earlier cycle at 10:21 has a fast ACK25 delivery (4 ms) and ACK26 submission
+about 5 s later, but its destination-return event is not selected.
+
+No P21 sensor unavailable/NaN events or continuous HA availability series are
+included. Absence of such events in a selection cannot establish uninterrupted
+P21 display, Unknown retention or a frozen clock. In particular PAC clock bytes
+are redacted in the retained corpus. These are limits of independent reproduction
+from this selection, not an outstanding request to revalidate the nominal fix.
+
+**Maintainer confirmation, 8 December 2026:** both v0.4.0 fixes, delayed K1
+restoration and bounded P21 display retention during normal energy cycles, are
+validated. This confirmation is distinct from the raw evidence retained above;
+no additional HA history or hardware run was supplied with it. The fixes are not
+changed or reopened for v0.4.1. Source/cycle expiry, fault cancellation and the
+warning-on-reversion path remain separate edge-case coverage, not failures of
+the validated nominal behavior.
+
+Technical field candidates are assessed in the [P24 analysis](../reports/0x24.md#aquaair-active-sample-7-december-2026-candidate-identities);
+P21 unknowns in the [P21 analysis](../reports/0x21.md#v040-aquaair-follow-up-78-december-2026),
+and block chronology in the [energy investigation](../topics/energy-history/README.md#aquaair-follow-up-78-december-2026).

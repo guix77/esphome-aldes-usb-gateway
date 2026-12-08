@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1 — 2026-12-08
+
+- Extend the existing compressor target/actual frequency diagnostics to AquaAIR, replacing raw Unknowns at P24 bytes 41–44. The mapping is accepted from convergent AquaAIR captures and independent AIR validation; direct AquaAIR IHM comparison remains outstanding.
+- Retain the AquaAIR thermal candidates as raw Unknowns pending labeled IHM comparisons; document the frequency mappings' actual validation level.
+- Preserve selected, anonymized AquaAIR field evidence from 7–8 December with provenance and offline reproducibility checks; document the P21 byte-86 increment, P24 low-byte frequency copy and P26 block-update observations without assigning unsupported meanings.
+- Record the maintainer-confirmed validation of the v0.4.0 K1 restoration and P21 display-retention fixes, distinguishing it from the evidence reproducible from selected captures.
+- Synchronize project/distribution metadata, component/package pins, adoption references and installation examples to 0.4.1.
+
 ## 0.4.0 — 2026-12-07
 
 - Offer the standard AquaAIR profile alongside AIR in the Web installer, without an experimental label; retain equipment-specific hardware coverage and developer-feature limitations.

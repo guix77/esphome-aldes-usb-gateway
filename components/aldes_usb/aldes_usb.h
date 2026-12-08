@@ -284,7 +284,7 @@ class AldesUSB : public Component {
   void observe_limits_(const std::array<float,4> &values);
   static bool valid_limits_(const std::array<float,4> &values);
   bool limits_seen_{false};
-  std::array<ObservedSensor *, 27> secondary_sensors_{};
+  std::array<ObservedSensor *, 29> secondary_sensors_{};
   struct RawSensor {
     ObservedSensor *sensor{nullptr};
     uint16_t value{0};

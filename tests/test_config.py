@@ -28,11 +28,14 @@ for suffix in ('25_26', '27_28', '29_30', '31_32', '65_66', '67_68', '69_70', '7
     key='unknown_'+suffix
     case('obsolete '+key,False,lambda c,key=key:c['aldes_usb'].update({key:{'name':'obsolete'}}))
 
+for key in ('unknown_24_41_42','unknown_24_43_44'):
+    case('removed '+key,False,lambda c,key=key:c['aldes_usb'].update({key:{'name':'obsolete'}}))
+
 for key in ('unknown_20_7_8','unknown_21_74','unknown_22_39_40','unknown_24_25_26'):
     case('standard rejects '+key,False,lambda c,key=key:c.update(aldes_usb={key:{'name':'forbidden'}}))
 for key in ('unknown_24_61_62','unknown_24_75_76'):
     case('AquaAIR rejects '+key,False,lambda c,key=key:c['aldes_usb'].update({key:{'name':'wrong model'}}))
-for key in ('unknown_24_41_42','unknown_24_43_44','unknown_24_51_52','unknown_24_53_54','unknown_24_59_60','unknown_24_67_68'):
+for key in ('unknown_24_51_52','unknown_24_53_54','unknown_24_59_60','unknown_24_67_68'):
     case('AIR rejects '+key,False,lambda c,key=key:c.update(aldes_usb={'developer_mode':True,'model':'TONE_AIR',key:{'name':'wrong model'}}))
 
 for key in ('unknown_75_76','experimental_k1_plus','experimental_k1_minus','technical_poll_interval','technical_monitoring_duration','secondary_polling'):

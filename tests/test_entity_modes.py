@@ -22,7 +22,7 @@ for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
                    for line in lines if 'ESPHOME_PSTR(' in line}
         dev = mode == 'developer'
         raw_calls = re.findall(r'gateway->set_raw_sensor\((\d+), (\d+), (\d+), (\d+), (\w+)\);', generated)
-        assert len(raw_calls) == ((27 if model == 'aldes-tone-air' else 31) if dev else 0)
+        assert len(raw_calls) == ((27 if model == 'aldes-tone-air' else 29) if dev else 0)
         for _, page, offset, width, sensor_id in raw_calls:
             name = f'Unknown 0x{int(page):02X} {offset}' + (f'-{int(offset)+1}' if width == '2' else '')
             registration = entries[name]
@@ -46,6 +46,16 @@ for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
         assert 'set_heating_setback(' in generated and 'set_unknown_75_76(' not in generated
         assert 'Device clock' in entries
         assert 'Synchronize clock' not in entries
+        for name, slot in (('Compressor target frequency',27),('Compressor frequency',28)):
+            assert (name in entries) == dev
+            if dev:
+                registration = entries[name]
+                assert 'category:diagnostic' in registration and 'disabled_by_default' not in registration
+                sensor_id = re.search(r'App.register_sensor\((\w+),', registration).group(1)
+                assert f'gateway->set_secondary_sensor({slot}, {sensor_id});' in generated
+                assert 'uom:Hz' in registration and 'dc:frequency' in registration
+                assert f'{sensor_id}->set_state_class(sensor::STATE_CLASS_MEASUREMENT);' in generated
+        assert not {'Unknown 0x24 41-42','Unknown 0x24 43-44'} & entries.keys()
         if dev:
             assert 'category:diagnostic' in entries['Unknown 0x21 86']
             assert 'disabled_by_default' not in entries['Unknown 0x21 86']

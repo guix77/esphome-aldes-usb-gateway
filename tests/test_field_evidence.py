@@ -94,7 +94,35 @@ def validate():
     assert updates == ['2026-12-06T14:59:50.348Z','2026-12-06T21:00:50.026Z','2026-12-07T03:01:29.744Z']
     # Earlier sources overlap this sequence; each identical normalized payload
     # must reuse its ID, rather than become a new independent measurement.
-    assert len(payloads)==56
+    current = frames('aquaair_v040', '0x21')
+    assert len(current) == 32
+    assert all(b[74] == 0 and b[83] == 2 and value(b,84) == 0 and b[87] == 0 for _,b in current)
+    assert [(e['time_utc'],b[86]) for e,b in current if e['original_log_line'] in (3555,3570)] == [
+        ('2026-12-07T12:16:29.295Z',10), ('2026-12-07T12:16:49.309Z',11)]
+    held = [(e,b) for e,b in current if 20441 <= e['original_log_line'] <= 20535]
+    assert len(held) == 5 and all(value(b,13) == 2000 for _,b in held)
+    assert 60 < (time(held[-1][0])-time(held[0][0])).total_seconds() < 80
+    # The fourth matching report is just short of 60 seconds.
+    assert (time(held[3][0])-time(held[0][0])).total_seconds() < 60
+    restored = [(e,b) for e,b in current if e['original_log_line'] >= 20542]
+    assert all(value(b,13) == 2100 and all(value(b,o) == 2100 for o in (15,17,19,21)) for _,b in restored)
+    watch_end = next(e for e,_ in restored if e['original_log_line'] == 20602)
+    assert 99 < (time(watch_end)-time(restored[0][0])).total_seconds() < 101
+    assert 36399 < (time(restored[-1][0])-time(restored[0][0])).total_seconds() < 36400
+    active = frames('aquaair_v040','0x24')[0][1]
+    assert [value(active,o) for o in (39,41,43,51,53,59,67)] == [4422,538,402,3538,3483,3575,65466]
+    assert int.from_bytes(active[67:69],'little',signed=True) == -70
+    assert value(active,83) == value(active,43) % 256 == 146
+    energy40 = frames('aquaair_v040','0x26')
+    assert len(energy40) == 22
+    blocks40 = [[b[5+24*i:29+24*i] for _,b in energy40] for i in range(7)]
+    assert [len(set(v)) for v in blocks40] == [1,1,1,1,1,4,19]
+    assert [e['time_utc'] for i,(e,_) in enumerate(energy40) if i and blocks40[5][i] != blocks40[5][i-1]] == [
+        '2026-12-07T14:21:49.221Z','2026-12-07T20:22:28.988Z','2026-12-08T02:22:49.748Z']
+    before = next(e for e,_ in current if e['original_log_line'] == 7298)
+    after = next(e for e,_ in current if e['original_log_line'] == 7341)
+    assert 40 < (time(after)-time(before)).total_seconds() < 40.1
+    assert len(payloads)==98
     return corpus
 
 

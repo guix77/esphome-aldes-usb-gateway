@@ -158,10 +158,6 @@ substitutions:
     unknown_24_75_76:
       name: Unknown 0x24 75-76
   developer_raw_aquaair:
-    unknown_24_41_42:
-      name: Unknown 0x24 41-42
-    unknown_24_43_44:
-      name: Unknown 0x24 43-44
     unknown_24_51_52:
       name: Unknown 0x24 51-52
     unknown_24_53_54:
@@ -171,6 +167,10 @@ substitutions:
     unknown_24_67_68:
       name: Unknown 0x24 67-68
   developer_secondary_common:
+    compressor_target_frequency:
+      name: Compressor target frequency
+    compressor_frequency:
+      name: Compressor frequency
     top_version:
       name: Top version
     bottom_version:
@@ -208,10 +208,6 @@ substitutions:
       name: Gas line TH3 temperature
     outdoor_exchanger_thor1_temperature:
       name: Outdoor exchanger ThoR1 temperature
-    compressor_target_frequency:
-      name: Compressor target frequency
-    compressor_frequency:
-      name: Compressor frequency
   developer_secondary_aquaair:
     dhw_top_temperature:
       name: DHW top temperature
