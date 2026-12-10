@@ -1,13 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.4.2 — 2026-12-10
 
 - Add an enabled-by-default Recovery diagnostic summary to standard and Web profiles, separating automatic ACK outcomes and wait reasons from Last message user feedback.
-
 - Replace persistent recovery locks with automatically renewing RAM retry limits; ignore the legacy recovery budget after OTA updates while preserving K1 restoration journals and write protections.
 - Preserve indefinite manual developer navigation, release completed acquisition ownership, and separate readable recovery feedback from technical ACK diagnostics.
-
 - Add raw developer `unknown_24_27_28` on AIR and AquaAIR, exposing P24 bytes 27–28 as U16LE without units or inferred meaning.
+- Synchronize project/distribution metadata, component/package pins, adoption references and installation examples to 0.4.2.
 
 ## 0.4.1 — 2026-12-08
 
