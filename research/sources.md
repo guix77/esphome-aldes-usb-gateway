@@ -139,6 +139,11 @@ linked, and no ESP32-S3 T.Flow hardware trial is claimed.
 
 ### Additional technical and historical references
 
+The public HST comparisons are supplied findings retained from a documentation
+patch. Their HST/USB/CSV inputs were not reanalysed for this update. Sample counts,
+correlations and the specimen digest below identify the reported source analysis;
+they are not a new independent validation or confirmed USB mapping.
+
 | Contributor | Contribution and evidence limits | Reference |
 |---|---|---|
 | Yakov / yakovpakhomov | Independent AquaAIR installation: boot-only USB enumeration, clock loss, DHW gauge and HA integration, on the upstream gateway rather than this port | [Issue #3](https://github.com/kikisarem/aldes-pilot-community/issues/3), [PR #4](https://github.com/kikisarem/aldes-pilot-community/pull/4) |
@@ -147,8 +152,9 @@ linked, and no ESP32-S3 T.Flow hardware trial is claimed.
 | Hugz | Early ESPHome Modbus gateway development and PCB work; requested six-zone support; first community hardware validation of this port (see [record](validation/validation.md#first-community-hardware-validation-hugz-six-zone-reading--4-december-2026)) | [esphome-aldes-tone](https://github.com/hugz/esphome-aldes-tone), [Issue #1](https://github.com/kikisarem/aldes-pilot-community/issues/1), [HACF #11](https://forum.hacf.fr/t/esphome-aldes-usb-gateway-piloter-les-appareils-aldes-en-local-avec-un-esp32-s3/86295/11) |
 | tikismoke | Help with early electronics and Modbus investigations; the linked first reply recommends measuring electrical characteristics before assuming a bus | [T.Flow #2](https://forum.hacf.fr/t/passerelle-mqtt-chauffe-eau-aldes-b200-fan-t-flow-hygro/15188/2), [T.One introduction](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/1) |
 | PaC | Dee Fly Cube USB/iBUS and electronics research; does not establish T.One/T.Flow compatibility | [#77](https://forum.hacf.fr/t/passerelle-mqtt-chauffe-eau-aldes-b200-fan-t-flow-hygro/15188/77) |
-| AirV | Electronics and ConnectBox firmware reverse-engineering attempts, with stated analysis limitations | [#157](https://forum.hacf.fr/t/passerelle-mqtt-chauffe-eau-aldes-b200-fan-t-flow-hygro/15188/157) |
-| AndroidDRE | Binary T.One journal analysis and internal-state flags; journal sampling does not identify a live USB damper map | [#600](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/600), [#608](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/608) |
+| AirV | Electronics and ConnectBox technical investigations, with stated analysis limitations | [#157](https://forum.hacf.fr/t/passerelle-mqtt-chauffe-eau-aldes-b200-fan-t-flow-hygro/15188/157) |
+| Evariste86 | Public AquaAIR HST export from 24 June 2021; reported SHA-256 `64ff3db60c822151d517d624c290f15a354b7313700bad750e19168bc64c9b38`. Independent configuration and journal field names, not simultaneous USB measurements | [#576](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/576) |
+| AndroidDRE | Binary T.One journal analysis and internal-state flags; journal sampling does not identify a live USB damper map | [#580](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/580), [#600](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/600), [#608](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/608) |
 | ataradov | Author of usb-sniffer-lite, used for tiagfernandes' public captures | [usb-sniffer-lite](https://github.com/ataradov/usb-sniffer-lite), [capture #505](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/505) |
 
 Only public excerpts and anonymized owner-supplied evidence are published here.

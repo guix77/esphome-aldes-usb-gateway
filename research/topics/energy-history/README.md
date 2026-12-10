@@ -158,10 +158,21 @@ establish a general formula.
   hexadecimal address for auxiliary DHW is inconsistent and needs source-code
   verification if used. This independent interface does not establish a monthly
   history or USB addresses/scales.
-- [AndroidDRE, HACF #580](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/580)
-  is a reported lead on `.hst` exports and scripts, potentially including hourly
-  histories and operating counters. The primary post, scripts, format and
-  comparable energy/cost fields were not verified in the handover.
+- [Evariste86's public AquaAIR HST export](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/576)
+  and [AndroidDRE's journal observations](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/580)
+  provide an independent source for the supplied comparison findings, which were
+  not reanalysed here. The reported HST configuration contains seven named
+  `ConsoMonth0`–`ConsoMonth6` blocks and five `ConsoYear0`–`ConsoYear4` blocks,
+  each 64 bytes, plus a `ConsoSettings` field. In the examined 2021 specimen,
+  each 64-byte block can be split into two eight-U32LE groups; the 24 groups
+  (six nonzero) obey `g[5] = 150*(g[0]+g[1])`,
+  `g[7] = 150*(g[2]+g[3])`, with `g[4] = g[6] = 0`. The configuration tariff
+  candidates are 150 and 120 mEUR/kWh. All annual blocks are zero in this
+  specimen. The names support monthly/yearly archive hypotheses, but the
+  eight-word subgroup structure differs from USB's six-word groups. No
+  one-to-one period, category or chronology mapping is established.
+  The hourly HST also contains seven running-time counters in seconds, distinct
+  from consumption counters; do not convert them to kWh without power data.
 - The [Aldes consumption instructions](https://assets.aldes.fr/assets/docsFR/FuYzzH7O/t.one-aquaair-notice-d-utilisation.pdf#page=11)
   describe cumulative readings; a detailed monthly/yearly screen has not been
   established. [AldesConnect documentation](https://assets.aldes.fr/assets/docsFR/t.one-aquaair-t.one-air-notice-d-utilisation.pdf#page=15)
@@ -170,8 +181,9 @@ establish a general formula.
 
 Potential future independent comparisons include dated `.hst` exports, available
 AldesConnect data, complete community captures with reliable dates, and already
-available captures across dates or tariffs. None is assumed available or directly
-comparable, and no new hardware action is part of this consolidation.
+available captures across dates or tariffs. The public HST specimen above is an
+existing lead, but direct comparability with the USB block layout remains
+unestablished. No new hardware action is part of this consolidation.
 
 ## AquaAIR block updates, 6–7 December 2026
 

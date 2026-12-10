@@ -94,11 +94,36 @@ assigned calendar labels.
 | `0x22` | 112 | Four little-endian 16-bit heating/cooling limits at offsets 9, 11, 13 and 15, divided by 100. Peak and off-peak tariffs are at 87 and 89, divided by 1000. The peak tariff association was corroborated by an owner-reported 0.270→0.271 change; an off-peak 0.207→0.208 change was also reported. This does not establish a USB tariff-write command. |
 | `0x23` | 119 | Four programs of seven little-endian 32-bit day words beginning at offset 5. The low 24 bits represent hourly comfort, bit 0 corresponding to 00:00; upper bits remain unknown. Monday-first ordering is not universally qualified. |
 
-Report `0x22` also exposes the neutral word `unknown_22_39_40`. Its candidate
-relationship to the **configured** Eco setback is examined in the existing
-[setback analysis](0x21.md#heating-setback-at-7576); it is not the applied P21
-setback and does not authorize a new setting command. Other unidentified P22
-parameters, including possible ECS configuration, remain unassigned.
+### Configuration comparison with a public AquaAIR history export
+
+The [2021 AquaAIR HST specimen shared by Evariste86](../sources.md#additional-technical-and-historical-references)
+contains named configuration fields. The supplied findings report 17 exact matches
+with one six-zone AquaAIR USB configuration among 19 consecutive 16-bit words at P22
+bytes 9–46, including the four already known temperature limits. The two differing
+words are pressure-setting candidates, consistent with distinct installations.
+This provides a stronger structural lead than matching an isolated constant.
+
+| P22 offsets (decimal) | HST field names, in order | Candidate meaning |
+|---|---|---|
+| 17, 19 | `NominalOutletSpeed`, `HighOutletSpeed` | Outlet speed settings |
+| 21, 23, 25 | `Debitdefrost`, `DebitKoff`, `EspKoff` | Defrost / K-off airflow and pressure settings |
+| 27, 29, 31 | `DebitPlenumLeak`, `DebitMinCompressorON`, `DebitLowNoise` | Airflow settings |
+| 33, 35, 37 | `DebitMax`, `DebitNominal`, `EspNominal` | Maximum / nominal airflow and nominal pressure |
+| 39, 41 | `DebitInter`, `EspInter` | Intermediate airflow and pressure settings |
+| 43, 45 | `OutletOpenTime`, `OutletCloseTime` | Outlet timing settings |
+| 47–66, 67–86 | `OutletOpenArea`, `OutletCloseArea` | Two candidate arrays of ten U16LE values, not live damper positions |
+| 91–96 | `DiffHigh`, `DiffLow`, `TypeInstallation`, `TypeMachine`, `Outlets`, `CoolingEnable` | Six candidate U8 configuration fields; all match in the two samples |
+
+The P22 word at bytes 39–40 is more plausibly `DebitInter` (raw 200 in both samples) than a
+configured Eco setback; see the [earlier setback hypothesis](0x21.md#heating-setback-at-7576).
+Retain `unknown_22_39_40` as raw. Exact physical units, array-to-zone assignment
+and cross-model applicability remain open. No new read or write mapping is
+established by these comparisons alone.
+
+The same HST configuration contains `ProgA`–`ProgD`, each seven U32LE words,
+corroborating P23's four-by-seven structure. All 56 words across the HST and USB
+configurations have their upper byte zero. This does not resolve weekday order
+or independently validate the hourly bit polarity.
 
 Model-specific `0x24` mappings must not be transferred between AIR and AquaAIR
 by position alone. Local AIR probe comparisons and community AquaAIR candidates

@@ -23,9 +23,11 @@ Open work only. Evidence and procedures belong in the linked records and guides.
 - Validate **Active heating setback** across AquaAIR Eco/Comfort transitions and characterize its behavior in
   programmed modes and cooling, where applicable. See the
   [field analysis](research/reports/0x21.md#heating-setback-at-7576).
-- Validate whether `0x22` bytes 39–40 represent the configured Eco setback by
-  comparing an owner-intended setting change with new report data; see the
-  [existing analysis](research/reports/0x21.md#heating-setback-at-7576).
+- Qualify the AquaAIR P24 mapping candidates supported by the
+  [six-zone IHM comparisons](research/reports/0x24.md#six-zone-aquaair-labeled-ihm-comparisons-and-history-export-leads),
+  including Th4/Th3/ThoR1 and the pressure/temperature pair; retain unidentified fields as raw.
+- Qualify the P22 airflow, pressure and outlet-setting candidates, particularly
+  `DebitInter` at 39–40, using the [configuration comparison](research/reports/README.md#configuration-comparison-with-a-public-aquaair-history-export).
 - Identify `0x21` fields `unknown_21_83` and `unknown_21_86` through natural variations,
   using independent routing/operating-state readings alongside complete frames;
   do not infer direct Air/ECS routing from either byte.

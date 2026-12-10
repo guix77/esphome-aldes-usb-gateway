@@ -204,7 +204,8 @@ complete RX observations. The developer-research sequence adds references to
 35 selected observations (nine P24, 24 P26 and P21 endpoints), including overlaps
 with those earlier sequences; repeated normalized bytes are stored once. This covers AquaAIR
 restoration/reversion, AIR delayed restoration and 100 seconds of subsequent
-readbacks, AquaAIR 83/86, the P22 configured-setback candidate, recharge gauge and
+readbacks, AquaAIR 83/86, raw P22 39–40 (its former setback hypothesis is
+reassessed in the [configuration comparison](../reports/README.md#configuration-comparison-with-a-public-aquaair-history-export)), recharge gauge and
 three energy samples including both observed host-delivery timing patterns.
 Interpretations and scope remain in the
 [field record](../validation/validation.md#aquaair-field-feedback--6-december-2026)

@@ -58,9 +58,8 @@ revision: 37764 bytes, ELF32 little-endian ARM, with symbols.
 Git blob `2b7143eabb8bd168be1bf965bf496279b85d7cf9`;
 SHA-256 `14b95f349dd65d5017f26005dbee4723cacf0fc2b31443d4d36f871f4a038b42`.
 
-REA could not access the local file path in its connected environment. These
-observations came from local `objdump -t`, `objdump -s -j .data`, `objdump -d`
-and direct ELF section byte extraction, not REA decompilation or runtime tracing:
+These observations came from local `objdump -t`, `objdump -s -j .data`,
+`objdump -d` and direct ELF section byte extraction, without runtime tracing:
 
 - `main`, `0x08000578`, loops over ten-byte UART receive attempts (500 ms
   timeout), tests the first buffered byte and calls `CDC_Transmit_FS` at

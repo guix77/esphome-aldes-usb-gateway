@@ -60,7 +60,7 @@ Questi contributi precedenti hanno contribuito a rendere possibile questa implem
 
 - **[Alexandre (kikisarem)](https://github.com/kikisarem/aldes-pilot-community)**, il cui lavoro sul gateway USB T.One e sul controllo locale costituisce una base essenziale di questa implementazione ESPHome.
 - **[tiagfernandes](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/505)**, per le acquisizioni USB di riferimento e le prime identificazioni dei dati dei termostati.
-- **[djtef](https://github.com/djtef/toug)**, per il lavoro di reverse engineering dei protocolli USB e Modbus della T.One.
+- **[djtef](https://github.com/djtef/toug)**, per il lavoro di analisi dei protocolli USB e Modbus della T.One.
 - **[RD13](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/619)**, per le ricerche sui rapporti di programmazione, le misure tecniche e i consumi energetici.
 - **[Yann Doublet](https://github.com/YannDoublet/Open-connect-box)**, per il lavoro pionieristico sulla comunicazione USB e sulla decodifica del T.Flow.
 - **[Neuvidor](https://github.com/Neuvidor/Open-connect-box)**, che ha avviato le ricerche della comunità sul T.Flow, per le numerose ulteriori scoperte sul suo protocollo.
