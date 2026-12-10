@@ -72,6 +72,7 @@ class ControllerRegistry {
   template<typename T>static void notify_climate_update(T*){}
   template<typename T>static void notify_select_update(T*){}
   template<typename T>static void notify_sensor_update(T*){}
+  template<typename T>static void notify_number_update(T*){}
   template<typename T>static void notify_text_sensor_update(T*){}
 };
 namespace climate {
@@ -121,6 +122,13 @@ class Select : public EntityBase {
   std::optional<size_t> index_of(const std::string &s){for(size_t i=0;i<options.size();i++)if(options[i]==s)return i;return {};}
   void publish_state(size_t i){active_index_=i;set_has_state(true);state_callback_.call(i);}
  protected:virtual void control(const std::string &)=0;size_t active_index_{0};LazyCallbackManager<void(size_t)>state_callback_;
+};
+}
+namespace number {
+class Number : public EntityBase {
+ public: float state{NAN};
+  void publish_state(float value){publications++;state=value;set_has_state(true);state_callback_.call(value);}
+ protected: virtual void control(float)=0;LazyCallbackManager<void(float)>state_callback_;
 };
 }
 namespace sensor {

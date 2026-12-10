@@ -89,12 +89,10 @@ for equipment-specific procedures and reporting.
 
 ### T.Flow Hygro+ and Nano
 
-- When deepening T.Flow support and hardware validation, define four reference
-  configurations: `aldes-tflow`, `aldes-tflow-developer`, `aldes-tflow-vmc` and
-  `aldes-tflow-vmc-developer`. Replace the `tflow-all-entities` test scenario with
-  `aldes-tflow-vmc-developer`, sharing packages using the same structure as T.One.
-  Eventually provide two Web installer variants, with and without integrated VMC,
-  both without developer entities.
+- Validate native T.Flow writes on hardware, including provisional mode readback
+  and duration acceptance; see [command evidence and limits](research/topics/tflow/README.md#native-command-provenance).
+- After sufficient hardware qualification, consider Web distribution of the four
+  model/VMC combinations from the shared T.Flow package.
 - Validate the integrated T.Flow CDC fix on hardware and extend passive results
   to other installations and VMC variants; see the
   [first community feedback](research/topics/tflow/README.md#first-community-hardware-feedback--10-december-2026).

@@ -10,6 +10,13 @@ constexpr size_t REPORT_SIZE = 77;
 constexpr uint32_t FRAGMENT_TIMEOUT_MS = 1500;
 constexpr uint32_t FRESH_MS = 60000;
 
+enum class Model : uint8_t { HYGRO_PLUS, NANO };
+enum class Mode : uint8_t { AUTO = 1, BOOST, COMFORT, VACATION };
+using Command = std::array<uint8_t, 10>;
+// TX temperatures have no RX -20 offset. Durations 00/FF remain reserved.
+bool encode_temperature(Model model, float temperature, Command &out);
+bool encode_mode(Mode mode, unsigned days, Command &out);
+
 // Order also defines the ESPHome sensor registration indices.
 enum class Field : uint8_t {
   SETPOINT, HP_TEMPERATURE, VMC_TEMPERATURE, EVAPORATOR_TEMPERATURE,

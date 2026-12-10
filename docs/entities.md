@@ -377,12 +377,18 @@ Web and model packages expose the same standard 0x21 controls, 0x26 energy/cost 
 These keys apply only to `profile: TFLOW`. See [T.Flow configuration and limits](tflow.md)
 and the [community mapping](../research/topics/tflow/README.md#community-mapping).
 All report readings start unknown and expire after >60 seconds or immediately on
-observed USB/RX trust loss. Diagnostics are local. Ventilation fields are omitted
-from the default package. No entity is a control; no developer mode is required.
+observed USB/RX trust loss. Diagnostics are local. Ventilation fields follow the
+compile-time `integrated_vmc` option (default true). Native commands are included
+in the package; no developer mode is required. Writes remain experimental and
+are not hardware-validated on this gateway.
 Energy counters deliberately have no state class pending reset/rollover evidence.
 
 | Key | Interpretation | Unit; category |
 |---|---|---|
+| `target_temperature` <!-- entity: tflow.target_temperature --> | Optimistic Number with telemetry confirmation; 45–65 °C Hygro+, 50–65 °C Nano, 0.5 °C steps | °C; normal |
+| `operating_mode` <!-- entity: tflow.operating_mode --> | Optimistic Select: Auto/Boost/Comfort/Vacation; provisional readback mapping, unknown codes leave Select unknown | None; normal |
+| `comfort_days` <!-- entity: tflow.comfort_days --> | Local command draft, 1–254 days, default 1; never observed/confirmed duration | d; config |
+| `vacation_days` <!-- entity: tflow.vacation_days --> | Local command draft, 1–254 days, default 2; never observed/confirmed duration | d; config |
 | `dhw_setpoint` <!-- entity: tflow.dhw_setpoint --> | Observed ECS setpoint | °C; normal |
 | `hp_temperature` <!-- entity: tflow.hp_temperature --> | Heat-pump temperature | °C; normal |
 | `vmc_temperature` <!-- entity: tflow.vmc_temperature --> | Optional ventilation temperature | °C; diagnostic |
@@ -430,6 +436,7 @@ fresh-report availability and the current reception status are separate.
 | `invalid_frames` <!-- entity: tflow.diagnostics.invalid_frames --> | Rejected structural/checksum candidates |
 | `truncated_frames` <!-- entity: tflow.diagnostics.truncated_frames --> | Abandoned partial reconstructions |
 | `report_age` <!-- entity: tflow.diagnostics.report_age --> | Age of last accepted report in seconds; unknown until first report |
+| `last_command` <!-- entity: tflow.diagnostics.last_command --> | Distinguishes local acceptance, USB delivery, telemetry confirmation and failure; durations never confirmed by mode alone |
 | `status` <!-- entity: tflow.diagnostics.status --> | Current reception state |
 | `capture_status` <!-- entity: tflow.diagnostics.capture_status --> | Cumulative USB capture health |
 | `usb_mounted` <!-- entity: tflow.diagnostics.usb_mounted --> | Current USB mounted and not suspended |

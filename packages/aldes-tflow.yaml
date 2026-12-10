@@ -1,9 +1,24 @@
-# Experimental checkout-only reader. No application TX, polling or controls.
+# Experimental checkout-only T.Flow. Explicit native commands; no automatic TX.
 # component_source must point to a checkout containing the TFLOW profile.
 substitutions:
   device_name: aldes-tflow
+  model: HYGRO_PLUS
+  integrated_vmc: 'true'
+  tflow_vmc_entities:
+    vmc_temperature:
+      name: Ventilation temperature
+    ventilation_speed:
+      name: Ventilation speed
+    ventilation_flow:
+      name: Ventilation flow without confirmed unit
+    vmc_energy:
+      name: Ventilation energy experimental
+    filter_wear:
+      name: Filter wear experimental
 packages:
   base: !include base.yaml
+  ventilation:
+    aldes_usb: ${tflow_vmc_entities if (integrated_vmc | string | lower) == 'true' else {}}
 esphome:
   friendly_name: Aldes T.Flow Experimental
 logger:
@@ -21,6 +36,16 @@ ota:
   encryption: {}
 aldes_usb:
   profile: TFLOW
+  model: ${model}
+  integrated_vmc: ${integrated_vmc}
+  target_temperature:
+    name: Hot water target temperature
+  operating_mode:
+    name: Hot water mode experimental
+  comfort_days:
+    name: Comfort duration draft
+  vacation_days:
+    name: Vacation duration draft
   id: tflow_gateway
   dhw_setpoint:
     name: Observed hot water setpoint
@@ -57,6 +82,8 @@ aldes_usb:
   software:
     name: Software raw hex
   diagnostics:
+    last_command:
+      name: Last command result
     status:
       name: T.Flow reception status
     capture_status:

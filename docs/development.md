@@ -97,9 +97,9 @@ python3 -B tests/check_release.py
 
 | Check | Scope |
 |---|---|
-| `scripts/test.sh` | Native protocol, command vectors, actual USB transport with tracing on/off, T.One adapter including captured command-queue timeline replay, Discovery passivity/export, and T.Flow decoding, final RX loss without a successor and TX prohibition. Checks capture/fixture provenance; uses sanitizers and test doubles. |
-| `scripts/check-config.sh` | Component schema and resolved packages, including both T.One models, developer mode, zones, Discovery restrictions and T.Flow minimal/all-entity registrations and forbidden controls. |
-| `tests/compile_configs.py` | Compiles seven checkout-backed ESP32-S3/ESP-IDF configurations: AIR and AquaAIR with and without developer tools, Discovery, and minimal/all-entity experimental T.Flow. Checks generated registration and build defines. |
+| `scripts/test.sh` | Native protocol, command vectors, actual USB transport with tracing on/off, T.One adapter including captured command-queue timeline replay, Discovery passivity/export, and T.Flow decoding, native command vectors/transactions, final RX loss without a successor, cancellation/no replay and dedicated TX authorization. Checks capture/fixture provenance; uses sanitizers and test doubles. |
+| `scripts/check-config.sh` | Component schema and resolved packages, including both T.One models, developer mode, zones, Discovery restrictions and T.Flow model/VMC combinations, native entity registrations and rejected cross-profile controls. |
+| `tests/compile_configs.py` | Compiles eight checkout-backed ESP32-S3/ESP-IDF configurations: AIR and AquaAIR with and without developer tools, Discovery, and minimal/all-entity experimental T.Flow plus Nano without VMC. Checks generated registration and build defines. |
 | `tests/check_release.py` | Checks versions, selected captures and redaction, internal Markdown links and anchors, entity-key coverage, README structure and private-file exclusion. It does not check remote links. |
 
 The schema and build checks stage packages under ignored `build/package-validation`

@@ -18,16 +18,18 @@ Community protocol research: djtef / TOUG, YannDoublet / Open-connect-box,
 saniho / aldes-bridge. Passive page observations #619: RD13.
 These acknowledgements do not imply their endorsement of this port.
 
-Experimental T.Flow mapping and example report are adapted from
+Experimental T.Flow mapping, command encoder and example report are adapted from
 Yann DOUBLET / Open-connect-box, Copyright (c) 2025 Yann DOUBLET, MIT License,
 with decoding additions by Neuvidor / Open-connect-box.
 Reference commits: YannDoublet be34eefb36d84473388cc78c8bd5c6ef037bf709;
 Neuvidor 6205012a3b093ccdb9417776ef3fbc7bea4e4a3e.
 https://github.com/YannDoublet/Open-connect-box
 https://github.com/Neuvidor/Open-connect-box
-The C++ framer, passive adapter and validation are new implementations; no Pico
-networking, MQTT service, command encoder or STM32 firmware is linked.
-Preserve licenses/Open-connect-box-MIT.txt with derived mapping and fixtures.
+The C++ framer, native adapter and validation are new implementations. The command
+encoder adapts frame_encode in Software/Raspberry Pico W/uAldes/ualdes.py at both
+reference revisions above. No Pico networking, MQTT service or STM32 firmware is
+linked. Preserve licenses/Open-connect-box-MIT.txt with derived mapping, encoder
+and fixtures.
 
 Third-party components retain their own copyrights and licenses.
 Original independent work: Copyright (c) 2026 Guillaume Duveau, MIT License.

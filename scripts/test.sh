@@ -22,7 +22,7 @@ python3 "$ROOT/tests/test_vectors.py" "$ROOT/build/tests/protocol"
   -o "$ROOT/build/tests/component"
 "$ROOT/build/tests/component"
 # Fail-closed transport, including an intentionally conflicting TX define.
-for DISCOVERY_FLAGS in "" "-DUSE_ALDES_USB_APPLICATION_TX -DUSE_ALDES_USB_DISCOVERY"; do
+for DISCOVERY_FLAGS in "" "-DUSE_ALDES_USB_APPLICATION_TX -DUSE_ALDES_USB_DISCOVERY" "-DUSE_ALDES_USB_TFLOW -DUSE_ALDES_USB_TFLOW_TX -DUSE_ALDES_USB_DISCOVERY"; do
   "${CXX:-c++}" $DISCOVERY_FLAGS -std=c++17 -Wall -Wextra -Werror -Wno-missing-field-initializers -g -fsanitize=address,undefined \
     -I "$ROOT/tests/stubs" -I "$ROOT/components/aldes_usb" \
     "$ROOT/components/aldes_usb/usb_transport.cpp" "$ROOT/components/aldes_usb/usb_diagnostics.cpp" \
@@ -44,3 +44,12 @@ for TFLOW_FLAGS in "-DUSE_ALDES_USB_TFLOW" "-DUSE_ALDES_USB_TFLOW -DUSE_ALDES_US
     "$ROOT/tests/test_tflow.cpp" -o "$ROOT/build/tests/tflow"
   "$ROOT/build/tests/tflow"
 done
+
+# Native T.Flow commands require their own define; legacy/conflicting T.One TX
+# above must still fail closed. Discovery takes precedence even over this define.
+"${CXX:-c++}" -DUSE_ALDES_USB_TFLOW -DUSE_ALDES_USB_TFLOW_TX -std=c++17 -Wall -Wextra -Werror -Wno-missing-field-initializers -g -fsanitize=address,undefined \
+  -I "$ROOT/tests/stubs" -I "$ROOT/components/aldes_usb" \
+  "$ROOT/components/aldes_usb/usb_transport.cpp" "$ROOT/components/aldes_usb/usb_diagnostics.cpp" \
+  "$ROOT/components/aldes_usb/tflow_protocol.cpp" "$ROOT/components/aldes_usb/tflow.cpp" \
+  "$ROOT/tests/test_tflow_commands.cpp" -o "$ROOT/build/tests/tflow_commands"
+"$ROOT/build/tests/tflow_commands"

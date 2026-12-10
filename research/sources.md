@@ -126,7 +126,7 @@ limits, not a deterministic navigation specification.
   then extended decoding in [his fork](https://github.com/Neuvidor/Open-connect-box):
   energy counters, DHW level/setpoint, modes, electrical power, PAC/resistance
   states, temporal counters, off-peak input and filter wear. These additions are
-  directly used by our experimental passive T.Flow profile, with unqualified
+  directly used by our experimental T.Flow profile, with unqualified
   semantics retained as raw fields. Exact change references and mapping limits
   are in the [T.Flow topic](topics/tflow/README.md#community-decoding-provenance).
 

@@ -14,7 +14,7 @@ hypothesis. Do not treat repeated copies of one capture as independent evidence.
 
 ## Topics
 
-- [T.Flow](topics/tflow/README.md): experimental passive telemetry, sources, fixtures and hardware qualification limits.
+- [T.Flow](topics/tflow/README.md): experimental telemetry and commands, sources, fixtures and hardware qualification limits.
 - [Clock writing](topics/clock-write/README.md): three failed AIR USB writes, including the post-IHM-initialization retry; TX/RX evidence, logs and archived patches.
 - [Energy history](topics/energy-history/README.md): block periods, IHM comparisons and open questions.
 - [Report transitions](topics/report-transitions/README.md): ACKs, transitions and report interruptions.

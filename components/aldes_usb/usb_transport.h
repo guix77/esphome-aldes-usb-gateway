@@ -41,7 +41,8 @@ bool start(bool require_fresh_mount = false);
 // Configure before start(); never replace a live interrupt handler.
 void set_detailed_tracing(bool enabled);
 bool stop();
-bool submit(const uint8_t *data, size_t size);
+// Optional lifetime bounds deferred delivery; zero preserves the T.One behavior.
+bool submit(const uint8_t *data, size_t size, uint32_t max_defer_ms = 0);
 bool pop(Event &out);
 bool pending_events();
 bool pop_trace(Trace &out);

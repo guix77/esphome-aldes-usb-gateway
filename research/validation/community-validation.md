@@ -213,7 +213,7 @@ Share gateway trial results in the [T.Flow discussion](https://github.com/guix77
 
 The [first positive community hardware feedback](../topics/tflow/README.md#first-community-hardware-feedback--10-december-2026)
 covers one Hygro+ installation with a local CDC fix; the integrated patch still
-needs hardware validation. The profile remains experimental, read-only and
+needs hardware validation. Native writes remain unvalidated on this gateway. The profile remains experimental and
 available from a repository checkout, **not the Web installer**. Follow the [T.Flow guide](../../docs/tflow.md)
 and consult the [pinned sources and mappings](../topics/tflow/README.md).
 
@@ -226,6 +226,14 @@ and consult the [pinned sources and mappings](../topics/tflow/README.md).
   [Discovery](../../docs/discovery.md) first after verifying the interface. Do not
   assume T.One framing, T.Flow framing or shared commands. Consider the T.Flow
   profile only when captured traffic supports its documented format.
+
+Native write validation is a separate open task. For an owner-planned change,
+record the explicit request, locally accepted/USB-delivered/readback result and
+independent heater display before/after. Validate model bounds, provisional mode
+mapping, Comfort/Vacation duration acceptance and natural Boost return separately;
+mode readback alone cannot validate a duration. Follow the
+[native-command limits](../../docs/tflow.md#native-commands). No ESP32-S3 write
+result is established by the reading report above.
 
 Useful comparisons, whichever subset is available:
 

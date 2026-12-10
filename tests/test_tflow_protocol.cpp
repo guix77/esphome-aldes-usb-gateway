@@ -16,6 +16,36 @@ static void seal(std::array<uint8_t,77> &b) {
   unsigned sum=0; for(size_t i=0;i<76;i++)sum+=b[i];b[76]=uint8_t(0U-sum);
 }
 int main() {
+  Command command;
+  const Command vectors[] = {
+    {0xFD,0xA0,9,0xA0,0xFF,1,0xFF,0xFF,0x9F,0x1D},
+    {0xFD,0xA0,9,0xA0,0xFF,2,0xFF,0xFF,0x9F,0x1C},
+    {0xFD,0xA0,9,0xA0,0xFF,3,0,2,0x9F,0x17},
+    {0xFD,0xA0,9,0xA0,0xFF,4,0,10,0x9F,0x0E},
+    {0xFD,0xA0,9,0xA0,0x5A,0xFF,0xFF,0xFF,0x9F,0xC4},
+    {0xFD,0xA0,9,0xA0,0x64,0xFF,0xFF,0xFF,0x9F,0xBA},
+    {0xFD,0xA0,9,0xA0,0x69,0xFF,0xFF,0xFF,0x9F,0xB5},
+    {0xFD,0xA0,9,0xA0,0x82,0xFF,0xFF,0xFF,0x9F,0x9C},
+  };
+  for(unsigned i=0;i<4;i++) {
+    assert(encode_mode(Mode(i+1),i==2?2:10,command));assert(command==vectors[i]);
+  }
+  unsigned i=4;
+  for(float temperature:{45.0f,50.0f,52.5f,65.0f}) {
+    assert(encode_temperature(Model::HYGRO_PLUS,temperature,command));assert(command==vectors[i++]);
+  }
+  for(auto model:{Model::HYGRO_PLUS,Model::NANO}) {
+    const float minimum=model==Model::NANO?50:45;
+    for(float temperature:{minimum,minimum+0.5f,65.0f})assert(encode_temperature(model,temperature,command));
+    for(float temperature:{minimum-0.5f,65.5f,52.25f,NAN,INFINITY,-INFINITY})
+      assert(!encode_temperature(model,temperature,command));
+  }
+  assert(!encode_temperature(Model(255),50,command));
+  for(auto mode:{Mode::COMFORT,Mode::VACATION}) {
+    for(unsigned days:{1U,30U,31U,254U}) {assert(encode_mode(mode,days,command));assert(command[7]==days);}
+    for(unsigned days:{0U,255U,256U,1000U})assert(!encode_mode(mode,days,command));
+  }
+  for(unsigned mode:{0U,5U,255U})assert(!encode_mode(Mode(mode),1,command));
   Report r;bool flag;
   assert(!decode(nullptr,77,r));
   for(size_t n=0;n<77;n++)assert(!decode(PYTHON_EXAMPLE.data(),n,r));

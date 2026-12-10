@@ -1,4 +1,4 @@
-# Experimental T.Flow reader
+# Experimental T.Flow telemetry and controls
 
 Share trial results in the [T.Flow discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/2).
 
@@ -9,13 +9,14 @@ T.Flow Hygro+ 200 L with a local CDC fix. It does not establish universal model
 or firmware compatibility or hardware validation of the integrated patch. See
 the [hardware evidence and limits](../research/topics/tflow/README.md#first-community-hardware-feedback--10-december-2026).
 
-Application transmission is prohibited in both transport submission paths,
-including with an accidentally conflicting T.One TX define. There are no report
-requests, ACKs, Pong, settings, active diagnostics, recovery or restoration.
-Standard USB enumeration and CDC responses remain enabled: the gateway emulates
-a USB device and the heater is the host. T.Flow retains the seven bytes of
-`SET_LINE_CODING` at the ACK stage and returns them in `GET_LINE_CODING`; T.One
-and Discovery keep returning seven zeros. This is not an electrical tap.
+Native temperature and mode commands are experimental and **not hardware-validated
+on this ESP32-S3 gateway**. They require explicit user actions and fresh telemetry.
+There is no startup command, automatic restoration, periodic TX, report request,
+application ACK/Pong, debug command or retry after error. No command or duration
+is persisted in NVS. Standard USB enumeration and CDC responses remain enabled:
+the heater is the host and the gateway emulates a USB device, not an electrical
+tap. T.Flow retains the seven `SET_LINE_CODING` bytes at ACK and returns them in
+`GET_LINE_CODING`; T.One and Discovery keep returning seven zeros.
 
 ## Install from an experimental checkout
 
@@ -63,16 +64,80 @@ payloads, ZLPs and old-generation events are logged before decoding filters.
 Boot-log replay duplicates are preserved by the exporter. Logs are bounded,
 collection can lose data, and no persistent capture archive exists on the board.
 
-## Readings and optional ventilation
+## Model and integrated ventilation
 
-The default package exposes observed ECS setpoint, tank top/bottom, heat-pump and
-evaporator temperatures, PAC electrical power, experimental energy counters,
-raw mode/level/software version and request/feedback indicators. All are readings.
-Level 0–3 is not a percentage; mode labels are not inferred from command encoding;
-software version is two hexadecimal characters. Resistance active is supposed
-logical feedback, not a validated physical measurement. PAC request uses mask
-`0x30`, whose individual bits remain unqualified. PAC active accepts only byte
-27 codes `00` (active) and `FF` (stopped); other codes become unknown.
+One component and [main package](../packages/aldes-tflow.yaml) support four
+compile-time combinations. Set substitutions in the private override:
+
+```yaml
+substitutions:
+  model: HYGRO_PLUS
+  integrated_vmc: 'true'
+```
+
+Defaults match Benjamin's B200-FAN Hygro+ with integrated ventilation. Choose
+`model: NANO` for Nano and/or `integrated_vmc: 'false'` without integrated VMC.
+This selects entities and command bounds; it does not establish hardware
+compatibility. No automatic model identification field is known. A firmware
+change requires regeneration and installation; no runtime model detection occurs.
+With VMC enabled, the package includes ventilation temperature, speed, flow,
+energy and filter wear. With VMC disabled, these entities are omitted; configuring
+them manually is rejected. Flow has no confirmed physical unit.
+
+## Native commands
+
+The main package includes these entities without a separate enable option:
+
+| Entity | Behavior |
+|---|---|
+| `target_temperature` | Number, 0.5 °C steps; Hygro+ 45–65 °C, Nano 50–65 °C |
+| `operating_mode` | Select: Auto, Boost, Comfort, Vacation |
+| `comfort_days` | Local duration draft, initially 1 day |
+| `vacation_days` | Local duration draft, initially 2 days |
+| `diagnostics.last_command` | Local acceptance, USB delivery, telemetry confirmation or failure |
+
+Set the duration **before** selecting Comfort or Vacation. Drafts accept whole
+values 1–254 days; their effective acceptance by the heater is unvalidated.
+Changing a draft sends nothing and does not change an already submitted command.
+00 and FF are reserved. The display's unlimited duration (-1) is unavailable
+because its USB encoding is unknown. A matching mode cannot confirm a duration.
+
+Commands require a mounted, idle, healthy transport, no undrained USB events,
+and a valid report no older than 60 seconds. Only one transaction is accepted
+at a time; additional requests are rejected rather than queued. Accepted requests
+immediately update the Number/Select optimistically. The separate observed
+setpoint and raw mode sensors continue to reflect actual telemetry. Reports
+received before delivery or still showing the old value do not undo optimism.
+
+The result distinguishes local acceptance from successful USB delivery and
+application readback. The confirmation deadline is 30 seconds **after USB
+delivery**; a separate 30-second delivery timeout bounds deferred/armed requests.
+Only a complete post-delivery report can confirm the requested field. Temperature
+readback uses `report[8] / 2 - 20`, unlike TX's `temperature * 2`. The provisional
+mode mapping is `report[6] & 7`: 1 Auto, 2 Boost, 3 Comfort, 4 Vacation, inferred
+from the community encoder. Unknown codes remain available in `heating_mode_code`
+and leave the Select unknown; they are not coerced into a known mode. Mode
+readback is provisional and never confirms days. The official notice describes
+Boost returning automatically to Auto; ordinary telemetry updates reflect that.
+
+Failure or timeout ends the transaction and resynchronizes controls to valid
+observed telemetry, or makes them unknown if transport trust is lost. No command
+is resent. Deferred TX rejects changed generation, RX/rearm/overflow/reset counters
+or an expired lifetime. If cancellation still owns a USB transfer, the controller
+is stopped and enumeration restarted with a new mount required, so a later host
+poll cannot deliver the abandoned request. There is no application recovery or
+restoration command. T.One behavior and Discovery's TX prohibition are unchanged.
+
+## Telemetry
+
+Existing readings remain available: observed ECS setpoint, tank top/bottom,
+heat-pump and evaporator temperatures, PAC electrical power, experimental energy
+counters, raw mode/level/software version and request/feedback indicators.
+Level 0–3 is not a percentage; software version is two hexadecimal characters.
+Resistance active is supposed logical feedback, not a validated physical
+measurement. PAC request uses mask `0x30`, whose individual bits remain
+unqualified. PAC active accepts only byte 27 codes `00` (active) and `FF`
+(stopped); other codes become unknown.
 
 Energy counters are interpreted as W·min divided by 60000. Total includes VMC,
 PAC and resistance; hot-water energy includes PAC and resistance. Raw 32-bit
@@ -81,24 +146,6 @@ decimals; final ESPHome states have standard float precision. No state class is
 assigned until counter reset/rollover semantics are observed, so these default
 counters are not yet eligible for the HA Energy dashboard. No costs, daily
 counters, persistent correction or historical readings are synthesized.
-
-Some variants have no integrated ventilation motor, so ventilation fields are
-omitted by default. For an appropriate model, add selected fields to the private
-override, for example:
-
-```yaml
-aldes_usb:
-  vmc_temperature:
-    name: Experimental ventilation temperature
-  ventilation_speed:
-    name: Experimental ventilation speed
-  ventilation_flow:
-    name: Experimental ventilation flow without confirmed unit
-  vmc_energy:
-    name: Experimental ventilation energy
-  filter_wear:
-    name: Experimental filter wear
-```
 
 Other optional diagnostic keys are `state_raw`, `counter_1_raw`, `counter_2_raw`,
 `off_peak_input_raw`, `comp_c`, `comp_r`, `dp_raw` and `hp_active_raw`.
@@ -151,6 +198,7 @@ enumeration, several spontaneous cycles, cadence and losses. Compare readings
 against heater displays without inducing arbitrary thermal changes. Keep raw
 originals private and review before sharing.
 
-If silent, investigate USB/CDC using passive diagnostics. Application TX remains
-outside this prototype. Host tests and firmware compilation do not establish
+If silent, investigate USB/CDC using passive diagnostics; do not use commands
+as initialization probes. Experimental writes need separate hardware validation.
+Host tests and firmware compilation do not establish
 physical compatibility; hardware observations belong in the research record.

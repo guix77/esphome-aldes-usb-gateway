@@ -11,6 +11,34 @@ uint16_t le16(const uint8_t *p) { return uint16_t(p[0]) | (uint16_t(p[1]) << 8);
 uint32_t le32(const uint8_t *p) { return uint32_t(le16(p)) | (uint32_t(le16(p + 2)) << 16); }
 double temperature(uint8_t raw) { return raw == 0xFF ? NAN : raw * 0.5 - 20; }
 }
+namespace {
+void command(uint8_t temperature, uint8_t mode, uint8_t parameter, uint8_t days, Command &out) {
+  out = {0xFD, 0xA0, 0x09, 0xA0, temperature, mode, parameter, days, 0x9F, 0};
+  uint8_t sum = 0;
+  for (size_t i = 0; i < 9; i++) sum += out[i];
+  out[9] = uint8_t(0U - sum);
+}
+}
+bool encode_temperature(Model model, float temperature, Command &out) {
+  if (model != Model::HYGRO_PLUS && model != Model::NANO) return false;
+  const float minimum = model == Model::NANO ? 50 : 45;
+  if (!std::isfinite(temperature) || temperature < minimum || temperature > 65 ||
+      std::floor(temperature * 2) != temperature * 2) return false;
+  command(uint8_t(temperature * 2), 0xFF, 0xFF, 0xFF, out);
+  return true;
+}
+bool encode_mode(Mode mode, unsigned days, Command &out) {
+  switch (mode) {
+    case Mode::AUTO:
+    case Mode::BOOST:
+      command(0xFF, uint8_t(mode), 0xFF, 0xFF, out); return true;
+    case Mode::COMFORT:
+    case Mode::VACATION:
+      if (days < 1 || days > 254) return false;
+      command(0xFF, uint8_t(mode), 0, uint8_t(days), out); return true;
+    default: return false;
+  }
+}
 bool decode(const uint8_t *data, size_t size, Report &out) {
   if (data == nullptr || size != REPORT_SIZE || data[0] != 0x33 || data[1] != 0xFF ||
       data[2] != 0x4C || data[3] != 0x33 || data[75] != 0x32) return false;

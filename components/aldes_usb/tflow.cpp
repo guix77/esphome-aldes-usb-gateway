@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: MIT
+#include "esphome/core/defines.h"
+#ifdef USE_ALDES_USB_TFLOW
 #include "tflow.h"
 #include "usb_diagnostics.h"
 #include "esphome/core/log.h"
@@ -7,6 +9,7 @@
 #endif
 #include "esp_timer.h"
 #include <cmath>
+#include <algorithm>
 #include <cstdio>
 
 namespace esphome::aldes_usb {
@@ -26,27 +29,137 @@ void TFlowTextSensor::invalidate() {
   ControllerRegistry::notify_text_sensor_update(this);
 #endif
 }
-void TFlowUSB::setup() {
-#if defined(USE_ALDES_USB_APPLICATION_TX) && !defined(USE_ALDES_USB_TFLOW)
-  ESP_LOGE(TAG, "T.Flow refused: firmware permits application TX");
-  mark_failed(); stopped_ = true; return;
+void TFlowNumber::control(float value) {
+  if (kind_ == 0) parent_->request_temperature(value);
+  else parent_->request_days(kind_, value);
+}
+void TFlowNumber::invalidate() {
+  if (!has_state()) return;
+  state = NAN; set_has_state(false); state_callback_.call(NAN);
+#if defined(USE_CONTROLLER_REGISTRY) && defined(USE_NUMBER)
+  ControllerRegistry::notify_number_update(this);
 #endif
+}
+void TFlowModeSelect::control(const std::string &value) {
+  const auto index = index_of(value);
+  parent_->request_mode(index.has_value() ? uint8_t(*index + 1) : 0);
+}
+void TFlowModeSelect::invalidate() {
+  if (!has_state()) return;
+  set_has_state(false); state_callback_.call(active_index_);
+#if defined(USE_CONTROLLER_REGISTRY) && defined(USE_SELECT)
+  ControllerRegistry::notify_select_update(this);
+#endif
+}
+void TFlowUSB::command_result_(const char *result) {
+  if (last_command_ != nullptr) last_command_->publish_state(result);
+}
+bool TFlowUSB::request_days(uint8_t kind, float days) {
+  if ((kind != 1 && kind != 2) || !std::isfinite(days) || days < 1 || days > 254 || std::floor(days) != days) {
+    command_result_("Not sent. Duration must be 1-254 whole days."); return false;
+  }
+  if (kind == 1) {
+    comfort_duration_ = uint8_t(days);
+    if (comfort_days_ != nullptr) comfort_days_->publish_state(days);
+  } else {
+    vacation_duration_ = uint8_t(days);
+    if (vacation_days_ != nullptr) vacation_days_->publish_state(days);
+  }
+  // Local draft only; this never submits a command or claims device readback.
+  return true;
+}
+bool TFlowUSB::request_temperature(float temperature) {
+  tflow::Command command;
+  if (!tflow::encode_temperature(model_, temperature, command)) {
+    command_result_("Not sent. Invalid temperature for configured model."); return false;
+  }
+  return request_(command, Pending::TEMPERATURE, temperature);
+}
+bool TFlowUSB::request_mode(uint8_t mode) {
+  tflow::Command command;
+  const auto days = mode == uint8_t(tflow::Mode::COMFORT) ? comfort_duration_ : vacation_duration_;
+  if (!tflow::encode_mode(tflow::Mode(mode), days, command)) {
+    command_result_("Not sent. Select a valid mode."); return false;
+  }
+  return request_(command, Pending::MODE, mode);
+}
+bool TFlowUSB::request_(const tflow::Command &command, Pending kind, float value) {
+  check_transport_(); check_command_();
+  const auto age = now_ms() - last_report_at_;
+  if (stopped_ || !valid_ || rx_fault_ || quarantine_ || age > tflow::FRESH_MS ||
+      !usb::mounted() || !usb::idle() || usb::pending_events() || pending_ != Pending::NONE) {
+    command_result_("Not sent. Wait for fresh telemetry and an idle healthy transport."); return false;
+  }
+  // Bound both the deferred request's lifetime and the wait for USB completion.
+  const auto lifetime = std::min(uint32_t(30000), tflow::FRESH_MS - age + 1);
+  if (!usb::submit(command.data(), command.size(), lifetime)) {
+    command_result_("Not sent. USB unavailable."); return false;
+  }
+  pending_ = kind; requested_ = value; delivered_ = false; submitted_at_ = now_ms();
+  if (kind == Pending::TEMPERATURE && setpoint_ != nullptr) setpoint_->publish_state(value);
+  if (kind == Pending::MODE && mode_ != nullptr) mode_->publish_state(size_t(value - 1));
+  command_result_("Accepted locally. Optimistic display; waiting for USB delivery.");
+  return true;
+}
+void TFlowUSB::sync_controls_() {
+  if (setpoint_ != nullptr && pending_ != Pending::TEMPERATURE) {
+    if (!valid_ || std::isnan(observed_temperature_)) setpoint_->invalidate();
+    else if (!setpoint_->has_state() || setpoint_->state != observed_temperature_) setpoint_->publish_state(observed_temperature_);
+  }
+  if (mode_ != nullptr && pending_ != Pending::MODE) {
+    if (!valid_ || observed_mode_ < 1 || observed_mode_ > 4) mode_->invalidate();
+    else mode_->observed(size_t(observed_mode_ - 1));
+  }
+}
+void TFlowUSB::finish_command_(const char *result) {
+  if (pending_ == Pending::NONE) return;
+  pending_ = Pending::NONE; delivered_ = false;
+  // An armed IN transfer must be removed from the controller, not just forgotten.
+  // Restart only USB enumeration, requiring a new host mount; never resubmit.
+  if (!usb::idle()) {
+    const bool stopped = usb::stop();
+    if (!stopped) {
+      stopped_ = true; mark_failed(); result = "Delivery unknown. USB stop failed; gateway disabled.";
+    } else if (!stopped_ && !usb::start(true)) {
+      stopped_ = true; mark_failed(); result = "Cancelled. USB restart failed; gateway disabled.";
+    }
+    quarantine_ = true; framer_.reset(); invalidate_();
+  }
+  sync_controls_(); command_result_(result);
+}
+void TFlowUSB::check_command_() {
+  if (pending_ == Pending::NONE) return;
+  const auto now = now_ms();
+  if (!valid_ || now - last_report_at_ > tflow::FRESH_MS)
+    finish_command_("Cancelled. Fresh telemetry lost; resynchronized.");
+  else if (!delivered_ && now - submitted_at_ >= 30000)
+    finish_command_("Delivery unknown. USB timeout; resynchronized, no retry.");
+  else if (delivered_ && now - delivered_at_ >= 30000)
+    finish_command_("Unconfirmed. Telemetry timeout; resynchronized, no retry.");
+}
+void TFlowUSB::setup() {
   framer_.set_callback(decoded_, this);
   usb::set_detailed_tracing(true);
   // Do not absorb a loss occurring during installation into our baseline.
   health_ = usb::stats();
   if (!usb::start()) { mark_failed(); stopped_ = true; return; }
   generation_ = usb::generation();
-  ESP_LOGI(TAG, "T.Flow experimental: application TX prohibited; limited community hardware feedback; compatibility not universal");
+  if (comfort_days_ != nullptr) comfort_days_->publish_state(comfort_duration_);
+  if (vacation_days_ != nullptr) vacation_days_->publish_state(vacation_duration_);
+  command_result_("No command. Experimental writes are not hardware-validated.");
+  ESP_LOGI(TAG, "T.Flow experimental: limited community reading feedback; writes not hardware-validated");
   publish_diagnostics_();
 }
 void TFlowUSB::decoded_(void *context, const tflow::Report &report, uint32_t at) {
   auto *self = static_cast<TFlowUSB *>(context);
   // Stage only. Recheck transport health after draining, before publication.
+  self->staged_sequence_ = self->continuity_;
   self->staged_report_ = report; self->staged_at_ = at; self->staged_ = true;
 }
 void TFlowUSB::invalidate_() {
   valid_ = false; staged_ = false;
+  finish_command_("Cancelled. Transport or telemetry lost; no retry.");
+  sync_controls_();
   for (auto *s : sensors_) if (s != nullptr) s->invalidate();
   for (auto *s : flags_) if (s != nullptr) s->invalidate_state();
   if (software_ != nullptr) software_->invalidate();
@@ -85,13 +198,24 @@ void TFlowUSB::loop() {
     continuity_ = event.continuity; continuity_seen_ = true;
     if (event.kind == usb::EventKind::RESET || event.kind == usb::EventKind::RX_ERROR) lose_rx_();
     if (event.generation != generation_) { framer_.reset(); continue; }
+    if (pending_ != Pending::NONE && event.kind == usb::EventKind::TX_FAILED)
+      finish_command_("Delivery failed. Resynchronized, no retry.");
+    if (pending_ != Pending::NONE && !delivered_ && event.kind == usb::EventKind::TX_DONE) {
+      if (event.at - submitted_at_ >= 30000) {
+        finish_command_("Delivery unknown. USB timeout; resynchronized, no retry.");
+      } else {
+        delivered_ = true; delivered_at_ = event.at; delivered_sequence_ = event.continuity;
+        framer_.reset();  // A pre-delivery partial report cannot confirm this command.
+        command_result_("Sent. Waiting for telemetry confirmation.");
+      }
+    }
     if (!quarantine_ && usb::mounted() && event.kind == usb::EventKind::PACKET)
       framer_.feed(event.data, event.size, event.at);
   }
   check_transport_();
   if (quarantine_) {
     // Keep logging the entire backlog, never decode reports queued before a
-    // counter-only loss. No queue flush, USB recovery or application request.
+    // counter-only loss. Cancellation may stop an owned TX; no application recovery.
     if (!usb::pending_events()) { quarantine_ = false; continuity_seen_ = false; }
     staged_ = false;
   }
@@ -103,10 +227,24 @@ void TFlowUSB::loop() {
   // Also catch a callback-side loss during entity publication, without waiting
   // for another USB event or the freshness timeout.
   check_transport_();
+  check_command_();
   publish_diagnostics_();
 }
 void TFlowUSB::publish_report_() {
   valid_ = true; report_seen_ = true; rx_fault_ = false; last_report_at_ = staged_at_;
+  observed_temperature_ = float(staged_report_.value(tflow::Field::SETPOINT));
+  observed_mode_ = staged_report_.bytes[6] & 7;
+  if (pending_ != Pending::NONE && delivered_ &&
+      int32_t(staged_sequence_ - delivered_sequence_) > 0 &&
+      staged_at_ - delivered_at_ < 30000 && now_ms() - delivered_at_ < 30000 &&
+      ((pending_ == Pending::TEMPERATURE && observed_temperature_ == requested_) ||
+       (pending_ == Pending::MODE && observed_mode_ == requested_))) {
+    const bool mode = pending_ == Pending::MODE;
+    const bool duration = mode && requested_ >= 3;
+    finish_command_(duration ? "Confirmed provisionally by mode telemetry. Duration not confirmed." :
+                    mode ? "Confirmed provisionally by mode telemetry." : "Confirmed by telemetry.");
+  }
+  sync_controls_();
   for (size_t i = 0; i < sensors_.size(); i++) {
     auto *s = sensors_[i]; if (s == nullptr) continue;
     const float value = float(staged_report_.value(tflow::Field(i)));
@@ -149,8 +287,8 @@ void TFlowUSB::publish_diagnostics_() {
     capture_status_->publish_state(capture);
 }
 void TFlowUSB::dump_config() {
-  ESP_LOGCONFIG(TAG, "Aldes T.Flow experimental: strict passive 77-byte reader; limited community hardware feedback; integrated patch not hardware-validated");
-  ESP_LOGCONFIG(TAG, "  Application TX prohibited; freshness 60s; raw USB capture enabled");
+  ESP_LOGCONFIG(TAG, "Aldes T.Flow experimental: 77-byte reader with experimental native commands; writes not hardware-validated");
+  ESP_LOGCONFIG(TAG, "  Explicit commands only; confirmation 30s after USB delivery; freshness 60s");
 }
 void TFlowUSB::on_shutdown() {
   stopped_ = true; framer_.reset(); invalidate_();
@@ -158,3 +296,5 @@ void TFlowUSB::on_shutdown() {
   publish_diagnostics_();
 }
 }  // namespace esphome::aldes_usb
+
+#endif  // USE_ALDES_USB_TFLOW

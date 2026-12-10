@@ -10,10 +10,12 @@ initial_hashes = source_hashes()
 cases = [('tone-air-user', 'aldes-tone-air', False, 3), ('tone-air-developer', 'aldes-tone-air', True, 6),
          ('aquaair-user', 'aldes-tone-aquaair', False, 6), ('aquaair-developer', 'aldes-tone-aquaair', True, 3),
          ('aldes-discovery', 'aldes-discovery', False, 0),
-         ('tflow-minimal', 'aldes-tflow', False, 0), ('tflow-all-entities', 'aldes-tflow', False, 0)]
+         ('tflow-minimal', 'aldes-tflow', False, 0), ('tflow-all-entities', 'aldes-tflow', False, 0),
+         ('tflow-nano-no-vmc', 'aldes-tflow', False, 0)]
 for label, model, developer, zones in cases:
     data = config(model, developer, zones)
     if label == 'tflow-all-entities': data = full_config()
+    if label == 'tflow-nano-no-vmc': data['substitutions'].update(model='NANO', integrated_vmc='false')
     if label == 'tone-air-developer':
         data['sensor'] = [{'platform': 'template', 'id': 'external_room', 'lambda': 'return 20.0f;'}]
         data['substitutions']['configured_zones'] = [
@@ -48,6 +50,7 @@ for label, model, developer, zones in cases:
     if tone:
         assert '#define ESPHOME_ENTITY_DATETIME_COUNT 2' in defines
     assert ('#define USE_ALDES_USB_DISCOVERY' in defines) == (model == 'aldes-discovery')
+    assert ('#define USE_ALDES_USB_TFLOW_TX' in defines) == (model == 'aldes-tflow')
     assert ('#define USE_ALDES_USB_TFLOW' in defines) == (model == 'aldes-tflow')
     assert ('#define USE_ALDES_USB_APPLICATION_TX' in defines) == (model not in ('aldes-discovery', 'aldes-tflow'))
     # Validate the actual driver's macro environment without ESPHome's PCH.
@@ -68,6 +71,7 @@ for label, model, developer, zones in cases:
     for macro, expected in (
         ('USE_ALDES_USB_DISCOVERY', model == 'aldes-discovery'),
         ('USE_ALDES_USB_TFLOW', model == 'aldes-tflow'),
+        ('USE_ALDES_USB_TFLOW_TX', model == 'aldes-tflow'),
         ('USE_ALDES_USB_APPLICATION_TX', model not in ('aldes-discovery', 'aldes-tflow')),
     ):
         assert (f'#define {macro}' in preprocessed.stdout) == expected, macro

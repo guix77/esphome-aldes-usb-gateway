@@ -20,7 +20,7 @@ The component has three mutually exclusive build-time profiles:
 |---|---|---|
 | `TONE` | `AldesUSB` | T.One AIR/AquaAIR session, decoding, entities, commands, acquisition and bounded recovery. Model selection is explicit. |
 | `DISCOVERY` | `DiscoveryUSB` | Raw transport observation and diagnostics for exploring other equipment. It does not instantiate the T.One session or application controls. |
-| `TFLOW` | `TFlowUSB` | Experimental passive T.Flow capture/decoding and readings; no T.One session or application TX. Limited community hardware feedback; see [T.Flow limits](tflow.md). |
+| `TFLOW` | `TFlowUSB` | Experimental T.Flow capture/decoding, readings and explicit native commands; no T.One session or automatic TX. Limited community hardware feedback; see [T.Flow limits](tflow.md). |
 
 All profiles share the USB transport and device descriptors. Discovery does not
 provide automatic model detection or establish compatibility with another device.
@@ -47,7 +47,7 @@ Key implementation files:
 | `protocol.h`, `protocol.cpp`, `secondary.h`, `schedule_format.h` | T.One framing, decoding, command construction and session state. |
 | `aldes_usb.h`, `aldes_usb.cpp` | ESPHome adapter, entity publication, acquisition, persistence and recovery. |
 | `discovery.h`, `discovery.cpp`, `usb_diagnostics.cpp` | Discovery adapter and shared USB diagnostics. |
-| `tflow_protocol.h/.cpp`, `tflow.h/.cpp` | Experimental passive T.Flow framing, decoding and publication. |
+| `tflow_protocol.h/.cpp`, `tflow.h/.cpp` | Experimental T.Flow framing, decoding, command encoding, transactions and native entities. |
 | `packages/`, `firmware/` | Reusable configurations and published model/zone variants. |
 
 Paths in the table are relative to the repository's `components/aldes_usb/`
@@ -92,8 +92,12 @@ recovery or restoration journals.
 The experimental [T.Flow profile](tflow.md) has its own `tflow_protocol` framer,
 decoder and `TFlowUSB` adapter, independent of T.One sessions and NVS journals.
 It shares transport/capture helpers with Discovery but does not change Discovery's
-generic capture contract. `USE_ALDES_USB_TFLOW` overrides application TX in both
-submission paths. Events also carry a pre-enqueue continuity number. T.Flow checks
+generic capture contract. `USE_ALDES_USB_TFLOW_TX`, generated only for T.Flow,
+authorizes native commands in both submission paths; a T.One TX define alone
+cannot authorize T.Flow, and Discovery always blocks TX. T.Flow serializes explicit
+commands with optimistic display and 30-second post-delivery readback confirmation,
+without NVS or retry. See [transactions](tflow.md#native-commands). Events also
+carry a pre-enqueue continuity number. T.Flow checks
 RX/rearm/overflow counters even without new events, invalidates on loss, and logs
 the queued backlog without decoding until it drains. Diagnostic trace loss alone
 does not invalidate readings. See [availability](tflow.md#freshness-and-transport-losses).

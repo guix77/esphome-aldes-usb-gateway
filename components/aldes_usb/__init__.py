@@ -2,7 +2,7 @@
 import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome import final_validate as fv, pins
-from esphome.components import esp32, climate, select, sensor, binary_sensor, text_sensor, button, switch, time, datetime
+from esphome.components import esp32, climate, select, number, sensor, binary_sensor, text_sensor, button, switch, time, datetime
 from esphome.const import CONF_ID
 from esphome.core import CORE, CoroPriority, coroutine_with_priority
 
@@ -11,6 +11,8 @@ def AUTO_LOAD(config):
     components = ["climate", "select", "sensor", "binary_sensor", "text_sensor", "button", "switch", "time"]
     if config["profile"] == "TONE":
         components.append("datetime")
+    if config["profile"] == "TFLOW":
+        components.append("number")
     return components
 CONFLICTS_WITH = ["tinyusb", "usb_cdc_acm", "usb_host", "tinyusb_keyboard"]
 MULTI_CONF = False
@@ -18,6 +20,9 @@ ns = cg.esphome_ns.namespace("aldes_usb")
 AldesUSB = ns.class_("AldesUSB", cg.Component)
 DiscoveryUSB = ns.class_("DiscoveryUSB", cg.Component)
 TFlowUSB = ns.class_("TFlowUSB", cg.Component)
+TFlowNumber = ns.class_("TFlowNumber", number.Number)
+TFlowModeSelect = ns.class_("TFlowModeSelect", select.Select)
+TFLOW_MODELS = ns.namespace("tflow").enum("Model", is_class=True)
 TFlowSensor = ns.class_("TFlowSensor", sensor.Sensor)
 TFlowTextSensor = ns.class_("TFlowTextSensor", text_sensor.TextSensor)
 ZoneClimate = ns.class_("ZoneClimate", climate.Climate)
@@ -345,9 +350,22 @@ def tflow_sensor_schema(spec):
     if diagnostic: args["entity_category"] = "diagnostic"
     return sensor.sensor_schema(TFlowSensor, **args)
 
+TFLOW_VMC_FIELDS = ("vmc_temperature", "ventilation_speed", "ventilation_flow", "vmc_energy", "filter_wear")
+
+def validate_tflow(config):
+    if not config["integrated_vmc"] and any(k in config for k in TFLOW_VMC_FIELDS):
+        raise cv.Invalid("T.Flow ventilation entities require integrated_vmc: true")
+    return config
+
 TFLOW_SCHEMA = cv.All(cv.Schema({
     cv.GenerateID(): cv.declare_id(TFlowUSB),
     cv.Required("profile"): cv.one_of("TFLOW", upper=True),
+    cv.Optional("model", default="HYGRO_PLUS"): cv.enum({"HYGRO_PLUS": TFLOW_MODELS.HYGRO_PLUS, "NANO": TFLOW_MODELS.NANO}, upper=True),
+    cv.Optional("integrated_vmc", default=True): cv.boolean,
+    cv.Optional("target_temperature"): number.number_schema(TFlowNumber, unit_of_measurement="°C", device_class="temperature"),
+    cv.Optional("operating_mode"): select.select_schema(TFlowModeSelect),
+    cv.Optional("comfort_days"): number.number_schema(TFlowNumber, unit_of_measurement="d", entity_category="config"),
+    cv.Optional("vacation_days"): number.number_schema(TFlowNumber, unit_of_measurement="d", entity_category="config"),
     **{cv.Optional(k): tflow_sensor_schema(v) for k, v in TFLOW_SENSORS.items()},
     **{cv.Optional(k): binary_sensor.binary_sensor_schema(entity_category="diagnostic") for k in TFLOW_FLAGS},
     cv.Optional("software"): text_sensor.text_sensor_schema(TFlowTextSensor, entity_category="diagnostic"),
@@ -356,17 +374,30 @@ TFLOW_SCHEMA = cv.All(cv.Schema({
               **({"unit_of_measurement": "s"} if k == "report_age" else {}), entity_category="diagnostic")
            for k in TFLOW_COUNTERS},
         **{cv.Optional(k): text_sensor.text_sensor_schema(entity_category="diagnostic")
-           for k in ("status", "capture_status")},
+           for k in ("status", "capture_status", "last_command")},
         **{cv.Optional(k): binary_sensor.binary_sensor_schema(entity_category="diagnostic")
            for k in ("usb_mounted", "data_available")},
     }),
-}).extend(cv.COMPONENT_SCHEMA), cv.only_on_esp32, cv.only_with_framework("esp-idf"),
+}).extend(cv.COMPONENT_SCHEMA), validate_tflow, cv.only_on_esp32, cv.only_with_framework("esp-idf"),
     esp32.only_on_variant(supported=[esp32.VARIANT_ESP32S3]))
 
 async def tflow_to_code(config):
     cg.add_define("USE_ALDES_USB_TFLOW")
+    cg.add_define("USE_ALDES_USB_TFLOW_TX")
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
+    cg.add(var.set_model(config["model"]))
+    for kind, key, setter in ((0, "target_temperature", "set_setpoint"), (1, "comfort_days", "set_comfort_days"), (2, "vacation_days", "set_vacation_days")):
+        if key in config:
+            minimum = (50 if str(config["model"]) == "NANO" else 45) if kind == 0 else 1
+            entity = await number.new_number(config[key], min_value=minimum, max_value=65 if kind == 0 else 254, step=0.5 if kind == 0 else 1)
+            cg.add(entity.set_parent(var))
+            cg.add(entity.set_kind(kind))
+            cg.add(getattr(var, setter)(entity))
+    if "operating_mode" in config:
+        entity = await select.new_select(config["operating_mode"], options=["Auto", "Boost", "Comfort", "Vacation"])
+        cg.add(entity.set_parent(var))
+        cg.add(var.set_mode(entity))
     for index, key in enumerate(TFLOW_SENSORS):
         if key in config:
             cg.add(var.set_sensor(index, await sensor.new_sensor(config[key])))
@@ -379,7 +410,7 @@ async def tflow_to_code(config):
     for index, key in enumerate(TFLOW_COUNTERS):
         if key in d:
             cg.add(var.set_counter(index, await sensor.new_sensor(d[key])))
-    for key in ("status", "capture_status"):
+    for key in ("status", "capture_status", "last_command"):
         if key in d:
             cg.add(getattr(var, "set_" + key)(await text_sensor.new_text_sensor(d[key])))
     for key, setter in (("usb_mounted", "set_mounted"), ("data_available", "set_available")):

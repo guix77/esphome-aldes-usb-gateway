@@ -1,4 +1,4 @@
-# T.Flow passive telemetry
+# T.Flow telemetry and commands
 
 Evidence for the experimental `TFLOW` profile. Current installation and behavior
 are documented in [docs/tflow.md](../../../docs/tflow.md). The first positive
@@ -154,7 +154,8 @@ sentinel semantics. Zero RPM is accepted. No blanket `FF` exclusion applies to
 raw diagnostics or energy integers. Byte 31, byte 35 and other unmapped bytes
 remain uninterpreted. The filter progression estimate is not an Aldes maintenance
 interval. Counter resets/rollovers remain unqualified; no `total_increasing`
-class or persistent correction is synthesized. The decoder has no command encoder.
+class or persistent correction is synthesized. Native commands use the separate
+encoder described below; they do not change observed telemetry semantics.
 
 ## First community hardware feedback — 10 December 2026
 
@@ -191,14 +192,70 @@ hardware validation of the integrated patch. The bottom-tank difference and
 energy display precision are retained without assuming a cause. Compressor-on
 behavior, other operating states, optional fields and counter reset semantics
 are not established. Only passive reading was reported; no application TX was
-validated or enabled.
+validated or enabled in that trial.
 
 The integrated fix copies the seven received CDC line-coding bytes at
 `CONTROL_STAGE_ACK` for `SET_LINE_CODING` with `wLength == 7`, only under
 `USE_ALDES_USB_TFLOW`. Later GET requests return those bytes, including after a
 new SET. Initial GET remains zero; T.One and Discovery retain their zero reply.
-USB control responses do not relax the absolute prohibition on T.Flow
-application TX, and require no new YAML option.
+The CDC fix requires no YAML option. Experimental native commands now have a
+separate internal TX authorization; CDC responses do not authorize commands.
+
+## Native command provenance
+
+The supplied external analysis identifies identical `frame_encode` implementations
+in `Software/Raspberry Pico W/uAldes/ualdes.py` at YannDoublet revision
+`be34eefb36d84473388cc78c8bd5c6ef037bf709` and Neuvidor revision
+`6205012a3b093ccdb9417776ef3fbc7bea4e4a3e` (links in the pinned source table).
+The C++ encoder adapts this MIT-licensed encoding; attribution and the license
+remain in [NOTICE](../../../NOTICE) and
+[Open-connect-box-MIT.txt](../../../licenses/Open-connect-box-MIT.txt).
+
+Supplied community evidence: HACF topic 15188 messages
+[#257](https://forum.hacf.fr/t/passerelle-mqtt-chauffe-eau-aldes-b200-fan-t-flow-hygro/15188/257),
+[#270](https://forum.hacf.fr/t/passerelle-mqtt-chauffe-eau-aldes-b200-fan-t-flow-hygro/15188/270),
+[#271](https://forum.hacf.fr/t/passerelle-mqtt-chauffe-eau-aldes-b200-fan-t-flow-hygro/15188/271),
+[#278](https://forum.hacf.fr/t/passerelle-mqtt-chauffe-eau-aldes-b200-fan-t-flow-hygro/15188/278),
+[#280](https://forum.hacf.fr/t/passerelle-mqtt-chauffe-eau-aldes-b200-fan-t-flow-hygro/15188/280)
+and [#288](https://forum.hacf.fr/t/passerelle-mqtt-chauffe-eau-aldes-b200-fan-t-flow-hygro/15188/288)
+cover successful Boost in December 2024, the encoder published in May 2025 and
+Neuvidor's daily Auto/Vacation use. These are upstream community reports, not
+ESP32-S3 write validation. Benjamin validated reading only on this gateway.
+No new source review, log analysis or hardware trial is claimed here.
+
+The supplied analysis of the [official Hygro+/Nano installation notice](https://assets.aldes.fr/assets/docsFR/5LhSCdSi/t.flow-hygro-t.flow-nano-notice-d-installation.pdf),
+pages 22, 24 and 25, provides the model setpoint ranges (Hygro+ 45–65 °C;
+Nano 50–65 °C), Boost's automatic return to Auto, Comfort/Vacation durations in
+days and an unlimited (-1) option on the display. Unlimited USB encoding is
+unconfirmed and is not implemented. No automatic model-identification field is
+established. Model and VMC selection are explicit compile-time configuration.
+
+Ten-byte commands, zero-based indices: `FD A0 09 A0 TT MM PP DD 9F CC`.
+Temperature-only commands use `TT = temperature * 2`, with the other fields FF.
+Mode-only commands leave TT FF; MM is 01/02/03/04 for Auto/Boost/Comfort/Vacation.
+Auto/Boost leave PP/DD FF; Comfort/Vacation use PP=00 and DD=1–254 days.
+00/FF durations are reserved. The finite byte range is an encoding constraint,
+not established heater acceptance of every duration. CC is the two's complement
+of the first nine bytes' sum modulo 256.
+
+Supplied verified vectors (command bytes, not hardware captures):
+
+| Request | Command |
+|---|---|
+| Auto | `FD A0 09 A0 FF 01 FF FF 9F 1D` |
+| Boost | `FD A0 09 A0 FF 02 FF FF 9F 1C` |
+| Comfort 2 days | `FD A0 09 A0 FF 03 00 02 9F 17` |
+| Vacation 10 days | `FD A0 09 A0 FF 04 00 0A 9F 0E` |
+| 45 °C | `FD A0 09 A0 5A FF FF FF 9F C4` |
+| 50 °C | `FD A0 09 A0 64 FF FF FF 9F BA` |
+| 52.5 °C | `FD A0 09 A0 69 FF FF FF 9F B5` |
+| 65 °C | `FD A0 09 A0 82 FF FF FF 9F 9C` |
+
+Readback temperature instead uses `report[8] / 2 - 20`. Mapping `report[6] & 7`
+back to the four mode labels is provisional, inferred from the encoder rather
+than an independent characterization of every reported code. Raw codes remain
+available and unknown codes are not mapped. Observing a matching mode never
+confirms its duration. See [current transaction behavior](../../../docs/tflow.md#native-commands).
 
 ## Validation boundaries
 
@@ -208,13 +265,17 @@ rollover, sentinels, flags, LE counters and sums beyond 32 bits. Adapter tests
 use the actual USB transport with HAL doubles: final loss without a successor,
 counter-only rearm loss without a queued event, loss during USB installation or logging, old backlog
 rejection, continuity gaps, reset/generation, raw capture, unknown fields,
-freshness, trace-loss separation, CDC responses, no NVS changes and TX prohibition
-with a conflicting TX define. YAML/code-generation and firmware compile checks
+freshness, trace-loss separation, CDC responses, no NVS changes and fail-closed TX
+without dedicated T.Flow authorization, including with a conflicting T.One TX
+define. Command tests cover supplied vectors, model bounds, day drafts, optimism,
+post-delivery confirmation, unknown modes, timeouts, losses and no replay.
+YAML/code-generation and CI firmware compile checks
 cover minimal/all-entity T.Flow and existing T.One/Discovery configurations.
 Use [development checks](../../../docs/development.md#checks-without-device-access)
 and report results for the actual reviewed checkout.
 
-Hardware work remaining: validate the integrated patch on hardware, cold-start
+Hardware work remaining: validate the integrated CDC patch and native writes
+on this gateway hardware, cold-start
 enumeration and spontaneous first reports, longer-term cadence/losses, active
 compressor readings, optional VMC fields, sentinel codes and counter resets.
 Extend model/firmware and independent display comparisons beyond the one

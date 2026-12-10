@@ -12,7 +12,7 @@ the controls and diagnostics exposed by the component, see the current
 see its [configuration guide](discovery.md).
 
 The experimental `TFLOW` profile uses a checkout-based reference. Use its separate
-[T.Flow guide](tflow.md) for local sources, readings and hardware qualification
+[T.Flow guide](tflow.md) for local sources, model/VMC selection, native commands and hardware qualification
 limits. Do not mix its package with T.One or developer packages.
 
 In the current checkout, `base.yaml` is shared by all profiles on the reference
@@ -148,7 +148,7 @@ overridden under `aldes_usb:` in your personal YAML.
 
 | Option | Component default / accepted values | Purpose |
 |---|---|---|
-| `profile` | `TONE`; `TONE`, `DISCOVERY` or experimental `TFLOW` | Selects the adapter; passive profiles accept separate restricted schemas. T.Flow requires the experimental checkout. |
+| `profile` | `TONE`; `TONE`, `DISCOVERY` or experimental `TFLOW` | Selects the adapter; Discovery and T.Flow accept separate restricted schemas. T.Flow requires the experimental checkout. |
 | `id` | Generated | Component ID; project packages use `gateway`. |
 | `model` | `TONE_AIR`; `TONE_AIR` or `TONE_AQUAAIR` | Selects model-specific behavior; no model detection. |
 | `developer_mode` | `false` | Permits developer entities and advanced acquisitions. |
