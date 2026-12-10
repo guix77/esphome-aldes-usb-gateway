@@ -13,8 +13,10 @@ linked source documents; this page does not replace them.
 
 ## Scope and evidence
 
-The local hardware observations concern **one T.One AIR, three zones, without
+The initial local hardware observations concern **one T.One AIR, three zones, without
 domestic hot water**, in the tested operating states, on 26–27 November 2026.
+The dated sections distinguish the later 30 November capture and the maintainer’s
+[9 December manual trials](#manual-navigation-on-9-december-2026).
 The PAC is the USB host; the attached gateway emulates the expected peripheral.
 They do not establish behavior for AquaAIR, other Aldes families, firmware
 versions, cooling, or every installation. Some field interpretations build on
@@ -116,21 +118,27 @@ not a promise that the event alone caused the transition. Different outcomes
 in one row are separate observations, not an ordered sequence. Full sources:
 [reported navigation](README.md#observations-de-navigation-sur-la-tone-air),
 [passive trial](../../validation/validation.md#passive-return-from-report-24--27-november-2026),
-[energy capture](../../captures/README.md#0x26--compteurs-cumulés), and
-[afternoon record](../../validation/validation.md#afternoon-automatic-acquisitions27-november).
+[energy capture](../../captures/README.md#0x26--compteurs-cumulés),
+[afternoon record](../../validation/validation.md#afternoon-automatic-acquisitions27-november), and
+[9 December manual trials](#manual-navigation-on-9-december-2026).
 
 | Starting report and event | Next observed report(s) | Evidence and limitation |
 |---|---|---|
 | `0x21` + ACK `0x21` | `0x20`, `0x22` or `0x23` | Reported separate trials; no deterministic destination established. |
-| `0x21` + ACK `0x22` or ACK `0x23` | `0x21` again | Reported delivered controls with recognized interruptions; not a reliable direct route to the requested page. |
+| `0x21` + ACK `0x20`, `0x22`, `0x23`, `0x24`, `0x26` or `0x28` | `0x21` again | Earlier ACK22/23 trials reported delivered controls with recognized interruptions; the [9 December matrix](#manual-navigation-on-9-december-2026) adds individual delivery timings. These are context-specific observations, not direct routes to the named pages. |
+| `0x21` + ACK `0x25` | `0x26` | Captured energy excursion; manually reproduced on 9 December. |
+| `0x21` + ACK `0x27` | `0x28` | Reported energy excursion, repeated three consecutive times with ACK28 returning to 21 on 9 December. |
 | `0x20` + ACK `0x20` | `0x20` then `0x21` | Reported, and later an analogous long delivery and close `0x20`/`0x21` pair in an afternoon log. |
 | `0x22` + ACK `0x22` | `0x23`, `0x24`, or `0x20` | Reported in different contexts; the `0x20` case followed an externally changed tariff. |
 | `0x23` + ACK `0x23` | `0x24` or `0x20` | Reported in separate trials. |
 | `0x24` + ACK `0x24` | `0x4A` Ping | Reported; the Ping/Pong exchange was not a reliable route out of `0x24`. |
 | `0x24` + ACK `0x25` | `0x26` | Reported twice, with return to `0x24` after ACK `0x26`. |
-| `0x24` + ACK `0x27` | `0x28` | Reported. |
-| `0x26` + ACK `0x26` | `0x21` or `0x24` | Captured return to `0x21` from an energy excursion starting there; `0x24` return reported after starting from `0x24`. |
-| `0x28` + ACK `0x28` | `0x24` | Reported. |
+| `0x24` + ACK `0x27` | `0x28` | Reported historically; a 9 December excursion returned to 24 after ACK28. |
+| `0x26` + ACK `0x26` | `0x21`, `0x24` or `0x28` | Captured return to 21 from an energy excursion starting there; return to 24 reported after entering from 24. Return to 28 reported on 9 December after intermediate ACKs, and after entry from 28; the usual 21-origin route still worked on retest without intermediate ACKs. |
+| `0x26` + other tested ACKs | `0x26` again | [Ordered 9 December matrix](#manual-navigation-on-9-december-2026); USB delivery confirmed in the reported logs only for ACK20 and ACK27. No transition is not evidence that the PAC ignored a command. |
+| `0x28` + ACK `0x25` | `0x26` | Reported on 9 December. |
+| `0x28` + ACK `0x26` | `0x28` again | Reported on 9 December; delivery timing not supplied. |
+| `0x28` + ACK `0x28` | `0x21` or `0x24` | Return to 24 reported historically and on 9 December after entry from 24. Return to 21 reported on 9 December in the 21-origin energy route and after the ordered 26 trials. |
 | `0x4A` + Pong `0x13` | `0x24`, or `0x21` when a setting had changed | Reported in different contexts. ACK `0x21` from `0x4A` did not produce `0x21` during a >3-minute trial. |
 | `0x24` + effective K1 change | `0x21` | AIR USB trials reported; a Modbus change was also followed by `0x21`. AquaAIR issue #6 adds a logged return, with unresolved delayed setpoint reversion; see below. Not a neutral navigation command. |
 | `0x24` + no observed gateway action | `0x21` | Reported spontaneous returns, including after approximately 2 min 20 s and 13 min 40 s. Trigger unknown. |
@@ -153,7 +161,7 @@ flowchart LR
   R21["0x21 operating"] -->|"ACK 0x21"| R20["0x20 information"]
   R21 -->|"ACK 0x21"| R22["0x22 limits and tariffs"]
   R21 -->|"ACK 0x21"| R23["0x23 schedules"]
-  R21 -->|"ACK 0x22 or 0x23"| R21
+  R21 -->|"ACK 0x20, 0x22, 0x23, 0x24, 0x26 or 0x28; contexts vary"| R21
   R20 -->|"ACK 0x20; 0x20 then 0x21"| R21
   R20 -->|"external tariff change; reported"| R22
   R22 -->|"ACK 0x22"| R23
@@ -163,19 +171,119 @@ flowchart LR
   R23 -->|"ACK 0x23; another context"| R20
   R21 -->|"ACK 0x25"| R26["0x26 energy"]
   R24 -->|"ACK 0x25"| R26
-  R26 -->|"ACK 0x26; from 0x21"| R21
+  R26 -->|"ACK 0x26; usual 0x21-origin excursion"| R21
   R26 -->|"ACK 0x26; from 0x24"| R24
   R24 -->|"ACK 0x24"| PING["0x4A Ping"]
   PING -->|"Pong 0x13"| R24
   PING -->|"Pong 0x13; setting changed"| R21
   R24 -->|"ACK 0x27"| R28["0x28"]
-  R28 -->|"ACK 0x28"| R24
+  R21 -->|"ACK 0x27; repeated 9 Dec"| R28
+  R28 -->|"ACK 0x28; after entry from 0x24"| R24
+  R28 -->|"ACK 0x28; 9 Dec contexts"| R21
+  R28 -->|"ACK 0x25; reported 9 Dec"| R26
+  R28 -->|"ACK 0x26; stayed 0x28, reported 9 Dec"| R28
+  R26 -->|"other tested ACKs; stayed 0x26, evidence varies"| R26
+  R26 -->|"ACK 0x26; intermediate ACKs or entry from 0x28, 9 Dec"| R28
   R24 -. "spontaneous, trigger unknown" .-> R21
   R24 -. "effective K1 change; reported" .-> R21
 ```
 
-Dashed arrows do not assert causation. The graph omits unsuccessful or unknown
-paths; an absent arrow is not proof that a transition cannot occur.
+All arrows summarize observations, not deterministic navigation rules; dashed
+arrows do not assert causation. Self-loops mean the same report was observed, not
+that the PAC ignored the control. Evidence levels and sequence context remain in
+the matrices; the graph is not exhaustive, and an absent arrow is not proof that a
+transition cannot occur.
+
+## Manual navigation on 9 December 2026
+
+**Provenance and scope:** the maintainer supplied the following summary of manual
+experiments on their T.One AIR. Numeric USB-completion times are attributed to
+logs previously analysed in ChatGPT; the original logs and selected RAW excerpts
+were not supplied for this documentation update. They have not been independently
+rechecked here. No RAW fixture or byte-level capture is reconstructed from this
+summary. The developer firmware may have included a local change to manual-ACK
+admission conditions; its exact revision was not confirmed during the trials.
+These observations do not qualify a specific stock firmware revision or another
+installation.
+
+In the tables, **log-derived (reported)** means that the summary attributes USB
+delivery and a subsequent valid report to those logs; it is distinct from a
+repository capture available for independent replay. **Maintainer observation**
+does not independently confirm USB delivery. Durations measure submission to
+logged USB completion, not PAC application time or time to the next report.
+
+### From normal report `0x21`
+
+| ACK sent | Subsequent report | USB completion / evidence |
+|---|---|---|
+| `0x20` | `0x21` | 6,310 ms; log-derived (reported), subsequent report valid. |
+| `0x21` | `0x20`, `0x22` or `0x23` | Historical separate observations; destination undetermined, no new delivery timing supplied. |
+| `0x22` | `0x21` | 681 ms; log-derived (reported), subsequent report valid. |
+| `0x23` | `0x21` | 5,117 ms; log-derived (reported), subsequent report valid. |
+| `0x24` | `0x21` | 10,284 ms; log-derived (reported), subsequent report valid. |
+| `0x25` | `0x26` | Maintainer reports a reproducible route; no delivery timing supplied for these trials. |
+| `0x26` | `0x21` | 16,138 ms; log-derived (reported), subsequent report valid. |
+| `0x27` | `0x28` | Maintainer reports a reproducible route; no delivery timing supplied for these trials. |
+| `0x28` | `0x21` | 15,375 ms; log-derived (reported), subsequent report valid. |
+
+Two complete manual energy excursions were reported reproducible on this AIR:
+
+- `21 → ACK25 → 26 → ACK26 → 21`, consistent with the earlier captured route.
+- `21 → ACK27 → 28 → ACK28 → 21`, confirmed in three consecutive trials on
+  9 December according to the maintainer.
+
+Repeated trials on one installation are not independent hardware compatibility
+validation, a guarantee of the next destination, or evidence of energy-period
+semantics. The ACK21 alternatives are historical outcomes, not a newly established
+three-step cycle.
+
+### Ordered controls while `0x26` remained active
+
+Entry was `21 → ACK25 → 26`. The following controls were then sent **successively
+in exactly this order**, rather than as independent trials each starting from a
+fresh 21-origin excursion:
+
+| Order | ACK sent | Subsequent report | Evidence |
+|---:|---|---|---|
+| 1 | `0x20` | `0x26` | Log-derived (reported): USB delivery after 19,619 ms, subsequent report valid. |
+| 2 | `0x21` | `0x26` | Maintainer observation; USB delivery not independently established here. |
+| 3 | `0x22` | `0x26` | Maintainer observation; USB delivery not independently established here. |
+| 4 | `0x23` | `0x26` | Maintainer observation; USB delivery not independently established here. |
+| 5 | `0x24` | `0x26` | Maintainer observation; USB delivery not independently established here. |
+| 6 | `0x25` | `0x26` | No transition reported; delivery not verified. |
+| 7 | `0x28` | `0x26` | No transition reported; delivery not verified. |
+| 8 | `0x27` | `0x26` | Log-derived (reported): USB delivery after 3,984 ms, subsequent report valid. |
+| 9 | `0x26` | `0x28` | Maintainer observation; USB delivery not independently established here. |
+
+The next ACK28 returned the PAC to `0x21`. The usual
+`21 → ACK25 → 26 → ACK26 → 21` route was then retested **without intermediate
+ACKs** and worked normally. The unusual final `26 → 28` observation therefore
+does not establish a defect in the normal periodic energy-acquisition route.
+
+### Other same-day observations and interpretation limits
+
+The maintainer also reported:
+
+- `28 + ACK25 → 26`.
+- `28 + ACK26 → 28`.
+- `26 + ACK26 → 28`, including after entry into 26 from 28.
+- `24 → ACK27 → 28 → ACK28 → 24`.
+
+No USB-delivery timings or independently replayable excerpts were supplied for
+these additional observations. Together with the earlier `24 → ACK25 → 26`
+trials, they support access to 26 via ACK25 and to 28 via ACK27 from some reports,
+including 21 and 24, within the observed contexts. They do not establish that
+these controls select those destinations from every report or internal state.
+
+The different outcomes of ACK26, and the reported returns to 21 or 24, are
+consistent with an additional internal state or remembered return context.
+Neither mechanism is demonstrated. An ACK with no immediate report change might
+prepare a later transition, but the ordered controls do not isolate that effect.
+ACK21 from 21 may depend on a cycle, an internal event, or another state; random
+selection is also unestablished. These remain open questions, not navigation rules.
+See [energy-history research](../energy-history/README.md#available-evidence) for
+payload interpretations; these trials assign no periods or chronology to energy
+blocks and do not validate or change automatic acquisition or recovery behavior.
 
 ## Nine-byte candidate — investigation closed, 2 December 2026
 
@@ -330,6 +438,10 @@ fixtures](../../captures/writes-2026-11-27.md#direct-byte-comparison-of-individu
 
 - What PAC state, pending event or host-side scheduling determines the next
   page after the same ACK? Does an energy excursion remember its entry page?
+  In the [9 December trials](#manual-navigation-on-9-december-2026), did intermediate
+  controls affect the later ACK26 outcome? Retain the original selected TX/RX and
+  USB-completion excerpts and identify the tested firmware revision before treating
+  the reported timings as independently reproducible capture evidence.
 - What triggers spontaneous departure from `0x24`, and when, if ever, is a
   neutral, reliable return available? Repeat controlled no-change, same-value,
   effective-change, Ping/Pong and independent-interface trials.

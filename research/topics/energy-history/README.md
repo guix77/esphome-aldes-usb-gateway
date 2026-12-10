@@ -14,6 +14,12 @@ introduce entities or change the component.
   The original `aldes-web-air-3-developer-logs.txt` is no longer in Downloads;
   the public capture retains one complete frame per report, not the whole log.
 - [Report transition analysis](../report-transitions/README.md#manual-startup-navigation-on-30-november-2026): context, timing and interruption evidence. ACKs do not establish period labels.
+- [9 December 2026 manual navigation](../report-transitions/README.md#manual-navigation-on-9-december-2026):
+  the maintainer reports reproducible 21-origin excursions through 26 and 28, plus
+  outcomes depending on entry context and intervening ACKs. The transition research
+  retains the ordered controls, attributed USB timings, unconfirmed firmware revision
+  and evidence limits. These are reported navigation results, not new RAW energy
+  frames or evidence of block dates, ordering or accounting periods.
 - [Earlier 0x26 and IHM comparison](../../captures/README.md#0x26--compteurs-cumulés): the final block was compared to the AIR interface on 26 November; [write/energy capture](../../captures/writes-2026-11-27.md#periodic-acquisition) records later energy cycles. Earlier frames and IHM photos are indexed in the capture directory; they are not independent samples merely because they appear in multiple files.
 - [Protocol reference](../../reports/README.md#other-reports) and [decoder](../../../components/aldes_usb/secondary.h): current layout and implemented cumulative values.
 - [Community protocol, pinned revision](https://github.com/kikisarem/aldes-pilot-community/blob/17f6ae941552a4dd8db7d1866445fdb7361c05a8/COMMUNITY_PROTOCOL.md): reports community comparisons attributed to RD13; the monthly and archive interpretations remain explicitly tentative.
