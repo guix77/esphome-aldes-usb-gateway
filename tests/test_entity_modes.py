@@ -5,15 +5,15 @@ from package_configs import ROOT, prepare, config, write
 
 prepare()
 standard = {}
-for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
-    for mode in ('standard', 'developer', 'distribution'):
+for model in ('tone-air', 'tone-aquaair'):
+    for mode in ('user', 'developer', 'distribution'):
         data = config(model, mode == 'developer', 3)
         if mode == 'distribution':
             source = ROOT / 'build/web-validation/source/firmware' / f'{model}-3.yaml'
             data = {'packages': {'firmware': '__INCLUDE__' + str(source)}}
         build = ROOT / f'build/entity-validation/{model}-{mode}'
         data['esphome'] = {'build_path': str(build)}
-        path = write(f'entities-{model}-{mode}', data)
+        path = write(f'{model}-{mode}', data)
         result = subprocess.run(['esphome', 'compile', str(path), '--only-generate'], capture_output=True, text=True)
         if result.returncode: raise AssertionError(result.stderr + result.stdout)
         generated = (build / 'src/main.cpp').read_text()
@@ -23,7 +23,7 @@ for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
                    for line in lines if 'ESPHOME_PSTR(' in line}
         dev = mode == 'developer'
         raw_calls = re.findall(r'gateway->set_raw_sensor\((\d+), (\d+), (\d+), (\d+), (\w+)\);', generated)
-        assert len(raw_calls) == ((27 if model == 'aldes-tone-air' else 21) if dev else 0)
+        assert len(raw_calls) == ((27 if model == 'tone-air' else 21) if dev else 0)
         assert sum((page, offset, width) == ('36', '27', '2') for _, page, offset, width, _ in raw_calls) == int(dev)
         for _, page, offset, width, sensor_id in raw_calls:
             name = f'Unknown 0x{int(page):02X} {offset}' + (f'-{int(offset)+1}' if width == '2' else '')
@@ -41,17 +41,17 @@ for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
         for name in ('Air coil TH5 temperature','Air coil TH6 temperature','Gas line TH3 temperature','Outdoor exchanger ThoR1 temperature'):
             assert (name in entries)==dev
         for name in ('HP temperature','DHW liquid line Th4 temperature','DHW exchanger pressure'):
-            assert (name in entries)==(dev and model=='aldes-tone-aquaair')
+            assert (name in entries)==(dev and model=='tone-aquaair')
         for valve, role, slot in (('1/2','target',82),('1/4','target',83),('1/2','actual',84),('1/4','actual',85)):
             name=f'Three-way valve {valve} {role} angle'
-            assert (name in entries)==(dev and model=='aldes-tone-aquaair')
+            assert (name in entries)==(dev and model=='tone-aquaair')
             if name in entries:
                 sensor_id=re.search(r'App.register_sensor\((\w+),',entries[name]).group(1)
                 assert f'gateway->set_secondary_sensor({slot}, {sensor_id});' in generated
                 assert 'category:diagnostic' in entries[name] and 'disabled_by_default' not in entries[name]
                 assert f'{sensor_id}->set_accuracy_decimals(0);' in generated
         for off in (29,31,33,35):
-            assert (f'Unknown 0x24 {off}-{off+1}' in entries)==(dev and model=='aldes-tone-air')
+            assert (f'Unknown 0x24 {off}-{off+1}' in entries)==(dev and model=='tone-air')
         assert not {'Gas temperature','Outside exchanger temperature','Compressor outlet temperature'} & entries.keys()
         for name in ('Nominal outlet air speed','Intermediate airflow','Diff high','Configured outlet count','Cooling enable'):
             assert (name in entries)==dev
@@ -116,7 +116,7 @@ for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
         for name in ('Vacation departure draft', 'Vacation return draft', 'Program vacation'):
             assert 'category:config' in entries[name], entries[name]
         assert 'category:config' in entries['Clear vacation'], entries['Clear vacation']
-        if mode == 'standard': standard[model] = entries
+        if mode == 'user': standard[model] = entries
         if mode == 'distribution':
             entries.pop('Firmware update')
             assert entries.keys() == standard[model].keys(), (model, entries.keys() ^ standard[model].keys())

@@ -14,9 +14,9 @@ The reference environment is ESPHome **2026.11.0**. The repository's
 commands below. Native tests use a C++17 compiler with AddressSanitizer and
 UndefinedBehaviorSanitizer support; the CI native job uses Clang.
 
-The tracked root device configurations, `aldes-tone-air.yaml`,
-`aldes-tone-aquaair.yaml`, `aldes-discovery.yaml` and experimental
-`aldes-tflow.yaml`, use the **local checkout's**
+The tracked root device configurations, `tone-air.yaml`,
+`tone-aquaair.yaml`, `discovery.yaml` and experimental
+`tflow.yaml`, use the **local checkout's**
 component and packages. They are for project development and tests. The AIR and
 AquaAIR configurations declare six zones by default. User-facing package and
 firmware references are in [firmware/](../firmware/).
@@ -24,11 +24,11 @@ firmware references are in [firmware/](../firmware/).
 For a real local device, copy [secrets.yaml.example](../secrets.yaml.example) to
 `secrets.yaml` in the checkout, fill in Wi-Fi credentials and a unique API key,
 and keep it private. Put personal configuration changes in an ignored
-`*.local.yaml`, for example `aldes-tone-air.local.yaml`:
+`*.local.yaml`, for example `tone-air.local.yaml`:
 
 ```yaml
 packages:
-  device: !include aldes-tone-air.yaml
+  device: !include tone-air.yaml
   # Optional: enable developer entities and detailed logging.
   # developer: !include packages/tone-developer.yaml
 substitutions:
@@ -38,14 +38,14 @@ substitutions:
 Run from the repository root:
 
 ```sh
-docker compose run --rm esphome config aldes-tone-air.local.yaml
-docker compose run --rm esphome compile aldes-tone-air.local.yaml
+docker compose run --rm esphome config tone-air.local.yaml
+docker compose run --rm esphome compile tone-air.local.yaml
 ```
 
 These commands validate or compile; they do not upload. To install on a device
 you intend to operate, use `docker compose run --rm esphome upload
-aldes-tone-air.local.yaml --device DEVICE_IP`. Network logs are available with
-`docker compose run --rm esphome logs aldes-tone-air.local.yaml --device DEVICE_IP`.
+tone-air.local.yaml --device DEVICE_IP`. Network logs are available with
+`docker compose run --rm esphome logs tone-air.local.yaml --device DEVICE_IP`.
 Use the actual IP if name discovery is unavailable. Initial serial flashing uses
 the board's USB/UART connector with the PAC disconnected; follow the
 [installation and power procedure](installation.md). Depending on the Docker host,
@@ -99,7 +99,7 @@ python3 -B tests/check_release.py
 |---|---|
 | `scripts/test.sh` | Native protocol, command vectors, actual USB transport with tracing on/off, T.One adapter including captured command-queue timeline replay, Discovery passivity/export, and T.Flow decoding, native command vectors/transactions, final RX loss without a successor, cancellation/no replay and dedicated TX authorization. Checks capture/fixture provenance; uses sanitizers and test doubles. |
 | `scripts/check-config.sh` | Component schema and resolved packages, including both T.One models, developer mode, zones, Discovery restrictions and T.Flow model/VMC combinations, native entity registrations and rejected cross-profile controls. |
-| `tests/compile_configs.py` | Compiles eight checkout-backed ESP32-S3/ESP-IDF configurations: AIR and AquaAIR with and without developer tools, Discovery, and minimal/all-entity experimental T.Flow plus Nano without VMC. Checks generated registration and build defines. |
+| `tests/compile_configs.py` | Compiles eight checkout-backed ESP32-S3/ESP-IDF configurations: AIR and AquaAIR user/developer, Discovery, T.Flow Hygro+ with VMC user/developer, and T.Flow Nano without VMC developer. Checks generated registration and build defines. All four T.Flow hardware combinations are checked in user/developer mode by the schema/codegen suite without firmware compilation. |
 | `tests/check_release.py` | Checks versions, selected captures and redaction, internal Markdown links and anchors, entity-key coverage, README structure and private-file exclusion. It does not check remote links. |
 
 The schema and build checks stage packages under ignored `build/package-validation`
@@ -161,7 +161,7 @@ docker compose run --rm --entrypoint /bin/sh esphome -c '
 '
 ```
 
-Compile the seven checkout-backed reference configurations separately:
+Compile the eight checkout-backed reference configurations separately:
 
 ```sh
 docker compose run --rm --entrypoint /bin/sh esphome -c \
@@ -241,7 +241,7 @@ are removed. Follow the [capture and contribution guidance](../research/reports/
 ## Release checks
 
 On the reviewed final checkout, run the applicable checks above, including the
-seven reference builds and the Web validation checks for a distribution change.
+eight reference builds and the Web validation checks for a distribution change.
 Review source hashes, release notes, public capture redaction, attribution and
 license material, and avoid staging personal configurations or private logs.
 GitHub Actions must be checked on the actual commit; a local pass does not prove a

@@ -23,10 +23,11 @@ require(f"version: {version}" in common, 'Project/version mismatch')
 for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
     for zone in range(7):
         variant = f'{model}-{zone}'
-        body = (ROOT / f'firmware/{variant}.yaml').read_text()
+        filename = variant.removeprefix('aldes-') + '.yaml'
+        body = (ROOT / f'firmware/{filename}').read_text()
         require(f'packages/distribution.yaml@v{version}' in body, f'{variant}: stale package ref')
-        require(f'firmware/{variant}.yaml@v{version}' in body, f'{variant}: stale adoption ref')
-require(f'packages/aldes-discovery.yaml@v{version}' in (ROOT / 'firmware/aldes-discovery.yaml').read_text(), 'Discovery: stale package ref')
+        require(f'firmware/{filename}@v{version}' in body, f'{variant}: stale adoption ref')
+require(f'packages/discovery.yaml@v{version}' in (ROOT / 'firmware/discovery.yaml').read_text(), 'Discovery: stale package ref')
 for path in (ROOT / 'packages').glob('*.yaml'):
     require('!secret' not in path.read_text(), f'{path.name}: remote secret lookup')
 require(subprocess.run(['git','check-ignore','-q','NOTES.private.md'], cwd=ROOT).returncode == 0, 'Private notes must be ignored')

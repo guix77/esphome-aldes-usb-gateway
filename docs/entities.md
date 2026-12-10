@@ -382,6 +382,8 @@ compile-time `integrated_vmc` option (default true). Native commands are include
 in the package; no developer mode is required. Writes remain experimental and
 are not hardware-validated on this gateway.
 Energy counters deliberately have no state class pending reset/rollover evidence.
+The eight additional raw diagnostics are exposed by the optional
+[T.Flow developer package](tflow.md#telemetry).
 
 | Key | Interpretation | Unit; category |
 |---|---|---|

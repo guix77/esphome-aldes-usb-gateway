@@ -46,11 +46,25 @@ def prepare():
 def config(model, developer=False, zones=3):
     data = yaml.load((ROOT / f'{model}.yaml').read_text(), Loader=Loader)
     data['packages'] = {'gateway': f'__INCLUDE__packages/{model}.yaml'}
-    if model not in ('aldes-discovery', 'aldes-tflow'):
+    if model not in ('discovery', 'tflow'):
         data['substitutions']['zone_count'] = str(zones)
     if developer:
-        data['packages']['developer'] = '__INCLUDE__packages/tone-developer.yaml'
+        package = 'tflow-developer' if model == 'tflow' else 'tone-developer'
+        data['packages']['developer'] = f'__INCLUDE__packages/{package}.yaml'
     return data
+
+def tflow_configs():
+    """Real packages with explicit hardware settings, independent of test labels."""
+    for variant, model, vmc in (
+        ('hygro-plus-fan', 'HYGRO_PLUS', True),
+        ('hygro-plus', 'HYGRO_PLUS', False),
+        ('nano-fan', 'NANO', True),
+        ('nano', 'NANO', False),
+    ):
+        for developer in (False, True):
+            data = config('tflow', developer)
+            data['substitutions'].update(model=model, integrated_vmc=str(vmc).lower())
+            yield f'tflow-{variant}-{"developer" if developer else "user"}', data, developer
 
 def write(label, data):
     path = OUTPUT / f'{label}.yaml'
@@ -78,35 +92,37 @@ def check_heating_setback(a):
 if __name__ == '__main__':
     prepare()
     count = 0
-    for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
+    for model in ('tone-air', 'tone-aquaair'):
         for developer in (False, True):
             for zones in (0, 1, 3, 6):
-                result = validate(f'{model}-dev{int(developer)}-zones{zones}', config(model, developer, zones))
+                result = validate(f'{model}-{"developer" if developer else "user"}-zones{zones}', config(model, developer, zones))
                 a = result['aldes_usb']
+                assert result['esphome']['name'] == f'aldes-{model}-{zones}'
+                assert result['esphome']['name_add_mac_suffix'] is True
                 assert result['esp32']['framework']['advanced']['flash_chip'] == 'generic'
-                assert a['model'] == ('TONE_AIR' if model == 'aldes-tone-air' else 'TONE_AQUAAIR') and len(a['zones']) == zones
+                assert a['model'] == ('TONE_AIR' if model == 'tone-air' else 'TONE_AQUAAIR') and len(a['zones']) == zones
                 assert a['automatic_recovery'] is True
                 assert 'secondary_polling' not in a
                 assert a['energy_poll_interval'] == '1h'
                 assert a['developer_mode'] == developer
                 check_heating_setback(a)
                 raw = {k: v for k, v in a.items() if k.startswith(('unknown_20_', 'unknown_21_', 'unknown_22_', 'unknown_24_'))}
-                assert len(raw) == ((37 if model == 'aldes-tone-air' else 31) if developer else 0)
+                assert len(raw) == ((37 if model == 'tone-air' else 31) if developer else 0)
                 for key, entity in raw.items():
                     assert entity['entity_category'] == 'diagnostic' and not entity['disabled_by_default']
                     assert entity['accuracy_decimals'] == 0
                     assert not any(entity.get(k) for k in ('unit_of_measurement','device_class','state_class'))
                 if developer:
                     assert a['unknown_24_27_28']['name'] == 'Unknown 0x24 27-28'
-                    assert ('unknown_24_61_62' in raw) == (model == 'aldes-tone-air')
-                    assert ('unknown_24_63_64' in raw) == (model == 'aldes-tone-air')
+                    assert ('unknown_24_61_62' in raw) == (model == 'tone-air')
+                    assert ('unknown_24_63_64' in raw) == (model == 'tone-air')
                     for off in (29,31,33,35):
-                        assert (f'unknown_24_{off}_{off+1}' in raw) == (model == 'aldes-tone-air')
+                        assert (f'unknown_24_{off}_{off+1}' in raw) == (model == 'tone-air')
                     assert 'unknown_24_75_76' in raw
                     assert not {'unknown_24_41_42','unknown_24_43_44','unknown_24_51_52','unknown_24_53_54','unknown_24_59_60','unknown_24_67_68'} & raw.keys()
                     secondary=a['secondary']
                     for key in ('valve_12_target_angle', 'valve_14_target_angle', 'valve_12_actual_angle', 'valve_14_actual_angle'):
-                        assert (key in secondary) == (model == 'aldes-tone-aquaair')
+                        assert (key in secondary) == (model == 'tone-aquaair')
                         if key in secondary:
                             entity=secondary[key]
                             assert entity['unit_of_measurement']=='°' and entity['accuracy_decimals']==0
@@ -126,7 +142,7 @@ if __name__ == '__main__':
                     assert secondary['configured_outlet_count']['accuracy_decimals']==0
                     assert {'air_coil_th5_temperature','air_coil_th6_temperature','gas_line_th3_temperature','outdoor_exchanger_thor1_temperature'} <= secondary.keys()
                     assert not {'gas_temperature','outside_exchanger_temperature','compressor_outlet_temperature'} & secondary.keys()
-                    if model == 'aldes-tone-aquaair':
+                    if model == 'tone-aquaair':
                         pressure=secondary['dhw_exchanger_pressure']
                         assert pressure['unit_of_measurement']=='bar' and pressure['device_class']=='pressure'
                         assert pressure['state_class']=='measurement' and pressure['entity_category']=='diagnostic'
@@ -147,7 +163,7 @@ if __name__ == '__main__':
                     else:
                         assert key not in a['diagnostics'], key
                 assert not a['pac_clock']['disabled_by_default']
-                assert ('ecs_mode' in a) == (model == 'aldes-tone-aquaair')
+                assert ('ecs_mode' in a) == (model == 'tone-aquaair')
                 for key, entity in a['secondary'].items():
                     if key.endswith('_cost'):
                         assert entity['state_class'] == 'total' and entity.get('entity_category') != 'diagnostic'
@@ -156,11 +172,11 @@ if __name__ == '__main__':
                 count += 1
     shutil.copytree(ROOT / 'firmware', OUTPUT / 'firmware', dirs_exist_ok=True)
     for developer in (False, True):
-        data = config('aldes-tone-air', developer)
+        data = config('tone-air', developer)
         data['packages'].pop('gateway')
         data['packages'] = {'web': '__INCLUDE__packages/distribution.yaml', **data['packages']}
         data['substitutions']['device_name'] = 'aldes-tone-air'
-        result = validate(f'web-tone-air3-dev{int(developer)}-diagnostics', data)
+        result = validate(f'web-tone-air-{"developer" if developer else "user"}-diagnostics', data)
         a = result['aldes_usb']
         normal_enabled = {"usb_mounted", "data_available", "active_page", "status"}
         operational = normal_enabled | {"writes_available", "last_command",
@@ -174,8 +190,8 @@ if __name__ == '__main__':
         assert not a['pac_clock']['disabled_by_default']
         count += 1
     for bad in (-1, 7):
-        validate(f'invalid-zone-count-{bad}', config('aldes-tone-air', zones=bad), False); count += 1
-    data = config('aldes-tone-air')
+        validate(f'invalid-zone-count-{bad}', config('tone-air', zones=bad), False); count += 1
+    data = config('tone-air')
     data['substitutions'].update(zone_1_name='Living room')
     data.setdefault('aldes_usb', {})
     data['aldes_usb']['secondary'] = {'cooling_cost': {'disabled_by_default': True}}
@@ -183,7 +199,7 @@ if __name__ == '__main__':
     assert result['aldes_usb']['zones'][0]['climate']['name'] == 'Living room'
     assert result['aldes_usb']['secondary']['cooling_cost']['disabled_by_default'] is True
     count += 1
-    data = config('aldes-tone-air')
+    data = config('tone-air')
     data['sensor'] = [{'platform': 'template', 'id': 'external_room', 'name': 'External room', 'lambda': 'return 20.0f;'}]
     data['substitutions']['configured_zones'] = [
         {'zone': 1, 'climate': {'name': 'K1'}, 'temperature_sensor': 'external_room'},
@@ -193,10 +209,12 @@ if __name__ == '__main__':
     count += 1
     data.setdefault('aldes_usb', {})['zones'] = [{'zone': 1}]
     validate('unsafe-list-concatenation-rejected', data, False); count += 1
-    data = config('aldes-discovery')
-    result = validate('discovery-passive', data)
+    data = config('discovery')
+    result = validate('discovery', data)
     assert result['esp32']['framework']['advanced']['flash_chip'] == 'generic'
     assert result['aldes_usb']['profile'] == 'DISCOVERY'
+    assert result['esphome']['name'] == 'aldes-discovery'
+    assert result['esphome']['name_add_mac_suffix'] is True
     assert result['logger']['level'] == 'DEBUG'
     count += 1
     import copy
@@ -216,7 +234,7 @@ if __name__ == '__main__':
     invalid = copy.deepcopy(data); invalid['logger'] = {'hardware_uart': 'USB_SERIAL_JTAG'}
     validate('discovery-reject-native-console', invalid, False); count += 1
     # Adding a developer package must not silently introduce T.One actions.
-    invalid = config('aldes-discovery', True)
+    invalid = config('discovery', True)
     validate('discovery-reject-developer-package', invalid, False); count += 1
     (OUTPUT / 'source-sha256.json').write_text(json.dumps(source_hashes(), indent=2)+'\n')
     print(f'PASS: {count} package cases; source is the current checkout')

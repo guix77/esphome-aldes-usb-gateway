@@ -11,7 +11,7 @@ if os.environ.get('GITHUB_REF_TYPE') == 'tag':
 subprocess.run(['git','ls-remote','--exit-code','https://github.com/guix77/esphome-aldes-usb-gateway.git',f'refs/tags/v{version}'],check=True)
 with tempfile.TemporaryDirectory(prefix='aldes-public-tag-') as directory:
     env = {**os.environ, 'ESPHOME_DATA_DIR': str(Path(directory)/'.esphome')}
-    for model in [*(f'{prefix}-{zone}' for prefix in ('aldes-tone-air', 'aldes-tone-aquaair') for zone in range(7)), 'aldes-discovery']:
+    for model in [*(f'{prefix}-{zone}' for prefix in ('tone-air', 'tone-aquaair') for zone in range(7)), 'discovery']:
         config=yaml.load((ROOT/f'firmware/{model}.yaml').read_text(),Loader=Loader)
         path=Path(directory)/f'{model}.yaml';path.write_text(yaml.safe_dump(config,sort_keys=False))
         subprocess.run(['esphome','config',str(path)],check=True,stdout=subprocess.DEVNULL,env=env)

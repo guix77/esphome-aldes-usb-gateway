@@ -3,8 +3,8 @@ import copy
 from package_configs import prepare, config, validate
 
 prepare()
-for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
-    for mode in ('standard', 'developer', 'distribution'):
+for model in ('tone-air', 'tone-aquaair'):
+    for mode in ('user', 'developer', 'distribution'):
         data = config(model, mode == 'developer', 3)
         if mode == 'distribution':
             data['packages'] = {'web': '__INCLUDE__packages/distribution.yaml'}

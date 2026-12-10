@@ -1,0 +1,21 @@
+# Optional raw diagnostics for both T.Flow models, with or without integrated VMC.
+# Include alongside tflow.yaml; hardware substitutions remain in the main package.
+logger:
+  level: DEBUG
+aldes_usb:
+  state_raw:
+    name: State raw
+  counter_1_raw:
+    name: Counter 1 raw
+  counter_2_raw:
+    name: Counter 2 raw
+  off_peak_input_raw:
+    name: Off-peak input raw
+  comp_c:
+    name: Comp C
+  comp_r:
+    name: Comp R
+  dp_raw:
+    name: DP raw
+  hp_active_raw:
+    name: Heat pump active raw

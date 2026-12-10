@@ -11,5 +11,5 @@ packages:
   firmware: github://guix77/esphome-aldes-usb-gateway/packages/distribution.yaml@v0.4.3
 
 dashboard_import:
-  package_import_url: github://guix77/esphome-aldes-usb-gateway/firmware/aldes-tone-air-6.yaml@v0.4.3
+  package_import_url: github://guix77/esphome-aldes-usb-gateway/firmware/tone-air-6.yaml@v0.4.3
   import_full_config: false

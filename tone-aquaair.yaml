@@ -1,22 +1,34 @@
 # This configuration is intended for project development and testing.
 # For user installations using ESPHome packages, use the reference
 # configurations provided in the firmware/ directory.
-# Discovery observes the existing Connect Box USB device personality; no model support implied.
+# Local six-zone model. Use an ignored *.local.yaml for personal changes.
 substitutions:
   component_source:
     type: local
     path: components
-  device_name: aldes-discovery
+  device_name: aldes-tone-aquaair-${zone_count}
+  pac_timezone: Europe/Paris
+  zone_count: "6"
+  zone_1_name: K1
+  zone_2_name: K2
+  zone_3_name: K3
+  zone_4_name: K4
+  zone_5_name: K5
+  zone_6_name: K6
+
 packages:
-  gateway: !include packages/aldes-discovery.yaml
+  gateway: !include packages/tone-aquaair.yaml
+
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
+
 api:
   encryption:
     key: !secret api_encryption_key
 
+
 esphome:
-  friendly_name: Aldes Discovery
+  friendly_name: Aldes T.One AquaAIR
   name_add_mac_suffix: true
-  build_path: /config/build/aldes-discovery
+  build_path: /config/build/tone-aquaair

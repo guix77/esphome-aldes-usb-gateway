@@ -1,9 +1,9 @@
 # Public firmware and adoption configuration.
 substitutions:
   model: TONE_AQUAAIR
-  variant: aldes-tone-aquaair-2
-  zone_count: '2'
-  device_name: aldes-tone-aquaair-2
+  variant: aldes-tone-aquaair-1
+  zone_count: '1'
+  device_name: aldes-tone-aquaair-1
   friendly_name: Aldes T.One AquaAIR
   release_version: 0.4.3
 
@@ -11,7 +11,7 @@ packages:
   firmware: github://guix77/esphome-aldes-usb-gateway/packages/distribution.yaml@v0.4.3
 
 dashboard_import:
-  package_import_url: github://guix77/esphome-aldes-usb-gateway/firmware/aldes-tone-aquaair-2.yaml@v0.4.3
+  package_import_url: github://guix77/esphome-aldes-usb-gateway/firmware/tone-aquaair-1.yaml@v0.4.3
   import_full_config: false
 
 aldes_usb:

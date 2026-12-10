@@ -17,7 +17,7 @@ substitutions:
   zone_6_name: K6
 
 packages:
-  gateway: !include packages/aldes-tone-air.yaml
+  gateway: !include packages/tone-air.yaml
 
 wifi:
   ssid: !secret wifi_ssid
@@ -31,4 +31,4 @@ api:
 esphome:
   friendly_name: Aldes T.One AIR
   name_add_mac_suffix: true
-  build_path: /config/build/aldes-tone-air
+  build_path: /config/build/tone-air

@@ -126,8 +126,8 @@ adoption and native OTA have not yet been qualified on hardware. See the
 ## ESPHome packages installation
 
 For a new device managed by ESPHome, start from the model-and-zone reference in
-[firmware/](../firmware/): `aldes-tone-air-0.yaml` through `-6.yaml`, or the
-corresponding `aldes-tone-aquaair` files. These references use the distribution
+[firmware/](../firmware/): `tone-air-0.yaml` through `-6.yaml`, or the
+corresponding `tone-aquaair` files. These references use the distribution
 package that also supplies Web provisioning and the adoption import URL. They are
 not the local development YAML files at the repository root. Discovery has a
 separate [configuration and guide](discovery.md).
@@ -142,7 +142,7 @@ substitutions:
   name: aldes-tone-air-3
   zone_1_name: Living room
 packages:
-  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/aldes-tone-air-3.yaml@v0.4.3
+  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/tone-air-3.yaml@v0.4.3
 esphome:
   friendly_name: Aldes T.One AIR
   name_add_mac_suffix: true

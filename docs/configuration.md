@@ -25,7 +25,7 @@ assembly, including provisioning, adoption and updates.
 ## Choose a reference and identify the device
 
 The [firmware references](../firmware/) include AIR and AquaAIR variants for zero
-through six configured thermostats. For example, `aldes-tone-air-3.yaml` selects
+through six configured thermostats. For example, `tone-air-3.yaml` selects
 AIR and zones K1–K3. The distribution variant also defines provisioning, adoption
 and the stock update channel; an adopted or personal configuration uses its own
 builds instead. The reference itself does not establish hardware qualification:
@@ -45,7 +45,7 @@ Customizing or replacing zone definitions does not detect connected thermostats.
 | `configured_zones` | Replaces the complete list of configured zone definitions. |
 | `component_source` | External component source. The published packages pin it to their release tag; update an explicit override when changing versions. |
 
-The underlying `packages/aldes-tone-air.yaml` and `packages/aldes-tone-aquaair.yaml`
+The underlying `packages/tone-air.yaml` and `packages/tone-aquaair.yaml`
 are also available for custom configurations. Their `zone_count` defaults to three
 and accepts `0`–`6`; their `pac_timezone` defaults to `Europe/Paris`. Unlike those
 model packages, the `firmware/` distribution variants receive timezone rules from
@@ -120,14 +120,15 @@ exposes only the PAC reading.
 
 This package is specific to T.One AIR/AquaAIR. In a local checkout, add
 `developer: !include packages/tone-developer.yaml` alongside the existing local
-device package.
+device package. Experimental T.Flow has a separate checkout-only
+[developer package](tflow.md#telemetry).
 
 Add the developer package to the existing personal configuration, alongside its
 firmware reference. For example:
 
 ```yaml
 packages:
-  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/aldes-tone-air-3.yaml@v0.4.3
+  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/tone-air-3.yaml@v0.4.3
   developer: github://guix77/esphome-aldes-usb-gateway/packages/tone-developer.yaml@v0.4.3
 ```
 

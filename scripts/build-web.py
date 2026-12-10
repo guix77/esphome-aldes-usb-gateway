@@ -49,7 +49,7 @@ def collect_licenses(output, build_path):
 
 
 def configuration(variant, build_path):
-    source = ROOT / 'build/web-validation/source/firmware' / f'{variant}.yaml'
+    source = ROOT / 'build/web-validation/source/firmware' / f'{variant.removeprefix("aldes-")}.yaml'
     return f"""# The public variant, resolved against the current checkout.
 packages:
   firmware: !include {source}
@@ -62,14 +62,14 @@ def build(variant, output, validate_only):
     work = ROOT / 'build/web-validation'
     work.mkdir(parents=True, exist_ok=True)
     build_path = ROOT / 'build/web-compile'
-    config = work / f'{variant}.yaml'
+    config = work / f'{variant.removeprefix("aldes-")}.yaml'
     config.write_text(configuration(variant, build_path))
     source = work / 'source'
     shutil.copytree(ROOT/'packages', source/'packages', dirs_exist_ok=True)
     shutil.copytree(ROOT/'firmware', source/'firmware', dirs_exist_ok=True)
     published = f'github://guix77/esphome-aldes-usb-gateway/packages/distribution.yaml@v{VERSION}'
     for source_variant in VARIANTS:
-        variant_path = source / 'firmware' / f'{source_variant}.yaml'
+        variant_path = source / 'firmware' / f'{source_variant.removeprefix("aldes-")}.yaml'
         variant_text = variant_path.read_text()
         assert published in variant_text, f'{source_variant}: unexpected public package reference'
         variant_path.write_text(variant_text.replace(published, '!include ../packages/distribution.yaml'))
@@ -85,6 +85,10 @@ def build(variant, output, validate_only):
     if validate_only:
         data = yaml.safe_load(result.stdout)
         assert data['esp32']['framework']['advanced']['flash_chip'] == 'generic'
+        assert data['substitutions']['variant'] == variant
+        assert data['esphome']['name'] == variant and data['esphome']['name_add_mac_suffix'] is True
+        assert data['esphome']['project']['name'] == f'guix77.{variant}'
+        assert data['update'][0]['source'] == f'{URL}/firmware/{variant}/manifest.json'
         a = data['aldes_usb']
         assert not a['developer_mode'] and a['automatic_recovery']
         assert 'secondary_polling' not in a
@@ -94,7 +98,7 @@ def build(variant, output, validate_only):
         assert 'ssid' not in data['wifi'] and 'password' not in data['wifi']
         assert {x['platform'] for x in data['ota']} == {'http_request', 'esphome'}
         assert '-DUSE_OTA_ENCRYPTION_REQUIRED' in data['esphome']['build_flags']
-        assert data['dashboard_import']['package_import_url'].endswith(f'/firmware/{variant}.yaml@v{VERSION}')
+        assert data['dashboard_import']['package_import_url'].endswith(f'/firmware/{variant.removeprefix("aldes-")}.yaml@v{VERSION}')
         assert data['http_request']['verify_ssl']
         assert len(data['update']) == 1 and data['update'][0]['id'] == 'firmware_update'
         for key in ('report_system_information','report_tariffs_and_limits','report_weekly_schedules','report_switch_to_technical_monitoring','report_switch_to_normal_monitoring'):

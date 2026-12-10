@@ -36,12 +36,12 @@ or developer package.
 You need the recommended ESP32-S3 DevKitC-1 WROOM-1 N16R8, a USB data cable,
 ESPHome **2026.11.0 or newer** and access to your Wi-Fi network. Discovery is not
 offered by this project's Web installer. It has a separate
-[public configuration](../firmware/aldes-discovery.yaml) which includes the
-version-pinned Discovery package; the root `aldes-discovery.yaml` is for project
+[public configuration](../firmware/discovery.yaml) which includes the
+version-pinned Discovery package; the root `discovery.yaml` is for project
 development and uses local sources.
 
 1. Create a personal device configuration in ESPHome Device Builder, or use the
-   CLI. Copy the contents of [firmware/aldes-discovery.yaml](../firmware/aldes-discovery.yaml)
+   CLI. Copy the contents of [firmware/discovery.yaml](../firmware/discovery.yaml)
    to your device YAML. Give `device_name` a unique value if you use more than one
    ESPHome device with that name.
 2. Provide `wifi_ssid`, `wifi_password` and a unique `api_encryption_key` in the

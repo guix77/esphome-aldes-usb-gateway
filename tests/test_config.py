@@ -6,7 +6,7 @@ import yaml
 from package_configs import ROOT as root, Loader, prepare, config, write
 
 prepare()
-path = write('schema-developer-source', config('aldes-tone-aquaair', True, 6))
+path = write('schema-developer-source', config('tone-aquaair', True, 6))
 result = subprocess.run(['esphome', 'config', str(path)], capture_output=True, text=True)
 if result.returncode: raise AssertionError(result.stderr + result.stdout)
 base = yaml.load(result.stdout, Loader=Loader)

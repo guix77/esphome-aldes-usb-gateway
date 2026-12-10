@@ -4,7 +4,7 @@ substitutions:
     type: local
     path: components
 packages:
-  gateway: !include packages/aldes-tflow.yaml
+  gateway: !include packages/tflow.yaml
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
@@ -12,4 +12,4 @@ api:
   encryption:
     key: !secret api_encryption_key
 esphome:
-  build_path: build/aldes-tflow
+  build_path: build/tflow

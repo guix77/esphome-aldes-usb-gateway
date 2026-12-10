@@ -24,20 +24,22 @@ Use a complete checkout containing this profile, ESPHome **2026.11.0** or newer,
 and the project's ESP32-S3 DevKitC-1 N16R8 / ESP-IDF configuration. T.Flow uses
 the checkout-based reference below and is not a Web installer variant.
 
-[aldes-tflow.yaml](../aldes-tflow.yaml) is the local development configuration.
-[firmware/aldes-tflow.yaml](../firmware/aldes-tflow.yaml) is a checkout-based
+[tflow.yaml](../tflow.yaml) is the local development configuration.
+[firmware/tflow.yaml](../firmware/tflow.yaml) is a checkout-based
 user reference with relative paths to the component and package: keep it in that
 checkout instead of copying the file alone into Device Builder. Both use
-[packages/aldes-tflow.yaml](../packages/aldes-tflow.yaml). Do not combine with
+[packages/tflow.yaml](../packages/tflow.yaml). Do not combine with
 T.One, Discovery, `tone-common.yaml` or `tone-developer.yaml`.
 
-Create an ignored root `aldes-tflow.local.yaml` for personal settings:
+Create an ignored root `tflow.local.yaml` for personal settings:
 
 ```yaml
 packages:
-  device: !include aldes-tflow.yaml
+  device: !include tflow.yaml
+  # Optional: expose the eight additional raw diagnostics.
+  # developer: !include packages/tflow-developer.yaml
 substitutions:
-  device_name: my-tflow-experimental
+  device_name: aldes-tflow
 ```
 
 Put `wifi_ssid`, `wifi_password` and a unique `api_encryption_key` in private
@@ -45,8 +47,8 @@ Put `wifi_ssid`, `wifi_password` and a unique `api_encryption_key` in private
 [secrets.yaml.example](../secrets.yaml.example). From the checkout root:
 
 ```sh
-docker compose run --rm esphome config aldes-tflow.local.yaml
-docker compose run --rm esphome compile aldes-tflow.local.yaml
+docker compose run --rm esphome config tflow.local.yaml
+docker compose run --rm esphome compile tflow.local.yaml
 ```
 
 These commands do not upload. For an agreed hardware trial, flash through the
@@ -66,7 +68,7 @@ collection can lose data, and no persistent capture archive exists on the board.
 
 ## Model and integrated ventilation
 
-One component and [main package](../packages/aldes-tflow.yaml) support four
+One component and [main package](../packages/tflow.yaml) support four
 compile-time combinations. Set substitutions in the private override:
 
 ```yaml
@@ -147,8 +149,13 @@ assigned until counter reset/rollover semantics are observed, so these default
 counters are not yet eligible for the HA Energy dashboard. No costs, daily
 counters, persistent correction or historical readings are synthesized.
 
-Other optional diagnostic keys are `state_raw`, `counter_1_raw`, `counter_2_raw`,
+The optional [developer package](../packages/tflow-developer.yaml), included
+alongside the main package as shown above, adds `state_raw`, `counter_1_raw`, `counter_2_raw`,
 `off_peak_input_raw`, `comp_c`, `comp_r`, `dp_raw` and `hp_active_raw`.
+It supports both models with or without integrated VMC, preserves the main
+package's hardware settings and uses the existing required DEBUG logging.
+These entities are enabled by default and classified as diagnostics; no T.One
+`developer_mode` or `raw_logging` option is used.
 No unverified physical units are assigned. `comp_c`/`comp_r` use the community
 division by two; they are not labelled as temperatures. Counter physical roles
 and HC polarity are unknown. See the

@@ -21,14 +21,15 @@ with tempfile.TemporaryDirectory(prefix='adoption-', dir=ROOT / 'build') as dire
     for model, expected in (('aldes-tone-air', 'TONE_AIR'), ('aldes-tone-aquaair', 'TONE_AQUAAIR')):
         for zones in range(1, 7):
             variant = f'{model}-{zones}'
+            filename = variant.removeprefix('aldes-') + '.yaml'
             name = f'{variant}-a1b2c3'
-            url = f'github://guix77/esphome-aldes-usb-gateway/firmware/{variant}.yaml@v{VERSION}'
+            url = f'github://guix77/esphome-aldes-usb-gateway/firmware/{filename}@v{VERSION}'
             text = generate_adoption_yaml(name, 'Aldes test', 'aldes.project', url,
                                           network_provided=False, api_encryption_key=KEY)
             quoted = f'"{url}"'
             assert quoted in text, 'Device Builder package format changed'
-            text = text.replace(quoted, f'!include {SOURCE / (variant + ".yaml")}')
-            path = directory / f'{variant}.yaml'
+            text = text.replace(quoted, f'!include {SOURCE / filename}')
+            path = directory / filename
             path.write_text(text)
             result = subprocess.run(['esphome', 'config', str(path)], capture_output=True, text=True)
             if result.returncode:
