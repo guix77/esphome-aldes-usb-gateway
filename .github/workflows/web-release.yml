@@ -12,7 +12,7 @@ jobs:
   native:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: ./scripts/test.sh
         env:
           CXX: clang++
@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     container: ghcr.io/esphome/esphome:2026.11.0
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: |
           ./scripts/check-config.sh
           python3 -B scripts/build-web.py --validate-only
@@ -37,10 +37,10 @@ jobs:
       matrix:
         variant: [aldes-tone-air-1, aldes-tone-air-2, aldes-tone-air-3, aldes-tone-air-4, aldes-tone-air-5, aldes-tone-air-6, aldes-tone-aquaair-1, aldes-tone-aquaair-2, aldes-tone-aquaair-3, aldes-tone-aquaair-4, aldes-tone-aquaair-5, aldes-tone-aquaair-6]
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: python3 -B tests/check_release.py
       - run: python3 -B scripts/build-web.py --variant ${{ matrix.variant }}
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: web-${{ matrix.variant }}
           path: build/web-site/
@@ -48,8 +48,8 @@ jobs:
     needs: firmware
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: web-*
           merge-multiple: true
@@ -60,6 +60,7 @@ jobs:
     needs: [firmware, artifacts]
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: read
       pages: write
       id-token: write
@@ -67,15 +68,43 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: web-*
           merge-multiple: true
           path: public
-      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
-      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa2 # v3
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: public
+          include-hidden-files: true
+      - name: Wait for Pages artifact availability
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGES_ARTIFACT_NAME: github-pages-${{ github.run_attempt }}
+        run: |
+          # Upload completion can precede visibility in the artifacts API.
+          for attempt in {1..12}; do
+            if count=$(gh api --method GET \
+              "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts" \
+              -f name="$PAGES_ARTIFACT_NAME" -F per_page=100 \
+              --jq "[.artifacts[] | select(.name == \"$PAGES_ARTIFACT_NAME\" and .expired == false)] | length"); then
+              if [[ "$count" == 1 ]]; then
+                echo "Pages artifact is available: $PAGES_ARTIFACT_NAME"
+                exit 0
+              fi
+            fi
+            echo "Waiting for $PAGES_ARTIFACT_NAME (attempt $attempt/12)"
+            if (( attempt < 12 )); then
+              sleep 5
+            fi
+          done
+          echo "::error::Pages artifact did not become available: $PAGES_ARTIFACT_NAME"
+          exit 1
       - name: Deploy release site
         id: deploy
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
