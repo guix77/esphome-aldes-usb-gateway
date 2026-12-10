@@ -71,9 +71,8 @@ def validate_zones(config):
         if key in config and model != "both" and config.get("model", "TONE_AIR") != model:
             raise cv.Invalid(f"{key} is only available on {model}")
     secondary = config.get("secondary", {})
-    air_only = ("air_coil_th5_temperature", "air_coil_th6_temperature", "gas_line_th3_temperature", "outdoor_exchanger_thor1_temperature")
-    aqua_only = ("dhw_top_temperature", "dhw_bottom_temperature", "gas_temperature", "outside_exchanger_temperature", "compressor_outlet_temperature")
-    if any(k in secondary for k in (aqua_only if config.get("model", "TONE_AIR") == "TONE_AIR" else air_only)):
+    aqua_only = ("dhw_top_temperature", "dhw_bottom_temperature", "dhw_liquid_line_th4_temperature", "hp_temperature", "dhw_exchanger_pressure")
+    if config.get("model", "TONE_AIR") == "TONE_AIR" and any(k in secondary for k in aqua_only):
         raise cv.Invalid("secondary temperature fields must match the selected model")
     limits=config.get("fallback_temperature_limits")
     if limits:
@@ -97,7 +96,8 @@ SECONDARY_SENSORS = {
  "gas_line_th3_temperature": (25,"°C","temperature","measurement"), "outdoor_exchanger_thor1_temperature": (26,"°C","temperature","measurement"),
  "compressor_target_frequency": (27,"Hz","frequency","measurement"), "compressor_frequency": (28,"Hz","frequency","measurement"),
  "dhw_top_temperature": (7,"°C","temperature","measurement"), "dhw_bottom_temperature": (8,"°C","temperature","measurement"),
- "gas_temperature": (9,"°C","temperature","measurement"), "outside_exchanger_temperature": (10,"°C","temperature","measurement"), "compressor_outlet_temperature": (11,"°C","temperature","measurement"),
+ "dhw_liquid_line_th4_temperature": (29,"°C","temperature","measurement"),
+ "hp_temperature": (11,"°C","temperature","measurement"), "dhw_exchanger_pressure": (30,"bar","pressure","measurement"),
  **{f"{post}_energy": (12+i,"kWh","energy","total_increasing") for i,post in enumerate(("dhw","cooling","heating","total"))},
  **{f"{post}_cost": (16+i,"EUR","monetary","total") for i,post in enumerate(("dhw","cooling","heating","total"))},
 }
@@ -128,18 +128,14 @@ RAW_FIELDS = [
     ('unknown_24_35_36', 0x24, 35, 2, 'both'),
     ('unknown_24_37_38', 0x24, 37, 2, 'both'),
     ('unknown_24_55_56', 0x24, 55, 2, 'both'),
-    ('unknown_24_63_64', 0x24, 63, 2, 'both'),
+    ('unknown_24_63_64', 0x24, 63, 2, 'TONE_AIR'),
     ('unknown_24_65_66', 0x24, 65, 2, 'both'),
     ('unknown_24_69_70', 0x24, 69, 2, 'both'),
     ('unknown_24_71_72', 0x24, 71, 2, 'both'),
     ('unknown_24_73_74', 0x24, 73, 2, 'both'),
     ('unknown_24_77_78', 0x24, 77, 2, 'both'),
     ('unknown_24_61_62', 0x24, 61, 2, 'TONE_AIR'),
-    ('unknown_24_75_76', 0x24, 75, 2, 'TONE_AIR'),
-    ('unknown_24_51_52', 0x24, 51, 2, 'TONE_AQUAAIR'),
-    ('unknown_24_53_54', 0x24, 53, 2, 'TONE_AQUAAIR'),
-    ('unknown_24_59_60', 0x24, 59, 2, 'TONE_AQUAAIR'),
-    ('unknown_24_67_68', 0x24, 67, 2, 'TONE_AQUAAIR'),
+    ('unknown_24_75_76', 0x24, 75, 2, 'both'),
 ]
 RAW_KEYS = {field[0] for field in RAW_FIELDS}
 DEVELOPER_ROOT = {*RAW_KEYS, *UNKNOWN_WORDS, *ACQUISITION_BUTTONS, "unknown_21_83", "unknown_21_86",

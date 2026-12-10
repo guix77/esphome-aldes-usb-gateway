@@ -91,7 +91,7 @@ if __name__ == '__main__':
                 assert a['developer_mode'] == developer
                 check_heating_setback(a)
                 raw = {k: v for k, v in a.items() if k.startswith(('unknown_20_', 'unknown_21_', 'unknown_22_', 'unknown_24_'))}
-                assert len(raw) == ((38 if model == 'aldes-tone-air' else 40) if developer else 0)
+                assert len(raw) == ((38 if model == 'aldes-tone-air' else 36) if developer else 0)
                 for key, entity in raw.items():
                     assert entity['entity_category'] == 'diagnostic' and not entity['disabled_by_default']
                     assert entity['accuracy_decimals'] == 0
@@ -99,7 +99,18 @@ if __name__ == '__main__':
                 if developer:
                     assert a['unknown_24_27_28']['name'] == 'Unknown 0x24 27-28'
                     assert ('unknown_24_61_62' in raw) == (model == 'aldes-tone-air')
-                    assert not {'unknown_24_41_42','unknown_24_43_44'} & raw.keys()
+                    assert ('unknown_24_63_64' in raw) == (model == 'aldes-tone-air')
+                    assert 'unknown_24_75_76' in raw
+                    assert not {'unknown_24_41_42','unknown_24_43_44','unknown_24_51_52','unknown_24_53_54','unknown_24_59_60','unknown_24_67_68'} & raw.keys()
+                    secondary=a['secondary']
+                    assert {'air_coil_th5_temperature','air_coil_th6_temperature','gas_line_th3_temperature','outdoor_exchanger_thor1_temperature'} <= secondary.keys()
+                    assert not {'gas_temperature','outside_exchanger_temperature','compressor_outlet_temperature'} & secondary.keys()
+                    if model == 'aldes-tone-aquaair':
+                        pressure=secondary['dhw_exchanger_pressure']
+                        assert pressure['unit_of_measurement']=='bar' and pressure['device_class']=='pressure'
+                        assert pressure['state_class']=='measurement' and pressure['entity_category']=='diagnostic'
+                        assert not pressure['disabled_by_default']
+                        assert {'dhw_liquid_line_th4_temperature','hp_temperature'} <= secondary.keys()
                     for key in ('compressor_target_frequency','compressor_frequency'):
                         entity = a['secondary'][key]
                         assert entity['unit_of_measurement'] == 'Hz' and entity['device_class'] == 'frequency'

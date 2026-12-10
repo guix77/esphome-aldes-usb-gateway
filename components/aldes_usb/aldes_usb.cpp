@@ -635,10 +635,14 @@ void AldesUSB::on_frame_(const Frame &frame) {
       if(secondary.page==0x24 && (stop_monitoring_ || return_journal_.phase)) continue;
       unsigned index = secondary.page==0x22 && i>=4 ? 20+i-4 : base+i;
       if(secondary.page==0x24) {
-        if(i==secondary.count-1) index=22; // Shared indoor fan.
-        else if(model_aqua_ && i>=6) index=27+i-6; // Shared compressor frequencies.
+        if(model_aqua_) {
+          // Decoder values to shared and AquaAIR-specific entity slots.
+          static constexpr unsigned indices[]={6,7,8,25,26,11,27,28,23,24,29,30,22};
+          index=indices[i];
+        }
+        else if(i==secondary.count-1) index=22; // Shared indoor fan.
         else if(!model_aqua_ && (i==1 || i==2)) index=26+i;
-        else if(!model_aqua_ && i>=3) index=23+i-3; // AIR-only probes.
+        else if(!model_aqua_ && i>=3) index=23+i-3; // Shared probe entities.
       }
       const double value=secondary.values[i];
       if((secondary.page==0x24 && value==-40) || !std::isfinite(value)) { if(secondary_sensors_[index]) secondary_sensors_[index]->invalidate(); }

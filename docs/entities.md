@@ -125,17 +125,17 @@ of −40 are unavailable; zero fan speed is valid. AIR packages omit DHW entitie
 | `secondary.off_peak_energy_tariff` <!-- entity: secondary.off_peak_energy_tariff --> | Off peak energy tariff; €/kWh / — / — | Developer; Diagnostic; yes | Retained; PAC-provided value. |
 | `secondary.outside_temperature` <!-- entity: secondary.outside_temperature --> | Outside temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; model availability as configured. |
 | `secondary.indoor_fan_speed` <!-- entity: secondary.indoor_fan_speed --> | Indoor fan speed; rpm / — / measurement | Developer; Diagnostic; yes | P24; model availability as configured. |
-| `secondary.air_coil_th5_temperature` <!-- entity: secondary.air_coil_th5_temperature --> | Air coil TH5 temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AIR only. |
-| `secondary.air_coil_th6_temperature` <!-- entity: secondary.air_coil_th6_temperature --> | Air coil TH6 temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AIR only. |
-| `secondary.gas_line_th3_temperature` <!-- entity: secondary.gas_line_th3_temperature --> | Gas line TH3 temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AIR only. |
-| `secondary.outdoor_exchanger_thor1_temperature` <!-- entity: secondary.outdoor_exchanger_thor1_temperature --> | Outdoor exchanger ThoR1 temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AIR only. |
+| `secondary.air_coil_th5_temperature` <!-- entity: secondary.air_coil_th5_temperature --> | Air coil TH5 temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24 51–52; S16LE /100; AIR + AquaAIR. |
+| `secondary.air_coil_th6_temperature` <!-- entity: secondary.air_coil_th6_temperature --> | Air coil TH6 temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24 53–54; S16LE /100; AIR + AquaAIR. |
+| `secondary.gas_line_th3_temperature` <!-- entity: secondary.gas_line_th3_temperature --> | Gas line TH3 temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24 59–60; S16LE /100; AIR + AquaAIR. |
+| `secondary.outdoor_exchanger_thor1_temperature` <!-- entity: secondary.outdoor_exchanger_thor1_temperature --> | Outdoor exchanger ThoR1 temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24 67–68; S16LE /100; AIR + AquaAIR. |
 | `secondary.compressor_target_frequency` <!-- entity: secondary.compressor_target_frequency --> | Compressor target frequency; Hz / frequency / measurement | Developer; Diagnostic; yes | P24; AIR + AquaAIR; see [mapping evidence](../research/reports/0x24.md#aquaair-active-sample-7-december-2026-candidate-identities). |
 | `secondary.compressor_frequency` <!-- entity: secondary.compressor_frequency --> | Compressor frequency; Hz / frequency / measurement | Developer; Diagnostic; yes | P24; AIR + AquaAIR; see [mapping evidence](../research/reports/0x24.md#aquaair-active-sample-7-december-2026-candidate-identities). |
 | `secondary.dhw_top_temperature` <!-- entity: secondary.dhw_top_temperature --> | DHW top temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR only; see [field validation](../research/validation/validation.md#aquaair-field-feedback--6-december-2026). |
 | `secondary.dhw_bottom_temperature` <!-- entity: secondary.dhw_bottom_temperature --> | DHW bottom temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR only; see [field validation](../research/validation/validation.md#aquaair-field-feedback--6-december-2026). |
-| `secondary.gas_temperature` <!-- entity: secondary.gas_temperature --> | Gas temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR only; hardware unqualified. |
-| `secondary.outside_exchanger_temperature` <!-- entity: secondary.outside_exchanger_temperature --> | Outside exchanger temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR only; hardware unqualified. |
-| `secondary.compressor_outlet_temperature` <!-- entity: secondary.compressor_outlet_temperature --> | Compressor outlet temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR only; hardware unqualified. |
+| `secondary.dhw_liquid_line_th4_temperature` <!-- entity: secondary.dhw_liquid_line_th4_temperature --> | DHW liquid line Th4 temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24 57–58; S16LE /100; AquaAIR only. |
+| `secondary.hp_temperature` <!-- entity: secondary.hp_temperature --> | HP temperature (Temp_HP); °C / temperature / measurement | Developer; Diagnostic; yes | P24 61–62; S16LE /100; AquaAIR only; physical interpretation remains open. |
+| `secondary.dhw_exchanger_pressure` <!-- entity: secondary.dhw_exchanger_pressure --> | DHW exchanger pressure (Press_HP); bar / pressure / measurement | Developer; Diagnostic; yes | P24 63–64; U16LE /100; AquaAIR only. |
 | `secondary.dhw_energy` <!-- entity: secondary.dhw_energy --> | DHW energy; kWh / energy / total_increasing | Standard + developer; Normal; yes | Retained; PAC-provided value. |
 | `secondary.cooling_energy` <!-- entity: secondary.cooling_energy --> | Cooling energy; kWh / energy / total_increasing | Standard + developer; Normal; yes | Retained; PAC-provided value. |
 | `secondary.heating_energy` <!-- entity: secondary.heating_energy --> | Heating energy; kWh / energy / total_increasing | Standard + developer; Normal; yes | Retained; PAC-provided value. |
@@ -149,15 +149,16 @@ Compressor target/actual frequencies use P24 bytes 41–42 / 43–44 respectivel
 unsigned little-endian words divided by ten. AIR has independent IHM validation;
 AquaAIR mappings are accepted with high confidence from convergent raw captures
 and the AIR evidence, without a direct simultaneous AquaAIR IHM comparison.
-The four AquaAIR thermal candidates remain raw Unknowns pending IHM comparisons.
-For custom developer YAML, replace `unknown_24_41_42` and `unknown_24_43_44` with
-`secondary.compressor_target_frequency` and `secondary.compressor_frequency`;
-the old raw keys are removed. Values now use Hz rather than raw tenths of Hz.
-The bundled developer package already makes this replacement.
+The developer probe mappings follow the [six-zone AquaAIR comparisons](../research/reports/0x24.md#six-zone-aquaair-labeled-ihm-comparisons-and-history-export-leads).
+TH5, TH6, Th3 and ThoR1 share the same entity keys and offsets on AIR and AquaAIR.
+Th4, HP temperature and DHW exchanger pressure are AquaAIR-only. HP temperature
+uses the neutral `Temp_HP` identity; its physical interpretation is unqualified.
+P24 75–76 remains unsigned raw Unknown on both models. No compressor discharge
+identity is assigned to it, and all other AIR and Unknown mappings are unchanged.
 
 ## Raw report candidates
 
-The developer package includes 32 candidate definitions: 28 on AIR and 30 on
+The developer package includes 28 candidate definitions: 28 on AIR and 26 on
 AquaAIR. All are read-only Diagnostic sensors, enabled by default when configured,
 with integer precision and no unit, device class or state class. The report number
 in each key is hexadecimal; offsets are decimal within the complete frame.
@@ -197,18 +198,14 @@ Interpretations and evidence belong in the [report analyses](../research/reports
 | `unknown_24_35_36` <!-- entity: unknown_24_35_36 --> | `0x24` / 35–36 | U16LE | AIR + AquaAIR | P24 |
 | `unknown_24_37_38` <!-- entity: unknown_24_37_38 --> | `0x24` / 37–38 | U16LE | AIR + AquaAIR | P24 |
 | `unknown_24_55_56` <!-- entity: unknown_24_55_56 --> | `0x24` / 55–56 | U16LE | AIR + AquaAIR | P24 |
-| `unknown_24_63_64` <!-- entity: unknown_24_63_64 --> | `0x24` / 63–64 | U16LE | AIR + AquaAIR | P24 |
+| `unknown_24_63_64` <!-- entity: unknown_24_63_64 --> | `0x24` / 63–64 | U16LE | AIR | P24 |
 | `unknown_24_65_66` <!-- entity: unknown_24_65_66 --> | `0x24` / 65–66 | U16LE | AIR + AquaAIR | P24 |
 | `unknown_24_69_70` <!-- entity: unknown_24_69_70 --> | `0x24` / 69–70 | U16LE | AIR + AquaAIR | P24 |
 | `unknown_24_71_72` <!-- entity: unknown_24_71_72 --> | `0x24` / 71–72 | U16LE | AIR + AquaAIR | P24 |
 | `unknown_24_73_74` <!-- entity: unknown_24_73_74 --> | `0x24` / 73–74 | U16LE | AIR + AquaAIR | P24 |
 | `unknown_24_77_78` <!-- entity: unknown_24_77_78 --> | `0x24` / 77–78 | U16LE | AIR + AquaAIR | P24 |
 | `unknown_24_61_62` <!-- entity: unknown_24_61_62 --> | `0x24` / 61–62 | U16LE | AIR | P24 |
-| `unknown_24_75_76` <!-- entity: unknown_24_75_76 --> | `0x24` / 75–76 | U16LE | AIR | P24 |
-| `unknown_24_51_52` <!-- entity: unknown_24_51_52 --> | `0x24` / 51–52 | U16LE | AquaAIR | P24 |
-| `unknown_24_53_54` <!-- entity: unknown_24_53_54 --> | `0x24` / 53–54 | U16LE | AquaAIR | P24 |
-| `unknown_24_59_60` <!-- entity: unknown_24_59_60 --> | `0x24` / 59–60 | U16LE | AquaAIR | P24 |
-| `unknown_24_67_68` <!-- entity: unknown_24_67_68 --> | `0x24` / 67–68 | U16LE | AquaAIR | P24 |
+| `unknown_24_75_76` <!-- entity: unknown_24_75_76 --> | `0x24` / 75–76 | U16LE | AIR + AquaAIR | P24 |
 
 ## Weekly schedules
 

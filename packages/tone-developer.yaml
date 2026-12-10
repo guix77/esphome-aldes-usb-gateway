@@ -142,8 +142,6 @@ substitutions:
       name: Unknown 0x24 37-38
     unknown_24_55_56:
       name: Unknown 0x24 55-56
-    unknown_24_63_64:
-      name: Unknown 0x24 63-64
     unknown_24_65_66:
       name: Unknown 0x24 65-66
     unknown_24_69_70:
@@ -154,20 +152,14 @@ substitutions:
       name: Unknown 0x24 73-74
     unknown_24_77_78:
       name: Unknown 0x24 77-78
+    unknown_24_75_76:
+      name: Unknown 0x24 75-76
   developer_raw_air:
     unknown_24_61_62:
       name: Unknown 0x24 61-62
-    unknown_24_75_76:
-      name: Unknown 0x24 75-76
-  developer_raw_aquaair:
-    unknown_24_51_52:
-      name: Unknown 0x24 51-52
-    unknown_24_53_54:
-      name: Unknown 0x24 53-54
-    unknown_24_59_60:
-      name: Unknown 0x24 59-60
-    unknown_24_67_68:
-      name: Unknown 0x24 67-68
+    unknown_24_63_64:
+      name: Unknown 0x24 63-64
+  developer_raw_aquaair: {}
   developer_secondary_common:
     compressor_target_frequency:
       name: Compressor target frequency
@@ -201,7 +193,6 @@ substitutions:
       name: Program D schedule
     outside_temperature:
       name: Outside temperature
-  developer_secondary_air:
     air_coil_th5_temperature:
       name: Air coil TH5 temperature
     air_coil_th6_temperature:
@@ -210,15 +201,16 @@ substitutions:
       name: Gas line TH3 temperature
     outdoor_exchanger_thor1_temperature:
       name: Outdoor exchanger ThoR1 temperature
+  developer_secondary_air: {}
   developer_secondary_aquaair:
     dhw_top_temperature:
       name: DHW top temperature
     dhw_bottom_temperature:
       name: DHW bottom temperature
-    gas_temperature:
-      name: Gas temperature
-    outside_exchanger_temperature:
-      name: Outside exchanger temperature
-    compressor_outlet_temperature:
-      name: Compressor outlet temperature
+    dhw_liquid_line_th4_temperature:
+      name: DHW liquid line Th4 temperature
+    hp_temperature:
+      name: HP temperature
+    dhw_exchanger_pressure:
+      name: DHW exchanger pressure
   developer_secondary: ${dict(developer_secondary_common, **(developer_secondary_air if model == "TONE_AIR" else developer_secondary_aquaair))}

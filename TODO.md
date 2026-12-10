@@ -23,7 +23,7 @@ Open work only. Evidence and procedures belong in the linked records and guides.
 - Validate **Active heating setback** across AquaAIR Eco/Comfort transitions and characterize its behavior in
   programmed modes and cooling, where applicable. See the
   [field analysis](research/reports/0x21.md#heating-setback-at-7576).
-- Qualify the AquaAIR P24 mapping candidates supported by the
+- Extend hardware validation of the AquaAIR P24 mappings supported by the
   [six-zone IHM comparisons](research/reports/0x24.md#six-zone-aquaair-labeled-ihm-comparisons-and-history-export-leads),
   including Th4/Th3/ThoR1 and the pressure/temperature pair; retain unidentified fields as raw.
 - Qualify the P22 airflow, pressure and outlet-setting candidates, particularly

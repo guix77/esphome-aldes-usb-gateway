@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Correct AquaAIR developer P24 probes: share TH5, TH6, Th3 and ThoR1 with AIR, and expose Th4, HP temperature (Temp_HP) and DHW exchanger pressure (Press_HP) with their documented encodings.
+- Keep AquaAIR P24 bytes 75–76 as raw Unknown instead of compressor outlet temperature, and remove redundant AquaAIR raw views. AIR mappings and other Unknowns are unchanged.
+
 ## 0.4.2 — 2026-12-10
 
 - Add an enabled-by-default Recovery diagnostic summary to standard and Web profiles, separating automatic ACK outcomes and wait reasons from Last message user feedback.

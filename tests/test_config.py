@@ -28,12 +28,12 @@ for suffix in ('25_26', '27_28', '29_30', '31_32', '65_66', '67_68', '69_70', '7
     key='unknown_'+suffix
     case('obsolete '+key,False,lambda c,key=key:c['aldes_usb'].update({key:{'name':'obsolete'}}))
 
-for key in ('unknown_24_41_42','unknown_24_43_44'):
+for key in ('unknown_24_41_42','unknown_24_43_44','unknown_24_51_52','unknown_24_53_54','unknown_24_59_60','unknown_24_67_68'):
     case('removed '+key,False,lambda c,key=key:c['aldes_usb'].update({key:{'name':'obsolete'}}))
 
 for key in ('unknown_20_7_8','unknown_21_74','unknown_22_39_40','unknown_24_25_26','unknown_24_27_28'):
     case('standard rejects '+key,False,lambda c,key=key:c.update(aldes_usb={key:{'name':'forbidden'}}))
-for key in ('unknown_24_61_62','unknown_24_75_76'):
+for key in ('unknown_24_61_62','unknown_24_63_64'):
     case('AquaAIR rejects '+key,False,lambda c,key=key:c['aldes_usb'].update({key:{'name':'wrong model'}}))
 for key in ('unknown_24_51_52','unknown_24_53_54','unknown_24_59_60','unknown_24_67_68'):
     case('AIR rejects '+key,False,lambda c,key=key:c.update(aldes_usb={'developer_mode':True,'model':'TONE_AIR',key:{'name':'wrong model'}}))
@@ -52,7 +52,11 @@ case('clock synchronization removed', False, lambda c: c['aldes_usb'].update(syn
 case('old combined vacation removed', False, lambda c: c['aldes_usb'].update(vacation={'name':'obsolete'}))
 case('technical interval too short', False, lambda c: c['aldes_usb'].update(secondary_polling={'technical_interval':'1min'}))
 case('AquaAIR automatic acquisition rejected', False, lambda c: c['aldes_usb'].update(secondary_polling={'enabled':True}))
-case('AIR probes rejected on AquaAIR', False, lambda c: c['aldes_usb']['secondary'].update(air_coil_th5_temperature={'name':'probe'}))
+case('shared probes on AquaAIR', True, lambda c: c['aldes_usb']['secondary'].update(air_coil_th5_temperature={'name':'probe'}))
+for key in ('gas_temperature','outside_exchanger_temperature','compressor_outlet_temperature'):
+    case('removed secondary '+key,False,lambda c,key=key:c['aldes_usb']['secondary'].update({key:{'name':'obsolete'}}))
+for key in ('hp_temperature','dhw_exchanger_pressure','dhw_liquid_line_th4_temperature'):
+    case('AquaAIR-only '+key,False,lambda c,key=key:c.update(aldes_usb={'developer_mode':True,'model':'TONE_AIR','secondary':{key:{'name':'wrong model'}}}))
 case('inverted limits', False, lambda c: c['aldes_usb'].update(fallback_temperature_limits={'heating_min':25,'heating_max':24}))
 case('fractional limits', False, lambda c: c['aldes_usb'].update(fallback_temperature_limits={'heating_min':16.1}))
 case('removed PAC identity', False, lambda c: c['aldes_usb'].update(pac_identity='old'))
