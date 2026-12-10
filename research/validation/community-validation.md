@@ -117,7 +117,7 @@ model, TOP/BOTTOM/IHM versions, installed zones/options and complete frames from
 the same report. For P24 candidates, compare independently identified actual and
 target values at stopped and nonzero operating points; distinguish AIR and
 AquaAIR offsets. For P22 39–40, compare independently identified airflow settings
-with the [candidate configuration layout](../reports/README.md#configuration-comparison-with-a-public-aquaair-history-export),
+with the [candidate configuration layout](../reports/0x22.md#public-hst-comparison),
 keeping raw values and capturing any owner-intended configuration change.
 Report zero, unchanged and marker values as well as changes. Unknown publication
 is research support, not validation of a physical interpretation.

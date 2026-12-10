@@ -79,7 +79,7 @@ struct Fixture {
   // boots without resetting those globals. Losses injected after setup still count.
   gateway.initial_counters();
  }
- ~Fixture(){for(unsigned i=0;i<31;i++)gateway.set_secondary_sensor(i,nullptr);for(unsigned i=0;i<33;i++)gateway.set_raw_sensor(i,0,0,0,nullptr);gateway.on_shutdown();}
+ ~Fixture(){for(unsigned i=0;i<82;i++)gateway.set_secondary_sensor(i,nullptr);for(unsigned i=0;i<33;i++)gateway.set_raw_sensor(i,0,0,0,nullptr);gateway.on_shutdown();}
 };
 static void test_startup_and_feedback() {
  clean(); {
@@ -533,6 +533,35 @@ static void test_write_limits_and_secondary_availability() {
   receive(f.gateway,report22(),41400);time_at(42500);f.gateway.loop();assert(f.available.state);
   f.gateway.request_setpoint(0,23);assert(!fake_deferred);
  }
+ // P22 configuration is retained independently of P24 freshness on both models.
+ for(bool aqua:{false,true}) {
+  clean();Fixture f;f.gateway.set_model_aqua(aqua);std::array<ObservedSensor,51> parameters;
+  for(unsigned i=0;i<parameters.size();i++)f.gateway.set_secondary_sensor(31+i,&parameters[i]);
+  auto r=report22();std::fill(r.bytes.begin()+17,r.bytes.begin()+87,255);
+  for(unsigned off:{17U,19U}){r.bytes[off]=100;r.bytes[off+1]=0;}
+  for(unsigned slot=0;slot<10;slot++){
+   const uint16_t open=slot==0?65535:1000+slot, closed=slot==9?40000:2000+slot;
+   r.bytes[47+2*slot]=open&255;r.bytes[48+2*slot]=open>>8;
+   r.bytes[67+2*slot]=closed&255;r.bytes[68+2*slot]=closed>>8;
+   r.bytes[97+slot]=246+slot;
+  }
+  for(unsigned code=0;code<6;code++)r.bytes[91+code]=250+code;
+  r.bytes[95]=10;
+  seal(r.bytes.data(),r.size);receive(f.gateway,r,100);
+  for(unsigned i=0;i<parameters.size();i++){
+   const float expected=i<2?10.0f:i<15?65535.0f:
+       i<25?(i==15?65535.0f:1000.0f+i-15):i<35?(i==34?40000.0f:2000.0f+i-25):
+       i<45?246.0f+i-35:i==49?10.0f:250.0f+i-45;
+   assert(parameters[i].has_state() && parameters[i].state==expected);
+  }
+  Frame technical{};technical.size=sizeof(capture_24);std::copy(capture_24,capture_24+technical.size,technical.bytes.begin());
+  receive(f.gateway,frame(),200);receive(f.gateway,technical,300);
+  time_at(60301);f.gateway.loop();
+  for(const auto &entity:parameters)assert(entity.has_state());
+  r.bytes[39]^=1;receive(f.gateway,r,60400); // Invalid P22 cannot update configuration.
+  assert(parameters[11].state==65535.0f && !fake_deferred);
+ }
+
 }
 static void test_ack_event_order_and_cancellation() {
  clean(); {
@@ -704,7 +733,7 @@ static void test_data_policy_and_limits() {
  auto captured_limits=[](){Frame f{};f.size=sizeof(capture_22);std::copy(capture_22,capture_22+f.size,f.bytes.begin());return f;};
  for(bool aqua : {false,true}) {
   clean();Fixture f;f.gateway.set_model_aqua(aqua);
-  std::array<ObservedSensor,31> sensors;
+  std::array<ObservedSensor,82> sensors;
   for(unsigned i=0;i<sensors.size();i++)f.gateway.set_secondary_sensor(i,&sensors[i]);
   auto r=report24(1600);receive(f.gateway,r,100);
   assert(sensors[6].has_state() && sensors[22].has_state());
@@ -1178,7 +1207,7 @@ static void test_raw_report_sensors() {
   clean();Fixture f;f.gateway.set_model_aqua(aqua);
   ObservedSensor system,parameter,byte,word,tail,technical;
   f.gateway.set_raw_sensor(0,0x20,7,2,&system);
-  f.gateway.set_raw_sensor(1,0x22,39,2,&parameter);
+  f.gateway.set_secondary_sensor(42,&parameter);
   f.gateway.set_raw_sensor(2,0x21,74,1,&byte);
   f.gateway.set_raw_sensor(3,0x21,84,2,&word);
   f.gateway.set_raw_sensor(4,0x21,87,1,&tail);

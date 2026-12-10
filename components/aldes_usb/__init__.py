@@ -85,7 +85,62 @@ def validate_zones(config):
 ACQUISITION_BUTTONS = {"report_system_information":0x20,"report_tariffs_and_limits":0x22,
  "report_weekly_schedules":0x23,"report_switch_to_technical_monitoring":0x24,"report_switch_to_normal_monitoring":0x21}
 LIMIT_KEYS=("heating_min","heating_max","cooling_min","cooling_max")
+P22_FIELDS = (
+    ('nominal_outlet_air_speed', 'm/s', None),
+    ('high_outlet_air_speed', 'm/s', None),
+    ('defrost_airflow', 'm³/h', None),
+    ('k_off_airflow', 'm³/h', None),
+    ('k_off_static_pressure', 'Pa', 'pressure'),
+    ('plenum_leakage_airflow', 'm³/h', None),
+    ('minimum_compressor_on_airflow', 'm³/h', None),
+    ('low_noise_airflow', 'm³/h', None),
+    ('maximum_airflow', 'm³/h', None),
+    ('nominal_airflow', 'm³/h', None),
+    ('nominal_static_pressure', 'Pa', 'pressure'),
+    ('intermediate_airflow', 'm³/h', None),
+    ('intermediate_static_pressure', 'Pa', 'pressure'),
+    ('outlet_opening_time', '', None),
+    ('outlet_closing_time', '', None),
+    ('outlet_open_area_1', '', None),
+    ('outlet_open_area_2', '', None),
+    ('outlet_open_area_3', '', None),
+    ('outlet_open_area_4', '', None),
+    ('outlet_open_area_5', '', None),
+    ('outlet_open_area_6', '', None),
+    ('outlet_open_area_7', '', None),
+    ('outlet_open_area_8', '', None),
+    ('outlet_open_area_9', '', None),
+    ('outlet_open_area_10', '', None),
+    ('outlet_closed_area_1', '', None),
+    ('outlet_closed_area_2', '', None),
+    ('outlet_closed_area_3', '', None),
+    ('outlet_closed_area_4', '', None),
+    ('outlet_closed_area_5', '', None),
+    ('outlet_closed_area_6', '', None),
+    ('outlet_closed_area_7', '', None),
+    ('outlet_closed_area_8', '', None),
+    ('outlet_closed_area_9', '', None),
+    ('outlet_closed_area_10', '', None),
+    ('outlet_size_1', '', None),
+    ('outlet_size_2', '', None),
+    ('outlet_size_3', '', None),
+    ('outlet_size_4', '', None),
+    ('outlet_size_5', '', None),
+    ('outlet_size_6', '', None),
+    ('outlet_size_7', '', None),
+    ('outlet_size_8', '', None),
+    ('outlet_size_9', '', None),
+    ('outlet_size_10', '', None),
+    ('diff_high', '', None),
+    ('diff_low', '', None),
+    ('installation_type', '', None),
+    ('machine_type', '', None),
+    ('configured_outlet_count', '', None),
+    ('cooling_enable', '', None),
+)
+P22_KEYS = {key for key, _, _ in P22_FIELDS}
 SECONDARY_SENSORS = {
+ **{key: (31+i, unit, device_class, None) for i, (key, unit, device_class) in enumerate(P22_FIELDS)},
  "top_version": (0, "", None, None), "bottom_version": (1, "", None, None),
  "heating_minimum": (2,"°C","temperature","measurement"), "heating_maximum": (3,"°C","temperature","measurement"),
  "cooling_minimum": (4,"°C","temperature","measurement"), "cooling_maximum": (5,"°C","temperature","measurement"),
@@ -119,7 +174,6 @@ RAW_FIELDS = [
     ('unknown_21_74', 0x21, 74, 1, 'both'),
     ('unknown_21_84_85', 0x21, 84, 2, 'both'),
     ('unknown_21_87', 0x21, 87, 1, 'both'),
-    ('unknown_22_39_40', 0x22, 39, 2, 'both'),
     ('unknown_24_25_26', 0x24, 25, 2, 'both'),
     ('unknown_24_27_28', 0x24, 27, 2, 'both'),
     ('unknown_24_29_30', 0x24, 29, 2, 'both'),
@@ -151,6 +205,8 @@ def debug_button_schema(cls, **kwargs):
 
 def secondary_schema(key, v):
     args = {"unit_of_measurement": v[1], "accuracy_decimals": 3 if key in ("peak_energy_tariff", "off_peak_energy_tariff") else 1 if key == "indoor_fan_speed" else 2}
+    if key in P22_KEYS:
+        args["accuracy_decimals"] = 1 if key in ("nominal_outlet_air_speed", "high_outlet_air_speed") else 0
     if key == "indoor_fan_speed": args["icon"] = "mdi:fan"
     if key not in ENERGY_SENSORS: args["entity_category"] = "diagnostic"
     if v[2]: args["device_class"] = v[2]

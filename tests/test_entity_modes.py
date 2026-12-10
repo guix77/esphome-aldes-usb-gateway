@@ -22,7 +22,7 @@ for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
                    for line in lines if 'ESPHOME_PSTR(' in line}
         dev = mode == 'developer'
         raw_calls = re.findall(r'gateway->set_raw_sensor\((\d+), (\d+), (\d+), (\d+), (\w+)\);', generated)
-        assert len(raw_calls) == ((28 if model == 'aldes-tone-air' else 26) if dev else 0)
+        assert len(raw_calls) == ((27 if model == 'aldes-tone-air' else 25) if dev else 0)
         assert sum((page, offset, width) == ('36', '27', '2') for _, page, offset, width, _ in raw_calls) == int(dev)
         for _, page, offset, width, sensor_id in raw_calls:
             name = f'Unknown 0x{int(page):02X} {offset}' + (f'-{int(offset)+1}' if width == '2' else '')
@@ -42,6 +42,15 @@ for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
         for name in ('HP temperature','DHW liquid line Th4 temperature','DHW exchanger pressure'):
             assert (name in entries)==(dev and model=='aldes-tone-aquaair')
         assert not {'Gas temperature','Outside exchanger temperature','Compressor outlet temperature'} & entries.keys()
+        for name in ('Nominal outlet air speed','Intermediate airflow','Diff high','Configured outlet count','Cooling enable'):
+            assert (name in entries)==dev
+        for stem in ('Outlet open area','Outlet closed area','Outlet size'):
+            for slot in range(1,11):
+                name=f'{stem} {slot}'
+                assert (name in entries)==dev
+                if dev:
+                    assert 'uom:' not in entries[name] and 'state_class:' not in entries[name]
+        assert 'Unknown 0x22 39-40' not in entries
         assert 'Active heating setback' in entries
         setback_id = re.search(r'App.register_sensor\((\w+),', entries['Active heating setback']).group(1)
         assert f'{setback_id}->set_accuracy_decimals(1);' in generated

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Expose read-only developer P22 airflow, pressure, outlet configuration and raw code fields on AIR/AquaAIR, with ten numbered slots per outlet array and unchanged temperature-limit/tariff entities. Replace the redundant raw P22 39–40 view with Intermediate airflow.
+
 - Correct AquaAIR developer P24 probes: share TH5, TH6, Th3 and ThoR1 with AIR, and expose Th4, HP temperature (Temp_HP) and DHW exchanger pressure (Press_HP) with their documented encodings.
 - Keep AquaAIR P24 bytes 75–76 as raw Unknown instead of compressor outlet temperature, and remove redundant AquaAIR raw views. AIR mappings and other Unknowns are unchanged.
 

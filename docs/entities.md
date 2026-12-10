@@ -123,6 +123,57 @@ of −40 are unavailable; zero fan speed is valid. AIR packages omit DHW entitie
 | `secondary.cooling_maximum` <!-- entity: secondary.cooling_maximum --> | Cooling maximum; °C / temperature / measurement | Developer; Diagnostic; yes | Retained; PAC-provided value. |
 | `secondary.peak_energy_tariff` <!-- entity: secondary.peak_energy_tariff --> | Peak energy tariff; €/kWh / — / — | Developer; Diagnostic; yes | Retained; PAC-provided value. |
 | `secondary.off_peak_energy_tariff` <!-- entity: secondary.off_peak_energy_tariff --> | Off peak energy tariff; €/kWh / — / — | Developer; Diagnostic; yes | Retained; PAC-provided value. |
+| `secondary.nominal_outlet_air_speed` <!-- entity: secondary.nominal_outlet_air_speed --> | Nominal outlet air speed; m/s / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.high_outlet_air_speed` <!-- entity: secondary.high_outlet_air_speed --> | High outlet air speed; m/s / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.defrost_airflow` <!-- entity: secondary.defrost_airflow --> | Defrost airflow; m³/h / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.k_off_airflow` <!-- entity: secondary.k_off_airflow --> | K-off airflow; m³/h / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.k_off_static_pressure` <!-- entity: secondary.k_off_static_pressure --> | K-off static pressure; Pa / pressure / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.plenum_leakage_airflow` <!-- entity: secondary.plenum_leakage_airflow --> | Plenum leakage airflow; m³/h / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.minimum_compressor_on_airflow` <!-- entity: secondary.minimum_compressor_on_airflow --> | Minimum compressor-on airflow; m³/h / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.low_noise_airflow` <!-- entity: secondary.low_noise_airflow --> | Low noise airflow; m³/h / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.maximum_airflow` <!-- entity: secondary.maximum_airflow --> | Maximum airflow; m³/h / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.nominal_airflow` <!-- entity: secondary.nominal_airflow --> | Nominal airflow; m³/h / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.nominal_static_pressure` <!-- entity: secondary.nominal_static_pressure --> | Nominal static pressure; Pa / pressure / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.intermediate_airflow` <!-- entity: secondary.intermediate_airflow --> | Intermediate airflow; m³/h / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.intermediate_static_pressure` <!-- entity: secondary.intermediate_static_pressure --> | Intermediate static pressure; Pa / pressure / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_opening_time` <!-- entity: secondary.outlet_opening_time --> | Outlet opening time; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_closing_time` <!-- entity: secondary.outlet_closing_time --> | Outlet closing time; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_open_area_1` <!-- entity: secondary.outlet_open_area_1 --> | Outlet open area 1; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_open_area_2` <!-- entity: secondary.outlet_open_area_2 --> | Outlet open area 2; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_open_area_3` <!-- entity: secondary.outlet_open_area_3 --> | Outlet open area 3; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_open_area_4` <!-- entity: secondary.outlet_open_area_4 --> | Outlet open area 4; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_open_area_5` <!-- entity: secondary.outlet_open_area_5 --> | Outlet open area 5; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_open_area_6` <!-- entity: secondary.outlet_open_area_6 --> | Outlet open area 6; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_open_area_7` <!-- entity: secondary.outlet_open_area_7 --> | Outlet open area 7; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_open_area_8` <!-- entity: secondary.outlet_open_area_8 --> | Outlet open area 8; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_open_area_9` <!-- entity: secondary.outlet_open_area_9 --> | Outlet open area 9; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_open_area_10` <!-- entity: secondary.outlet_open_area_10 --> | Outlet open area 10; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_closed_area_1` <!-- entity: secondary.outlet_closed_area_1 --> | Outlet closed area 1; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_closed_area_2` <!-- entity: secondary.outlet_closed_area_2 --> | Outlet closed area 2; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_closed_area_3` <!-- entity: secondary.outlet_closed_area_3 --> | Outlet closed area 3; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_closed_area_4` <!-- entity: secondary.outlet_closed_area_4 --> | Outlet closed area 4; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_closed_area_5` <!-- entity: secondary.outlet_closed_area_5 --> | Outlet closed area 5; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_closed_area_6` <!-- entity: secondary.outlet_closed_area_6 --> | Outlet closed area 6; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_closed_area_7` <!-- entity: secondary.outlet_closed_area_7 --> | Outlet closed area 7; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_closed_area_8` <!-- entity: secondary.outlet_closed_area_8 --> | Outlet closed area 8; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_closed_area_9` <!-- entity: secondary.outlet_closed_area_9 --> | Outlet closed area 9; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_closed_area_10` <!-- entity: secondary.outlet_closed_area_10 --> | Outlet closed area 10; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_size_1` <!-- entity: secondary.outlet_size_1 --> | Outlet size 1; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_size_2` <!-- entity: secondary.outlet_size_2 --> | Outlet size 2; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_size_3` <!-- entity: secondary.outlet_size_3 --> | Outlet size 3; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_size_4` <!-- entity: secondary.outlet_size_4 --> | Outlet size 4; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_size_5` <!-- entity: secondary.outlet_size_5 --> | Outlet size 5; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_size_6` <!-- entity: secondary.outlet_size_6 --> | Outlet size 6; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_size_7` <!-- entity: secondary.outlet_size_7 --> | Outlet size 7; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_size_8` <!-- entity: secondary.outlet_size_8 --> | Outlet size 8; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_size_9` <!-- entity: secondary.outlet_size_9 --> | Outlet size 9; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.outlet_size_10` <!-- entity: secondary.outlet_size_10 --> | Outlet size 10; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.diff_high` <!-- entity: secondary.diff_high --> | Diff high; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.diff_low` <!-- entity: secondary.diff_low --> | Diff low; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.installation_type` <!-- entity: secondary.installation_type --> | Installation type; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.machine_type` <!-- entity: secondary.machine_type --> | Machine type; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.configured_outlet_count` <!-- entity: secondary.configured_outlet_count --> | Configured outlet count; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
+| `secondary.cooling_enable` <!-- entity: secondary.cooling_enable --> | Cooling enable; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
 | `secondary.outside_temperature` <!-- entity: secondary.outside_temperature --> | Outside temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; model availability as configured. |
 | `secondary.indoor_fan_speed` <!-- entity: secondary.indoor_fan_speed --> | Indoor fan speed; rpm / — / measurement | Developer; Diagnostic; yes | P24; model availability as configured. |
 | `secondary.air_coil_th5_temperature` <!-- entity: secondary.air_coil_th5_temperature --> | Air coil TH5 temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24 51–52; S16LE /100; AIR + AquaAIR. |
@@ -156,9 +207,16 @@ uses the neutral `Temp_HP` identity; its physical interpretation is unqualified.
 P24 75–76 remains unsigned raw Unknown on both models. No compressor discharge
 identity is assigned to it, and all other AIR and Unknown mappings are unchanged.
 
+P22 parameters are read-only configuration, retained until a new valid report or
+restart. Outlet area/size suffixes 1–10 name report slots, with no assigned
+physical-channel order or live damper-position meaning. Unqualified codes and
+opening/closing times have no inferred unit, scale or enumeration. See the
+[P22 reference](../research/reports/0x22.md) for offsets, encodings and public HST
+provenance. No additional polling or write command is introduced.
+
 ## Raw report candidates
 
-The developer package includes 28 candidate definitions: 28 on AIR and 26 on
+The developer package includes 27 candidate definitions: 27 on AIR and 25 on
 AquaAIR. All are read-only Diagnostic sensors, enabled by default when configured,
 with integer precision and no unit, device class or state class. The report number
 in each key is hexadecimal; offsets are decimal within the complete frame.
@@ -189,7 +247,6 @@ Interpretations and evidence belong in the [report analyses](../research/reports
 | `unknown_21_74` <!-- entity: unknown_21_74 --> | `0x21` / 74 | U8 | AIR + AquaAIR | P21 |
 | `unknown_21_84_85` <!-- entity: unknown_21_84_85 --> | `0x21` / 84–85 | U16LE | AIR + AquaAIR | P21 |
 | `unknown_21_87` <!-- entity: unknown_21_87 --> | `0x21` / 87 | U8 | AIR + AquaAIR | P21 |
-| `unknown_22_39_40` <!-- entity: unknown_22_39_40 --> | `0x22` / 39–40 | U16LE | AIR + AquaAIR | Retained |
 | `unknown_24_25_26` <!-- entity: unknown_24_25_26 --> | `0x24` / 25–26 | U16LE | AIR + AquaAIR | P24 |
 | `unknown_24_27_28` <!-- entity: unknown_24_27_28 --> | `0x24` / 27–28 | U16LE | AIR + AquaAIR | P24 |
 | `unknown_24_29_30` <!-- entity: unknown_24_29_30 --> | `0x24` / 29–30 | U16LE | AIR + AquaAIR | P24 |

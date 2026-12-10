@@ -124,8 +124,6 @@ substitutions:
       name: Unknown 0x21 84-85
     unknown_21_87:
       name: Unknown 0x21 87
-    unknown_22_39_40:
-      name: Unknown 0x22 39-40
     unknown_24_25_26:
       name: Unknown 0x24 25-26
     unknown_24_27_28:
@@ -161,6 +159,108 @@ substitutions:
       name: Unknown 0x24 63-64
   developer_raw_aquaair: {}
   developer_secondary_common:
+    nominal_outlet_air_speed:
+      name: Nominal outlet air speed
+    high_outlet_air_speed:
+      name: High outlet air speed
+    defrost_airflow:
+      name: Defrost airflow
+    k_off_airflow:
+      name: K-off airflow
+    k_off_static_pressure:
+      name: K-off static pressure
+    plenum_leakage_airflow:
+      name: Plenum leakage airflow
+    minimum_compressor_on_airflow:
+      name: Minimum compressor-on airflow
+    low_noise_airflow:
+      name: Low noise airflow
+    maximum_airflow:
+      name: Maximum airflow
+    nominal_airflow:
+      name: Nominal airflow
+    nominal_static_pressure:
+      name: Nominal static pressure
+    intermediate_airflow:
+      name: Intermediate airflow
+    intermediate_static_pressure:
+      name: Intermediate static pressure
+    outlet_opening_time:
+      name: Outlet opening time
+    outlet_closing_time:
+      name: Outlet closing time
+    outlet_open_area_1:
+      name: Outlet open area 1
+    outlet_open_area_2:
+      name: Outlet open area 2
+    outlet_open_area_3:
+      name: Outlet open area 3
+    outlet_open_area_4:
+      name: Outlet open area 4
+    outlet_open_area_5:
+      name: Outlet open area 5
+    outlet_open_area_6:
+      name: Outlet open area 6
+    outlet_open_area_7:
+      name: Outlet open area 7
+    outlet_open_area_8:
+      name: Outlet open area 8
+    outlet_open_area_9:
+      name: Outlet open area 9
+    outlet_open_area_10:
+      name: Outlet open area 10
+    outlet_closed_area_1:
+      name: Outlet closed area 1
+    outlet_closed_area_2:
+      name: Outlet closed area 2
+    outlet_closed_area_3:
+      name: Outlet closed area 3
+    outlet_closed_area_4:
+      name: Outlet closed area 4
+    outlet_closed_area_5:
+      name: Outlet closed area 5
+    outlet_closed_area_6:
+      name: Outlet closed area 6
+    outlet_closed_area_7:
+      name: Outlet closed area 7
+    outlet_closed_area_8:
+      name: Outlet closed area 8
+    outlet_closed_area_9:
+      name: Outlet closed area 9
+    outlet_closed_area_10:
+      name: Outlet closed area 10
+    outlet_size_1:
+      name: Outlet size 1
+    outlet_size_2:
+      name: Outlet size 2
+    outlet_size_3:
+      name: Outlet size 3
+    outlet_size_4:
+      name: Outlet size 4
+    outlet_size_5:
+      name: Outlet size 5
+    outlet_size_6:
+      name: Outlet size 6
+    outlet_size_7:
+      name: Outlet size 7
+    outlet_size_8:
+      name: Outlet size 8
+    outlet_size_9:
+      name: Outlet size 9
+    outlet_size_10:
+      name: Outlet size 10
+    diff_high:
+      name: Diff high
+    diff_low:
+      name: Diff low
+    installation_type:
+      name: Installation type
+    machine_type:
+      name: Machine type
+    configured_outlet_count:
+      name: Configured outlet count
+    cooling_enable:
+      name: Cooling enable
     compressor_target_frequency:
       name: Compressor target frequency
     compressor_frequency:

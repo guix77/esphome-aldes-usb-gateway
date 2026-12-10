@@ -26,8 +26,8 @@ Open work only. Evidence and procedures belong in the linked records and guides.
 - Extend hardware validation of the AquaAIR P24 mappings supported by the
   [six-zone IHM comparisons](research/reports/0x24.md#six-zone-aquaair-labeled-ihm-comparisons-and-history-export-leads),
   including Th4/Th3/ThoR1 and the pressure/temperature pair; retain unidentified fields as raw.
-- Qualify the P22 airflow, pressure and outlet-setting candidates, particularly
-  `DebitInter` at 39–40, using the [configuration comparison](research/reports/README.md#configuration-comparison-with-a-public-aquaair-history-export).
+- Extend hardware validation of the [P22 configuration](research/reports/0x22.md),
+  especially physical outlet-slot order and unqualified code, area and time meanings.
 - Identify `0x21` fields `unknown_21_83` and `unknown_21_86` through natural variations,
   using independent routing/operating-state readings alongside complete frames;
   do not infer direct Air/ECS routing from either byte.

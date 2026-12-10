@@ -28,10 +28,10 @@ for suffix in ('25_26', '27_28', '29_30', '31_32', '65_66', '67_68', '69_70', '7
     key='unknown_'+suffix
     case('obsolete '+key,False,lambda c,key=key:c['aldes_usb'].update({key:{'name':'obsolete'}}))
 
-for key in ('unknown_24_41_42','unknown_24_43_44','unknown_24_51_52','unknown_24_53_54','unknown_24_59_60','unknown_24_67_68'):
+for key in ('unknown_22_39_40','unknown_24_41_42','unknown_24_43_44','unknown_24_51_52','unknown_24_53_54','unknown_24_59_60','unknown_24_67_68'):
     case('removed '+key,False,lambda c,key=key:c['aldes_usb'].update({key:{'name':'obsolete'}}))
 
-for key in ('unknown_20_7_8','unknown_21_74','unknown_22_39_40','unknown_24_25_26','unknown_24_27_28'):
+for key in ('unknown_20_7_8','unknown_21_74','unknown_24_25_26','unknown_24_27_28'):
     case('standard rejects '+key,False,lambda c,key=key:c.update(aldes_usb={key:{'name':'forbidden'}}))
 for key in ('unknown_24_61_62','unknown_24_63_64'):
     case('AquaAIR rejects '+key,False,lambda c,key=key:c['aldes_usb'].update({key:{'name':'wrong model'}}))
@@ -68,7 +68,7 @@ for key in ('unknown_21_25_26','unknown_21_27_28','unknown_21_29_30','unknown_21
     def forbidden(c, key=key):
         c['aldes_usb']={'developer_mode':False,key:{'name':'forbidden'}}
     case('standard rejects '+key,False,forbidden)
-for key in ('top_version','heating_minimum','peak_energy_tariff','program_a_schedule','outside_temperature'):
+for key in ('top_version','heating_minimum','peak_energy_tariff','program_a_schedule','outside_temperature','nominal_outlet_air_speed','outlet_open_area_10','cooling_enable'):
     case('standard rejects secondary '+key,False,lambda c,key=key:c.update(aldes_usb={'secondary':{key:{'name':'forbidden'}}}))
 case('standard rejects raw traces',False,lambda c:c.update(aldes_usb={'raw_logging':True}))
 case('standard rejects periodic technical acquisition',False,lambda c:c.update(aldes_usb={'secondary_polling':{'enabled':True}}))

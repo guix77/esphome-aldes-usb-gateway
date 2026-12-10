@@ -256,7 +256,7 @@ bool AldesUSB::load_limits_() {
 void AldesUSB::invalidate_technical_() {
   for(auto &raw : raw_sensors_) if(raw.sensor && raw.page==0x24) raw.sensor->invalidate();
   for(unsigned i=6;i<secondary_sensors_.size();i++)
-    if((i<=11 || i>=22) && secondary_sensors_[i]) secondary_sensors_[i]->invalidate();
+    if((i<=11 || (i>=22 && i<=30)) && secondary_sensors_[i]) secondary_sensors_[i]->invalidate();
 }
 void AldesUSB::observe_limits_(const std::array<float,4> &values) {
   if(!valid_limits_(values)) {ESP_LOGW(TAG,"Invalid report 0x22 temperature limits ignored");return;}
@@ -633,7 +633,8 @@ void AldesUSB::on_frame_(const Frame &frame) {
         if(!valid_limits_(limits)) continue;
       }
       if(secondary.page==0x24 && (stop_monitoring_ || return_journal_.phase)) continue;
-      unsigned index = secondary.page==0x22 && i>=4 ? 20+i-4 : base+i;
+      unsigned index = base+i;
+      if(secondary.page==0x22 && i>=4) index=i<6?20+i-4:31+i-6;
       if(secondary.page==0x24) {
         if(model_aqua_) {
           // Decoder values to shared and AquaAIR-specific entity slots.

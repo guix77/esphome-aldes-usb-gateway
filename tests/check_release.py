@@ -135,7 +135,7 @@ ns={}
 for node in module.body:
     if isinstance(node,(ast.Assign,ast.AnnAssign)):
         targets=node.targets if isinstance(node,ast.Assign) else [node.target]
-        if len(targets)==1 and isinstance(targets[0],ast.Name) and targets[0].id in ('DIAGNOSTIC_SENSORS','DIAGNOSTIC_TEXT','DIAGNOSTIC_BINARY','SECONDARY_SENSORS','ACQUISITION_BUTTONS','RAW_FIELDS','LIMIT_KEYS','DISCOVERY_SENSORS','TFLOW_SENSORS','TFLOW_FLAGS','TFLOW_COUNTERS'):
+        if len(targets)==1 and isinstance(targets[0],ast.Name) and targets[0].id in ('P22_FIELDS','DIAGNOSTIC_SENSORS','DIAGNOSTIC_TEXT','DIAGNOSTIC_BINARY','SECONDARY_SENSORS','ACQUISITION_BUTTONS','RAW_FIELDS','LIMIT_KEYS','DISCOVERY_SENSORS','TFLOW_SENSORS','TFLOW_FLAGS','TFLOW_COUNTERS'):
             ns[targets[0].id]=eval(compile(ast.Expression(node.value),'schema inventory','eval'), {'dict':dict,'enumerate':enumerate}, ns)
 entities={field[0] for field in ns['RAW_FIELDS']}
 for registry in ('DIAGNOSTIC_SENSORS','DIAGNOSTIC_TEXT','DIAGNOSTIC_BINARY'):

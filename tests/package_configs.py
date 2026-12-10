@@ -91,7 +91,7 @@ if __name__ == '__main__':
                 assert a['developer_mode'] == developer
                 check_heating_setback(a)
                 raw = {k: v for k, v in a.items() if k.startswith(('unknown_20_', 'unknown_21_', 'unknown_22_', 'unknown_24_'))}
-                assert len(raw) == ((38 if model == 'aldes-tone-air' else 36) if developer else 0)
+                assert len(raw) == ((37 if model == 'aldes-tone-air' else 35) if developer else 0)
                 for key, entity in raw.items():
                     assert entity['entity_category'] == 'diagnostic' and not entity['disabled_by_default']
                     assert entity['accuracy_decimals'] == 0
@@ -103,6 +103,18 @@ if __name__ == '__main__':
                     assert 'unknown_24_75_76' in raw
                     assert not {'unknown_24_41_42','unknown_24_43_44','unknown_24_51_52','unknown_24_53_54','unknown_24_59_60','unknown_24_67_68'} & raw.keys()
                     secondary=a['secondary']
+                    assert 'unknown_22_39_40' not in a
+                    for key in ('nominal_outlet_air_speed','high_outlet_air_speed'):
+                        assert secondary[key]['unit_of_measurement']=='m/s' and secondary[key]['accuracy_decimals']==1
+                    for stem in ('outlet_open_area','outlet_closed_area','outlet_size'):
+                        for slot in range(1,11):
+                            entity=secondary[f'{stem}_{slot}']
+                            assert entity['accuracy_decimals']==0 and entity['entity_category']=='diagnostic'
+                            assert not entity['disabled_by_default']
+                            assert not any(entity.get(k) for k in ('unit_of_measurement','device_class','state_class'))
+                    assert secondary['intermediate_airflow']['unit_of_measurement']=='m³/h'
+                    assert secondary['intermediate_static_pressure']['unit_of_measurement']=='Pa'
+                    assert secondary['configured_outlet_count']['accuracy_decimals']==0
                     assert {'air_coil_th5_temperature','air_coil_th6_temperature','gas_line_th3_temperature','outdoor_exchanger_thor1_temperature'} <= secondary.keys()
                     assert not {'gas_temperature','outside_exchanger_temperature','compressor_outlet_temperature'} & secondary.keys()
                     if model == 'aldes-tone-aquaair':
