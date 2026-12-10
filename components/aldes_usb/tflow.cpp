@@ -37,7 +37,7 @@ void TFlowUSB::setup() {
   health_ = usb::stats();
   if (!usb::start()) { mark_failed(); stopped_ = true; return; }
   generation_ = usb::generation();
-  ESP_LOGI(TAG, "T.Flow experimental: application TX prohibited; hardware compatibility unqualified");
+  ESP_LOGI(TAG, "T.Flow experimental: application TX prohibited; limited community hardware feedback; compatibility not universal");
   publish_diagnostics_();
 }
 void TFlowUSB::decoded_(void *context, const tflow::Report &report, uint32_t at) {
@@ -149,7 +149,7 @@ void TFlowUSB::publish_diagnostics_() {
     capture_status_->publish_state(capture);
 }
 void TFlowUSB::dump_config() {
-  ESP_LOGCONFIG(TAG, "Aldes T.Flow experimental: strict passive 77-byte reader; no hardware qualification");
+  ESP_LOGCONFIG(TAG, "Aldes T.Flow experimental: strict passive 77-byte reader; limited community hardware feedback; integrated patch not hardware-validated");
   ESP_LOGCONFIG(TAG, "  Application TX prohibited; freshness 60s; raw USB capture enabled");
 }
 void TFlowUSB::on_shutdown() {

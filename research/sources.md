@@ -135,7 +135,9 @@ The T.Flow sources remain pinned to YannDoublet
 `6205012a3b093ccdb9417776ef3fbc7bea4e4a3e`, under Yann Doublet's MIT license.
 The [T.Flow topic](topics/tflow/README.md) retains exact ELF identity, static
 inspection limits and fixture provenance. No STM32 executable is included or
-linked, and no ESP32-S3 T.Flow hardware trial is claimed.
+linked. The first ESP32-S3 T.Flow community hardware feedback, by
+**benjaminsavoie33** with a local CDC fix, is recorded with its limits in the
+[T.Flow hardware evidence](topics/tflow/README.md#first-community-hardware-feedback--10-december-2026).
 
 ### Additional technical and historical references
 

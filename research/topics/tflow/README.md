@@ -1,8 +1,9 @@
 # T.Flow passive telemetry
 
 Evidence for the experimental `TFLOW` profile. Current installation and behavior
-are documented in [docs/tflow.md](../../../docs/tflow.md). No T.Flow hardware
-trial with this ESP32-S3 gateway has been performed.
+are documented in [docs/tflow.md](../../../docs/tflow.md). The first positive
+community hardware feedback with a local CDC fix is recorded below; compatibility
+remains experimental and limited to the reported installation.
 
 ## Sources and pinned revisions
 
@@ -82,7 +83,8 @@ No autonomous application initialization was identified in these paths. Indirect
 calls, interrupts and the entire binary have not been exhaustively audited.
 This supports a passive trial with the current personality; it does not prove
 ESP32-S3 compatibility. Descriptors, CDC control behavior and IRQ/no-DMA operation
-were not changed. No STM32 executable is included or linked.
+were not changed by that static investigation. The T.Flow-only CDC adjustment
+is described below. No STM32 executable is included or linked.
 
 ## Format and fixtures
 
@@ -154,6 +156,50 @@ remain uninterpreted. The filter progression estimate is not an Aldes maintenanc
 interval. Counter resets/rollovers remain unqualified; no `total_increasing`
 class or persistent correction is synthesized. The decoder has no command encoder.
 
+## First community hardware feedback — 10 December 2026
+
+Source: [benjaminsavoie33, discussion comment](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/2#discussioncomment-20299712).
+The following is supplied community evidence, not an independent hardware test.
+No raw capture was provided; the reported diagnostics and comparisons cannot be
+replayed or checked at byte level.
+
+- **Installation:** individual B200-FAN T.Flow Hygro+ 200 L, display SOFT 0020;
+  ESP32-S3-DevKitC-1 N16R8, v0.4.2 with ESPHome 2026.11.2.
+- **Before the local fix:** USB mounted, RX=0, valid reports=0, `rx_loss`,
+  repeated `SET_LINE_CODING` / `GET_LINE_CODING` exchanges.
+- **After the local fix and OTA:** `receiving`, `data_available=true`,
+  `usb_errors=0`, approximately one valid report every 10 seconds.
+- **Heater configuration:** CONFIG remained on USB. PC and USB had both been
+  tried without resolving the initial problem.
+- **Power and cable:** separate supply through COM; OTG cable VBUS disconnected,
+  ground and data retained. Power from the heater alone was unsuccessful on this
+  installation. This is a reported arrangement, not a universal wiring procedure.
+
+Reported gateway/display comparisons, with the compressor stopped:
+
+| Reading | Gateway | Heater display |
+|---|---:|---:|
+| Tank top | 51.5 °C | 51.5 °C |
+| Tank bottom | 49.0 °C | 49.3 °C |
+| Heat pump (PAC) | 21.5 °C | 21.5 °C |
+| Evaporator | 20 °C | 20 °C |
+| Total energy | 43.504 kWh | 43 kWh |
+
+This is the first positive community hardware result for this gateway's passive
+T.Flow reader **with a local fix**. It is neither universal validation nor
+hardware validation of the integrated patch. The bottom-tank difference and
+energy display precision are retained without assuming a cause. Compressor-on
+behavior, other operating states, optional fields and counter reset semantics
+are not established. Only passive reading was reported; no application TX was
+validated or enabled.
+
+The integrated fix copies the seven received CDC line-coding bytes at
+`CONTROL_STAGE_ACK` for `SET_LINE_CODING` with `wLength == 7`, only under
+`USE_ALDES_USB_TFLOW`. Later GET requests return those bytes, including after a
+new SET. Initial GET remains zero; T.One and Discovery retain their zero reply.
+USB control responses do not relax the absolute prohibition on T.Flow
+application TX, and require no new YAML option.
+
 ## Validation boundaries
 
 Native tests cover both fixtures, structural corruption with repaired checksums,
@@ -168,8 +214,9 @@ cover minimal/all-entity T.Flow and existing T.One/Discovery configurations.
 Use [development checks](../../../docs/development.md#checks-without-device-access)
 and report results for the actual reviewed checkout.
 
-Hardware trial outstanding: model/variant/software identification, enumeration
-and spontaneous first reports at cold startup, cadence/losses, comparison against
-heater displays, optional VMC fields, sentinel codes and counter resets. No other
-variant is declared compatible without evidence. If silent, investigate USB/CDC
-passively; do not improvise application commands.
+Hardware work remaining: validate the integrated patch on hardware, cold-start
+enumeration and spontaneous first reports, longer-term cadence/losses, active
+compressor readings, optional VMC fields, sentinel codes and counter resets.
+Extend model/firmware and independent display comparisons beyond the one
+installation below. No other variant is declared compatible without evidence.
+If silent, investigate USB/CDC passively; do not improvise application commands.

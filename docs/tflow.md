@@ -4,15 +4,18 @@ Share trial results in the [T.Flow discussion](https://github.com/guix77/esphome
 
 `profile: TFLOW` receives the known 77-byte Aldes T.Flow report, logs raw USB
 events and exposes community-decoded values through ESPHome's native Home
-Assistant API. **This gateway has not been validated on T.Flow hardware.**
-Community evidence supports a passive trial; it does not establish compatibility
-with every model or firmware. See the [research record](../research/topics/tflow/README.md).
+Assistant API. A first positive community hardware report covers one B200-FAN
+T.Flow Hygro+ 200 L with a local CDC fix. It does not establish universal model
+or firmware compatibility or hardware validation of the integrated patch. See
+the [hardware evidence and limits](../research/topics/tflow/README.md#first-community-hardware-feedback--10-december-2026).
 
 Application transmission is prohibited in both transport submission paths,
 including with an accidentally conflicting T.One TX define. There are no report
 requests, ACKs, Pong, settings, active diagnostics, recovery or restoration.
 Standard USB enumeration and CDC responses remain enabled: the gateway emulates
-a USB device and the heater is the host. This is not an electrical tap.
+a USB device and the heater is the host. T.Flow retains the seven bytes of
+`SET_LINE_CODING` at the ACK stage and returns them in `GET_LINE_CODING`; T.One
+and Discovery keep returning seven zeros. This is not an electrical tap.
 
 ## Install from an experimental checkout
 
@@ -140,7 +143,7 @@ last accepted report even after invalidation and starts unknown. `valid_frames`
 counts reconstructed valid frames, including a staged frame withheld after a
 later transport fault. Rejected candidates and abandoned fragments are separate.
 
-## First hardware trial
+## Further hardware trials
 
 Record exact model, integrated-VMC variant, software version, cable and power
 arrangement. Collect logs from connection/startup where possible; observe

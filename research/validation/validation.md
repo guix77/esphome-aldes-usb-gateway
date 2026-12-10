@@ -7,6 +7,10 @@ Old counts, artifact paths and procedures are historical, **not** final-release
 evidence. Current reproducible commands are in [development](../../docs/development.md),
 and the current support statement is [compatibility](../../README.md#hardware-and-compatibility).
 
+The first positive community T.Flow hardware feedback (10 December 2026, local
+CDC fix) and its limits are retained in the
+[T.Flow evidence record](../topics/tflow/README.md#first-community-hardware-feedback--10-december-2026).
+
 ## Standalone tests
 
 `./scripts/test.sh` passed with Apple Clang 17, C++17, `-Wall -Wextra -Werror`,

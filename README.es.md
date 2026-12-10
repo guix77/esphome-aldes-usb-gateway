@@ -12,7 +12,7 @@ Necesita una **[ESP32-S3 DevKitC-1 con módulo WROOM-1 N16R8](https://www.amazon
 
 - **T.One AIR:** validado en instalaciones con tres y seis termostatos, hasta K6. Consulte el [registro de validación física](research/validation/validation.md#first-community-hardware-validation-hugz-six-zone-reading--4-december-2026).
 - **T.One AquaAIR:** compatibilidad estándar; [validación parcial en una instalación de cinco zonas](research/validation/validation.md#aquaair-field-feedback--6-december-2026).
-- **T.Flow:** hay un perfil experimental de solo lectura disponible desde una copia del repositorio. Expone temperaturas, potencia, indicadores de funcionamiento y contadores de energía decodificados por la comunidad. No se ha probado en hardware: la compatibilidad con cada modelo o firmware T.Flow, incluido Nano, no está establecida. El instalador Web no ofrece este perfil. Consulte la [guía de T.Flow](docs/tflow.md) para la instalación y las limitaciones.
+- **T.Flow:** hay un perfil experimental de solo lectura disponible desde una copia del repositorio. Expone temperaturas, potencia, indicadores de funcionamiento y contadores de energía decodificados por la comunidad. Un [primer resultado positivo de hardware de la comunidad](research/topics/tflow/README.md#first-community-hardware-feedback--10-december-2026) cubre una instalación Hygro+ con una corrección CDC local. La compatibilidad universal, incluido Nano, y la validación física del parche integrado siguen pendientes. El instalador Web no ofrece este perfil. Consulte la [guía de T.Flow](docs/tflow.md) para la instalación y las limitaciones.
 - **Otros equipos Aldes:** Discovery permite una exploración pasiva genérica, pero no establece la compatibilidad de ningún modelo.
 
 Discovery ha recibido tramas y mostrado diagnósticos en la instalación AIR de referencia; los demás modelos siguen pendientes de exploración.
@@ -64,6 +64,7 @@ Estas contribuciones anteriores ayudaron a hacer posible esta implementación ES
 - **[RD13](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/619)**, por sus investigaciones sobre los informes de programación, las medidas técnicas y los consumos energéticos.
 - **[Yann Doublet](https://github.com/YannDoublet/Open-connect-box)**, por sus trabajos pioneros sobre la comunicación USB y la decodificación del T.Flow.
 - **[Neuvidor](https://github.com/Neuvidor/Open-connect-box)**, impulsor de las investigaciones comunitarias sobre el T.Flow, por sus numerosos descubrimientos adicionales sobre su protocolo.
+- **[benjaminsavoie33](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/2#discussioncomment-20299712)**, por el primer resultado positivo de hardware T.Flow de la comunidad con una corrección CDC local.
 - **[saniho](https://github.com/saniho/aldes-bridge)**, por sus trabajos sobre los intercambios con la infraestructura Aldes y las correspondencias entre modos de funcionamiento.
 - **[Yanis (arreus)](https://github.com/kikisarem/aldes-pilot-community/pull/2)**, por ampliar el soporte a las zonas K5 y K6.
 

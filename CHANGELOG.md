@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Retain CDC line coding after SET ACK only for experimental T.Flow, following the first positive community hardware feedback with a local fix; keep application TX prohibited and T.One/Discovery CDC behavior unchanged.
 - Rename the four AquaAIR developer P24 Unknowns at bytes 29–36 to refrigeration three-way valve 1/2 and 1/4 target/actual angles; preserve the AIR raw views.
 - Decode AquaAIR DHW exchanger pressure as signed S16LE /100 bar, preserving negative values.
 

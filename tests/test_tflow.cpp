@@ -108,7 +108,26 @@ int main() {
   fake_time=int64_t(UINT32_MAX-500)*1000;report(t);fake_time=1000000;t.loop();assert(top.has_state());
   tusb_control_request_t request{};request.bmRequestType=0x21;request.bRequest=CDC_REQUEST_SET_CONTROL_LINE_STATE;
   assert(driver->control_xfer_cb(0,CONTROL_STAGE_SETUP,&request));
-  request.bRequest=CDC_REQUEST_GET_LINE_CODING;assert(driver->control_xfer_cb(0,CONTROL_STAGE_SETUP,&request));
+  request.bmRequestType=0xA1;request.bRequest=CDC_REQUEST_GET_LINE_CODING;request.wLength=7;
+  assert(driver->control_xfer_cb(0,CONTROL_STAGE_SETUP,&request));assert(fake_control_size==7);
+  const uint8_t zeros[7]{};
+  assert(std::memcmp(fake_control_buffer,zeros,7)==0);
+  const uint8_t codings[][7]={{1,2,3,4,5,6,7},{8,9,10,11,12,13,14}};
+  const uint8_t *previous=zeros;
+  for(const auto &coding:codings) {
+    request.bmRequestType=0x21;request.bRequest=CDC_REQUEST_SET_LINE_CODING;
+    assert(driver->control_xfer_cb(0,CONTROL_STAGE_SETUP,&request));assert(fake_control_size==7);
+    std::memcpy(fake_control_buffer,coding,7);
+    assert(driver->control_xfer_cb(0,CONTROL_STAGE_DATA,&request));
+    // DATA must not publish the pending coding before ACK.
+    auto get=request;get.bmRequestType=0xA1;get.bRequest=CDC_REQUEST_GET_LINE_CODING;
+    assert(driver->control_xfer_cb(0,CONTROL_STAGE_SETUP,&get));
+    assert(std::memcmp(fake_control_buffer,previous,7)==0);
+    assert(driver->control_xfer_cb(0,CONTROL_STAGE_ACK,&request));
+    assert(driver->control_xfer_cb(0,CONTROL_STAGE_SETUP,&get));assert(fake_control_size==7);
+    assert(std::memcmp(fake_control_buffer,coding,7)==0);previous=coding;
+    no_tx();
+  }
   no_tx();assert(fake_nvs_durable==nvs_before);t.on_shutdown();assert(!top.has_state());no_tx();
   assert(usb::start());open_interfaces();no_tx();assert(usb::stop());
   // Receive callbacks can run before driver installation returns. Do not absorb

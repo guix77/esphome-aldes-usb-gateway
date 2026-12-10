@@ -211,9 +211,10 @@ sequences actually received. Fundamental work on neutral navigation belongs in
 
 Share gateway trial results in the [T.Flow discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/2).
 
-The **first hardware validation of this ESP32-S3 T.Flow profile is still
-outstanding**. It is experimental, read-only and available from a repository
-checkout, **not the Web installer**. Follow the [T.Flow guide](../../docs/tflow.md)
+The [first positive community hardware feedback](../topics/tflow/README.md#first-community-hardware-feedback--10-december-2026)
+covers one Hygro+ installation with a local CDC fix; the integrated patch still
+needs hardware validation. The profile remains experimental, read-only and
+available from a repository checkout, **not the Web installer**. Follow the [T.Flow guide](../../docs/tflow.md)
 and consult the [pinned sources and mappings](../topics/tflow/README.md).
 
 - **Hygro+ and variants with or without integrated VMC:** where the documented

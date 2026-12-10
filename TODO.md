@@ -95,8 +95,10 @@ for equipment-specific procedures and reporting.
   `aldes-tflow-vmc-developer`, sharing packages using the same structure as T.One.
   Eventually provide two Web installer variants, with and without integrated VMC,
   both without developer entities.
-- Obtain the first passive ESP32-S3 hardware results for the experimental T.Flow
-  profile, distinguishing VMC variants. Explore Nano and other unknown formats
+- Validate the integrated T.Flow CDC fix on hardware and extend passive results
+  to other installations and VMC variants; see the
+  [first community feedback](research/topics/tflow/README.md#first-community-hardware-feedback--10-december-2026).
+  Explore Nano and other unknown formats
   with Discovery first; no model compatibility is presumed. See
   [T.Flow observations](research/validation/community-validation.md#tflow-hygro-and-nano).
 

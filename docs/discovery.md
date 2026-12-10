@@ -7,8 +7,9 @@ the project has no qualified T.One mapping or dedicated reader. It emulates the
 existing Connect Box USB device personality and records what the equipment sends.
 It does not provide equipment controls, identify the model automatically or
 establish compatibility with InspirAIR or another Aldes family. T.Flow has a
-separate experimental [read-only profile](tflow.md); its hardware compatibility
-is unestablished.
+separate experimental [read-only profile](tflow.md), with limited positive
+community hardware feedback using a local CDC fix. Universal compatibility and
+hardware validation of the integrated patch remain unestablished.
 
 On the reference T.One AIR installation, the owner reports that Discovery was
 tested on hardware: frames were received regularly and the diagnostics worked.

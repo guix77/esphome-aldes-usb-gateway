@@ -43,7 +43,7 @@ std::atomic<uint8_t> attached_since_start{0};
 uint8_t ep_out{0}, ep_in{0};  // USB task only
 alignas(4) uint8_t out_buf[64]{};
 alignas(4) uint8_t tx_buf[256]{};
-alignas(4) uint8_t line_coding[7]{};  // Always zeros, including after SET_LINE_CODING.
+alignas(4) uint8_t line_coding[7]{};  // Initially zero; only T.Flow retains SET_LINE_CODING at ACK.
 alignas(4) uint8_t set_lc_buf[8]{};
 uint16_t tx_size{0};
 uint32_t tx_generation{0};
@@ -193,6 +193,14 @@ uint16_t open(uint8_t rhport, const tusb_desc_interface_t *itf, uint16_t max_len
 }
 bool control(uint8_t rhport, uint8_t stage, const tusb_control_request_t *r) {
   if (r->bmRequestType_bit.type != TUSB_REQ_TYPE_CLASS) return false;
+#if defined(USE_ALDES_USB_TFLOW)
+  if (stage == CONTROL_STAGE_ACK &&
+      r->bRequest == CDC_REQUEST_SET_LINE_CODING &&
+      r->wLength == 7) {
+    std::memcpy(line_coding, set_lc_buf, 7);
+    return true;
+  }
+#endif
   if (stage != CONTROL_STAGE_SETUP) return true;
   switch (r->bRequest) {
     case CDC_REQUEST_GET_LINE_CODING:

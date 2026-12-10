@@ -199,6 +199,7 @@ int main(int argc, char **) {
  r.bmRequestType=0x21;r.bRequest=CDC_REQUEST_SET_LINE_CODING;r.wIndex=1;
  assert(driver->control_xfer_cb(0,0,&r));std::memset(fake_control_buffer,0xAB,7);
  assert(driver->control_xfer_cb(0,CONTROL_STAGE_DATA,&r));
+ assert(driver->control_xfer_cb(0,CONTROL_STAGE_ACK,&r));
  r.bmRequestType=0xA1;r.bRequest=CDC_REQUEST_GET_LINE_CODING;
  assert(driver->control_xfer_cb(0,0,&r));assert(std::all_of(fake_control_buffer,fake_control_buffer+7,[](uint8_t b){return b==0;}));
  for(uint8_t req:{CDC_REQUEST_SET_CONTROL_LINE_STATE,CDC_REQUEST_SEND_BREAK}){r.bRequest=req;assert(driver->control_xfer_cb(0,0,&r));assert(fake_control_size==0);}

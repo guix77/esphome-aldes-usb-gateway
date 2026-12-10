@@ -20,7 +20,7 @@ The component has three mutually exclusive build-time profiles:
 |---|---|---|
 | `TONE` | `AldesUSB` | T.One AIR/AquaAIR session, decoding, entities, commands, acquisition and bounded recovery. Model selection is explicit. |
 | `DISCOVERY` | `DiscoveryUSB` | Raw transport observation and diagnostics for exploring other equipment. It does not instantiate the T.One session or application controls. |
-| `TFLOW` | `TFlowUSB` | Experimental passive T.Flow capture/decoding and readings; no T.One session or application TX. Hardware unqualified. |
+| `TFLOW` | `TFlowUSB` | Experimental passive T.Flow capture/decoding and readings; no T.One session or application TX. Limited community hardware feedback; see [T.Flow limits](tflow.md). |
 
 All profiles share the USB transport and device descriptors. Discovery does not
 provide automatic model detection or establish compatibility with another device.

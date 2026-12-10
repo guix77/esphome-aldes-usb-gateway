@@ -1,4 +1,4 @@
-# Experimental local development configuration; T.Flow hardware unqualified.
+# Experimental local development configuration; limited community T.Flow hardware feedback; see docs/tflow.md.
 substitutions:
   component_source:
     type: local
