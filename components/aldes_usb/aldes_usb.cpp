@@ -38,7 +38,7 @@ void AldesUSB::command_message_(const Command &command, const char *message) {
   else if (command.kind == CommandKind::ECS) std::snprintf(label,sizeof(label),"Hot water mode");
   else if (command.kind == CommandKind::VACATION_CLEAR || command.kind == CommandKind::VACATION_SET) std::snprintf(label,sizeof(label),"Vacation");
   else std::snprintf(label,sizeof(label),"Request");
-  recovering_message_ = false;
+  recovering_message_ = false; recovery_paused_message_ = false;
   user_message(std::string(label) + ": " + message);
 }
 void AldesUSB::unavailable_message_(const Command &command) {
@@ -49,7 +49,7 @@ void AldesUSB::unavailable_message_(const Command &command) {
   else command_message_(command, "Not sent. Waiting for current system data; try again.");
 }
 void AldesUSB::update_transaction_message_(CommandStatus previous) {
-  if (session_.status == previous) return;
+  if (session_.status == previous || session_.command().kind == CommandKind::RECOVERY) return;
   if (session_.status == CommandStatus::UNCONFIRMED || session_.status == CommandStatus::DELIVERY_UNKNOWN)
     cancel_pending_settings_("Cancelled. Previous delivery or application is uncertain; check settings.");
   if(!session_.pending() && (session_.command().kind==CommandKind::VACATION_SET || session_.command().kind==CommandKind::VACATION_CLEAR)) {
@@ -205,39 +205,6 @@ void VacationProgramButton::press_action() { parent_->request_vacation_program()
 void VacationClearButton::press_action() { parent_->request_vacation_clear(); }
 void PongButton::press_action() { parent_->user_message(parent_->request_ack(0x4A) ? "Connection check requested." : "Connection check: Not sent. Wait and try again."); }
 void AckButton::press_action() { parent_->user_message(parent_->request_ack(page_) ? "Diagnostic request accepted." : "Diagnostic request: Not sent. Wait and try again."); }
-// NVS atomically commits the reservation before any recovery or USB restart.
-// Counters survive reboot; with no trusted wall clock, a restored hourly
-// budget is kept for a full hour of new uptime (conservative, never shortened).
-struct Budget {
-  uint32_t version{1};
-  uint16_t used{0};
-  uint8_t attempts{0}, restarts{0};
-};
-bool AldesUSB::load_budget_() {
-  nvs_handle_t handle;
-  if (nvs_open("aldes_usb", NVS_READWRITE, &handle) != ESP_OK) return false;
-  Budget budget{}; size_t size = sizeof(budget);
-  const esp_err_t result = nvs_get_blob(handle, "budget", &budget, &size);
-  nvs_close(handle);
-  if (result == ESP_ERR_NVS_NOT_FOUND) return true;
-  constexpr uint16_t allowed = (1U << 0) | (1U << 5) | (1U << 6) | (1U << 7) | (1U << 8);
-  if (result != ESP_OK || size != sizeof(budget) || budget.version != 1 || (budget.used & ~allowed) ||
-      budget.attempts > 10 || budget.restarts > 3) return false;
-  session_.restore_recovery(budget.used, budget.attempts);
-  saved_used_ = budget.used; saved_attempts_ = budget.attempts; usb_restarts_ = budget.restarts;
-  return true;
-}
-bool AldesUSB::save_budget_() {
-  if (!persistence_ok_) return false;
-  nvs_handle_t handle;
-  if (nvs_open("aldes_usb", NVS_READWRITE, &handle) != ESP_OK) { persistence_ok_ = false; user_message("Storage error. Writes are disabled; check the gateway."); return false; }
-  Budget budget{}; budget.used = session_.used_pages; budget.attempts = session_.recovery_attempts; budget.restarts = usb_restarts_;
-  esp_err_t result = nvs_set_blob(handle, "budget", &budget, sizeof(budget));
-  if (result == ESP_OK) result = nvs_commit(handle);
-  nvs_close(handle);
-  if (result != ESP_OK) { persistence_ok_ = false; session_.block_recovery(); user_message("Storage error. Writes are disabled; check the gateway."); return false; }
-  saved_used_ = budget.used; saved_attempts_ = budget.attempts; return true;
-}
 // Application polling runs only after the loop has drained USB events.
 bool AldesUSB::load_return_() {
   nvs_handle_t handle;
@@ -344,7 +311,6 @@ bool AldesUSB::request_acquisition(uint8_t page) {
   if(!resuming && !request_ack(0x21,AckOrigin::CONTROLLER)) {requested_page_=0;return refused("control request could not be submitted; check USB and retry");}
   acquisition_phase_=TECHNICAL;acquisition_started_=now;acquisition_controls_=resuming?0:1;
   technical24_seen_=resuming;technical24_at_=resuming?now-20000:now;
-  manual_hold_=true;
   user_message(resuming?"Returning to normal operation.":"Acquisition started. User commands temporarily unavailable.");
   return true;
 }
@@ -370,7 +336,7 @@ void AldesUSB::finish_acquisition_(uint32_t now,bool suspended) {
   return_stable_valid_=false;
   acquisition_phase_=ACQ_IDLE; acquisition_finished_=now;acquisition_finished_valid_=true;
   acquisition_suspended_=suspended; technical24_seen_=false;
-  // Recovery/manual hold is released by the ordinary fresh-21 stabilization path.
+  // Acquisition ownership ends here; a deliberate developer hold is independent.
   if(suspended) {suspension_message_=true;user_message(std::string("Acquisition suspended: ")+return_failure_+". Check active report and K1.");}
   else if(requested_page_) user_message(requested_seen_ ? "Acquisition complete. Normal operation restored." : "Partial acquisition. Normal operation restored; requested report not received.");
   else if(suspension_message_) user_message("Normal operation restored. Acquisition stopped.");
@@ -488,7 +454,7 @@ void AldesUSB::service_acquisition_(uint32_t now) {
       if(!return_target_(session_.report.setpoints[0],target)) {finish_acquisition_(now);return;}
       if(!idle || !session_.ready(now) || (ack_used_ && now-ack_last_<5000)) return;
       if(request_ack(0x21,AckOrigin::CONTROLLER)) {
-        acquisition_phase_=TECHNICAL;acquisition_controls_=1;manual_hold_=true;
+        acquisition_phase_=TECHNICAL;acquisition_controls_=1;
         user_message("Acquisition started. User commands temporarily unavailable.");
       } else {finish_acquisition_(now,true);}
       return;
@@ -541,7 +507,7 @@ void AldesUSB::service_acquisition_(uint32_t now) {
     } else finish_acquisition_(now,true);
     return;
   }
-  if(!idle || has_pending_settings_() || manual_hold_ || !session_.ready(now) ||
+  if(!idle || acquisition_suspended_ || has_pending_settings_() || manual_hold_ || !session_.ready(now) ||
      (acquisition_finished_valid_ && now-acquisition_finished_<60000)) return;
   // Energy is the only periodic acquisition; first request follows stabilization.
   if(energy_interval_ && ((!report_seen_[4] && !energy_attempted_) || now-energy_last_>=energy_interval_) &&
@@ -557,10 +523,10 @@ void AldesUSB::setup() {
   session_.set_options(true, automatic_recovery_);
   if (recovery_switch_) recovery_switch_->publish_state(automatic_recovery_);
   for (auto &zone : zones_) if (zone.enabled && zone.climate) zone.climate->init_memory();
-  persistence_ok_ = load_budget_() && load_return_();
+  persistence_ok_ = load_return_();
   if(!load_limits_()) ESP_LOGW(TAG,"Limits cache unavailable; fallback limits used");
   if (return_journal_.phase) acquisition_phase_=RECONCILE;
-  if (!persistence_ok_) { session_.set_options(false, false); user_message("Storage error. Writes are disabled; check the gateway."); ESP_LOGE(TAG, "Recovery budget unavailable; all transmissions disabled"); }
+  if (!persistence_ok_) { session_.set_options(false, false); user_message("Storage error. Writes are disabled; check the gateway."); ESP_LOGE(TAG, "Return journal unavailable; all transmissions disabled"); }
   usb::set_detailed_tracing(detailed_logging_());
   framer_.set_callback(frame_callback_, this);
   framer_.set_rejected_callback(rejected_callback_);
@@ -610,7 +576,8 @@ bool AldesUSB::request_ack(uint8_t page, AckOrigin origin) {
   } else protocol::seal(command,8);
   ack_active_=true; ack_delivered_=false; ack_page_=page; ack_at_=now; ack_last_=now; ack_used_=true;
   if(controlled && acquisition_phase_==TECHNICAL && requested_page_) acquisition_response_seen_=false;
-  manual_hold_=true; manual_tx_pending_=true; manual_tx_at_=now; session_.block_recovery();
+  if (!controlled) manual_hold_=true;
+  manual_tx_pending_=true; manual_tx_at_=now;
   if (developer_mode_) {
     ESP_LOGD(TAG,"%s 0x%02X submitted from report 0x%02X",
              page==0x4A?"Pong":"ACK",page==0x4A?0x13:page,session_.active_page);
@@ -697,6 +664,12 @@ void AldesUSB::on_frame_(const Frame &frame) {
     ack_rx_page_=frame.opcode(); ack_active_=false;
     ESP_LOGD(TAG,"ACK 0x%02X observed report 0x%02X after %lu ms",ack_page_,ack_rx_page_,(unsigned long)(frame_at_-ack_at_));
   }
+  if (recovery_observation_pending_ && last_valid_) {
+    ESP_LOGI(TAG, "Recovery ACK 0x%02X: observed report 0x%02X after USB delivery", recovery_observed_page_, frame.opcode());
+    recovery_next_report_=frame.opcode();
+    recovery_observation_pending_=false;
+    publish_recovery_diagnostic_("report observed");
+  }
   const auto before_status=session_.status;
   const auto before_sequence = session_.report_sequence;
   if(return_stable_valid_ && (!session_.available(frame_at_) || frame.opcode()!=0x21 || !last_valid_ ||
@@ -709,6 +682,7 @@ void AldesUSB::on_frame_(const Frame &frame) {
     recovering_message_ = true; user_message("Connection problem. Waiting for recovery checks.");
   }
   if (session_.report_sequence != before_sequence) {
+    if (session_.ready(frame_at_)) recovery_announced_ = false;
     if (recovering_message_) recovery_message_();
     else if (startup_message_ && session_.write_ready(frame_at_)) user_message("Connected. Ready.");
   }
@@ -756,9 +730,14 @@ void AldesUSB::cancel_transport_(uint32_t now) {
   invalidate_technical_();
   acquisition_response_seen_=false;
   const auto before = session_.status;
+  if (session_.command().kind == CommandKind::RECOVERY &&
+      (before == CommandStatus::USB_PENDING || before == CommandStatus::DELIVERY_UNKNOWN))
+    ESP_LOGW(TAG, "Recovery ACK 0x%02X USB delivery uncertain; no replay", unsigned(session_.command().value));
+  interrupt_recovery_diagnostic_();
   return_stable_valid_=false; session_.transport_fault(); session_.set_mounted(false); last_valid_=false; framer_.reset();
   recovering_message_ = true;
-  if (before == CommandStatus::USB_PENDING || before == CommandStatus::AWAITING_READBACK) update_transaction_message_(before);
+  if ((before == CommandStatus::USB_PENDING || before == CommandStatus::AWAITING_READBACK) &&
+      session_.command().kind != CommandKind::RECOVERY) update_transaction_message_(before);
   else user_message("Connection interrupted. Check the gateway and cable.");
   if (!usb::stop()) {
     ESP_LOGE(TAG, "USB controller shutdown failed; restart disabled"); mark_failed(); return;
@@ -771,9 +750,12 @@ void AldesUSB::loop() {
   uint32_t now = now_ms();
   usb::service_diagnostics();
   log_usb_traces_();
+  if (now - budget_window_ >= 3600000) {
+    budget_window_ = now; usb_restarts_ = 0;
+    ESP_LOGI(TAG, "USB restart allowance renewed");
+  }
   if (restart_waiting_ && now - stopped_at_ >= 30000 && persistence_ok_ && usb_restarts_ < 3) {
     usb_restarts_++;
-    if (!save_budget_()) return;
     restart_waiting_ = false;
     if (!usb::start()) { user_message("Connection failed. Check the gateway and cable."); ESP_LOGE(TAG, "USB restart failed"); mark_failed(); return; }
     ESP_LOGI(TAG, "USB restarted without replaying a command");
@@ -784,6 +766,7 @@ void AldesUSB::loop() {
   if (transport_generation_ != generation) {
     cancel_pending_settings_("Cancelled. USB connection changed.");
     transport_generation_ = generation;
+    interrupt_recovery_diagnostic_();
     acquisition_response_seen_=false;
     session_.set_mounted(false); last_valid_=false; framer_.reset();
   }
@@ -810,6 +793,7 @@ void AldesUSB::loop() {
     cancel_pending_settings_("Cancelled. USB receive continuity lost.");
     acquisition_response_seen_=false;
     recovering_message_ = true; if (!session_.pending()) user_message("Connection problem. Waiting for recovery checks.");
+    interrupt_recovery_diagnostic_();
     seen_overflows_ = stats.overflows; seen_errors_ = errors;
     if (manual_tx_pending_) { manual_tx_pending_ = false; ESP_LOGE(TAG, "Manual page-control receive gap; delivery unknown, no retry"); cancel_transport_(now); }
     return_stable_valid_=false; session_.transport_fault(); last_valid_=false; framer_.reset();
@@ -828,6 +812,7 @@ void AldesUSB::loop() {
       const auto old_checksums = framer_.checksum_errors;
       framer_.feed_packet(event.data, event.size, event.at);
       if (framer_.invalid + framer_.truncated - failures != framer_.resynchronized_frames - expected_interruptions) {
+        interrupt_recovery_diagnostic_();
         acquisition_response_seen_=false;
         recovering_message_ = true; if (!session_.pending()) user_message("Connection problem. Waiting for recovery checks.");
         if (manual_tx_pending_) { manual_tx_pending_ = false; ESP_LOGE(TAG, "Manual page-control invalid frame; delivery unknown, no retry"); cancel_transport_(now); }
@@ -843,6 +828,7 @@ void AldesUSB::loop() {
         if (session_.status == CommandStatus::DELIVERY_UNKNOWN) { ESP_LOGW(TAG,"USB stop reason: framing before delivery confirmation"); cancel_transport_(now); break; }
       }
     } else if (event.kind == usb::EventKind::RESET) {
+      interrupt_recovery_diagnostic_();
       cancel_pending_settings_("Cancelled. USB connection reset.");
       acquisition_response_seen_=false;
       if (manual_tx_pending_) { manual_tx_pending_ = false; ack_active_=false; ESP_LOGE(TAG, "Manual page-control USB reset; delivery unknown, no retry"); }
@@ -868,6 +854,12 @@ void AldesUSB::loop() {
       }
       else {
         const auto previous = session_.status;
+        if (previous == CommandStatus::USB_PENDING && session_.command().kind == CommandKind::RECOVERY) {
+          recovery_observed_page_=uint8_t(session_.command().value); recovery_observation_pending_=true;
+          recovery_delivery_="USB confirmed";
+          publish_recovery_diagnostic_("awaiting report");
+          ESP_LOGI(TAG, "Recovery ACK 0x%02X USB delivery confirmed", recovery_observed_page_);
+        }
         session_.delivered(true, event.at);
         if (previous == CommandStatus::USB_PENDING && session_.status == CommandStatus::AWAITING_READBACK)
           command_message_(session_.command(), "Sent. Waiting for confirmation.");
@@ -882,14 +874,10 @@ void AldesUSB::loop() {
   // RX callbacks can install timestamps newer than the loop-entry snapshot.
   // Never expire or age those records using a pre-drain time.
   now = now_ms();
-  if (now - budget_window_ >= 3600000) {
-    budget_window_ = now; usb_restarts_ = 0;
-    // Session::tick resets its independent recovery counter on the same window.
-    session_.tick(now); save_budget_();
-  }
   const auto before_expiry = framer_.truncated;
   framer_.expire(now);
   if (framer_.truncated != before_expiry) {
+    interrupt_recovery_diagnostic_();
     cancel_pending_settings_("Cancelled. Incomplete PAC data; recovery required.");
     recovering_message_ = true; if (!session_.pending()) user_message("Connection problem. Waiting for recovery checks.");
     return_stable_valid_=false; session_.application_rx_fault(false); last_valid_ = false;
@@ -920,24 +908,90 @@ void AldesUSB::loop() {
 
   service_pending_settings_(now_ms());
 
-  Command recovery;
-  if (!acquisition_suspended_ && !return_journal_.phase && !acquisition_phase_ && !manual_hold_ && !ack_active_ && persistence_ok_ && session_.next_recovery(recovery, now)) {
-    if (!save_budget_()) { session_.delivered(false, now); }
-    else if (!session_.recovery_evidence_current(uint8_t(recovery.value), now_ms()) || usb::pending_events() ||
-             usb::generation() != transport_generation_) {
-      // NVS may have blocked or a newer USB event may have arrived. Consume
-      // the durable reservation without sending on stale/unprocessed evidence.
-      session_.delivered(false, now_ms());
-    }
-    else if (!usb::submit(recovery.frame.bytes.data(), recovery.frame.size)) { session_.delivered(false, now); }
-    else ESP_LOGI(TAG, "Reserved recovery page 0x%02X, attempt %u/10", unsigned(recovery.value), session_.recovery_attempts);
-  }
-  if (persistence_ok_ && (saved_used_ != session_.used_pages || saved_attempts_ != session_.recovery_attempts)) save_budget_();
-  now = now_ms();  // Logging/NVS may have blocked since RX processing.
+  service_recovery_(now_ms());
+  now = now_ms();  // Logging may have blocked since RX processing.
   if (control_display_.refresh || now - last_publish_ >= 1000 || session_.available(now) != published_available_ ||
       retain_energy_controls_(now) != published_retained_controls_) { publish_(now); last_publish_ = now; }
   if (now - last_diagnostics_ >= 1000 || writes_available_(now) != published_writable_) {
     publish_diagnostics_(now); last_diagnostics_ = now;
+  }
+}
+void AldesUSB::interrupt_recovery_diagnostic_() {
+  if (std::strcmp(recovery_delivery_, "USB pending") == 0)
+    recovery_delivery_="USB delivery uncertain";
+  if (recovery_observation_pending_) recovery_observation_interrupted_=true;
+  recovery_observation_pending_=false;
+}
+void AldesUSB::publish_recovery_diagnostic_(const char *reason) {
+  if (diagnostic_text_[3] == nullptr) return;
+  if (std::strcmp(reason,"waiting_report21") == 0 && session_.available(now_ms()))
+    reason=session_.recovery_stabilizing()?"stabilizing normal operation":"normal operation";
+  char message[224];
+  if (!recovery_diagnostic_page_) {
+    std::snprintf(message,sizeof(message),"No automatic ACK; wait: %s",reason);
+  } else {
+    char next[16];
+    if (recovery_observation_interrupted_) std::snprintf(next,sizeof(next),"interrupted");
+    else if (recovery_next_report_) std::snprintf(next,sizeof(next),"0x%02X",recovery_next_report_);
+    else std::snprintf(next,sizeof(next),"none");
+    std::snprintf(message,sizeof(message),"ACK 0x%02X: %s; next report: %s; wait: %s; attempts: %u/10",
+                  recovery_diagnostic_page_,recovery_delivery_,next,reason,session_.recovery_attempts);
+  }
+  publish_changed(diagnostic_text_[3],std::string(message));
+}
+const char *AldesUSB::recovery_status_(uint32_t now) const {
+  if (!persistence_ok_) return "persistence_error_tx_disabled";
+  if (shutting_down_) return "gateway_shutting_down";
+  if (restart_waiting_) return "usb_off_restart_pending";
+  if (manual_hold_) return "manual_control";
+  if (return_journal_.phase) return "restoring_setpoint";
+  if (acquisition_phase_ || ack_active_ || manual_tx_pending_) return "protocol_transaction";
+  if (!usb::mounted()) return "usb_not_mounted";
+  if (!usb::idle()) return "recovery_transport_busy";
+  if (usb::pending_events() || usb::generation() != transport_generation_) return "recovery_usb_events_pending";
+  return session_.recovery_status(now);
+}
+void AldesUSB::service_recovery_(uint32_t now) {
+  const char *reason = recovery_status_(now);
+  if (std::strcmp(reason, recovery_wait_reason_) != 0) {
+    if (automatic_recovery_ && session_.active_page != 0x21)
+      ESP_LOGI(TAG, "Recovery: %s (report 0x%02X, submissions %u/10)", reason, session_.active_page, session_.recovery_attempts);
+    if (recovering_message_ && std::strcmp(reason, "recovery_rate_limited") == 0) {
+      recovery_paused_message_ = true;
+      user_message("Connection recovery paused. It will retry automatically later.");
+    }
+    recovery_wait_reason_ = reason;
+  }
+  publish_recovery_diagnostic_(reason);
+  if (std::strcmp(reason, "recovery_ready") != 0) return;
+  Command recovery;
+  if (!session_.next_recovery(recovery, now)) return;
+  ESP_LOGD(TAG, "Recovery ACK 0x%02X prepared", unsigned(recovery.value));
+  // Logging can block or enqueue new USB evidence. Preparation spends nothing.
+  now = now_ms();
+  if (std::strcmp(recovery_status_(now), "recovery_ready") != 0 ||
+      !session_.recovery_evidence_current(uint8_t(recovery.value), now)) {
+    recovery_diagnostic_page_=uint8_t(recovery.value); recovery_next_report_=0;
+    recovery_delivery_="cancelled before submission"; recovery_observation_interrupted_=false;
+    publish_recovery_diagnostic_(recovery_status_(now));
+    ESP_LOGI(TAG, "Recovery ACK 0x%02X cancelled before submission: %s", unsigned(recovery.value), recovery_status_(now));
+    return;
+  }
+  if (!usb::submit(recovery.frame.bytes.data(), recovery.frame.size)) {
+    recovery_diagnostic_page_=uint8_t(recovery.value); recovery_next_report_=0;
+    recovery_delivery_="not submitted"; recovery_observation_interrupted_=false;
+    publish_recovery_diagnostic_("transport refused");
+    ESP_LOGI(TAG, "Recovery ACK 0x%02X not submitted: transport refused", unsigned(recovery.value));
+    return;
+  }
+  session_.recovery_submitted(recovery, now);
+  recovery_diagnostic_page_=uint8_t(recovery.value); recovery_next_report_=0;
+  recovery_delivery_="USB pending"; recovery_observation_interrupted_=false;
+  publish_recovery_diagnostic_("awaiting USB delivery");
+  ESP_LOGI(TAG, "Recovery ACK 0x%02X accepted by USB transport, submission %u/10", unsigned(recovery.value), session_.recovery_attempts);
+  if (!recovery_announced_ || recovery_paused_message_) {
+    recovery_announced_=true; recovery_paused_message_=false; recovering_message_=true;
+    user_message("Connection recovering. Waiting for normal operation.");
   }
 }
 static bool vacation_local_time(uint32_t raw,time_t &epoch);
@@ -1358,10 +1412,12 @@ void AldesUSB::publish_diagnostics_(uint32_t now) {
   const char *status = !persistence_ok_ ? "persistence_error_tx_disabled" :
       restart_waiting_ && usb_restarts_ >= 3 ? "usb_restart_budget_exhausted" : restart_waiting_ ? "usb_off_restart_pending" :
       !usb::mounted() ? "usb_not_mounted" :
-      acquisition_suspended_ && !writable ? "acquisition_suspended" :
+      acquisition_suspended_ && !writable && session_.active_page == 0x21 ? "acquisition_suspended" :
       return_journal_.phase ? "restoring_setpoint" :
       writable ? "ready" : session_.pending() ? command_status_name(session_.status) :
-      (ack_active_ || manual_tx_pending_ || acquisition_phase_) ? "protocol_transaction" : session_.recovery_blocked ? "recovery_blocked" :
+      (ack_active_ || manual_tx_pending_ || acquisition_phase_) ? "protocol_transaction" :
+      manual_hold_ ? "manual_control" :
+      session_.active_page != 0x21 ? recovery_status_(now) :
       session_.ready(now) ? "writes_unavailable" :
       session_.available(now) ? "waiting_three_reports" : "waiting_report21";
   if (diagnostic_text_[0] != nullptr) publish_changed(diagnostic_text_[0], std::string(status));
@@ -1370,6 +1426,7 @@ void AldesUSB::publish_diagnostics_(uint32_t now) {
     publish_changed(diagnostic_text_[1], std::string(session_.active_page ? page : "none"));
   }
   if (diagnostic_text_[2] != nullptr) publish_changed(diagnostic_text_[2], std::string(command_status_name(session_.status)));
+  publish_recovery_diagnostic_(recovery_status_(now));
 }
 }  // namespace esphome::aldes_usb
 

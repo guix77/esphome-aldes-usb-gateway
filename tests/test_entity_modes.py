@@ -45,6 +45,10 @@ for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
         assert 'category:diagnostic' in entries['Active heating setback']
         assert 'Unknown 75-76' not in entries
         assert 'set_heating_setback(' in generated and 'set_unknown_75_76(' not in generated
+        registration = entries['Recovery diagnostic']
+        assert 'category:diagnostic' in registration and 'disabled_by_default' not in registration
+        recovery_id = re.search(r'App.register_text_sensor\((\w+),', registration).group(1)
+        assert f'gateway->set_diagnostic_text(3, {recovery_id});' in generated
         assert 'Device clock' in entries
         assert 'Synchronize clock' not in entries
         for name, slot in (('Compressor target frequency',27),('Compressor frequency',28)):

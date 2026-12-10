@@ -55,7 +55,7 @@ DIAGNOSTIC_SENSORS = {
     "recognized_interruptions": dict(accuracy_decimals=0),
     "frame_errors": dict(accuracy_decimals=0),
 }
-DIAGNOSTIC_TEXT = ("status", "active_page", "last_command")
+DIAGNOSTIC_TEXT = ("status", "active_page", "last_command", "recovery")
 DIAGNOSTIC_BINARY = ("usb_mounted", "data_available", "writes_available")
 
 def validate_zones(config):
@@ -103,7 +103,7 @@ SECONDARY_SENSORS = {
 }
 ENERGY_SENSORS = {f"{post}_{kind}" for post in ("dhw", "cooling", "heating", "total") for kind in ("energy", "cost")}
 USER_DIAGNOSTIC_SENSORS = set()
-USER_DIAGNOSTIC_TEXT = {"status", "active_page", "last_command"}
+USER_DIAGNOSTIC_TEXT = {"status", "active_page", "last_command", "recovery"}
 USER_DIAGNOSTIC_BINARY = {"usb_mounted", "data_available", "writes_available"}
 UNKNOWN_WORDS = ['unknown_21_25_26', 'unknown_21_27_28', 'unknown_21_29_30', 'unknown_21_31_32', 'unknown_21_65_66', 'unknown_21_67_68', 'unknown_21_69_70', 'unknown_21_71_72']
 # Neutral views of selected report bytes, not physical field declarations.

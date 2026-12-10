@@ -38,6 +38,7 @@ gateway and look at its diagnostic entities. Names can differ if customized.
 |---|---|
 | **USB mounted** | Whether the gateway currently sees its native USB connection as mounted. It does not by itself prove that PAC data is being received. |
 | **Data available** | Whether the gateway has recently received a valid report. It does not by itself mean that zone controls are ready. |
+| **Recovery diagnostic** | Automatic recovery summary, enabled by default: latest ACK attempt, USB delivery outcome, first subsequent report and current wait reason. |
 | **Last message** | The latest connection, command or acquisition message, including refusal reasons when available. It can be replaced by a later event. |
 | **Active report** | The report currently observed by the gateway; `none` means no active report. |
 | **Protocol status** | A technical indication of the current connection or operation state. |
@@ -113,9 +114,11 @@ send a command.
    power and equipment; do not repeatedly restart the PAC or send diagnostic ACKs
    in an attempt to force a report.
 
-The gateway can perform bounded automatic recovery. Recovery is not a guarantee of
-communication, and restarting the board repeatedly does not reset its safety
-limits. For a persistent problem, collect the context described below.
+The gateway can perform [bounded automatic recovery](architecture.md#recovery-and-update-boundaries).
+Temporary retry limits renew automatically; the gateway then waits for fresh PAC
+data before trying again. An old recovery budget does not require an NVS erase or
+PAC power cycle after updating the firmware. Recovery cannot resolve every USB or
+PAC fault. For a persistent problem, collect the context described below.
 
 ## A reading is missing, old or unexpected
 
@@ -169,12 +172,31 @@ an unrelated test while the operation is unresolved. The Web firmware updater do
 not check for a command or acquisition in progress; wait until operations are
 complete before starting an update.
 
+## Recovery diagnostic
+
+The standard Web firmware exposes **Recovery diagnostic** without Device Builder
+or developer mode. For example, `ACK 0x26: USB confirmed; next report: 0x26;
+wait: recovery_page_cooldown; attempts: 1/10` means USB delivery completed but the
+first valid report afterward was still `0x26`; automatic recovery is waiting before
+another attempt. USB completion alone does not establish a PAC page change.
+`USB pending` means submission was accepted but delivery is not yet confirmed;
+`USB delivery uncertain` means the outcome is unknown. `cancelled before submission`
+and `not submitted` mean that attempt was not accepted by the transport and did not
+consume the recovery allowance. `next report: none` means no post-delivery report
+has been recorded yet; `interrupted` means receive continuity was lost before one
+could be recorded. Reports arriving before USB completion are not attributed to
+that ACK. `No automatic ACK` covers startup, disabled recovery and deliberate
+manual developer control. This summary covers automatic recovery, not manual ACKs
+or acquisition controls. It changes only when its contents change, has no running
+age counter, and resets on gateway restart. It is not a persistent event log.
+**Last message** remains readable user feedback.
+
 ## Information to include when asking for help
 
 Record the PAC model, board/module, firmware version, installation method, number
 of configured thermostats, cable and power arrangement. Include the relevant
-diagnostic states, the exact **Last message**, what you expected and what the PAC
-interface or physical thermostat showed. State whether a command was sent,
+diagnostic states, **Recovery diagnostic**, the exact **Last message**, what you
+expected and what the PAC interface or physical thermostat showed. State whether a command was sent,
 confirmed or uncertain.
 
 Remove Wi-Fi credentials, API keys, network addresses, identifiers and private

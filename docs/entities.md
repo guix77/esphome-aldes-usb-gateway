@@ -244,10 +244,17 @@ transport [investigation](../research/topics/usb-enumeration/README.md) for desc
 | `diagnostics.frame_errors` <!-- entity: diagnostics.frame_errors --> | Rejected + truncated minus recognized interruptions | Developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.status` <!-- entity: diagnostics.status --> | Current protocol/controller status token | Standard + developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.active_page` <!-- entity: diagnostics.active_page --> | Last active report as 0xNN, or none | Standard + developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.recovery` <!-- entity: diagnostics.recovery --> | Latest automatic ACK outcome, first report after USB delivery and current wait reason | Standard + developer; Diagnostic; yes | Event-driven summary; RAM-only, no full history. See [troubleshooting](troubleshooting.md#recovery-diagnostic). |
 | `diagnostics.last_command` <!-- entity: diagnostics.last_command --> | Current/last session transaction status, not Last message | Standard + developer; Diagnostic; no in standard; yes in developer | Local; session state or counter. |
 | `diagnostics.usb_mounted` <!-- entity: diagnostics.usb_mounted --> | Current mounted USB bus state | Standard + developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.data_available` <!-- entity: diagnostics.data_available --> | Any current valid report; 100 s on 20, 60 s elsewhere | Standard + developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.writes_available` <!-- entity: diagnostics.writes_available --> | Current setting aptitude including limits/session/transport/persistence/serialization | Standard + developer; Diagnostic; no in standard; yes in developer | Local; session state or counter. |
+
+Protocol status can explain automatic recovery waits with `recovery_stale_report`,
+`recovery_cooldown`, `recovery_page_cooldown`, `recovery_rate_limited`,
+`recovery_waiting_report` or `recovery_unsupported_report`. `manual_control`
+identifies deliberate developer ownership. The [recovery rules](architecture.md#recovery-and-update-boundaries)
+define rearming and transaction exclusions.
 
 ## Debug commands
 
@@ -268,7 +275,9 @@ research primitives, not guaranteed navigation or automatically undone operation
 | `ack_28` <!-- entity: ack_28 --> | One 8-byte ACK control: opcode 0x48, report byte 0x28 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
 | `pong_13` <!-- entity: pong_13 --> | One 7-byte Pong opcode 0x13 | Developer; Diagnostic; yes | Exact valid Ping 0x4A first, busy/freshness/spacing guards. Not a reliable return from 24; no speculative automatic Pong. |
 
-Manual ACK/Pong spacing is five seconds. Logging never relaxes safety guards.
+Manual ACK/Pong spacing is five seconds. Their manual hold has no automatic
+timeout; see [developer tools](development.md#developer-tools). Logging never
+relaxes safety guards.
 Developer mode creates tools; detailed traces
 also require `raw_logging` and DEBUG level. See [developer tools](development.md#developer-tools) for the current tool set.
 

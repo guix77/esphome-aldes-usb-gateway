@@ -209,8 +209,10 @@ class AldesUSB : public Component {
   void publish_(uint32_t now);
   void publish_timestamp_(ObservedTextSensor *sensor, uint32_t raw);
   void publish_diagnostics_(uint32_t now);
-  bool load_budget_();
-  bool save_budget_();
+  const char *recovery_status_(uint32_t now) const;
+  void service_recovery_(uint32_t now);
+  void publish_recovery_diagnostic_(const char *reason);
+  void interrupt_recovery_diagnostic_();
   void cancel_transport_(uint32_t now);
   bool detailed_logging_() const { return developer_mode_ && raw_logging_; }
   void log_usb_traces_();
@@ -238,11 +240,12 @@ class AldesUSB : public Component {
   };
   std::array<Zone, 6> zones_{};
   std::array<sensor::Sensor *, 9> diagnostic_sensors_{};
-  std::array<text_sensor::TextSensor *, 3> diagnostic_text_{};
+  std::array<text_sensor::TextSensor *, 4> diagnostic_text_{};
   std::array<binary_sensor::BinarySensor *, 3> diagnostic_binary_{};
   ModeSelect *air_{nullptr}, *ecs_{nullptr};
   text_sensor::TextSensor *last_message_{nullptr};
   bool recovering_message_{false}, startup_message_{true}, connection_seen_{false};
+  bool recovery_announced_{false}, recovery_paused_message_{false};
   ObservedSensor *ecs_level_{nullptr};
   std::array<ObservedSensor *, 8> unknown_words_{};
   ObservedSensor *heating_setback_{nullptr};
@@ -263,10 +266,17 @@ class AldesUSB : public Component {
   uint32_t last_age_publish_{0};
   uint32_t last_diagnostics_{0}, last_publish_{0}, seen_overflows_{0}, seen_errors_{0};
   uint32_t transport_generation_{0}, stopped_at_{0}, budget_window_{0};
-  uint16_t saved_used_{0};
-  uint8_t saved_attempts_{0}, usb_restarts_{0};
+  uint8_t usb_restarts_{0};
+  const char *recovery_wait_reason_{"idle"};
+  uint8_t recovery_observed_page_{0};
+  bool recovery_observation_pending_{false};
+  uint8_t recovery_diagnostic_page_{0}, recovery_next_report_{0};
+  const char *recovery_delivery_{"none"};
+  bool recovery_observation_interrupted_{false};
   bool restart_waiting_{false};
-  bool manual_tx_pending_{false}, manual_hold_{false};
+  bool manual_tx_pending_{false};
+  // Deliberate developer ownership: never timed out by automatic recovery.
+  bool manual_hold_{false};
   uint32_t manual_tx_at_{0};
   bool ack_active_{false}, ack_delivered_{false}, ack_used_{false};
   uint8_t ack_page_{0}, ack_rx_page_{0};

@@ -253,9 +253,7 @@ static void test_initial_enumeration_and_recovery() {
   fault.observe(report(),300);assert(fault.write_ready(300));
   Session early;early.set_options(true,true);early.set_mounted(true);early.initial_bus_reset();early.observe(report(),100);assert(early.write_ready(100));
   early.initial_bus_reset();early.observe(report(),200);assert(!early.write_ready(200));
-  Session blocked;blocked.set_options(true,true);blocked.restore_recovery(1,1);blocked.set_mounted(true);
-  blocked.observe(report(),100);assert(blocked.write_ready(100) && blocked.recovery_blocked && blocked.used_pages==1);
-  blocked.observe(report(),200);blocked.observe(report(),300);assert(!blocked.recovery_blocked && blocked.used_pages==0);
+
 }
 static void test_timeouts_wrap() {
   // Full and split reports straddle millis rollover without a false timeout.
@@ -272,38 +270,61 @@ static void test_timeouts_wrap() {
   Session other;ready(other); assert(other.available(100100));assert(!other.available(100101));
   other.observe(make_frame(0x4A,7),100102);assert(!other.available(100102));
 }
+static Frame recovery_report(uint8_t page) {
+  return make_frame(page, page == 0x20 ? 41 : page == 0x27 ? 151 : page == 0x28 ? 127 : 175);
+}
 static void test_recovery() {
-  Session s; s.set_options(false,true); s.set_mounted(true); Command c;
-  uint32_t at=1000;
-  for (uint8_t page : {0x20,0x25,0x26,0x27,0x28}) {
-    s.observe(make_frame(page,41),at); assert(s.next_recovery(c,at+1)); assert(c.value==page);
-    assert(!s.next_recovery(c,at+2)); s.delivered(true,at+3);
-    s.observe(make_frame(page,41),at+1000); assert(!s.next_recovery(c,at+1001));
-    at+=3000;
+  Command c;
+  // Every entry point follows observed pages; preparation alone never owns TX.
+  for (uint8_t first : {0x20,0x25,0x26,0x27,0x28}) {
+    Session s;s.set_options(false,true);s.set_mounted(true);bool started=false;
+    uint32_t at=100;
+    for (uint8_t page : {0x20,0x25,0x26,0x27,0x28}) {
+      if(page==first) started=true;
+      if(!started) continue;
+      s.observe(recovery_report(page),at);
+      assert(s.next_recovery(c,at) && c.value==page && !s.pending());
+      const auto count=s.recovery_attempts;
+      assert(s.next_recovery(c,at+1) && s.recovery_attempts==count);
+      s.recovery_submitted(c,at+1);assert(s.pending() && s.recovery_attempts==count+1);
+      assert(!s.next_recovery(c,at+2));s.delivered(true,at+3);
+      s.observe(recovery_report(page),at+1000);assert(!s.next_recovery(c,at+1001));
+      at+=20000;
+    }
+    s.observe(report(),at);assert(!s.next_recovery(c,at));
+    s.observe(report(),at+20000);s.observe(report(),at+40000);assert(s.ready(at+40000));
   }
-  assert(s.recovery_attempts==5);
-  s.observe(report(),at); assert(!s.next_recovery(c,at));
-  s.observe(report(),at+20000);s.observe(report(),at+40000);assert(s.ready(at+40001) && s.used_pages==0);
-  Session restored; restored.restore_recovery(1,5);restored.set_options(false,true);restored.set_mounted(true);
-  restored.observe(make_frame(0x20,41),10);assert(!restored.next_recovery(c,11));
-  restored.observe(make_frame(0x25,175),20);assert(!restored.next_recovery(c,21));
-  // Recovery with no interrupted episode may spend the remaining hourly budget.
-  Session remaining;remaining.restore_recovery(0,5);remaining.set_options(false,true);remaining.set_mounted(true);
-  remaining.observe(make_frame(0x25,175),20);assert(remaining.next_recovery(c,21));
-  remaining.delivered(false,22);remaining.observe(make_frame(0x26,175),30);assert(!remaining.next_recovery(c,31));
-  Session stale;stale.set_options(false,true);stale.set_mounted(true);stale.observe(make_frame(0x20,41),100);
-  assert(stale.recovery_evidence_current(0x20,1600));assert(!stale.recovery_evidence_current(0x20,1601));
-  assert(!stale.recovery_evidence_current(0x25,101));
-  assert(stale.next_recovery(c,1600));stale.delivered(true,1601);
-  stale.observe(make_frame(0x25,175),602000);assert(!stale.next_recovery(c,602001) && stale.recovery_blocked);
-  Session late;late.set_options(false,true);late.set_mounted(true);late.observe(make_frame(0x20,41),100);
-  assert(!late.next_recovery(c,1601));
-  Session unknown;unknown.set_options(false,true);unknown.set_mounted(true);unknown.observe(make_frame(0x23,119),100);
-  assert(!unknown.next_recovery(c,101) && unknown.recovery_blocked);
-  Session cap;cap.restore_recovery(0,10);cap.set_options(false,true);cap.set_mounted(true);cap.observe(make_frame(0x20,41),10);
-  assert(!cap.next_recovery(c,11)); cap.tick(3600000);cap.observe(report(),3600001);cap.observe(report(),3620001);cap.observe(report(),3640001);
-  cap.observe(make_frame(0x20,41),3640010);assert(cap.next_recovery(c,3640011));
-  Session passive;passive.set_mounted(true);passive.observe(make_frame(0x20,41),10);assert(!passive.next_recovery(c,11));
+  Session s;s.set_options(false,true);s.set_mounted(true);
+  s.observe(recovery_report(0x20),100);assert(s.next_recovery(c,100));s.recovery_submitted(c,100);s.delivered(true,101);
+  s.observe(recovery_report(0x25),99);assert(s.recovery_attempts==1); // queued before submission
+  s.observe(recovery_report(0x25),4999);assert(!s.next_recovery(c,5099));assert(s.next_recovery(c,5100));
+  // No need to traverse a new page to retry; a new observation is required.
+  s.observe(recovery_report(0x20),30099);assert(!s.next_recovery(c,30099));
+  assert(s.next_recovery(c,30100));s.recovery_submitted(c,30100);s.delivered(false,30101);
+  s.transport_fault();s.set_mounted(false);s.set_mounted(true);
+  assert(!s.next_recovery(c,40000));s.observe(recovery_report(0x26),40000);assert(s.next_recovery(c,40000));
+  s.recovery_submitted(c,40000);s.delivered(true,40001);
+  // Unsupported pages do not poison a later allowed observation.
+  for(uint8_t page:{0x22,0x23,0x24,0x4A}) {s.observe(make_frame(page,41),50000);assert(!s.next_recovery(c,50000));}
+  s.observe(recovery_report(0x20),70000);assert(s.next_recovery(c,70000));
+  s.application_rx_fault();s.observe(recovery_report(0x27),71000);assert(s.next_recovery(c,71000));
+  // No ten-minute episode lock, including after a PAC restart to 20.
+  s.observe(recovery_report(0x20),700000);assert(s.next_recovery(c,700000));
+  assert(s.recovery_evidence_current(0x20,701500));assert(!s.recovery_evidence_current(0x20,701501));
+  assert(!s.next_recovery(c,701501));
+  // Exhaustion rearms by elapsed time alone; errors/page changes do not renew it.
+  for(uint32_t origin : {100U,UINT32_MAX-400000U}) {
+    Session cap;cap.set_options(false,true);cap.set_mounted(true);
+    for(unsigned i=0;i<10;i++) {
+      const uint32_t at=origin+i*30000;
+      cap.observe(recovery_report(0x20),at);assert(cap.next_recovery(c,at));cap.recovery_submitted(c,at);cap.delivered(false,at+1);
+    }
+    cap.transport_fault();cap.observe(recovery_report(0x25),origin+600000);assert(!cap.next_recovery(c,origin+600000));
+    cap.observe(recovery_report(0x20),origin+3599999);assert(!cap.next_recovery(c,origin+3599999));
+    cap.tick(origin+3600000);cap.observe(recovery_report(0x20),origin+3600000);
+    assert(cap.next_recovery(c,origin+3600000) && cap.recovery_attempts==0);
+  }
+  Session passive;passive.set_mounted(true);passive.observe(recovery_report(0x20),10);assert(!passive.next_recovery(c,11));
 }
 static void test_schedule_format() {
   using esphome::aldes_usb::format_schedule;

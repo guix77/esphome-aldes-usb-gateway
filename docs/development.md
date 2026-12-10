@@ -210,6 +210,9 @@ The package also provides individual diagnostic primitives:
 
 ACK and Pong actions are subject to freshness, serialization and timing guards.
 They can change the active report and temporarily make normal controls unavailable.
+They retain manual control without an automatic timeout: automatic recovery and
+periodic acquisition do not advance the report during an experiment. Three fresh
+normal `0x21` reports release this hold; a gateway restart also clears it.
 Do not use a raw ACK as though it selected a guaranteed destination or as a
 substitute for the acquisition controller. Check [Last message and transaction
 status](usage.md#check-the-result-of-a-command), and use the

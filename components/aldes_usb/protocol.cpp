@@ -219,7 +219,7 @@ void Session::set_mounted(bool mounted) {
     if (mounted_ && !mounted) startup_clean_ = false;
     fast_write_ready_ = restore_write_ready_ = transport_stable_ = false;
     have_report_ = false; report24_valid_ = false; good_reports_ = 0; active_page = 0;
-    if (pending()) { status = CommandStatus::DELIVERY_UNKNOWN; recovery_blocked = true; }
+    if (pending()) status = CommandStatus::DELIVERY_UNKNOWN;
   }
   mounted_ = mounted;
 }
@@ -233,7 +233,6 @@ void Session::transport_fault() {
   fast_write_ready_ = restore_write_ready_ = transport_stable_ = false;
   have_report_ = false; report24_valid_ = false; good_reports_ = 0; active_page = 0;
   if (pending()) status = CommandStatus::DELIVERY_UNKNOWN;
-  recovery_blocked = true;
 }
 void Session::application_rx_fault(bool single_checksum) {
   startup_clean_ = false;
@@ -243,7 +242,6 @@ void Session::application_rx_fault(bool single_checksum) {
   // Preserve the original readback deadline and keep the transaction serialized.
   if (status != CommandStatus::AWAITING_READBACK) { transport_fault(); return; }
   have_report_ = false; report24_valid_ = false; good_reports_ = 0; active_page = 0;
-  recovery_blocked = true;
 }
 bool Session::available(uint32_t now) const {
   return mounted_ && have_report_ && active_page == 0x21 && now - report_at <= FRESH_MS;
@@ -251,7 +249,7 @@ bool Session::available(uint32_t now) const {
 void Session::observe(const Frame &f, uint32_t now) {
   if (!mounted_ || !valid_frame(f.bytes.data(), f.size)) return;
   tick(now);
-  active_page = f.opcode(); page_at_ = now;
+  active_page = f.opcode(); page_at_ = now; page_sequence_++;
   report24_valid_ = f.opcode() == 0x24 && f.size == 87 && f.bytes[0] == 0xFA;
   if (report24_valid_) {
     report24_k1_ = le16(f.bytes.data() + 5);
@@ -268,7 +266,6 @@ void Session::observe(const Frame &f, uint32_t now) {
     last_k1_ = decoded.setpoints[0]; last_k1_source_ = 0x21; last_k1_at_ = now;
     if (good_reports_ < 3) good_reports_++;
     if (startup_clean_ || good_reports_ >= 3) { transport_stable_ = true; startup_clean_ = false; }
-    if (good_reports_ >= 3) { used_pages = 0; recovery_started_valid_ = false; recovery_blocked = false; }
     // A report received while the IN transfer is pending cannot confirm delivery.
     if (status == CommandStatus::AWAITING_READBACK && report_sequence > submitted_sequence_ && matches(command_, report)) {
       status = CommandStatus::CONFIRMED;
@@ -291,8 +288,11 @@ void Session::tick(uint32_t now) {
     status = CommandStatus::UNCONFIRMED;
     fast_write_ready_ = restore_write_ready_ = transport_stable_ = false;
   }
-  if (recovery_started_valid_ && now - recovery_started_ > 600000) recovery_blocked = true;
-  if (now - recovery_window_ >= 3600000) { recovery_attempts = 0; recovery_window_ = now; }
+  // Queued RX can predate an accepted submission. Such an event must not
+  // look like a wrapped one-hour expiry and replenish the allowance.
+  const uint32_t recovery_elapsed = now - recovery_window_;
+  if (recovery_attempts && recovery_elapsed >= 3600000 && recovery_elapsed < 0x80000000U)
+    recovery_attempts = 0;
 }
 bool Session::begin(const Command &c, uint32_t now) {
   tick(now);
@@ -324,23 +324,42 @@ bool Session::begin_k1_variation(const Command &c, uint32_t now, float minimum, 
   command_ = c; started_ = now; submitted_sequence_ = report_sequence; status = CommandStatus::USB_PENDING;
   return true;
 }
+const char *Session::recovery_status(uint32_t now) const {
+  if (!recovery_enabled_) return "recovery_disabled";
+  if (!mounted_) return "usb_not_mounted";
+  if (pending()) return "recovery_transaction_pending";
+  switch (active_page) {
+    case 0x20: case 0x25: case 0x26: case 0x27: case 0x28: break;
+    case 0x21: return "waiting_report21";
+    case 0: return "recovery_waiting_report";
+    default: return "recovery_unsupported_report";
+  }
+  if (now - page_at_ > 1500) return "recovery_stale_report";
+  if (recovery_attempts >= 10 && now - recovery_window_ < 3600000) return "recovery_rate_limited";
+  if (recovery_sent_ && now - recovery_last_ < 5000) return "recovery_cooldown";
+  const unsigned index = active_page - 0x20;
+  if ((recovery_pages_ & (1U << index)) && now - recovery_page_at_[index] < 30000)
+    return "recovery_page_cooldown";
+  if (recovery_sent_ && page_sequence_ == recovery_sequence_) return "recovery_waiting_report";
+  return "recovery_ready";
+}
 bool Session::next_recovery(Command &out, uint32_t now) {
   tick(now);
-  if (!recovery_enabled_ || !mounted_ || pending() || active_page == 0 || active_page == 0x21 || recovery_blocked) return false;
-  if (now - page_at_ > 1500) return false;
-  if (!recovery_command(active_page, out)) { recovery_blocked = true; return false; }
-  const uint16_t bit = uint16_t(1U << (active_page - 0x20));
-  if (used_pages & bit) return false;
-  if (recovery_attempts >= 10) { recovery_blocked = true; return false; }
-  // Exactly five bits can be reserved. No list is sent without fresh page evidence.
-  used_pages |= bit; recovery_attempts++;
-  if (!recovery_started_valid_) { recovery_started_ = now; recovery_started_valid_ = true; }
-  command_ = out; started_ = now; status = CommandStatus::USB_PENDING;
-  return true;
+  return std::strcmp(recovery_status(now), "recovery_ready") == 0 && recovery_command(active_page, out);
+}
+void Session::recovery_submitted(const Command &command, uint32_t now) {
+  // Called synchronously after usb::submit accepted a freshly prepared ACK.
+  tick(now);
+  if (recovery_attempts == 0) recovery_window_ = now;
+  recovery_attempts++;
+  recovery_sent_ = true; recovery_last_ = now; recovery_sequence_ = page_sequence_;
+  const unsigned index = command.value - 0x20;
+  recovery_pages_ |= uint16_t(1U << index); recovery_page_at_[index] = now;
+  command_ = command; started_ = now; status = CommandStatus::USB_PENDING;
 }
 void Session::delivered(bool success, uint32_t now) {
   if (status != CommandStatus::USB_PENDING) return;
-  if (!success) { fast_write_ready_ = restore_write_ready_ = false; status = CommandStatus::DELIVERY_UNKNOWN; recovery_blocked = true; return; }
+  if (!success) { fast_write_ready_ = restore_write_ready_ = false; status = CommandStatus::DELIVERY_UNKNOWN; return; }
   if (command_.kind == CommandKind::RECOVERY) { status = CommandStatus::IDLE; return; }
   status = CommandStatus::AWAITING_READBACK; delivered_at_ = now; submitted_sequence_ = report_sequence;
 }

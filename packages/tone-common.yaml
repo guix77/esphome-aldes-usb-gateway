@@ -33,6 +33,8 @@ aldes_usb:
       name: Active report
     status:
       name: Protocol status
+    recovery:
+      name: Recovery diagnostic
     writes_available:
       name: Writes available
     usb_mounted:

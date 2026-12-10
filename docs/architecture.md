@@ -307,8 +307,6 @@ Persistent data has distinct purposes:
 - Coherent PAC temperature limits are cached by model, not individual device.
   Effective limits use PAC observations, the model-bound cache,
   YAML fallbacks and built-in limits in that order.
-- Recovery and USB restart reservations limit retries across restarts. An
-  unfinished recovery episode cannot be extended by rebooting.
 - The K1 journal supports constrained reconciliation of a temporary return; it is
   not a persistent desired-state queue.
 
@@ -318,13 +316,45 @@ credentials are managed by ESPHome separately from the Aldes controller data.
 
 ## Recovery and update boundaries
 
-Automatic application recovery is limited to fresh reports `0x20`, `0x25`, `0x26`,
-`0x27` and `0x28`, with durable reservations before sending: at most one per page,
-five per episode, ten per hour and a ten-minute episode limit. Unsupported pages, stale evidence, persistence failure or a
-transport fault block the relevant action. After an uncertain transfer, the
-component stops the USB stack rather than clearing only a software busy flag. A
-bounded restart can follow; it never replays the uncertain setting. A failed stack
-shutdown marks the component failed.
+Automatic application recovery follows fresh received reports `0x20`, `0x25`,
+`0x26`, `0x27` and `0x28`; it never sends a blind sequence, acknowledges another
+page or changes a setpoint. Evidence must be at most 1.5 seconds old at submission.
+An accepted USB submission consumes one attempt: preparation, stale-evidence
+cancellation and immediate transport refusal do not. USB acceptance, USB delivery
+and the next observed report are separate events; delivery does not prove that the
+PAC changed page.
+
+Recovery and USB restart limits are RAM-only. The obsolete NVS `budget` key is
+neither read nor changed; it cannot inhibit recovery after an OTA update.
+Recovery limits enforce five seconds between submissions, thirty seconds
+before retrying a particular page, and ten submissions per one-hour window starting
+with its first submission. The allowance renews automatically without requiring
+`0x21`; page changes and transport faults do not replenish it. There is no permanent
+lock or ten-minute episode deadline. After a fault, cooldown or allowance renewal,
+a newly received valid report is required; old commands are never replayed.
+Unsupported pages suspend automatic navigation only while they are active. A
+suspended acquisition remains stopped, but no longer inhibits recovery once its
+transactions and any K1 restoration have ended.
+
+Manual developer ACK/Pong controls retain ownership until three fresh normal
+`0x21` reports release it, or the gateway restarts. There is no automatic timeout
+of this hold: experimenting on `0x26`, for example, never authorizes an automatic
+ACK `0x26`. Controlled acquisitions use their own transaction ownership rather than
+this manual hold. Recovery cannot compete with an active acquisition or K1 journal.
+
+After an uncertain transfer, the component stops the USB stack rather than clearing
+only a software busy flag. An automatic restart can follow after thirty seconds,
+limited to three per hour in RAM with automatic renewal; it never replays an
+uncertain setting. Failed stack installation or shutdown marks the component failed.
+Write admission, readback requirements and durable K1 restoration remain independent
+of the recovery allowance. A genuine return-journal error still disables transmissions.
+
+**Last message** presents significant connection events and automatic pauses in
+plain language. It does not publish per-ACK progress or retry counters. Technical
+status and concise logs distinguish waiting reasons, pre-submission cancellation,
+accepted submissions, USB delivery, subsequent observations and rearming.
+The complete automatic startup sequence still requires hardware validation;
+the manual navigation evidence is in [research](../research/topics/report-transitions/README.md#manual-startup-navigation-on-30-november-2026).
 
 The Web firmware's HTTP update entity is provided by ESPHome's updater, outside
 the Aldes command arbiter. It does **not** check for an active command,

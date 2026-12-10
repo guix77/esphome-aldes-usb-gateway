@@ -85,7 +85,7 @@ enum class CommandStatus : uint8_t { IDLE, USB_PENDING, AWAITING_READBACK, CONFI
 const char *command_status_name(CommandStatus status);
 
 // Pure state machine: no timers, logging, transport, or persistence side effects.
-// Caller must durably reserve recovery before submitting its frame.
+// Recovery preparation is side-effect free; record only accepted submissions.
 class Session {
  public:
   void set_options(bool writes, bool recovery) { writes_enabled_ = writes; recovery_enabled_ = recovery; }
@@ -114,6 +114,8 @@ class Session {
   void invalidate_report24() { report24_valid_ = false; }
   bool begin_k1_variation(const Command &command, uint32_t now, float minimum, float maximum);
   bool next_recovery(Command &out, uint32_t now);
+  const char *recovery_status(uint32_t now) const;
+  void recovery_submitted(const Command &command, uint32_t now);
   bool recovery_evidence_current(uint8_t page, uint32_t now) const {
     return mounted_ && active_page == page && now - page_at_ <= 1500;
   }
@@ -122,33 +124,27 @@ class Session {
   bool pending() const { return status == CommandStatus::USB_PENDING || status == CommandStatus::AWAITING_READBACK; }
   bool usb_timed_out(uint32_t now) const { return status == CommandStatus::USB_PENDING && now - started_ >= TX_TIMEOUT_MS; }
   uint32_t age(uint32_t now) const { return now - report_at; }
-  void block_recovery() { recovery_blocked = true; }
-  void restore_recovery(uint16_t used, uint8_t attempts) {
-    used_pages = used; recovery_attempts = attempts;
-    // Without trusted wall time, an interrupted episode may already have
-    // exceeded its ten-minute deadline. Never extend it by rebooting.
-    recovery_blocked = used != 0;
-  }
 
   Report21 report{};
   uint32_t report_at{0}, report_sequence{0};
   uint8_t active_page{0};
-  uint16_t used_pages{0};
   uint8_t recovery_attempts{0};
-  bool recovery_blocked{false};
   CommandStatus status{CommandStatus::IDLE};
   const Command &command() const { return command_; }
  private:
   bool mounted_{false}, have_report_{false}, writes_enabled_{false}, recovery_enabled_{false};
   uint8_t good_reports_{0};
   uint32_t started_{0}, delivered_at_{0}, submitted_sequence_{0};
-  uint32_t page_at_{0}, recovery_started_{0}, recovery_window_{0};
+  uint32_t page_at_{0}, recovery_window_{0}, recovery_last_{0};
+  uint32_t page_sequence_{0}, recovery_sequence_{0};
+  std::array<uint32_t, 9> recovery_page_at_{};
+  uint16_t recovery_pages_{0};
   uint16_t report24_k1_{0};
   uint16_t last_k1_{0};
   uint8_t last_k1_source_{0};
   uint32_t last_k1_at_{0};
   bool report24_valid_{false};
-  bool recovery_started_valid_{false};
+  bool recovery_sent_{false};
   bool fast_write_ready_{false}, restore_write_ready_{false};
   bool transport_stable_{false};
   bool startup_clean_{true};

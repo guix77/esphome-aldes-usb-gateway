@@ -65,13 +65,13 @@ struct Fixture {
   }
   bool reload_limits() {return load_limits_();}} gateway;
  ObservedSensor candidate;TestZoneClimate climate;
- esphome::text_sensor::TextSensor status,last_command,last_message;esphome::binary_sensor::BinarySensor available;
+ esphome::text_sensor::TextSensor status,last_command,last_message,recovery;esphome::binary_sensor::BinarySensor available;
  Fixture(bool recovery=false,bool developer=true,bool raw=false){
   gateway.set_model_aqua(fixture_aqua);
   gateway.enable_zone(0);gateway.set_zone_climate(0,&climate);climate.set_parent(&gateway,0);
   climate.set_fake_id(101);
   gateway.set_zone_report_temperature(0,&candidate);
-  gateway.set_diagnostic_text(0,&status);gateway.set_diagnostic_text(2,&last_command);gateway.set_diagnostic_binary(1,&available);
+  gateway.set_diagnostic_text(0,&status);gateway.set_diagnostic_text(2,&last_command);gateway.set_diagnostic_text(3,&this->recovery);gateway.set_diagnostic_binary(1,&available);
   gateway.set_last_message(&last_message);
   gateway.set_developer_mode(developer);gateway.set_raw_logging(raw);gateway.set_automatic_recovery(recovery);
   gateway.setup();assert(!gateway.failed);open_interfaces();
@@ -1046,7 +1046,8 @@ static void test_monitoring_interruptions_and_energy() {
    deferred();assert(fake_transfers.back().buffer[4]==0x45); // periodic energy resumes
   } else if(outcome==1) {
    receive(f.gateway,frame(0x20),60400);assert(!f.gateway.acquisition() && f.gateway.suspended());
-   time_at(61400);f.gateway.loop();assert(!fake_deferred && !fan.has_state());
+   time_at(61400);f.gateway.loop();assert(fake_deferred && !fan.has_state());
+   assert(f.gateway.session().command().kind==CommandKind::RECOVERY && f.gateway.session().command().value==0x20);
   } else if(outcome==2) {
    time_at(100301);f.gateway.loop();assert(!f.gateway.acquisition() && f.gateway.suspended());
    assert(!fake_deferred && !fan.has_state() && !f.available.state);
@@ -1989,8 +1990,172 @@ static void test_queue_hardware_replay() {
  }
  std::cout<<"PASS captured whole-degree replay: energy/host pacing and physical override; fractional historical requests rejected"<<std::endl;
 }
+// Synthetic reports use the captured lengths; timing/interruptions model the
+// manual 30 November navigation. This is automatic software validation only.
+static Frame recovery_frame(uint8_t page) {
+ Frame r=frame(page);r.size=page==0x20?41:page==0x27?151:page==0x28?127:175;
+ r.bytes[2]=uint8_t(r.size);r.bytes[r.size-2]=0xFE;seal(r.bytes.data(),r.size);return r;
+}
+static void test_recovery_diagnostic() {
+ clean();{
+  Fixture f(true,false);
+  assert(f.recovery.has_state() && f.recovery.state.find("No automatic ACK") == 0);
+  receive(f.gateway,recovery_frame(0x26),100);
+  assert(f.recovery.state.find("ACK 0x26: USB pending; next report: none;")==0);
+  complete_poll_tx(f,200);
+  assert(f.recovery.state.find("ACK 0x26: USB confirmed; next report: none;")==0);
+  const auto message=f.last_message.state;
+  receive(f.gateway,recovery_frame(0x26),300);
+  assert(f.recovery.state.find("ACK 0x26: USB confirmed; next report: 0x26;")==0);
+  assert(f.recovery.state.find("attempts: 1/10")!=std::string::npos && f.last_message.state==message);
+  const auto publications=f.recovery.publications;
+  time_at(500);f.gateway.loop();time_at(1500);f.gateway.loop();
+  assert(f.recovery.publications==publications); // No per-loop publication or ticking age.
+  receive(f.gateway,recovery_frame(0x26),30100);complete_poll_tx(f,30200);
+  driver->reset(0);open_interfaces();time_at(30300);f.gateway.loop();
+  assert(f.recovery.state.find("USB confirmed; next report: interrupted;")!=std::string::npos);
+  assert(f.recovery.state.size()<255);
+ }
+ clean();{
+  Fixture f(false,false);receive(f.gateway,recovery_frame(0x26),100);
+  assert(f.recovery.state=="No automatic ACK; wait: recovery_disabled");
+  assert(!fake_deferred);
+ }
+ clean();{
+  Fixture f(true,false);receive(f.gateway,recovery_frame(0x26),100);complete_poll_tx(f,200);
+  receive(f.gateway,frame(),300);receive(f.gateway,frame(),20300);receive(f.gateway,frame(),40300);
+  assert(f.recovery.state.find("USB confirmed; next report: 0x21; wait: normal operation;")!=std::string::npos);
+ }
+}
+static void test_automatic_recovery_lifecycle() {
+ for(uint8_t first:{0x20,0x25,0x26,0x27,0x28}) {
+  clean();Fixture f(true,false);bool started=false;uint32_t at=100;
+  for(uint8_t page:{0x20,0x25,0x26,0x27,0x28}) {
+   if(page==first)started=true;
+   if(!started)continue;
+   receive(f.gateway,recovery_frame(page),at);assert(fake_deferred);
+   assert(f.gateway.session().command().value==page);
+   complete_poll_tx(f,at+100);
+   assert(fake_transfers.back().size==8 && fake_transfers.back().buffer[4]==page+0x20);
+   at+=20000;
+  }
+  receive(f.gateway,frame(),at);receive(f.gateway,frame(),at+20000);receive(f.gateway,frame(),at+40000);
+  assert(f.gateway.session().write_ready(at+40000) && !fake_deferred && !f.gateway.journal());
+  assert(f.last_message.state=="Connection restored. Ready to try again.");
+  assert(!fake_nvs_durable.count("budget"));
+ }
+ // Repeated page, cancelled preparation, invalid RX, and PAC restart to 20.
+ clean();{
+  Fixture f(true,false);receive(f.gateway,recovery_frame(0x26),100);complete_poll_tx(f,200);
+  receive(f.gateway,recovery_frame(0x26),20100);assert(!fake_deferred);
+  receive(f.gateway,recovery_frame(0x26),30100);assert(fake_deferred);complete_poll_tx(f,30200);
+  auto bad=recovery_frame(0x26);bad.bytes[10]^=1;receive(f.gateway,bad,31000);assert(!fake_deferred);
+  receive(f.gateway,recovery_frame(0x20),40100);assert(fake_deferred);complete_poll_tx(f,40200);
+  receive(f.gateway,recovery_frame(0x25),60100);assert(fake_deferred);
+ }
+ for(bool expire:{false,true}) {
+  clean();Fixture f(true,false);
+  std::function<void()> inject;
+  inject=[&](){
+   if(fake_logs.back().find("Recovery ACK 0x20 prepared")==0) {
+    if(expire)time_at(2000);else enqueue_fragment(recovery_frame(0x20),0,41);
+   } else fake_log_hook=inject;
+  };
+  fake_log_hook=inject;
+  receive(f.gateway,recovery_frame(0x20),100);
+  assert(!fake_deferred && f.gateway.session().recovery_attempts==0 && !f.gateway.session().pending());
+  assert(f.recovery.state.find("ACK 0x20: cancelled before submission")!=std::string::npos);
+  receive(f.gateway,recovery_frame(0x20),3000);assert(fake_deferred && f.gateway.session().recovery_attempts==1);
+ }
+ // Accepted but failed/uncertain transmission stops the old transport. No replay
+ // on restart; only a newly received page authorizes another ACK.
+ for(unsigned failure=0;failure<3;failure++) {
+  clean();Fixture f(true,false);receive(f.gateway,recovery_frame(0x26),100);deferred();
+  uint32_t failed_at=200;
+  if(failure==0)driver->xfer_cb(0,0x81,1,0);
+  else if(failure==1){fake_suspended=true;}
+  else failed_at=90100;
+  time_at(failed_at);f.gateway.loop();assert(!usb::running());
+  assert(f.recovery.state.find("ACK 0x26: USB delivery uncertain")!=std::string::npos);
+  const auto sent=in_count();fake_suspended=false;
+  time_at(failed_at+30000);f.gateway.loop();open_interfaces();
+  assert(usb::running() && !fake_deferred && in_count()==sent);
+  receive(f.gateway,recovery_frame(0x26),failed_at+31000);assert(fake_deferred);
+ }
+ // Exhaustion automatically rearms without 21, without changing user feedback
+ // into a stream of ACK numbers or retry counters.
+ clean();{
+  Fixture f(true,false);
+  for(unsigned i=0;i<10;i++) {receive(f.gateway,recovery_frame(0x20),100+i*80000);assert(fake_deferred);complete_poll_tx(f,200+i*80000);}
+  receive(f.gateway,recovery_frame(0x20),800100);assert(!fake_deferred && f.status.state=="recovery_rate_limited");
+  assert(f.last_message.state=="Connection recovery paused. It will retry automatically later.");
+  time_at(3600100);f.gateway.loop();assert(!fake_deferred); // no fresh evidence
+  receive(f.gateway,recovery_frame(0x20),3600200);assert(fake_deferred && f.gateway.session().recovery_attempts==1);
+  assert(f.last_message.state=="Connection recovering. Waiting for normal operation.");
+ }
+ // A refused user setting remains readable through routine automatic retries.
+ clean();{
+  Fixture f(true,false);receive(f.gateway,recovery_frame(0x20),100);complete_poll_tx(f,200);
+  f.gateway.request_setpoint(0,23);const auto feedback=f.last_message.state;
+  assert(feedback.find("Not sent.")!=std::string::npos);
+  receive(f.gateway,recovery_frame(0x20),80100);assert(fake_deferred && f.last_message.state==feedback);
+ }
+ // An interrupted 64-byte prefix followed by a valid destination is expected
+ // navigation evidence, not a fault or a reason to block the recovery sequence.
+ clean();{
+  Fixture f(true,false);receive(f.gateway,recovery_frame(0x25),100);complete_poll_tx(f,200);
+  time_at(20100);enqueue_fragment(recovery_frame(0x25),0,64);
+  receive(f.gateway,recovery_frame(0x26),20100);
+  assert(f.gateway.interruptions()==1 && fake_deferred && usb::running());
+  assert(f.gateway.session().command().value==0x26);
+ }
+ // Manual ownership is indefinite, even across timer windows and other pages.
+ clean();{
+  Fixture f(true,true);stable(f.gateway);assert(f.gateway.request_ack(0x25));complete_poll_tx(f,40200);
+  for(uint32_t at=40300;at<3800000;at+=20000) {
+   receive(f.gateway,recovery_frame(0x26),at);assert(!fake_deferred && f.gateway.session().recovery_attempts==0);
+  }
+  assert(f.status.state=="manual_control" && f.recovery.state=="No automatic ACK; wait: manual_control");assert(f.gateway.request_ack(0x26));complete_poll_tx(f,3800400);
+  receive(f.gateway,recovery_frame(0x27),3800500);assert(!fake_deferred);
+  // Existing release rule: three fresh normal reports hand control back.
+  receive(f.gateway,frame(),3820500);receive(f.gateway,frame(),3840500);receive(f.gateway,frame(),3860500);
+  receive(f.gateway,recovery_frame(0x20),3880500);assert(fake_deferred);
+ }
+ // Controlled acquisitions own their ACK sequence. After suspension, recovery
+ // may proceed but must not restart polling or create a K1 transaction.
+ clean();{
+  Fixture f(true,false);stable(f.gateway);f.gateway.set_energy_poll_interval(3600000);
+  time_at(40101);f.gateway.loop();assert(fake_deferred && f.gateway.acquisition());complete_poll_tx(f,40200);
+  receive(f.gateway,recovery_frame(0x26),40300);assert(!fake_deferred && f.gateway.session().recovery_attempts==0);
+  time_at(45200);f.gateway.loop();assert(fake_deferred && f.gateway.session().recovery_attempts==0);complete_poll_tx(f,45300);
+  receive(f.gateway,recovery_frame(0x27),45400);assert(f.gateway.suspended() && fake_deferred);
+  assert(!f.gateway.acquisition() && !f.gateway.journal() && f.gateway.session().command().kind==CommandKind::RECOVERY);
+  complete_poll_tx(f,45500);receive(f.gateway,frame(),60000);receive(f.gateway,frame(),80000);receive(f.gateway,frame(),100000);
+  receive(f.gateway,frame(),120000);assert(!fake_deferred && !f.gateway.acquisition());
+ }
+ for(bool corrupt:{false,true}) {
+  clean();fake_nvs_durable["budget"]=corrupt?std::vector<uint8_t>{255,255,255}:std::vector<uint8_t>{1,0,0,0,1,0,10,3};
+  fake_nvs_durable["api-key"]={1,2,3};const auto old=fake_nvs_durable;
+  Fixture f(true,false);fake_nvs_commit_ok=false;receive(f.gateway,recovery_frame(0x20),100);
+  assert(fake_deferred && fake_nvs_durable==old);
+ }
+ // Old valid/corrupt recovery budgets do not disable TX or hide a K1 journal.
+ for(bool corrupt:{false,true}) {
+  clean();fake_nvs_durable["budget"]=corrupt?std::vector<uint8_t>{255,255,255}:std::vector<uint8_t>{1,0,0,0,1,0,10,3};
+  fake_nvs_durable["return"]={1,0,0,0,0x98,0x08,0x34,0x08,2,1,0,0};
+  const auto old=fake_nvs_durable;Fixture f(true,false);
+  assert(f.gateway.journal()==2);receive(f.gateway,recovery_frame(0x20),100);
+  assert(!fake_deferred && f.gateway.session().recovery_attempts==0 && fake_nvs_durable==old);
+ }
+ clean();{
+  fake_nvs_durable["return"]={255,255,255};Fixture f(true,false);receive(f.gateway,recovery_frame(0x20),100);
+  assert(!fake_deferred && f.status.state=="persistence_error_tx_disabled");
+ }
+ std::cout<<"PASS automatic recovery: entry points, pacing/rearm, pre-submit cancellation, USB faults, manual ownership, acquisition exclusion and legacy NVS"<<std::endl;
+}
 int main(){
  uint8_t n;driver=usbd_app_driver_get_cb(&n);
+ test_recovery_diagnostic();test_automatic_recovery_lifecycle();
  test_queue_hardware_replay();
  test_explicit_zone_reactivation();
  test_energy_all_p21_retention();test_energy_control_retention_and_settings();test_energy_vacation_programming();
@@ -2056,20 +2221,18 @@ int main(){
  }
  clean();{
   Fixture f(true);receive(f.gateway,frame(0x20),100);
-  assert(fake_deferred && fake_nvs_durable.count("budget") && fake_nvs_commits>0);
+  assert(fake_deferred && !fake_nvs_durable.count("budget"));
   deferred();assert(fake_transfers.back().size==8 && fake_transfers.back().buffer[4]==0x40);
   driver->xfer_cb(0,0x81,0,8);time_at(200);f.gateway.loop();receive(f.gateway,frame(0x20),1000);
   assert(!fake_deferred && in_count()==1);
  }
- // Preserve NVS across a gateway restart; an unfinished recovery is not replayed or extended.
+ // A new gateway recovers from newly observed pages without a persistent reservation.
  fake_transfers.clear();time_at(0);{
-  Fixture f(true);receive(f.gateway,frame(0x25),100);assert(!fake_deferred && in_count()==0);
-  time_at(1100);f.gateway.loop();assert(f.status.state=="recovery_blocked");
+  Fixture f(true);receive(f.gateway,frame(0x25),100);assert(fake_deferred && in_count()==0);
  }
  clean();{
   Fixture f(true);fake_nvs_commit_ok=false;receive(f.gateway,frame(0x20),100);
-  assert(!fake_deferred && in_count()==0);time_at(1100);f.gateway.loop();
-  assert(f.status.state=="persistence_error_tx_disabled");
+  assert(fake_deferred && in_count()==0 && f.gateway.session().recovery_attempts==1);
  }
  clean();{
   Fixture f;stable(f.gateway);f.gateway.request_setpoint(0,24);deferred();
@@ -2078,7 +2241,7 @@ int main(){
  }
  clean();{
   fake_nvs_durable["budget"]={0xFF,0xFF,0xFF};Fixture f(true);stable(f.gateway);
-  assert(f.status.state=="persistence_error_tx_disabled");f.gateway.request_setpoint(0,24);assert(!fake_deferred);
+  assert(f.status.state=="ready");f.gateway.request_setpoint(0,24);assert(fake_deferred);
  }
  clean();{
   Fixture f;uint32_t base=100;const auto installs=fake_installs;
@@ -2093,11 +2256,10 @@ int main(){
   assert(fake_installs==installs+3);
   // Exhausted budget and automatic restart waiting.
   time_at(3599999);f.gateway.loop();assert(!usb::running() && fake_installs==installs+3);
-  time_at(3600000);f.gateway.loop();assert(!usb::running()); // renewal persisted at end of loop
-  time_at(3600001);f.gateway.loop();assert(usb::running() && fake_installs==installs+4);
-  const auto &budget=fake_nvs_durable.at("budget");assert(budget.size()==8 && budget[7]==1);
+  time_at(3600000);f.gateway.loop();assert(usb::running() && fake_installs==installs+4);
+  assert(!fake_nvs_durable.count("budget"));
   assert(!fake_deferred); // restart does not replay a setting
  }
  clean();
- std::cout<<"PASS: actual component, busy/restart refusal, passive boot, readback, suspend abort, durable recovery, corrupt/failed NVS, timeouts/budgets\n";
+ std::cout<<"PASS: actual component, busy/restart refusal, passive boot, readback, suspend abort, RAM recovery, legacy budget isolation, return-journal NVS, timeouts/budgets\n";
 }
