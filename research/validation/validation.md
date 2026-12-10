@@ -1411,3 +1411,13 @@ commands on this AquaAIR. It occurs **before the OTA**, so it must not be presen
 as a v0.4.1-only trial. There is no demonstrated replacement/coalescing of multiple
 still-unsent intentions, and provisional climate displays are not PAC readbacks.
 The existing queue and firmware are unchanged.
+
+
+## Automatic recovery lockups resolved — v0.4.2
+
+**Maintainer confirmation received on 10 December 2026:** community feedback
+confirms that v0.4.2 resolves the reported automatic-recovery lockups.
+
+This is community field feedback relayed by the maintainer. No additional raw
+logs or per-scenario timeline accompanied the confirmation; exhaustive startup
+and transport-fault coverage remain outside its scope.

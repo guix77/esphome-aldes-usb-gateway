@@ -353,8 +353,11 @@ of the recovery allowance. A genuine return-journal error still disables transmi
 plain language. It does not publish per-ACK progress or retry counters. Technical
 status and concise logs distinguish waiting reasons, pre-submission cancellation,
 accepted submissions, USB delivery, subsequent observations and rearming.
-The complete automatic startup sequence still requires hardware validation;
-the manual navigation evidence is in [research](../research/topics/report-transitions/README.md#manual-startup-navigation-on-30-november-2026).
+Community feedback confirms resolution of the reported recovery lockups in
+v0.4.2; see the [validation scope](../research/validation/validation.md#automatic-recovery-lockups-resolved--v042).
+Complete startup-sequence and fault-scenario coverage remain separate from that
+confirmation. The manual navigation evidence is in
+[research](../research/topics/report-transitions/README.md#manual-startup-navigation-on-30-november-2026).
 
 The Web firmware's HTTP update entity is provided by ESPHome's updater, outside
 the Aldes command arbiter. It does **not** check for an active command,
