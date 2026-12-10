@@ -91,7 +91,7 @@ if __name__ == '__main__':
                 assert a['developer_mode'] == developer
                 check_heating_setback(a)
                 raw = {k: v for k, v in a.items() if k.startswith(('unknown_20_', 'unknown_21_', 'unknown_22_', 'unknown_24_'))}
-                assert len(raw) == ((37 if model == 'aldes-tone-air' else 35) if developer else 0)
+                assert len(raw) == ((37 if model == 'aldes-tone-air' else 31) if developer else 0)
                 for key, entity in raw.items():
                     assert entity['entity_category'] == 'diagnostic' and not entity['disabled_by_default']
                     assert entity['accuracy_decimals'] == 0
@@ -100,9 +100,18 @@ if __name__ == '__main__':
                     assert a['unknown_24_27_28']['name'] == 'Unknown 0x24 27-28'
                     assert ('unknown_24_61_62' in raw) == (model == 'aldes-tone-air')
                     assert ('unknown_24_63_64' in raw) == (model == 'aldes-tone-air')
+                    for off in (29,31,33,35):
+                        assert (f'unknown_24_{off}_{off+1}' in raw) == (model == 'aldes-tone-air')
                     assert 'unknown_24_75_76' in raw
                     assert not {'unknown_24_41_42','unknown_24_43_44','unknown_24_51_52','unknown_24_53_54','unknown_24_59_60','unknown_24_67_68'} & raw.keys()
                     secondary=a['secondary']
+                    for key in ('valve_12_target_angle', 'valve_14_target_angle', 'valve_12_actual_angle', 'valve_14_actual_angle'):
+                        assert (key in secondary) == (model == 'aldes-tone-aquaair')
+                        if key in secondary:
+                            entity=secondary[key]
+                            assert entity['unit_of_measurement']=='°' and entity['accuracy_decimals']==0
+                            assert entity['state_class']=='measurement' and entity['entity_category']=='diagnostic'
+                            assert not entity['disabled_by_default'] and not entity.get('device_class')
                     assert 'unknown_22_39_40' not in a
                     for key in ('nominal_outlet_air_speed','high_outlet_air_speed'):
                         assert secondary[key]['unit_of_measurement']=='m/s' and secondary[key]['accuracy_decimals']==1

@@ -29,7 +29,7 @@ def validate():
             assert not any(data[5:13]) and not any(data[77:81])
     for source, events in corpus['sequences'].items():
         assert re.fullmatch('[0-9a-f]{64}', corpus['sources'][source]['input_sha256'])
-        times = [dt.datetime.fromisoformat(e['time_utc']) for e in events]
+        times = [dt.datetime.fromisoformat(e.get('time_utc', e.get('time_local'))) for e in events]
         assert times == sorted(times)
         for event in events:
             if 'payload' in event:
@@ -209,10 +209,29 @@ def validate():
     assert time(writes41[0][0])<time(queued)<time(confirms[0])<time(writes41[1][0])<time(confirms[1])
     assert [b[81] for e,b in latest if e['received_at_utc'] in
             ('2026-12-08T13:41:29.248Z','2026-12-08T13:41:49.253Z')]==[0,1]
-    assert len(payloads)==171
+    ecs = [bytes.fromhex(payloads[e['payload']]['hex']) for e in corpus['sequences']['aquaair_ecs_20261210']]
+    assert [int.from_bytes(b[63:65], 'little', signed=True) for b in ecs] == [-76,-22,28,158,966,1002]
+    assert [[value(b,o) for o in (29,31,33,35)] for b in ecs] == [
+        [90,45,90,45], [90,45,90,45], [90,45,90,45], [90,90,90,53], [0,0,69,69], [0,0,0,0]]
+    assert len(payloads)==177
     return corpus
 
 
+HEADER = ROOT / 'tests/fixtures/aquaair_ecs_captures.h'
+
+
+def render_header(corpus):
+    events=corpus['sequences']['aquaair_ecs_20261210']
+    rows=['// Generated from research/captures/tone-field-evidence-2026-12.json.',
+          '// AquaAIR ECS, 10 December 2026; verbatim P24 from the supplied handoff. Local clock.',
+          'static const uint8_t aquaair_ecs_captures[][87]={']
+    for event in events:
+        data=bytes.fromhex(corpus['payloads'][event['payload']]['hex'])
+        rows.append(' {'+','.join(f'0x{v:02x}' for v in data)+'}, // '+event['time_local'])
+    return '\n'.join(rows+['};',''])
+
+
 if __name__ == '__main__':
-    validate()
+    corpus=validate()
+    assert HEADER.read_text()==render_header(corpus), 'AquaAIR native fixture differs from corpus'
     print('PASS December field evidence: redaction, checksums, deduplication, provenance and observed sequences')

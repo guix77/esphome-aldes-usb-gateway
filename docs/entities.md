@@ -186,7 +186,11 @@ of −40 are unavailable; zero fan speed is valid. AIR packages omit DHW entitie
 | `secondary.dhw_bottom_temperature` <!-- entity: secondary.dhw_bottom_temperature --> | DHW bottom temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; AquaAIR only; see [field validation](../research/validation/validation.md#aquaair-field-feedback--6-december-2026). |
 | `secondary.dhw_liquid_line_th4_temperature` <!-- entity: secondary.dhw_liquid_line_th4_temperature --> | DHW liquid line Th4 temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24 57–58; S16LE /100; AquaAIR only. |
 | `secondary.hp_temperature` <!-- entity: secondary.hp_temperature --> | HP temperature (Temp_HP); °C / temperature / measurement | Developer; Diagnostic; yes | P24 61–62; S16LE /100; AquaAIR only; physical interpretation remains open. |
-| `secondary.dhw_exchanger_pressure` <!-- entity: secondary.dhw_exchanger_pressure --> | DHW exchanger pressure (Press_HP); bar / pressure / measurement | Developer; Diagnostic; yes | P24 63–64; U16LE /100; AquaAIR only. |
+| `secondary.dhw_exchanger_pressure` <!-- entity: secondary.dhw_exchanger_pressure --> | DHW exchanger pressure (Press_HP); bar / pressure / measurement | Developer; Diagnostic; yes | P24 63–64; S16LE /100; AquaAIR only; negative values preserved. |
+| `secondary.valve_12_target_angle` <!-- entity: secondary.valve_12_target_angle --> | Three-way valve 1/2 target angle; ° / — / measurement | Developer; Diagnostic; yes | P24 29–30; U16LE; AquaAIR only. |
+| `secondary.valve_14_target_angle` <!-- entity: secondary.valve_14_target_angle --> | Three-way valve 1/4 target angle; ° / — / measurement | Developer; Diagnostic; yes | P24 31–32; U16LE; AquaAIR only. |
+| `secondary.valve_12_actual_angle` <!-- entity: secondary.valve_12_actual_angle --> | Three-way valve 1/2 actual angle; ° / — / measurement | Developer; Diagnostic; yes | P24 33–34; U16LE; AquaAIR only. |
+| `secondary.valve_14_actual_angle` <!-- entity: secondary.valve_14_actual_angle --> | Three-way valve 1/4 actual angle; ° / — / measurement | Developer; Diagnostic; yes | P24 35–36; U16LE; AquaAIR only. |
 | `secondary.dhw_energy` <!-- entity: secondary.dhw_energy --> | DHW energy; kWh / energy / total_increasing | Standard + developer; Normal; yes | Retained; PAC-provided value. |
 | `secondary.cooling_energy` <!-- entity: secondary.cooling_energy --> | Cooling energy; kWh / energy / total_increasing | Standard + developer; Normal; yes | Retained; PAC-provided value. |
 | `secondary.heating_energy` <!-- entity: secondary.heating_energy --> | Heating energy; kWh / energy / total_increasing | Standard + developer; Normal; yes | Retained; PAC-provided value. |
@@ -198,14 +202,18 @@ of −40 are unavailable; zero fan speed is valid. AIR packages omit DHW entitie
 
 Compressor target/actual frequencies use P24 bytes 41–42 / 43–44 respectively,
 unsigned little-endian words divided by ten. AIR has independent IHM validation;
-AquaAIR mappings are accepted with high confidence from convergent raw captures
-and the AIR evidence, without a direct simultaneous AquaAIR IHM comparison.
+AquaAIR has independent, approximately timed IHM corroboration in the
+[ECS comparison](../research/reports/0x24.md#aquaair-ecs-comparison-10-december-2026).
 The developer probe mappings follow the [six-zone AquaAIR comparisons](../research/reports/0x24.md#six-zone-aquaair-labeled-ihm-comparisons-and-history-export-leads).
 TH5, TH6, Th3 and ThoR1 share the same entity keys and offsets on AIR and AquaAIR.
 Th4, HP temperature and DHW exchanger pressure are AquaAIR-only. HP temperature
 uses the neutral `Temp_HP` identity; its physical interpretation is unqualified.
 P24 75–76 remains unsigned raw Unknown on both models. No compressor discharge
-identity is assigned to it, and all other AIR and Unknown mappings are unchanged.
+identity is assigned to it. Four AquaAIR refrigeration three-way valve angles
+replace raw Unknowns at 29–36; AIR retains those Unknowns. These integer-degree
+diagnostics describe refrigeration valves, not room dampers. They use the same
+P24 freshness, invalidation and changed-value publication as the other technical
+measurements, with no control or additional polling.
 
 P22 parameters are read-only configuration, retained until a new valid report or
 restart. Outlet area/size suffixes 1–10 name report slots, with no assigned
@@ -249,10 +257,10 @@ Interpretations and evidence belong in the [report analyses](../research/reports
 | `unknown_21_87` <!-- entity: unknown_21_87 --> | `0x21` / 87 | U8 | AIR + AquaAIR | P21 |
 | `unknown_24_25_26` <!-- entity: unknown_24_25_26 --> | `0x24` / 25–26 | U16LE | AIR + AquaAIR | P24 |
 | `unknown_24_27_28` <!-- entity: unknown_24_27_28 --> | `0x24` / 27–28 | U16LE | AIR + AquaAIR | P24 |
-| `unknown_24_29_30` <!-- entity: unknown_24_29_30 --> | `0x24` / 29–30 | U16LE | AIR + AquaAIR | P24 |
-| `unknown_24_31_32` <!-- entity: unknown_24_31_32 --> | `0x24` / 31–32 | U16LE | AIR + AquaAIR | P24 |
-| `unknown_24_33_34` <!-- entity: unknown_24_33_34 --> | `0x24` / 33–34 | U16LE | AIR + AquaAIR | P24 |
-| `unknown_24_35_36` <!-- entity: unknown_24_35_36 --> | `0x24` / 35–36 | U16LE | AIR + AquaAIR | P24 |
+| `unknown_24_29_30` <!-- entity: unknown_24_29_30 --> | `0x24` / 29–30 | U16LE | AIR only | P24 |
+| `unknown_24_31_32` <!-- entity: unknown_24_31_32 --> | `0x24` / 31–32 | U16LE | AIR only | P24 |
+| `unknown_24_33_34` <!-- entity: unknown_24_33_34 --> | `0x24` / 33–34 | U16LE | AIR only | P24 |
+| `unknown_24_35_36` <!-- entity: unknown_24_35_36 --> | `0x24` / 35–36 | U16LE | AIR only | P24 |
 | `unknown_24_37_38` <!-- entity: unknown_24_37_38 --> | `0x24` / 37–38 | U16LE | AIR + AquaAIR | P24 |
 | `unknown_24_55_56` <!-- entity: unknown_24_55_56 --> | `0x24` / 55–56 | U16LE | AIR + AquaAIR | P24 |
 | `unknown_24_63_64` <!-- entity: unknown_24_63_64 --> | `0x24` / 63–64 | U16LE | AIR | P24 |

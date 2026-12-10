@@ -4,6 +4,7 @@
 #include "schedule_format.h"
 #include "fixtures/write_readbacks.h"
 #include "fixtures/secondary_captures.h"
+#include "fixtures/aquaair_ecs_captures.h"
 #include "usb_descriptors.h"
 #include <algorithm>
 #include <cassert>
@@ -369,6 +370,18 @@ static void test_experimental() {
     f.bytes[f.size-1]^=1;assert(!decode_energy(f,energy));
   }
 }
+static void test_aquaair_ecs() {
+ const double pressures[]={-0.76,-0.22,0.28,1.58,9.66,10.02};
+ const unsigned angles[][4]={{90,45,90,45},{90,45,90,45},{90,45,90,45},{90,90,90,53},{0,0,69,69},{0,0,0,0}};
+ for(unsigned n=0;n<6;n++) {
+  Frame f{};f.size=87;std::copy_n(aquaair_ecs_captures[n],87,f.bytes.begin());
+  Secondary value;assert(decode_secondary(f,true,value) && value.count==17);
+  assert(std::fabs(value.values[11]-pressures[n])<0.000001);
+  for(unsigned i=0;i<4;i++)assert(value.values[13+i]==angles[n][i]);
+  assert(decode_secondary(f,false,value) && value.count==8); // AIR layout stays unchanged.
+  f.bytes[86]^=1;assert(!decode_secondary(f,true,value));
+ }
+}
 static void test_real_secondary() {
  Secondary value;
  Frame f{};
@@ -378,7 +391,7 @@ static void test_real_secondary() {
  f.bytes[174]^=1;assert(!decode_secondary(f,false,value));
  std::copy(capture_24,capture_24+sizeof(capture_24),f.bytes.begin());f.size=sizeof(capture_24);assert(decode_secondary(f,false,value) && value.count==8);
  f.bytes[39]=0xF8;f.bytes[40]=0x0C;seal(f.bytes.data(),f.size);assert(decode_secondary(f,false,value) && std::fabs(value.values[7]-332.0)<0.000001);
- assert(decode_secondary(f,true,value) && value.count==13 && std::fabs(value.values[12]-332.0)<0.000001);
+ assert(decode_secondary(f,true,value) && value.count==17 && std::fabs(value.values[12]-332.0)<0.000001);
  f.bytes[86]^=1;assert(!decode_secondary(f,false,value));
  std::copy(capture_22,capture_22+sizeof(capture_22),f.bytes.begin());f.size=sizeof(capture_22);assert(decode_secondary(f,false,value) && value.count==57);
  assert(std::fabs(value.values[4]-0.270)<0.000001 && std::fabs(value.values[5]-0.207)<0.000001);
@@ -416,6 +429,7 @@ int main(int argc,char **argv) {
  test_schedule_format();
  test_captured_energy_acquisition();
  test_real_secondary();
+ test_aquaair_ecs();
   if(argc==3 && std::string(argv[1])=="capture") {
     const std::string hex=argv[2];Frame f{};f.size=hex.size()/2;assert(f.size==112);
     for(size_t i=0;i<f.size;i++) f.bytes[i]=uint8_t(std::stoul(hex.substr(i*2,2),nullptr,16));

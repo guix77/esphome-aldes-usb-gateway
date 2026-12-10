@@ -256,7 +256,7 @@ bool AldesUSB::load_limits_() {
 void AldesUSB::invalidate_technical_() {
   for(auto &raw : raw_sensors_) if(raw.sensor && raw.page==0x24) raw.sensor->invalidate();
   for(unsigned i=6;i<secondary_sensors_.size();i++)
-    if((i<=11 || (i>=22 && i<=30)) && secondary_sensors_[i]) secondary_sensors_[i]->invalidate();
+    if((i<=11 || (i>=22 && i<=30) || i>=82) && secondary_sensors_[i]) secondary_sensors_[i]->invalidate();
 }
 void AldesUSB::observe_limits_(const std::array<float,4> &values) {
   if(!valid_limits_(values)) {ESP_LOGW(TAG,"Invalid report 0x22 temperature limits ignored");return;}
@@ -638,7 +638,7 @@ void AldesUSB::on_frame_(const Frame &frame) {
       if(secondary.page==0x24) {
         if(model_aqua_) {
           // Decoder values to shared and AquaAIR-specific entity slots.
-          static constexpr unsigned indices[]={6,7,8,25,26,11,27,28,23,24,29,30,22};
+          static constexpr unsigned indices[]={6,7,8,25,26,11,27,28,23,24,29,30,22,82,83,84,85};
           index=indices[i];
         }
         else if(i==secondary.count-1) index=22; // Shared indoor fan.

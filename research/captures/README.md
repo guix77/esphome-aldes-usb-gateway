@@ -323,3 +323,48 @@ The [field record](../validation/validation.md#aquaair-v041-validation-sample--8
 separates the pre-OTA v0.4.0 command sequence, post-OTA owner-confirmed v0.4.1 and
 unqualified v0.4.2 recovery. `tests/test_field_evidence.py` checks the retained
 cycles, block chronology, unknowns, gauge brackets, serial writes and passive return.
+
+### AquaAIR ECS handoff, 10 December 2026
+
+The existing [December corpus](tone-field-evidence-2026-12.json), sequence
+`aquaair_ecs_20261210`, retains six full P24 frames supplied verbatim in
+`aldes-aquaair-2026-12-10-handoff.md` for arreus (Yanis), T.One AquaAIR 6,
+gateway v0.4.1. The source entry records the handoff's locally computed SHA-256;
+`input_lines` refer to that handoff, not upstream log lines. The handoff attributes
+the following original-input SHA-256 values; they were **not** recomputed here:
+
+| Original input | Reported SHA-256 |
+|---|---|
+| `aldes-tone-aquaair-6-logs.chauffe.ECS.txt` | `4e70bb16aabc3e95067e5707ed46609d16516a401e3a4a3754e1e836faf5daef` |
+| `tableau.pac.ECS.csv` | `e6d676b49fc8b0c578e69abcf117995322cadd3d6b1eb04aa4171731112760af` |
+| `logs.rapport.0x20.txt` | `522f01bceb04ba039c0081d03d2f6f656c3ba1cd9bc7e4ab37533268f285c047` |
+
+Upstream provenance: [ECS/IHM submission](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/1#discussioncomment-20294037)
+([USB](https://github.com/user-attachments/files/36171490/aldes-tone-aquaair-6-logs.chauffe.ECS.txt),
+[IHM CSV](https://github.com/user-attachments/files/36171659/tableau.pac.ECS.csv));
+[evening navigation submission](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/1#discussioncomment-20300162)
+([USB](https://github.com/user-attachments/files/36184155/logs.rapport.0x20.txt)).
+These references identify the supplied analysis; neither discussions nor original
+inputs were reopened. Only selected handoff frames were checked locally.
+
+The supplied reconstruction assembles contiguous `RAW RX +000/+032/...` chunks
+to the declared frame length, excluding rejected/interrupted frames. Its reported
+551 valid frames comprise ECS P24 410, P21 30, P22 8, P28 2, P23 1; evening
+P25 60, P20 12, P24 11, P26 8, P21 7, P28 2. All reportedly sum to zero modulo
+256. These population counts are attributed analysis, not a reproduction from
+the six retained specimens. Only their complete framing, length, terminator and
+checksum are independently checked in the offline field-evidence test.
+
+Selected times are local 13:03:20.553, 13:03:40.533, 13:04:00.528, 13:04:40.522,
+15:00:00.472 and 15:01:00.466. `time_local` preserves that clock without inventing
+a UTC offset; evening navigation times in the research record are explicitly UTC.
+P24 bytes and checksums are unmodified; only hex spacing/case is normalized.
+No P20 identifying bytes or full original logs are retained. The non-identifying
+[shared P20/P22 slice](../reports/0x20.md#shared-aquaair-configuration-slice-10-december-2026)
+is recorded in the existing P20 report. Native fixtures are generated from these
+six corpus payloads in `tests/fixtures/aquaair_ecs_captures.h`, with drift checked
+offline. The [P24 report](../reports/0x24.md#aquaair-ecs-comparison-10-december-2026)
+owns the angle, pressure, probe and internal-state findings; the
+[navigation record](../topics/report-transitions/README.md#aquaair-evening-navigation-10-december-2026)
+owns the ACK matrix and K1 timeline. Neither native replay nor these supplied
+observations establishes cross-model hardware compatibility.

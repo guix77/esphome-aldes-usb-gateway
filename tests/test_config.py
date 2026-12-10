@@ -33,7 +33,7 @@ for key in ('unknown_22_39_40','unknown_24_41_42','unknown_24_43_44','unknown_24
 
 for key in ('unknown_20_7_8','unknown_21_74','unknown_24_25_26','unknown_24_27_28'):
     case('standard rejects '+key,False,lambda c,key=key:c.update(aldes_usb={key:{'name':'forbidden'}}))
-for key in ('unknown_24_61_62','unknown_24_63_64'):
+for key in ('unknown_24_61_62','unknown_24_63_64','unknown_24_29_30','unknown_24_31_32','unknown_24_33_34','unknown_24_35_36'):
     case('AquaAIR rejects '+key,False,lambda c,key=key:c['aldes_usb'].update({key:{'name':'wrong model'}}))
 for key in ('unknown_24_51_52','unknown_24_53_54','unknown_24_59_60','unknown_24_67_68'):
     case('AIR rejects '+key,False,lambda c,key=key:c.update(aldes_usb={'developer_mode':True,'model':'TONE_AIR',key:{'name':'wrong model'}}))
@@ -55,7 +55,7 @@ case('AquaAIR automatic acquisition rejected', False, lambda c: c['aldes_usb'].u
 case('shared probes on AquaAIR', True, lambda c: c['aldes_usb']['secondary'].update(air_coil_th5_temperature={'name':'probe'}))
 for key in ('gas_temperature','outside_exchanger_temperature','compressor_outlet_temperature'):
     case('removed secondary '+key,False,lambda c,key=key:c['aldes_usb']['secondary'].update({key:{'name':'obsolete'}}))
-for key in ('hp_temperature','dhw_exchanger_pressure','dhw_liquid_line_th4_temperature'):
+for key in ('hp_temperature','dhw_exchanger_pressure','dhw_liquid_line_th4_temperature','valve_12_target_angle','valve_14_target_angle','valve_12_actual_angle','valve_14_actual_angle'):
     case('AquaAIR-only '+key,False,lambda c,key=key:c.update(aldes_usb={'developer_mode':True,'model':'TONE_AIR','secondary':{key:{'name':'wrong model'}}}))
 case('inverted limits', False, lambda c: c['aldes_usb'].update(fallback_temperature_limits={'heating_min':25,'heating_max':24}))
 case('fractional limits', False, lambda c: c['aldes_usb'].update(fallback_temperature_limits={'heating_min':16.1}))
@@ -68,7 +68,7 @@ for key in ('unknown_21_25_26','unknown_21_27_28','unknown_21_29_30','unknown_21
     def forbidden(c, key=key):
         c['aldes_usb']={'developer_mode':False,key:{'name':'forbidden'}}
     case('standard rejects '+key,False,forbidden)
-for key in ('top_version','heating_minimum','peak_energy_tariff','program_a_schedule','outside_temperature','nominal_outlet_air_speed','outlet_open_area_10','cooling_enable'):
+for key in ('top_version','heating_minimum','peak_energy_tariff','program_a_schedule','outside_temperature','valve_12_target_angle','nominal_outlet_air_speed','outlet_open_area_10','cooling_enable'):
     case('standard rejects secondary '+key,False,lambda c,key=key:c.update(aldes_usb={'secondary':{key:{'name':'forbidden'}}}))
 case('standard rejects raw traces',False,lambda c:c.update(aldes_usb={'raw_logging':True}))
 case('standard rejects periodic technical acquisition',False,lambda c:c.update(aldes_usb={'secondary_polling':{'enabled':True}}))

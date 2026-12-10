@@ -93,7 +93,7 @@ and model-specific confidence are detailed in the linked references.
 | `0x21` | 90 | Normal operating report: K1–K6 settings and zone temperatures, global air mode, vacation dates, clock; ECS fields where applicable. | Local AIR zone and mode observations; ECS behavior is not validated by that AIR installation. [Audit](../../reports/0x21.md). |
 | `0x22` | 112 | Heating/cooling temperature limits and peak/off-peak electricity tariffs. | Tariff changes and limits were reported against independent interfaces on AIR; no USB tariff write established. |
 | `0x23` | 119 | Four weekly programs, seven 32-bit day words each; low 24 bits interpreted as hourly slots. | A targeted program-A change was observed; weekday order and remaining interpretations still need independent validation. |
-| `0x24` | 87 | Technical monitoring: K1 and operating measurements, including compressor target/actual frequencies on AIR and AquaAIR. | Frequencies have independent IHM validation on AIR and are accepted from convergent captures on AquaAIR, without a direct AquaAIR IHM comparison. TH5, TH6, Th3 and ThoR1 share developer entities on AIR/AquaAIR; AquaAIR Th4, HP temperature and pressure follow the reported six-zone comparisons, without a new hardware validation. Tank/outside corroboration is scoped in the [field record](../../validation/validation.md#aquaair-field-feedback--6-december-2026). [Audit](../../reports/0x24.md). |
+| `0x24` | 87 | Technical monitoring: K1 and operating measurements, including compressor target/actual frequencies on AIR and AquaAIR. | Frequencies have independent IHM validation on AIR and approximately timed AquaAIR IHM corroboration in the [ECS comparison](../../reports/0x24.md#aquaair-ecs-comparison-10-december-2026). TH5, TH6, Th3 and ThoR1 share developer entities on AIR/AquaAIR; AquaAIR Th4, HP temperature and pressure follow the reported six-zone comparisons, without a new hardware validation. Tank/outside corroboration is scoped in the [field record](../../validation/validation.md#aquaair-field-feedback--6-december-2026). [Audit](../../reports/0x24.md). |
 | `0x25`, `0x26` | 175 each | Seven blocks of six little-endian 32-bit values; the final `0x26` block carries cumulative energy and cost candidates. | The `0x26` final block was compared with the AIR IHM; do not assign dates to the other blocks without evidence. `0x25`'s precise role remains open. |
 | `0x27`, `0x28` | 151, 127 | Raw blocks in community layouts, potentially historical energy data. | Layouts are candidates; archive chronology and period labels are unverified. Report 0x27 was captured locally on 30 November 2026; chronology remains unverified. |
 | `0x4A` | 7 in the exact Ping observed | Ping-like message; `0x13` is the tested Pong. | One observed exchange can remain on `0x4A` despite ACK `0x21`; see below. |
@@ -534,3 +534,38 @@ The journaled automatic K1 return is a different mechanism described in
 
 The 26 final block matched IHM heating3145 kWh /849.15 EUR, cooling119 kWh /32.13 EUR,
 total 3264 kWh /881.28 EUR. Byte evidence is in [captures](../../captures/README.md).
+
+## AquaAIR evening navigation, 10 December 2026
+
+Supplied arreus handoff, six-zone AquaAIR v0.4.1; all times here **UTC**.
+The [source and input digest](../../captures/README.md#aquaair-ecs-handoff-10-december-2026)
+are recorded without reopening the discussion or original log. These are reported
+first reports after ACK submission, not deterministic routes or electrical traces.
+
+Initial P24 → P20 at 19:13:00, then P25 at 19:23:40, has no preceding TX visible
+in the supplied capture; no trigger is inferred. Initial P20 cadence is 80 s;
+P25 cadence is 20 s.
+
+| From | Submitted ACK | First observed report | Delay ms |
+|---|---|---|---:|
+| 0x25 | 0x21 | 0x20 | 14658 |
+| 0x20 | 0x21 | 0x20 | 4874 |
+| 0x20 | 0x20 | 0x20 | 5399 |
+| 0x25 | 0x21 | 0x25 | 13675 |
+| 0x25 | 0x22 | 0x25 | 17180 |
+| 0x25 | 0x21 | 0x25 | 8304 |
+| 0x25 | 0x23 | 0x25 | 166 |
+| 0x25 | 0x24 | 0x25 | 8340 |
+| 0x25 | 0x25 | 0x26 | 13973 |
+| 0x26 | 0x21 | 0x26 | 16027 |
+| 0x26 | 0x27 | 0x26 | 6293 |
+| 0x26 | 0x26 | 0x28 | 18197 |
+| 0x28 | 0x28 | 0x24 | 18217 |
+
+P28 + ACK28 led to P24 at 19:49:40. Automatic return submitted K1 = 1900
+at 19:50:03; USB completion and a new matching P21 followed at 19:50:20.
+Restoration to K1 = 2000 at 19:51:40 was immediately confirmed by matching P21;
+the 19:52:00 P21 remained 2000. Both stages have reported readback, not just USB
+completion. This further supports bounded K1 recovery on this AquaAIR v0.4.1;
+it is a real regulation change and restoration, not a neutral return route.
+No navigation behavior changes follow. See the [validation scope](../../validation/validation.md#aquaair-ecs-and-navigation-handoff-10-december-2026).

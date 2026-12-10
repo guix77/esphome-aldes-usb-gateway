@@ -102,8 +102,8 @@ U32LE structure: the reported 56 HST/USB words have a zero upper byte, without
 resolving weekday order or independently validating hourly bit polarity.
 
 Model-specific `0x24` mappings must not be transferred between AIR and AquaAIR
-by position alone. Local AIR probe comparisons and community AquaAIR candidates
-have different evidence; see the [0x24 audit](0x24.md). Every implemented decoder
+by position alone. Local AIR comparisons and supplied AquaAIR IHM/USB comparisons
+have different hardware and timing coverage; see the [0x24 audit](0x24.md). Every implemented decoder
 requires its expected length and a valid frame.
 
 ## Reproduce and contribute evidence

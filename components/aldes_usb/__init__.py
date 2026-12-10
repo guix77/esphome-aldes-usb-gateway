@@ -71,9 +71,10 @@ def validate_zones(config):
         if key in config and model != "both" and config.get("model", "TONE_AIR") != model:
             raise cv.Invalid(f"{key} is only available on {model}")
     secondary = config.get("secondary", {})
-    aqua_only = ("dhw_top_temperature", "dhw_bottom_temperature", "dhw_liquid_line_th4_temperature", "hp_temperature", "dhw_exchanger_pressure")
+    aqua_only = ("dhw_top_temperature", "dhw_bottom_temperature", "dhw_liquid_line_th4_temperature", "hp_temperature", "dhw_exchanger_pressure",
+                 "valve_12_target_angle", "valve_14_target_angle", "valve_12_actual_angle", "valve_14_actual_angle")
     if config.get("model", "TONE_AIR") == "TONE_AIR" and any(k in secondary for k in aqua_only):
-        raise cv.Invalid("secondary temperature fields must match the selected model")
+        raise cv.Invalid("secondary fields must match the selected model")
     limits=config.get("fallback_temperature_limits")
     if limits:
         if limits["heating_min"] >= limits["heating_max"] or limits["cooling_min"] >= limits["cooling_max"]:
@@ -153,6 +154,10 @@ SECONDARY_SENSORS = {
  "dhw_top_temperature": (7,"°C","temperature","measurement"), "dhw_bottom_temperature": (8,"°C","temperature","measurement"),
  "dhw_liquid_line_th4_temperature": (29,"°C","temperature","measurement"),
  "hp_temperature": (11,"°C","temperature","measurement"), "dhw_exchanger_pressure": (30,"bar","pressure","measurement"),
+ "valve_12_target_angle": (82,"°",None,"measurement"),
+ "valve_14_target_angle": (83,"°",None,"measurement"),
+ "valve_12_actual_angle": (84,"°",None,"measurement"),
+ "valve_14_actual_angle": (85,"°",None,"measurement"),
  **{f"{post}_energy": (12+i,"kWh","energy","total_increasing") for i,post in enumerate(("dhw","cooling","heating","total"))},
  **{f"{post}_cost": (16+i,"EUR","monetary","total") for i,post in enumerate(("dhw","cooling","heating","total"))},
 }
@@ -176,10 +181,10 @@ RAW_FIELDS = [
     ('unknown_21_87', 0x21, 87, 1, 'both'),
     ('unknown_24_25_26', 0x24, 25, 2, 'both'),
     ('unknown_24_27_28', 0x24, 27, 2, 'both'),
-    ('unknown_24_29_30', 0x24, 29, 2, 'both'),
-    ('unknown_24_31_32', 0x24, 31, 2, 'both'),
-    ('unknown_24_33_34', 0x24, 33, 2, 'both'),
-    ('unknown_24_35_36', 0x24, 35, 2, 'both'),
+    ('unknown_24_29_30', 0x24, 29, 2, 'TONE_AIR'),
+    ('unknown_24_31_32', 0x24, 31, 2, 'TONE_AIR'),
+    ('unknown_24_33_34', 0x24, 33, 2, 'TONE_AIR'),
+    ('unknown_24_35_36', 0x24, 35, 2, 'TONE_AIR'),
     ('unknown_24_37_38', 0x24, 37, 2, 'both'),
     ('unknown_24_55_56', 0x24, 55, 2, 'both'),
     ('unknown_24_63_64', 0x24, 63, 2, 'TONE_AIR'),
@@ -207,6 +212,7 @@ def secondary_schema(key, v):
     args = {"unit_of_measurement": v[1], "accuracy_decimals": 3 if key in ("peak_energy_tariff", "off_peak_energy_tariff") else 1 if key == "indoor_fan_speed" else 2}
     if key in P22_KEYS:
         args["accuracy_decimals"] = 1 if key in ("nominal_outlet_air_speed", "high_outlet_air_speed") else 0
+    if key.startswith("valve_"): args["accuracy_decimals"] = 0
     if key == "indoor_fan_speed": args["icon"] = "mdi:fan"
     if key not in ENERGY_SENSORS: args["entity_category"] = "diagnostic"
     if v[2]: args["device_class"] = v[2]

@@ -21,17 +21,18 @@ inline bool decode_secondary(const Frame &f, bool aqua, Secondary &out) {
   for(unsigned i=0;i<6;i++)r.values[51+i]=p[91+i];
  }
  else if(r.page==0x24 && f.size==87){
-  r.count=aqua?13:8;
+  r.count=aqua?17:8;
   if(aqua){
    const unsigned off[]={45,47,49,59,67,61}; // Outside, DHW top/bottom, Th3, ThoR1, HP.
    for(unsigned i=0;i<6;i++)r.values[i]=int16_t(le16(p+off[i]))/100.0;
    r.values[6]=le16(p+41)/10.0;r.values[7]=le16(p+43)/10.0;
    const unsigned probes[]={51,53,57}; // Th5, Th6, Th4.
    for(unsigned i=0;i<3;i++)r.values[8+i]=int16_t(le16(p+probes[i]))/100.0;
-   r.values[11]=le16(p+63)/100.0; // U16LE pressure, in bar.
+   r.values[11]=int16_t(le16(p+63))/100.0; // S16LE displayed pressure, in bar.
+   for(unsigned i=0;i<4;i++)r.values[13+i]=le16(p+29+2*i); // Refrigeration valve target/actual angles, degrees.
   }
   else {r.values[0]=int16_t(le16(p+45))/100.0;r.values[1]=le16(p+41)/10.0;r.values[2]=le16(p+43)/10.0;const unsigned off[]={51,53,59,67};for(unsigned i=0;i<4;i++)r.values[3+i]=int16_t(le16(p+off[i]))/100.0;}
-  r.values[r.count-1]=le16(p+39)/10.0;
+  r.values[aqua?12:7]=le16(p+39)/10.0;
  }
  else if(r.page==0x26 && f.size==175){r.count=8;for(unsigned i=0;i<3;i++){r.values[i]=le32(p+149+4*i);r.values[4+i]=le32(p+161+4*i)/1000.0;}r.values[3]=r.values[0]+r.values[1]+r.values[2];r.values[7]=r.values[4]+r.values[5]+r.values[6];}
  else return false;

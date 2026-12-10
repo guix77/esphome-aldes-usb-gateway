@@ -3,6 +3,7 @@
 #include "aldes_usb.h"
 #include "fixtures/write_readbacks.h"
 #include "fixtures/secondary_captures.h"
+#include "fixtures/aquaair_ecs_captures.h"
 #include "fixtures/queue_captures.h"
 #include "usb_descriptors.h"
 #include "tinyusb.h"
@@ -1281,15 +1282,51 @@ static void test_shared_probe_sensors() {
    for(unsigned i=0;i<4;i++) f.gateway.set_secondary_sensor(23+i,sensors[i]);
    auto report=report24(); const unsigned offsets[]={51,53,59,67}; const int16_t values[]={4664,4576,4731,-10};
    for(unsigned i=0;i<4;i++){report.bytes[offsets[i]]=uint16_t(values[i])&255;report.bytes[offsets[i]+1]=uint16_t(values[i])>>8;}
-   // Synthetic distinct values verify signed temperature, unsigned pressure and raw 75.
+   // Synthetic distinct values verify signed temperature/pressure and unsigned raw 75.
    const unsigned extra_offsets[]={57,61,63,75};const uint16_t extra_values[]={2791,uint16_t(-2705),40000,61536};
    for(unsigned i=0;i<4;i++){report.bytes[extra_offsets[i]]=extra_values[i]&255;report.bytes[extra_offsets[i]+1]=extra_values[i]>>8;}
    seal(report.bytes.data(),report.size);receive(f.gateway,report,1100);
    for(unsigned i=0;i<4;i++) assert(sensors[i]->has_state() && std::fabs(sensors[i]->state-values[i]/100.0f)<0.001f);
    assert(raw75.has_state() && raw75.state==61536);
-   if(aqua) assert(std::fabs(th4.state-27.91f)<0.001f && std::fabs(hp.state+27.05f)<0.001f && pressure.state==400.0f);
+   if(aqua) assert(std::fabs(th4.state-27.91f)<0.001f && std::fabs(hp.state+27.05f)<0.001f && std::fabs(pressure.state+255.36f)<0.001f);
    else assert(!th4.has_state() && !hp.has_state() && !pressure.has_state());
    report.bytes[51]=0x60;report.bytes[52]=0xf0;seal(report.bytes.data(),report.size);receive(f.gateway,report,2200);assert(!th5.has_state());
+  }
+ }
+}
+static void test_aquaair_valves_and_pressure() {
+ const float pressures[]={-0.76f,-0.22f,0.28f,1.58f,9.66f,10.02f};
+ const unsigned angles[][4]={{90,45,90,45},{90,45,90,45},{90,45,90,45},{90,90,90,53},{0,0,69,69},{0,0,0,0}};
+ for(bool aqua : {false,true}) {
+  clean(); {ObservedSensor valves[4],raw[4],pressure,raw_pressure;
+   Fixture f;f.gateway.set_model_aqua(aqua);
+   for(unsigned i=0;i<4;i++) {
+    f.gateway.set_secondary_sensor(82+i,&valves[i]);
+    if(!aqua)f.gateway.set_raw_sensor(i,0x24,29+2*i,2,&raw[i]);
+   }
+   f.gateway.set_secondary_sensor(30,&pressure);
+   if(!aqua)f.gateway.set_raw_sensor(4,0x24,63,2,&raw_pressure);
+   Frame r{};r.size=87;
+   for(unsigned n=0;n<6;n++) {
+    std::copy_n(aquaair_ecs_captures[n],87,r.bytes.begin());receive(f.gateway,r,1100+n*1100);
+    for(unsigned i=0;i<4;i++) {
+     assert(valves[i].has_state()==aqua);
+     if(aqua)assert(valves[i].state==angles[n][i]);
+     else assert(raw[i].has_state() && raw[i].state==angles[n][i]);
+    }
+    if(aqua)assert(pressure.has_state() && std::fabs(pressure.state-pressures[n])<0.001f);
+    else assert(!pressure.has_state() && raw_pressure.state==le16(r.bytes.data()+63));
+   }
+   const auto publications=valves[0].publications;
+   receive(f.gateway,r,7700);assert(valves[0].publications==publications);
+   time_at(67701);f.gateway.loop();
+   for(unsigned i=0;i<4;i++)assert(!valves[i].has_state() && !raw[i].has_state());
+   assert(!pressure.has_state());
+   receive(f.gateway,r,69000);receive(f.gateway,frame(),70100);
+   for(unsigned i=0;i<4;i++)assert(!valves[i].has_state() && !raw[i].has_state());
+   receive(f.gateway,r,71200);r.bytes[86]^=1;receive(f.gateway,r,72300);
+   for(unsigned i=0;i<4;i++)assert(!valves[i].has_state() && !raw[i].has_state());
+   assert(!pressure.has_state() && !fake_deferred && in_count()==0);
   }
  }
 }
@@ -2213,7 +2250,7 @@ int main(){
  test_passive_k1_restoration_watch();
  test_requested_monitoring();test_one_shot_secondary_safety();}
  fixture_aqua=false;
- test_raw_report_sensors();test_data_policy_and_limits();test_startup_and_feedback();test_individual_off();test_individual_mode_compatibility();test_spontaneous_navigation_and_expiry();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_unknown_83();test_unknown_86();test_unknown_words();test_heating_setback();test_new_diagnostic_sensors();test_developer_write_serialization();test_schedule_entities();test_optimistic_controls();test_optimistic_rollback();
+ test_raw_report_sensors();test_data_policy_and_limits();test_startup_and_feedback();test_individual_off();test_individual_mode_compatibility();test_spontaneous_navigation_and_expiry();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_unknown_83();test_unknown_86();test_unknown_words();test_heating_setback();test_new_diagnostic_sensors();test_developer_write_serialization();test_schedule_entities();test_optimistic_controls();test_optimistic_rollback();
  test_fast_write_partial_timeout();
  test_fast_successive_writes_and_status();
  test_diagnostic_classification_and_age_cadence();

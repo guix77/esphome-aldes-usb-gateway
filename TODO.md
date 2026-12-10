@@ -23,9 +23,9 @@ Open work only. Evidence and procedures belong in the linked records and guides.
 - Validate **Active heating setback** across AquaAIR Eco/Comfort transitions and characterize its behavior in
   programmed modes and cooling, where applicable. See the
   [field analysis](research/reports/0x21.md#heating-setback-at-7576).
-- Extend hardware validation of the AquaAIR P24 mappings supported by the
-  [six-zone IHM comparisons](research/reports/0x24.md#six-zone-aquaair-labeled-ihm-comparisons-and-history-export-leads),
-  including Th4/Th3/ThoR1 and the pressure/temperature pair; retain unidentified fields as raw.
+- Extend AquaAIR P24 hardware coverage across installations and operating regimes,
+  independently qualify nonzero indoor fan speed and the Temp_HP identity, and
+  verify the current decoder on hardware. See the [ECS evidence and limits](research/reports/0x24.md#aquaair-ecs-comparison-10-december-2026).
 - Extend hardware validation of the [P22 configuration](research/reports/0x22.md),
   especially physical outlet-slot order and unqualified code, area and time meanings.
 - Identify `0x21` fields `unknown_21_83` and `unknown_21_86` through natural variations,

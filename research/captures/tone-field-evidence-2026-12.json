@@ -92,6 +92,19 @@
         "input_marker": 813,
         "selection": "All complete/raw and rejected RX, ACK controls, settings TX and protocol/state messages pertinent to the incident were checked in this contiguous sample segment; no ACK or settings transmission appears. Unrelated sensor/clock and climate publications are omitted; this is not an electrical bus silence claim."
       }
+    },
+    "aquaair_ecs_20261210": {
+      "equipment": "T.One AquaAIR 6, arreus (Yanis)",
+      "firmware": "v0.4.1 (reported)",
+      "input_kind": "Implementation handoff aldes-aquaair-2026-12-10-handoff.md; selected full frames copied verbatim, not a local reanalysis of upstream logs. input_lines refer to the handoff.",
+      "input_sha256": "dd81330e4f53dcf23995edf8def8b0816a97169b0d82ef083d6737131250ac8f",
+      "upstream_input_sha256_reported": "4e70bb16aabc3e95067e5707ed46609d16516a401e3a4a3754e1e836faf5daef",
+      "ihm_csv_sha256_reported": "e6d676b49fc8b0c578e69abcf117995322cadd3d6b1eb04aa4171731112760af",
+      "timezone": "Local log clock; UTC offset unspecified in handoff, no UTC conversion asserted",
+      "source_url": "https://github.com/guix77/esphome-aldes-usb-gateway/discussions/1#discussioncomment-20294037",
+      "log_url": "https://github.com/user-attachments/files/36171490/aldes-tone-aquaair-6-logs.chauffe.ECS.txt",
+      "ihm_url": "https://github.com/user-attachments/files/36171659/tableau.pac.ECS.csv",
+      "scope": "Six unmodified 87-byte P24 specimens selected for signed pressure and target/actual valve regressions. No identifying P20 frame retained. Aggregate counts and IHM pair statistics in the report are supplied analysis, not independently recomputed here."
     }
   },
   "payloads": {
@@ -1449,6 +1462,54 @@
       "complete": true,
       "hex": "FA FD AF FF 26 36 00 00 00 98 00 00 00 00 00 00 00 A4 1F 00 00 10 59 00 00 00 00 00 00 25 00 00 00 55 00 00 00 00 00 00 00 AE 15 00 00 CE 31 00 00 00 00 00 00 2E 00 00 00 11 00 00 00 00 00 00 00 F4 1A 00 00 F6 09 00 00 00 00 00 00 3D 00 00 00 00 00 00 00 59 00 00 00 BE 23 00 00 00 00 00 00 26 34 00 00 49 00 00 00 00 00 00 00 DB 00 00 00 C6 2A 00 00 00 00 00 00 52 80 00 00 11 00 00 00 00 00 00 00 67 00 00 00 F6 09 00 00 00 00 00 00 5A 3C 00 00 6D 03 00 00 CE 01 00 00 26 0A 00 00 DE 01 02 00 B4 0E 01 00 44 F2 05 00 FE A3",
       "original_sum_mod256": 0
+    },
+    "aquaair_ecs_130320": {
+      "kind": "RAW RX",
+      "opcode": "0x24",
+      "length": 87,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "hex": "FA FD 57 FF 24 08 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 06 00 5A 00 2D 00 5A 00 2D 00 00 00 00 00 00 00 00 00 3E 03 C9 0F 07 09 E6 07 19 08 B4 08 B7 08 34 08 FF EC B4 FF 60 F0 20 03 3D 09 4B 09 FB 04 33 0C 9A 13 D1 36 4A 65 00 00 FE 34"
+    },
+    "aquaair_ecs_130340": {
+      "kind": "RAW RX",
+      "opcode": "0x24",
+      "length": 87,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "hex": "FA FD 57 FF 24 08 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 06 00 5A 00 2D 00 5A 00 2D 00 00 00 00 00 00 00 00 00 3E 03 C9 0F 05 09 E8 07 17 08 B6 08 B7 08 30 08 ED EE EA FF 60 F0 20 03 3C 09 4A 09 FB 04 34 0C 98 13 D6 36 42 65 00 00 FE 18"
+    },
+    "aquaair_ecs_130400": {
+      "kind": "RAW RX",
+      "opcode": "0x24",
+      "length": 87,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "hex": "FA FD 57 FF 24 08 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 06 00 5A 00 2D 00 5A 00 2D 00 00 00 00 00 00 00 00 00 3E 03 C9 0F 05 09 E8 07 15 08 B5 08 B5 08 32 08 9B F0 1C 00 60 F0 3E 03 3B 09 4B 09 FC 04 35 0C 97 13 CB 36 34 65 00 00 FE 32"
+    },
+    "aquaair_ecs_130440": {
+      "kind": "RAW RX",
+      "opcode": "0x24",
+      "length": 87,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "hex": "FA FD 57 FF 24 08 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 06 00 5A 00 5A 00 5A 00 35 00 00 00 00 00 00 00 00 00 3E 03 C9 0F 05 09 E8 07 15 08 AE 08 BC 08 41 08 8D F4 9E 00 60 F0 20 03 3A 09 49 09 FB 04 32 0C 99 13 CF 36 00 65 00 00 FE C9"
+    },
+    "aquaair_ecs_150000": {
+      "kind": "RAW RX",
+      "opcode": "0x24",
+      "length": 87,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "hex": "FA FD 57 FF 24 08 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 45 00 45 00 00 00 00 00 00 00 00 00 52 03 C7 13 E9 13 70 09 7C 0A 68 03 D7 12 AC 16 B7 03 C6 03 60 F0 40 06 42 09 51 09 FB 04 38 0C 99 13 D8 36 EB 64 00 00 FE AE"
+    },
+    "aquaair_ecs_150100": {
+      "kind": "RAW RX",
+      "opcode": "0x24",
+      "length": 87,
+      "complete": true,
+      "original_sum_mod256": 0,
+      "hex": "FA FD 57 FF 24 08 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 52 03 C7 13 E9 13 92 09 85 0A 94 03 9B 12 FC 15 28 04 EA 03 60 F0 FC 03 2D 09 3B 09 F0 04 1C 0C 96 13 D6 36 C8 64 00 00 FE F9"
     }
   },
   "sequences": {
@@ -6116,6 +6177,56 @@
         "payload": "p168",
         "received_at_utc": "2026-12-09T08:10:38.228Z",
         "report_sequence": 3084
+      }
+    ],
+    "aquaair_ecs_20261210": [
+      {
+        "time_local": "2026-12-10T13:03:20.553",
+        "input_lines": [
+          124,
+          124
+        ],
+        "payload": "aquaair_ecs_130320"
+      },
+      {
+        "time_local": "2026-12-10T13:03:40.533",
+        "input_lines": [
+          125,
+          125
+        ],
+        "payload": "aquaair_ecs_130340"
+      },
+      {
+        "time_local": "2026-12-10T13:04:00.528",
+        "input_lines": [
+          126,
+          126
+        ],
+        "payload": "aquaair_ecs_130400"
+      },
+      {
+        "time_local": "2026-12-10T13:04:40.522",
+        "input_lines": [
+          127,
+          127
+        ],
+        "payload": "aquaair_ecs_130440"
+      },
+      {
+        "time_local": "2026-12-10T15:00:00.472",
+        "input_lines": [
+          129,
+          129
+        ],
+        "payload": "aquaair_ecs_150000"
+      },
+      {
+        "time_local": "2026-12-10T15:01:00.466",
+        "input_lines": [
+          131,
+          131
+        ],
+        "payload": "aquaair_ecs_150100"
       }
     ]
   }

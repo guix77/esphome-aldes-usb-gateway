@@ -128,14 +128,6 @@ substitutions:
       name: Unknown 0x24 25-26
     unknown_24_27_28:
       name: Unknown 0x24 27-28
-    unknown_24_29_30:
-      name: Unknown 0x24 29-30
-    unknown_24_31_32:
-      name: Unknown 0x24 31-32
-    unknown_24_33_34:
-      name: Unknown 0x24 33-34
-    unknown_24_35_36:
-      name: Unknown 0x24 35-36
     unknown_24_37_38:
       name: Unknown 0x24 37-38
     unknown_24_55_56:
@@ -153,6 +145,14 @@ substitutions:
     unknown_24_75_76:
       name: Unknown 0x24 75-76
   developer_raw_air:
+    unknown_24_29_30:
+      name: Unknown 0x24 29-30
+    unknown_24_31_32:
+      name: Unknown 0x24 31-32
+    unknown_24_33_34:
+      name: Unknown 0x24 33-34
+    unknown_24_35_36:
+      name: Unknown 0x24 35-36
     unknown_24_61_62:
       name: Unknown 0x24 61-62
     unknown_24_63_64:
@@ -303,6 +303,14 @@ substitutions:
       name: Outdoor exchanger ThoR1 temperature
   developer_secondary_air: {}
   developer_secondary_aquaair:
+    valve_12_target_angle:
+      name: Three-way valve 1/2 target angle
+    valve_14_target_angle:
+      name: Three-way valve 1/4 target angle
+    valve_12_actual_angle:
+      name: Three-way valve 1/2 actual angle
+    valve_14_actual_angle:
+      name: Three-way valve 1/4 actual angle
     dhw_top_temperature:
       name: DHW top temperature
     dhw_bottom_temperature:

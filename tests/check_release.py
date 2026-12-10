@@ -53,9 +53,10 @@ try:
     count += sum(frame['complete'] for frame in queue_corpus['frames'].values())
 except (AssertionError, KeyError, ValueError) as error:
     require(False, f'Queue capture validation failed: {error}')
-from test_field_evidence import validate as validate_field_evidence
+from test_field_evidence import validate as validate_field_evidence, render_header as render_field_header, HEADER as FIELD_HEADER
 try:
     field_corpus = validate_field_evidence()
+    require(FIELD_HEADER.read_text() == render_field_header(field_corpus), "AquaAIR native fixture differs from corpus")
     count += sum(row['complete'] for row in field_corpus['payloads'].values())
 except (AssertionError, KeyError, ValueError) as error:
     require(False, f'December field evidence validation failed: {error}')

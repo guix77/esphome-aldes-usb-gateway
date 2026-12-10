@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Rename the four AquaAIR developer P24 Unknowns at bytes 29–36 to refrigeration three-way valve 1/2 and 1/4 target/actual angles; preserve the AIR raw views.
+- Decode AquaAIR DHW exchanger pressure as signed S16LE /100 bar, preserving negative values.
+
 ## 0.4.3 — 2026-12-10
 
 - Expose read-only developer P22 airflow, pressure, outlet configuration and raw code fields on AIR/AquaAIR, with ten numbered slots per outlet array and unchanged temperature-limit/tariff entities. Replace the redundant raw P22 39–40 view with Intermediate airflow.

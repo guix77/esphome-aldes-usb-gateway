@@ -192,7 +192,7 @@ navigation and temporary K1 return conditions are described in
 [acquisition behavior](architecture.md#acquisition-and-return-to-normal-operation).
 
 The package also exposes selected [raw report candidates](entities.md#raw-report-candidates)
-for community comparisons, including unqualified AquaAIR probe positions.
+for community comparisons, including the remaining unqualified P24 words.
 They have neutral names containing the report and offsets, no physical units and
 no statistical interpretation. Compare their raw values with complete timestamped
 frames, model/versions and independent IHM readings. For a proposed signed or

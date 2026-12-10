@@ -1421,3 +1421,26 @@ confirms that v0.4.2 resolves the reported automatic-recovery lockups.
 This is community field feedback relayed by the maintainer. No additional raw
 logs or per-scenario timeline accompanied the confirmation; exhaustive startup
 and transport-fault coverage remain outside its scope.
+
+## AquaAIR ECS and navigation handoff, 10 December 2026
+
+Completed analysis supplied for arreus (Yanis), T.One AquaAIR 6, gateway v0.4.1.
+No new hardware test, original-log reanalysis or discussion review was performed.
+Input provenance, reported population counts and selected verbatim fixtures are
+in the [capture index](../captures/README.md#aquaair-ecs-handoff-10-december-2026).
+
+The [P24 comparison](../reports/0x24.md#aquaair-ecs-comparison-10-december-2026)
+adds independently labeled, approximately timed IHM corroboration of existing
+probe/frequency mappings, signed pressure evidence and actual valve angles;
+target roles are inferred from leading USB values. This validates the supplied
+v0.4.1 observations, not an installed v0.4.3 decoder or every model/operating state.
+The internal-state word remains raw; no fan, room-damper, Temp_HP or compressor
+outlet identity is independently established here.
+
+The [evening navigation record](../topics/report-transitions/README.md#aquaair-evening-navigation-10-december-2026)
+provides another reported matching-P21 confirmation of temporary K1 and restoration
+on this AquaAIR. It does not establish a neutral return or deterministic ACK route.
+The [shared P20/P22 slice](../reports/0x20.md#shared-aquaair-configuration-slice-10-december-2026)
+and [ECS gauge feedback](../reports/0x21.md#aquaair-ecs-gauge-feedback-10-december-2026)
+retain their single-installation and calibration limits. No navigation, climate,
+gauge or AIR semantic change follows from this handoff.
