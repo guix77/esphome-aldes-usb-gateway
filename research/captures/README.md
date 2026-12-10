@@ -272,3 +272,53 @@ locally verified counts. [Validation scope](../validation/validation.md#aquaair-
 and [P24 candidates](../reports/0x24.md#aquaair-active-sample-7-december-2026-candidate-identities)
 are maintained separately from this provenance record. The existing offline
 field-evidence check covers these additions without hardware access.
+
+### AquaAIR v0.4.1 selection, 8–9 December 2026
+
+Sequence `aquaair_v041` extends the same [December corpus](tone-field-evidence-2026-12.json).
+Source: Aarklendoia/Edtech’s supplied `aldes-aquaair-v0.4.1-validation-sample.log`,
+1,708 lines selected from `aldes-v0.4.1-redacted.log.gz`. Its SHA-256 independently
+matches `4ef568a9e17555087de42f9efe970c8dbd3c5a578619de3b4b329f529a6e68d2`.
+The sample attributes upstream gzip SHA-256
+`792280e79242585fcd673a8a7c918b94fc51c28c0381c6b5f8038bf180130244` to the
+[source comment](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/1#discussioncomment-20255126).
+Only the local sample was inspected; neither that discussion nor the gzip was
+opened, so the upstream digest remains reported. Dates are supplied in the sample’s
+UTC segment markers; midnight advances to 9 December. Each marker’s inclusive
+upstream range was checked against the number of supplied source lines, including
+untimestamped API reconnection lines, which are not retained.
+
+All **108 complete RAW RX** independently pass framing, length, terminator and
+checksum checks: **83 P21 and 25 P26**. The sample also contains 50 valid ACK
+controls, two valid settings commands, 28 recognized packet-boundary interruptions
+and one incomplete-frame timeout, each with a 64-byte preview. One trailing
+32-byte RAW fragment at a selection boundary is omitted; it is not an additional
+PAC framing error or a frame to join with another excerpt.
+
+Retain 77 P21, all 25 P26, both settings commands, the ACK controls and rejected
+prefixes, plus relevant delivery/state messages. Six redundant endpoint P21 are
+omitted. This adds 183 payload observations and 175 selected messages, referencing
+73 new distinct normalized payloads. The corpus now contains **171 distinct
+payloads**: 154 complete RX, four controls/settings and 13 incomplete prefixes.
+Existing identical payloads, including four payload IDs already represented in
+the preceding corpus, reuse their IDs. No duplicate RAW log or generated C++ fixture is added.
+
+The existing P21 redaction is unchanged: zero vacation bytes 5–12 and PAC-clock
+bytes 77–80, then recompute complete-frame checksums. Original P21 checksum values
+are not published. Settings-command masks and P26 bytes are unchanged; incomplete
+previews remain incomplete. Preserve original-log and sample line references,
+RX timestamps separately from RAW dump times, and the original logged USB durations.
+Before redaction, the byte-86 bracket differs only at offsets 77, 86 and 89; source
+metadata records those offset numbers, without retaining clock/checksum values.
+The normalized public pair differs at 86 and recomputed checksum 89.
+
+The 42,552-line / 4,359-P21 full-source totals, 709/3,650 byte-86 populations and
+853 consecutively unchanged gauge readings remain source-reported. The sample
+contains the 24-valued gauge endpoints and their report-counter span, not every
+intervening value. Its contiguous incident segment (upstream lines 17998–18106)
+was checked for all application ACK/settings TX; none appears there. The retained
+protocol selection is not an electrical bus-silence audit or continuous HA history.
+The [field record](../validation/validation.md#aquaair-v041-validation-sample--89-december-2026)
+separates the pre-OTA v0.4.0 command sequence, post-OTA owner-confirmed v0.4.1 and
+unqualified v0.4.2 recovery. `tests/test_field_evidence.py` checks the retained
+cycles, block chronology, unknowns, gauge brackets, serial writes and passive return.

@@ -1339,3 +1339,75 @@ the validated nominal behavior.
 Technical field candidates are assessed in the [P24 analysis](../reports/0x24.md#aquaair-active-sample-7-december-2026-candidate-identities);
 P21 unknowns in the [P21 analysis](../reports/0x21.md#v040-aquaair-follow-up-78-december-2026),
 and block chronology in the [energy investigation](../topics/energy-history/README.md#aquaair-follow-up-78-december-2026).
+
+## AquaAIR v0.4.1 validation sample — 8–9 December 2026
+
+Source: Aarklendoia/Edtech’s supplied sample of `aldes-v0.4.1-redacted.log.gz`,
+covering selected UTC intervals from 8 December 07:55 to 9 December 08:10.
+[Provenance, hashes and retained evidence](../captures/README.md#aquaair-v041-selection-89-december-2026)
+record the independently matched sample digest and reported upstream gzip digest.
+Only the local sample was inspected; the linked GitHub discussion was not opened.
+This concerns the same reported five-zone AquaAIR, not a new independent model
+qualification. OTA completion is logged at **15:02:04.261 UTC on 8 December**;
+reboot follows at 15:02:04.365. The owner confirms v0.4.1 afterward via HA, but
+no post-reboot version banner is supplied. The pre-OTA portion is reported v0.4.0.
+
+| Scope | Independently checked from the sample | Supplied full-source analysis / limits |
+|---|---|---|
+| Frames | 83 complete P21 and 25 complete P26; all pass framing, length, terminator and checksum checks. | 42,552 lines, 4,359 complete P21 and 25 P26, all complete RAW valid. The full gzip was not supplied. |
+| Receive discontinuities | 28 recognized packet-boundary interruptions and one 64-byte incomplete-frame timeout. | These counts also appear in the full-source summary; equality does not prove there are no omitted events. A separate trailing excerpt fragment is not a PAC error. |
+| Unknowns/gauge | Byte-86 bracket, byte 83 = 2 in all 83 supplied P21, and selected gauge transitions including 24. | Full-population counts/constancy and 853 consecutively unchanged gauge values remain attributed; see [P21 analysis](../reports/0x21.md#v041-aquaair-follow-up-89-december-2026). |
+| Energy payloads | All 25 P26 decoded; seven-block diversities [1,1,1,1,1,4,18]. | No new independent IHM reading, accounting period or tariff experiment; see [energy research](../topics/energy-history/README.md#aquaair-follow-up-89-december-2026). |
+
+### Normal energy acquisition and P21 display scope
+
+All 25 supplied cycles retain `21 → ACK25 → 26 → ACK26 → 21`, complete P21/P26
+bytes, both ACK transmissions, USB completion messages and observed-return events.
+Seven occur before the OTA and eighteen afterward. This strengthens hardware
+validation of the normal energy controller on this AquaAIR across the two reported
+versions; it does not qualify every navigation or failure path.
+
+Submission of ACK25 to the ACK26 **observed-report message** is **9.867–39.977 s**.
+Using the subsequent `RX page=0x21` line instead gives **9.871–39.986 s**; these
+are distinct software-log timestamps, not inconsistent USB measurements. Logged
+ACK25 completion durations are **3–19,966 ms**, and ACK26 **3–19,965 ms**, each
+across 25 controls. No PAC processing-time guarantee follows from USB completion.
+The owner additionally reports no interruption of P21 sensors in Home Assistant.
+That is user feedback: the selected logs do not independently supply continuous
+HA availability or Recorder history. The already validated nominal display fix
+is not reopened, and no functional controller change follows from this sample.
+
+### Passive recovery after an incomplete P21
+
+| 8 December UTC | Retained evidence |
+|---|---|
+| 18:12:50.377 | Incomplete-frame timeout; rejected preview is 64 bytes of P21 (RAW preview logged at .386). |
+| 18:12:50.485 | `recovery_blocked`, writes OFF; data also becomes unavailable. |
+| 18:13:18.883 | First subsequent complete valid P21; feedback reports 1 of 3 checks. |
+| 18:13:38.868 | Second complete valid P21; 2 of 3 checks. |
+| 18:13:58.869 | Third complete valid P21. |
+| 18:13:58.975 | `ready`, writes ON after restored-connection feedback. |
+
+The contiguous supplied incident excerpt was inspected for all ACK and settings
+transmissions; none appears. The public corpus retains its complete protocol
+selection and original/sample line references, without unrelated climate/clock
+publications. This supports **passive three-report recovery after this incident
+on owner-confirmed v0.4.1**. It is not hardware validation of v0.4.2’s new active
+ACK recovery, nor proof of electrical USB silence or recovery from every fault.
+
+### Queued Air commands: pre-OTA v0.4.0
+
+| 8 December UTC | Retained evidence |
+|---|---|
+| 13:41:25.105 | Complete settings command requests Air Off; Air byte 81 = 0. |
+| 13:41:27.835 | Heating comfort is reported queued while the first command remains in progress. |
+| 13:41:29.245 | Matching new P21 confirms Off; the retained valid frame has Air = 0. |
+| 13:41:29.259 | Second complete settings command requests Heating comfort; Air byte 81 = 1. |
+| 13:41:49.249 | Matching new P21 confirms Heating comfort; the retained valid frame has Air = 1. |
+
+USB completion alone is not the confirmation: both settings are matched by later
+valid P21. This supports waiting and serialized transmission of two ordinary Air
+commands on this AquaAIR. It occurs **before the OTA**, so it must not be presented
+as a v0.4.1-only trial. There is no demonstrated replacement/coalescing of multiple
+still-unsent intentions, and provisional climate displays are not PAC readbacks.
+The existing queue and firmware are unchanged.

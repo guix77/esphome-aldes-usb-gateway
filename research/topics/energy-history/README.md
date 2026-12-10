@@ -247,3 +247,36 @@ The IHM may validate cumulative readings, but its detailed history capability is
 must remain distinguishable from independent installations. Preserve raw frames
 privately and redact identifying information before sharing. No new hardware test
 is part of this inventory.
+
+## AquaAIR follow-up, 8–9 December 2026
+
+The [v0.4.1 validation sample](../../validation/validation.md#aquaair-v041-validation-sample--89-december-2026)
+contains 25 complete, checksum-valid P26, all retained without duplicate payloads
+in sequence `aquaair_v041` of the [December corpus](../../captures/tone-field-evidence-2026-12.json).
+The sample crosses an OTA from owner-reported v0.4.0 to v0.4.1; seven energy cycles
+precede it and eighteen follow it. Independent block diversities across these
+25 observations are **[1, 1, 1, 1, 1, 4, 18]**. B1–B5 are unchanged throughout
+the sample; this does not establish that they are immutable or unused.
+
+| First sampled B6 state, UTC | Six U32LE words at offset 125 |
+|---|---|
+| 8 December 08:23:09.492 | `[16,0,90,2400,0,13500]` |
+| 8 December 14:23:09.415 | `[16,0,96,2400,0,14400]` |
+| 8 December 21:02:58.844 | `[16,0,100,2400,0,15000]` |
+| 9 December 03:03:38.474 | `[17,0,103,2550,0,15450]` |
+
+B7 at offset 149 moves from `[875,462,2582,131250,69300,387300]` to
+`[877,462,2598,131550,69300,389700]`: DHW +2 kWh, cooling unchanged, heating
++16 kWh under the existing cumulative interpretation. In every supplied P26,
+both B6 and B7 cost-like words equal 150 times the corresponding energy-like
+words, consistent with **150 m€/kWh** under the candidate B6 interpretation and
+the existing B7 scale. No new independent IHM comparison or tariff experiment is
+supplied.
+
+B6 changes less often than cumulative B7, supporting the working hypothesis of
+counters for a current period with less frequent updates. Sampled changes are
+roughly six hours apart, with the interval spanning the OTA longer; this does not
+identify the actual update instants or prove an exact refresh frequency. Neither
+monthly nor other calendar periods, ordering or rollover boundaries are assigned.
+The 25 observed normal navigation cycles support acquisition on this installation;
+they do not resolve energy-history semantics or require a controller change.

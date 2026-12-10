@@ -20,6 +20,8 @@ def validate():
         seen.add((row['kind'], data))
         assert row['complete'] == (len(data) == data[2])
         if row['complete']:
+            signatures = (b'\xfd\xfa',) if row['kind'] in ('Control TX','Settings TX') else (b'\xfa\xfd',b'\xff\xfd')
+            assert data[:2] in signatures and data[3] == 255
             assert data[-2] == 254 and sum(data) % 256 == row['original_sum_mod256'] == 0
         else:
             assert row['kind'] == 'Rejected RX' and len(data) == 64
@@ -33,7 +35,7 @@ def validate():
             if 'payload' in event:
                 assert event['payload'] in payloads
                 if payloads[event['payload']]['kind'] == 'Rejected RX':
-                    assert event['reason'] == 'interrupted report before valid frame at packet boundary'
+                    assert event['reason'] in ('interrupted report before valid frame at packet boundary', 'incomplete frame timeout')
                 assert event['input_lines'][0] <= event['input_lines'][1]
                 if 'received_at_utc' in event:
                     assert dt.datetime.fromisoformat(event['received_at_utc']) <= dt.datetime.fromisoformat(event['time_utc'])
@@ -123,7 +125,91 @@ def validate():
     before = next(e for e,_ in current if e['original_log_line'] == 7298)
     after = next(e for e,_ in current if e['original_log_line'] == 7341)
     assert 40 < (time(after)-time(before)).total_seconds() < 40.1
-    assert len(payloads)==98
+    latest = frames('aquaair_v041', '0x21')
+    energy41 = frames('aquaair_v041', '0x26')
+    assert len(latest) == 77 and len(energy41) == 25
+    assert all(b[83] == 2 for _, b in latest)
+    pair = [(e,b) for e,b in latest if e['received_at_utc'] in
+            ('2026-12-08T11:52:49.187Z','2026-12-08T11:53:09.192Z')]
+    assert [b[86] for _,b in pair] == [11,12]
+    assert [i for i in range(90) if pair[0][1][i] != pair[1][1][i]] == [86,89]
+    blocks41 = [[b[5+24*i:29+24*i] for _,b in energy41] for i in range(7)]
+    assert [len(set(v)) for v in blocks41] == [1,1,1,1,1,4,18]
+    updates41 = [(e['received_at_utc'], [value(b,125+4*i,4) for i in range(6)])
+                 for n,(e,b) in enumerate(energy41) if n==0 or blocks41[5][n] != blocks41[5][n-1]]
+    assert updates41 == [
+        ('2026-12-08T08:23:09.492Z',[16,0,90,2400,0,13500]),
+        ('2026-12-08T14:23:09.415Z',[16,0,96,2400,0,14400]),
+        ('2026-12-08T21:02:58.844Z',[16,0,100,2400,0,15000]),
+        ('2026-12-09T03:03:38.474Z',[17,0,103,2550,0,15450])]
+    assert [[value(b,149+4*i,4) for i in range(6)] for _,b in (energy41[0],energy41[-1])] == [
+        [875,462,2582,131250,69300,387300],[877,462,2598,131550,69300,389700]]
+    for _,b in energy41:
+        for start in (125,149):
+            assert all(value(b,start+12+4*i,4)==150*value(b,start+4*i,4) for i in range(3))
+    transitions41 = {
+        '2026-12-08T07:55:09.379Z':100, '2026-12-08T09:01:49.322Z':75,
+        '2026-12-08T17:06:28.929Z':50, '2026-12-08T19:14:58.829Z':25,
+        '2026-12-08T20:44:38.766Z':24, '2026-12-09T01:28:38.542Z':24,
+        '2026-12-09T01:28:58.535Z':50, '2026-12-09T01:30:58.536Z':75,
+        '2026-12-09T01:42:18.516Z':100}
+    for stamp,gauge in transitions41.items():
+        assert next(b[73] for e,b in latest if e['received_at_utc']==stamp)==gauge
+    # The endpoints occupy 853 report positions; omitted byte values are not
+    # inferred to prove whole-population constancy or uninterrupted HA display.
+    held41 = [(e,b) for e,b in latest if '2026-12-08T20:44:38.766Z' <= e['received_at_utc'] <= '2026-12-09T01:28:38.542Z']
+    assert all(b[73]==24 for _,b in held41)
+    assert held41[-1][0]['report_sequence']-held41[0][0]['report_sequence']+1==853
+    entry41 = messages('aquaair_v041','ACK 0x25 submitted from report 0x21')
+    exit41 = messages('aquaair_v041','ACK 0x26 submitted from report 0x26')
+    back41 = messages('aquaair_v041','ACK 0x26 observed report 0x21')
+    to26 = messages('aquaair_v041','ACK 0x25 observed report 0x26')
+    assert len(entry41)==len(exit41)==len(back41)==len(to26)==25
+    ota41 = messages('aquaair_v041','Update complete')[0]
+    assert ota41['time_utc']=='2026-12-08T15:02:04.261Z'
+    assert sum(time(e)<time(ota41) for e in entry41)==7
+    observation_ms=[]; rx_ms=[]
+    for a,b,received26,back,raw26 in zip(entry41,exit41,to26,back41,energy41):
+        assert time(a)<time(received26)<=time(raw26[0])<time(b)<time(back)
+        # Every cycle retains its complete before/after P21 and P26 bytes.
+        before=max((e for e,_ in latest if e['original_log_line']<a['original_log_line']),key=lambda e:e['original_log_line'])
+        assert 0<=(time(a)-time(before)).total_seconds()<60
+        returned = next(e for e,_ in latest if e['original_log_line']>back['original_log_line'])
+        observation_ms.append(round((time(back)-time(a)).total_seconds()*1000))
+        rx_ms.append(round((time(returned)-time(a)).total_seconds()*1000))
+    assert (min(observation_ms),max(observation_ms))==(9867,39977)
+    assert (min(rx_ms),max(rx_ms))==(9871,39986)
+    for ack,expected in (('25',(3,19966)),('26',(3,19965))):
+        delivered=messages('aquaair_v041',f'ACK 0x{ack} USB delivery confirmed')
+        durations=[int(re.search(r'after (\d+) ms',e['message'])[1]) for e in delivered]
+        assert len(durations)==25 and (min(durations),max(durations))==expected
+    current_events=corpus['sequences']['aquaair_v041']
+    rejected=[e for e in current_events if e.get('reason')]
+    assert collections.Counter(e['reason'] for e in rejected)=={
+        'interrupted report before valid frame at packet boundary':28,'incomplete frame timeout':1}
+    timeout=next(e for e in rejected if e['reason']=='incomplete frame timeout')
+    assert timeout['time_utc']=='2026-12-08T18:12:50.386Z'
+    assert messages('aquaair_v041','Rejected RX: incomplete frame timeout')[0]['time_utc']=='2026-12-08T18:12:50.377Z'
+    incident=[e for e in current_events if 17998<=e['original_log_line']<=18106]
+    assert not any(e.get('message','').startswith(('ACK ','Settings request')) or
+                   (e.get('payload') and payloads[e['payload']]['kind'] in ('Control TX','Settings TX')) for e in incident)
+    recovered=[(e,b) for e,b in latest if '2026-12-08T18:13:18'<=e['received_at_utc']<'2026-12-08T18:14:00']
+    assert [e['received_at_utc'] for e,_ in recovered]==[
+        '2026-12-08T18:13:18.883Z','2026-12-08T18:13:38.868Z','2026-12-08T18:13:58.869Z']
+    assert any(e.get('message')=="'Protocol status' >> 'ready'" and
+               e['time_utc']=='2026-12-08T18:13:58.975Z' for e in incident)
+    writes41=[(e,bytes.fromhex(payloads[e['payload']]['hex'])) for e in current_events
+              if e.get('payload') and payloads[e['payload']]['kind']=='Settings TX']
+    assert [b[81] for _,b in writes41]==[0,1]
+    assert [e['time_utc'] for e,_ in writes41]==['2026-12-08T13:41:25.105Z','2026-12-08T13:41:29.259Z']
+    assert all(time(e)<time(ota41) for e,_ in writes41) # v0.4.0, before the OTA.
+    confirms=messages('aquaair_v041','Settings confirmed by new matching report 0x21')
+    assert [e['time_utc'] for e in confirms]==['2026-12-08T13:41:29.245Z','2026-12-08T13:41:49.249Z']
+    queued=next(e for e in current_events if 'Queued for up to 90 seconds' in e.get('message',''))
+    assert time(writes41[0][0])<time(queued)<time(confirms[0])<time(writes41[1][0])<time(confirms[1])
+    assert [b[81] for e,b in latest if e['received_at_utc'] in
+            ('2026-12-08T13:41:29.248Z','2026-12-08T13:41:49.253Z')]==[0,1]
+    assert len(payloads)==171
     return corpus
 
 
