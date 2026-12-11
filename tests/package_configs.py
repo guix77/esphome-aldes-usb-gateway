@@ -53,7 +53,14 @@ def config(model, developer=False, zones=3):
         data['packages']['developer'] = f'__INCLUDE__packages/{package}.yaml'
     return data
 
-def tflow_configs():
+def tflow_reference(developer=False):
+    data = yaml.load((ROOT / 'firmware/tflow.yaml').read_text(), Loader=Loader)
+    if developer:
+        version = (ROOT / 'VERSION').read_text().strip()
+        data['packages']['developer'] = f'github://guix77/esphome-aldes-usb-gateway/packages/tflow-developer.yaml@v{version}'
+    return data
+
+def tflow_configs(remote=False):
     """Real packages with explicit hardware settings, independent of test labels."""
     for variant, model, vmc in (
         ('hygro-plus-fan', 'HYGRO_PLUS', True),
@@ -62,7 +69,7 @@ def tflow_configs():
         ('nano', 'NANO', False),
     ):
         for developer in (False, True):
-            data = config('tflow', developer)
+            data = tflow_reference(developer) if remote else config('tflow', developer)
             data['substitutions'].update(model=model, integrated_vmc=str(vmc).lower())
             yield f'tflow-{variant}-{"developer" if developer else "user"}', data, developer
 

@@ -1,11 +1,11 @@
-# Experimental: use this file from a complete checkout containing TFLOW.
-# Not a published release/package or Web installer variant. See docs/tflow.md.
+# Experimental ESPHome package reference; not a Web installer variant.
+# Select model and integrated_vmc for the actual equipment. See docs/tflow.md.
 substitutions:
-  component_source:
-    type: local
-    path: ../components
+  device_name: aldes-tflow
+  model: HYGRO_PLUS
+  integrated_vmc: 'true'
 packages:
-  gateway: !include ../packages/tflow.yaml
+  gateway: github://guix77/esphome-aldes-usb-gateway/packages/tflow.yaml@v0.4.3
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password

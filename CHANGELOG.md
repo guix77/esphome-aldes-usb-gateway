@@ -2,10 +2,12 @@
 
 ## Unreleased
 
-- Rename internal root, package and firmware YAML files from `aldes-*.yaml` to `*.yaml`, without compatibility aliases. Migration: update local includes, package URLs and adoption references (for example `packages/aldes-tone-air.yaml` → `packages/tone-air.yaml` and `firmware/aldes-tone-air-3.yaml` → `firmware/tone-air-3.yaml`) when moving to the release containing these paths; older tags keep their original filenames. Device names/hostnames, existing MAC suffix behavior, Aldes friendly names, distribution identifiers, binary artifacts and OTA manifest URLs are unchanged.
-- Add optional checkout-only `packages/tflow-developer.yaml` exposing the eight raw T.Flow diagnostics for Hygro+ and Nano, with or without integrated VMC. Standardize validation labels around real user/developer packages and explicit hardware settings, replacing synthetic all-entity configurations.
+- Allow experimental T.Flow installation through versioned remote ESPHome packages, including the optional developer package; retain the local development configuration and keep T.Flow outside the Web Installer.
 
-- Add experimental checkout-only T.Flow native temperature/mode commands, local duration drafts and serialized optimistic transactions with telemetry confirmation; configure Hygro+/Nano and integrated VMC at build time. Writes remain hardware-unvalidated on this gateway.
+- Rename internal root, package and firmware YAML files from `aldes-*.yaml` to `*.yaml`, without compatibility aliases. Migration: update local includes, package URLs and adoption references (for example `packages/aldes-tone-air.yaml` → `packages/tone-air.yaml` and `firmware/aldes-tone-air-3.yaml` → `firmware/tone-air-3.yaml`) when moving to the release containing these paths; older tags keep their original filenames. Device names/hostnames, existing MAC suffix behavior, Aldes friendly names, distribution identifiers, binary artifacts and OTA manifest URLs are unchanged.
+- Add optional `packages/tflow-developer.yaml` exposing the eight raw T.Flow diagnostics for Hygro+ and Nano, with or without integrated VMC. Standardize validation labels around real user/developer packages and explicit hardware settings, replacing synthetic all-entity configurations.
+
+- Add experimental T.Flow native temperature/mode commands, local duration drafts and serialized optimistic transactions with telemetry confirmation; configure Hygro+/Nano and integrated VMC at build time. Writes remain hardware-unvalidated on this gateway.
 
 - Retain CDC line coding after SET ACK only for experimental T.Flow, following the first positive community hardware feedback with a local fix; keep CDC responses separate from explicit native-command TX authorization and preserve T.One/Discovery CDC behavior. The integrated fix remains hardware-unvalidated.
 - Rename the four AquaAIR developer P24 Unknowns at bytes 29–36 to refrigeration three-way valve 1/2 and 1/4 target/actual angles; preserve the AIR raw views.

@@ -1,5 +1,4 @@
-# Experimental checkout-only T.Flow. Explicit native commands; no automatic TX.
-# component_source must point to a checkout containing the TFLOW profile.
+# Experimental T.Flow. Explicit native commands; no automatic TX.
 substitutions:
   device_name: aldes-tflow
   model: HYGRO_PLUS

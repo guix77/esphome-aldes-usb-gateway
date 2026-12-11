@@ -212,7 +212,7 @@ sequences actually received. Fundamental work on neutral navigation belongs in
 
 Share gateway trial results in the [T.Flow discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/2).
 
-Use the checkout-only [T.Flow guide](../../docs/tflow.md) for setup and connection
+Use the [T.Flow guide](../../docs/tflow.md) for setup and connection
 precautions. The [hardware evidence](../topics/tflow/README.md#first-community-hardware-feedback--10-december-2026)
 defines the limited Hygro+ reading coverage; Nano, the integrated CDC fix and
 native writes still need hardware trials. Protocol references belong in the

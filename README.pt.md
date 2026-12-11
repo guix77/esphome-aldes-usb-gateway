@@ -12,7 +12,7 @@
 
 - **T.One AIR:** validado em instalações com três e seis termóstatos, até K6. Consulte o [registo de validação física](research/validation/validation.md#first-community-hardware-validation-hugz-six-zone-reading--4-december-2026).
 - **T.One AquaAIR:** suporte padrão; validação física parcial e contribuições em instalações de [cinco zonas](research/validation/validation.md#aquaair-field-feedback--6-december-2026) e [seis zonas](research/validation/validation.md#aquaair-ecs-and-navigation-handoff-10-december-2026), com limites próprios de cada função.
-- **T.Flow Hygro+ e Nano:** suporte experimental de leitura e controlo. Primeiros testes de hardware positivos no Hygro+. Instalação apenas com ESPHome. Consulte o [guia T.Flow](docs/tflow.md).
+- **T.Flow Hygro+ e Nano:** suporte experimental de leitura e controlo. Primeiros testes de hardware positivos no Hygro+. Instalação apenas através de pacotes ESPHome. Consulte o [guia T.Flow](docs/tflow.md).
 - **Outros equipamentos Aldes:** o Discovery permite exploração passiva genérica, mas não estabelece a compatibilidade de qualquer modelo.
 
 O Discovery recebeu tramas e apresentou diagnósticos na instalação AIR de referência; os outros modelos continuam por explorar.

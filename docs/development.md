@@ -65,7 +65,7 @@ provisioning, adoption and updates.
 
 Experimental T.Flow uses `tflow.yaml` with optional `tflow-developer.yaml`, and
 Discovery uses `discovery.yaml`. These profiles do not inherit the T.One packages.
-T.Flow remains checkout-only and outside the Web Installer; follow its
+T.Flow also supports remote packages and remains outside the Web Installer; follow its
 [setup guide](tflow.md). The [catalogue](entities.md#experimental-tflow-readings)
 defines user/developer and VMC exposure; `model` and `integrated_vmc` are explicit
 hardware settings, independent of validation labels.
@@ -279,11 +279,24 @@ For a published release tag, run:
 python3 -B tests/check_remote_packages.py
 ```
 
-This check resolves the actual public AIR, AquaAIR and Discovery references from a
+This check resolves the actual public AIR, AquaAIR, Discovery and T.Flow references
+(including all four T.Flow model/VMC combinations in user/developer mode) from a
 fresh configuration directory and compares downloaded component files with the
 checkout. It needs network access and a published tag matching `VERSION`; use the
 checkout corresponding to that tag. Package references, component source and
 release metadata must agree.
+
+Before a new tag exists, a focused T.Flow resolution check can use an existing
+remote revision containing the same package/component definitions:
+
+```sh
+python3 -B tests/check_remote_packages.py --tflow-only --ref COMMIT_SHA
+```
+
+This resolves the working tree's T.Flow reference against that remote revision,
+including the developer package, without compiling firmware. It does not validate
+an unpublished tag; after publication, the normal check above resolves the full
+remote firmware entry point and its release pins.
 
 `python3 -B scripts/build-web.py` compiles the twelve variants and assembles a
 local site under ignored `build/web-site`; it does not upload to hardware. The Web

@@ -11,7 +11,7 @@ the controls and diagnostics exposed by the component, see the current
 [entity catalogue](entities.md). Discovery uses a different, passive profile:
 see its [configuration guide](discovery.md).
 
-The experimental `TFLOW` profile uses a checkout-based reference. Follow the
+The experimental `TFLOW` profile supports remote ESPHome packages. Follow the
 [T.Flow guide](tflow.md) for installation, model/VMC selection and controls.
 Do not combine T.Flow with T.One packages or Discovery.
 
@@ -151,7 +151,7 @@ overridden under `aldes_usb:` in your personal YAML.
 
 | Option | Component default / accepted values | Purpose |
 |---|---|---|
-| `profile` | `TONE`; `TONE`, `DISCOVERY` or experimental `TFLOW` | Selects the adapter; Discovery and T.Flow accept separate restricted schemas. T.Flow requires the experimental checkout. |
+| `profile` | `TONE`; `TONE`, `DISCOVERY` or experimental `TFLOW` | Selects the adapter; Discovery and T.Flow accept separate restricted schemas. See the T.Flow guide for its package reference. |
 | `id` | Generated | Component ID; project packages use `gateway`. |
 | `model` | `TONE_AIR`; `TONE_AIR` or `TONE_AQUAAIR` | Selects model-specific behavior; no model detection. |
 | `developer_mode` | `false` | Permits developer entities and advanced acquisitions. |

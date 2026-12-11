@@ -1,43 +1,53 @@
 # Experimental T.Flow telemetry and controls
 
-T.Flow Hygro+ and Nano have experimental reading and control support through an
-ESPHome checkout, outside the Web Installer. First positive community reading
+T.Flow Hygro+ and Nano have experimental reading and control support through
+ESPHome packages, outside the Web Installer. First positive community reading
 trials cover one Hygro+ installation; Nano is untested. **Native writes and the
 integrated CDC fix remain hardware-unvalidated on this gateway.** See the
 [hardware evidence and its limits](../research/topics/tflow/README.md#first-community-hardware-feedback--10-december-2026).
 
-## Install from an experimental checkout
+<a id="install-from-an-experimental-checkout"></a>
 
-Use a complete checkout containing this profile, ESPHome **2026.11.0** or newer,
-and the project's ESP32-S3 DevKitC-1 N16R8 / ESP-IDF configuration. T.Flow uses
-the checkout-based reference below and is not a Web installer variant.
+## Install with ESPHome packages
 
-[tflow.yaml](../tflow.yaml) is the local development configuration.
-[firmware/tflow.yaml](../firmware/tflow.yaml) is a checkout-based
-user reference with relative paths to the component and package: keep it in that
-checkout instead of copying the file alone into Device Builder. Both use
-[packages/tflow.yaml](../packages/tflow.yaml). Do not combine with
-T.One, Discovery, `tone-common.yaml` or `tone-developer.yaml`.
+Use ESPHome **2026.11.0** or newer and the project's ESP32-S3 DevKitC-1 N16R8 /
+ESP-IDF configuration. [firmware/tflow.yaml](../firmware/tflow.yaml) is the user
+reference: it imports the versioned [main package](../packages/tflow.yaml), without
+Web provisioning, adoption or stock OTA manifests. T.Flow is not a Web Installer
+variant. Do not combine it with T.One packages or Discovery.
 
-Create an ignored root `tflow.local.yaml` for personal settings:
+Create a personal configuration, for example `tflow-device.yaml`:
 
 ```yaml
 packages:
-  device: !include tflow.yaml
+  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/tflow.yaml@<release-tag>
   # Optional: expose the eight additional raw diagnostics.
-  # developer: !include packages/tflow-developer.yaml
+  # developer: github://guix77/esphome-aldes-usb-gateway/packages/tflow-developer.yaml@<release-tag>
 substitutions:
   device_name: aldes-tflow
+  model: HYGRO_PLUS
+  integrated_vmc: 'true'
 ```
+
+Replace `<release-tag>` with the same published project tag for both packages.
+Remote installation requires a published release containing this entry point
+(planned for v0.5.0); older tags do not provide it. For validation before the tag
+exists, see [development checks](development.md#release-checks). Do not mix
+package/component revisions.
 
 Put `wifi_ssid`, `wifi_password` and a unique `api_encryption_key` in private
-`secrets.yaml` next to the top-level configuration, following
-[secrets.yaml.example](../secrets.yaml.example). From the checkout root:
+`secrets.yaml` beside your configuration; see
+[secrets.yaml.example](../secrets.yaml.example). Validate and build with the
+ESPHome CLI or Device Builder:
 
 ```sh
-docker compose run --rm esphome config tflow.local.yaml
-docker compose run --rm esphome compile tflow.local.yaml
+esphome config tflow-device.yaml
+esphome compile tflow-device.yaml
 ```
+
+For local development, the root [tflow.yaml](../tflow.yaml) keeps local component
+and package paths. See [development](development.md#profile-packages) for the
+checkout workflow.
 
 These commands do not upload. For an agreed hardware trial, flash through the
 board's **COM / USB-UART** port with the equipment disconnected. The separate
@@ -49,7 +59,7 @@ before connecting simultaneous sources.
 ## Model and integrated ventilation
 
 One component and [main package](../packages/tflow.yaml) support four
-compile-time combinations. Set substitutions in the private override:
+compile-time combinations. Set substitutions in your personal configuration:
 
 ```yaml
 substitutions:
@@ -92,7 +102,7 @@ a silent heater. For confirmation deadlines and error handling, see
 
 The [entity catalogue](entities.md#experimental-tflow-readings) lists every reading,
 its limits and its exposure in the main or optional developer package. Add
-`tflow-developer.yaml` alongside the main package as shown above for additional
+`tflow-developer.yaml` alongside the firmware reference as shown above for additional
 raw diagnostics; it preserves model/VMC settings and requires no T.One developer
 options.
 

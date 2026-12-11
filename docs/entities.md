@@ -376,7 +376,7 @@ Web and model packages expose the same standard 0x21 controls, 0x26 energy/cost 
 ## Experimental T.Flow readings
 
 These keys apply only to `profile: TFLOW`; the profile remains experimental and
-checkout-only; native writes remain hardware-unvalidated. See the [user guide](tflow.md),
+available through remote ESPHome packages; native writes remain hardware-unvalidated. See the [user guide](tflow.md),
 [availability/error invariants](architecture.md#tflow-availability-and-errors) and
 [community mapping](../research/topics/tflow/README.md#community-mapping).
 

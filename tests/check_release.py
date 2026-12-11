@@ -28,6 +28,7 @@ for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
         require(f'packages/distribution.yaml@v{version}' in body, f'{variant}: stale package ref')
         require(f'firmware/{filename}@v{version}' in body, f'{variant}: stale adoption ref')
 require(f'packages/discovery.yaml@v{version}' in (ROOT / 'firmware/discovery.yaml').read_text(), 'Discovery: stale package ref')
+require(f'packages/tflow.yaml@v{version}' in (ROOT / 'firmware/tflow.yaml').read_text(), 'T.Flow: stale package ref')
 for path in (ROOT / 'packages').glob('*.yaml'):
     require('!secret' not in path.read_text(), f'{path.name}: remote secret lookup')
 require(subprocess.run(['git','check-ignore','-q','NOTES.private.md'], cwd=ROOT).returncode == 0, 'Private notes must be ignored')

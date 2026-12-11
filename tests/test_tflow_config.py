@@ -3,8 +3,7 @@ import ast
 import copy
 import re
 import subprocess
-import yaml
-from package_configs import ROOT, prepare, config, write, validate, Loader, tflow_configs
+from package_configs import ROOT, prepare, config, write, validate, tflow_configs, tflow_reference
 
 def registries():
     nodes = ast.parse((ROOT / 'components/aldes_usb/__init__.py').read_text()).body
@@ -53,12 +52,12 @@ if __name__ == '__main__':
     invalid = copy.deepcopy(data);invalid['substitutions']['integrated_vmc']='false'
     invalid['aldes_usb']={'vmc_temperature':{'name':'Invalid ventilation'}}
     validate('tflow-no-vmc-reject-entity', invalid, False)
-    # Validate the user-facing checkout reference as well as root/package fixtures.
-    reference = yaml.load((ROOT / 'firmware/tflow.yaml').read_text(), Loader=Loader)
-    assert (ROOT / 'firmware' / reference['substitutions']['component_source']['path']).resolve() == ROOT / 'components'
-    assert (ROOT / 'firmware' / reference['packages']['gateway']).resolve() == ROOT / 'packages/tflow.yaml'
-    reference['packages'] = {'gateway':'__INCLUDE__' + str(ROOT / 'packages/tflow.yaml')}
-    reference['substitutions']['component_source']['path'] = str(ROOT / 'components')
+    # Resolve the public reference against this checkout before its release tag exists.
+    reference = tflow_reference()
+    version = (ROOT / 'VERSION').read_text().strip()
+    assert reference['packages']['gateway'] == f'github://guix77/esphome-aldes-usb-gateway/packages/tflow.yaml@v{version}'
+    assert 'component_source' not in reference['substitutions']
+    reference['packages'] = {'gateway':'__INCLUDE__packages/tflow.yaml'}
     validate('tflow-hygro-plus-fan-user-reference', reference)
     r = registries()
     developer_keys = {'state_raw', 'counter_1_raw', 'counter_2_raw', 'off_peak_input_raw',
