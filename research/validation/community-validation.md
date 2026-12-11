@@ -259,7 +259,7 @@ STM32/Pico MQTT operation do not establish ESP32-S3 hardware compatibility.
 
 ## InspirAIR Top and Side
 
-Share exploration results in the [Discovery discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/5).
+Share exploration results in the [InspirAIR discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/8).
 
 These are **compatibility explorations**, not validation of an existing mapping.
 Identify **Top** or **Side**, exact product/reference and firmware separately.

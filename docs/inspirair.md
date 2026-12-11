@@ -4,6 +4,8 @@ This explicit `INSPIRAIR` / `TOP` profile is a candidate reader, with **no hardw
 
 The public [serial Modbus configuration](https://github.com/avilleret/esphome-aldes/blob/main/inspirair.yaml) supplies semantic reference only: it is not evidence that these registers or this framing work over USB. Automated protocol and transport tests do not establish hardware compatibility.
 
+Share exploration and hardware trial results in the [InspirAIR discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/8).
+
 ## Local installation and configuration
 
 Use the checkout's `inspirair.yaml`, with the same board, network secrets and native USB setup as [T.Flow](tflow.md). It includes the reusable `packages/inspirair.yaml`; no released firmware or remote package availability is implied. When reusing the package from a checkout, set `component_source` to that checkout's `components` directory. Only ESP32-S3 with ESP-IDF is accepted. Keep UART0 network logging (`baud_rate: 0`) and DEBUG logging; GPIO19/20 belong to native USB.
