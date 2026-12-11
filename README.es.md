@@ -13,6 +13,7 @@ Necesita una **[ESP32-S3 DevKitC-1 con módulo WROOM-1 N16R8](https://www.amazon
 - **T.One AIR:** validado en instalaciones con tres y seis termostatos, hasta K6. Consulte el [registro de validación física](research/validation/validation.md#first-community-hardware-validation-hugz-six-zone-reading--4-december-2026).
 - **T.One AquaAIR:** compatibilidad estándar; validación física parcial y contribuciones en instalaciones de [cinco zonas](research/validation/validation.md#aquaair-field-feedback--6-december-2026) y [seis zonas](research/validation/validation.md#aquaair-ecs-and-navigation-handoff-10-december-2026), con límites propios de cada función.
 - **T.Flow Hygro+ y Nano:** soporte experimental de lectura y control. Primeras pruebas de hardware positivas en Hygro+. Instalación solo mediante paquetes ESPHome. Consulte la [guía de T.Flow](docs/tflow.md).
+- **InspirAIR Top:** perfil experimental de solo lectura; rol y compatibilidad USB sin verificar. Solo paquete ESPHome local; consulte la [guía InspirAIR](docs/inspirair.md).
 - **Otros equipos Aldes:** Discovery permite una exploración pasiva genérica, pero no establece la compatibilidad de ningún modelo.
 
 Discovery ha recibido tramas y mostrado diagnósticos en la instalación AIR de referencia; los demás modelos siguen pendientes de exploración.

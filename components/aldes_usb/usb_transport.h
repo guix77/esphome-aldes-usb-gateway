@@ -37,6 +37,8 @@ struct Trace {
   uint16_t value{0}, index{0}, length{0};
   EP0Snapshot ep0{};
 };
+// Configure before start(); ignored while the USB task owns transport state.
+void set_inspirair_slave(uint8_t slave);
 bool start(bool require_fresh_mount = false);
 // Configure before start(); never replace a live interrupt handler.
 void set_detailed_tracing(bool enabled);

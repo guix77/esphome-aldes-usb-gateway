@@ -19,6 +19,9 @@ MULTI_CONF = False
 ns = cg.esphome_ns.namespace("aldes_usb")
 AldesUSB = ns.class_("AldesUSB", cg.Component)
 DiscoveryUSB = ns.class_("DiscoveryUSB", cg.Component)
+InspirAIRUSB = ns.class_("InspirAIRUSB", cg.Component)
+InspirAIRSensor = ns.class_("InspirAIRSensor", sensor.Sensor)
+InspirAIRTextSensor = ns.class_("InspirAIRTextSensor", text_sensor.TextSensor)
 TFlowUSB = ns.class_("TFlowUSB", cg.Component)
 TFlowNumber = ns.class_("TFlowNumber", number.Number)
 TFlowModeSelect = ns.class_("TFlowModeSelect", select.Select)
@@ -381,6 +384,51 @@ TFLOW_SCHEMA = cv.All(cv.Schema({
 }).extend(cv.COMPONENT_SCHEMA), validate_tflow, cv.only_on_esp32, cv.only_with_framework("esp-idf"),
     esp32.only_on_variant(supported=[esp32.VARIANT_ESP32S3]))
 
+# Slots match inspirair::REGISTERS; identity remains two words in wire order.
+INSPIRAIR_FIELDS = ("operating_level", "product_sap", "board_sap", "software_version",
+                   "inlet_temperature", "extract_air_temperature", "bypass", "error_code")
+INSPIRAIR_SCHEMA = cv.All(cv.Schema({
+    cv.GenerateID(): cv.declare_id(InspirAIRUSB),
+    cv.Required("profile"): cv.one_of("INSPIRAIR", upper=True),
+    cv.Required("model"): cv.one_of("TOP", upper=True),
+    cv.Optional("slave_address", default=2): cv.int_range(min=1, max=247),
+    **{cv.Optional(k): (text_sensor.text_sensor_schema(InspirAIRTextSensor, entity_category="diagnostic")
+       if k in ("product_sap", "board_sap") else sensor.sensor_schema(InspirAIRSensor,
+       **({"unit_of_measurement":"°C", "accuracy_decimals":2, "device_class":"temperature", "state_class":"measurement"}
+          if k in ("inlet_temperature", "extract_air_temperature") else {"accuracy_decimals":0})))
+       for k in INSPIRAIR_FIELDS},
+    cv.Optional("diagnostics", default={}): cv.Schema({
+        **{cv.Optional(k): sensor.sensor_schema(accuracy_decimals=1 if k == "report_age" else 0,
+           **({"unit_of_measurement":"s"} if k == "report_age" else {}), entity_category="diagnostic") for k in TFLOW_COUNTERS},
+        cv.Optional("status"): text_sensor.text_sensor_schema(entity_category="diagnostic"),
+        **{cv.Optional(k): binary_sensor.binary_sensor_schema(entity_category="diagnostic") for k in ("usb_mounted", "data_available")},
+    }),
+}).extend(cv.COMPONENT_SCHEMA), cv.only_on_esp32, cv.only_with_framework("esp-idf"),
+    esp32.only_on_variant(supported=[esp32.VARIANT_ESP32S3]))
+
+async def inspirair_to_code(config):
+    cg.add_define("USE_ALDES_USB_INSPIRAIR")
+    cg.add_define("USE_ALDES_USB_INSPIRAIR_TX")
+    var = cg.new_Pvariable(config[CONF_ID])
+    await cg.register_component(var, config)
+    cg.add(var.set_slave_address(config["slave_address"]))
+    for index, key in enumerate(INSPIRAIR_FIELDS):
+        if key in config:
+            if key in ("product_sap", "board_sap"):
+                cg.add(var.set_identity(index - 1, await text_sensor.new_text_sensor(config[key])))
+            else:
+                cg.add(var.set_sensor(index, await sensor.new_sensor(config[key])))
+    d = config["diagnostics"]
+    for index, key in enumerate(TFLOW_COUNTERS):
+        if key in d:
+            cg.add(var.set_counter(index, await sensor.new_sensor(d[key])))
+    if "status" in d:
+        cg.add(var.set_status(await text_sensor.new_text_sensor(d["status"])))
+    for key, setter in (("usb_mounted", "set_mounted"), ("data_available", "set_available")):
+        if key in d:
+            cg.add(getattr(var, setter)(await binary_sensor.new_binary_sensor(d[key])))
+    configure_usb_stack()
+
 async def tflow_to_code(config):
     cg.add_define("USE_ALDES_USB_TFLOW")
     cg.add_define("USE_ALDES_USB_TFLOW_TX")
@@ -419,9 +467,9 @@ async def tflow_to_code(config):
     configure_usb_stack()
 
 def CONFIG_SCHEMA(config):
-    profile = cv.one_of("TONE", "DISCOVERY", "TFLOW", upper=True)(config.get("profile", "TONE"))
+    profile = cv.one_of("TONE", "DISCOVERY", "TFLOW", "INSPIRAIR", upper=True)(config.get("profile", "TONE"))
     config = dict(config, profile=profile)
-    return {"DISCOVERY": DISCOVERY_SCHEMA, "TFLOW": TFLOW_SCHEMA, "TONE": TONE_SCHEMA}[profile](config)
+    return {"DISCOVERY": DISCOVERY_SCHEMA, "TFLOW": TFLOW_SCHEMA, "INSPIRAIR": INSPIRAIR_SCHEMA, "TONE": TONE_SCHEMA}[profile](config)
 
 async def discovery_to_code(config):
     cg.add_define("USE_ALDES_USB_DISCOVERY")
@@ -440,7 +488,7 @@ def final_validate(config):
     logger = fv.full_config.get().get("logger", {})
     if logger.get("hardware_uart") in ("USB_CDC", "USB_SERIAL_JTAG"):
         raise cv.Invalid("aldes_usb owns the native USB PHY: use logger.hardware_uart: UART0 (baud_rate: 0 for network-only logs)")
-    if config["profile"] in ("DISCOVERY", "TFLOW"):
+    if config["profile"] in ("DISCOVERY", "TFLOW", "INSPIRAIR"):
         verbose = {"DEBUG", "VERBOSE", "VERY_VERBOSE"}
         if logger.get("level", "DEBUG") not in verbose or logger.get("initial_level", logger.get("level", "DEBUG")) not in verbose:
             raise cv.Invalid(f"{config['profile']} requires DEBUG or more verbose logging")
@@ -460,6 +508,9 @@ async def ensure_datetime_count():
         cg.add_define("ESPHOME_ENTITY_DATETIME_COUNT", 0)
 
 async def to_code(config):
+    if config["profile"] == "INSPIRAIR":
+        await inspirair_to_code(config)
+        return
     if config["profile"] == "TFLOW":
         await tflow_to_code(config)
         return

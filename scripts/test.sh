@@ -53,3 +53,5 @@ done
   "$ROOT/components/aldes_usb/tflow_protocol.cpp" "$ROOT/components/aldes_usb/tflow.cpp" \
   "$ROOT/tests/test_tflow_commands.cpp" -o "$ROOT/build/tests/tflow_commands"
 "$ROOT/build/tests/tflow_commands"
+
+sh "$ROOT/scripts/test-inspirair.sh"

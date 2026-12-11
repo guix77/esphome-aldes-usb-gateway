@@ -70,6 +70,14 @@ T.Flow also supports remote packages and remains outside the Web Installer; foll
 defines user/developer and VMC exposure; `model` and `integrated_vmc` are explicit
 hardware settings, independent of validation labels.
 
+Experimental InspirAIR Top uses the local-only `inspirair.yaml` and reusable
+`packages/inspirair.yaml`, independently of the other profiles. See its
+[limitations and first hardware test procedure](inspirair.md). Run
+`sh scripts/test-inspirair.sh` for focused native protocol, adapter and TX safety
+tests, and `python3 -B tests/test_inspirair_config.py` in the ESPHome environment
+for schema/code generation and profile isolation. Both are included in the
+existing native/schema CI entry points; neither builds Web firmware.
+
 ## Local release-tag protection
 
 Enable the versioned Git hooks once per clone, from the repository root:

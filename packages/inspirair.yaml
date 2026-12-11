@@ -1,0 +1,59 @@
+# Experimental read-only candidate; USB role and compatibility are unverified.
+substitutions:
+  device_name: aldes-inspirair
+  slave_address: '2'
+packages:
+  base: !include base.yaml
+esphome:
+  friendly_name: Aldes InspirAIR Top Experimental
+logger:
+  level: DEBUG
+ota:
+- platform: esphome
+  encryption: {}
+aldes_usb:
+  id: inspirair_gateway
+  profile: INSPIRAIR
+  model: TOP
+  slave_address: ${slave_address}
+  operating_level:
+    name: Operating level code
+  product_sap:
+    name: Product SAP raw words
+  board_sap:
+    name: Board SAP raw words
+  software_version:
+    name: Software version raw
+  inlet_temperature:
+    name: Inlet temperature
+  extract_air_temperature:
+    name: Extract air temperature
+  bypass:
+    name: Bypass code
+  error_code:
+    name: Error code raw
+  diagnostics:
+    status:
+      name: InspirAIR reception status
+    usb_mounted:
+      name: USB mounted
+    data_available:
+      name: Data available
+    rx_packets:
+      name: USB RX packets
+    usb_errors:
+      name: USB errors
+    queue_overflows:
+      name: USB queue overflows
+    trace_drops:
+      name: Dropped USB diagnostic traces
+    bus_resets:
+      name: USB bus resets
+    valid_frames:
+      name: Valid Modbus frames
+    invalid_frames:
+      name: Rejected Modbus candidates
+    truncated_frames:
+      name: Abandoned Modbus fragments
+    report_age:
+      name: Last InspirAIR response age

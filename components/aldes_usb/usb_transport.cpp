@@ -6,6 +6,9 @@
 #include "usb_descriptors.h"
 // Profile guards must also work when ESPHome disables precompiled headers.
 #include "esphome/core/defines.h"
+#ifdef USE_ALDES_USB_INSPIRAIR
+#include "inspirair_protocol.h"
+#endif
 #include <atomic>
 #include <cstring>
 #include "freertos/FreeRTOS.h"
@@ -47,9 +50,10 @@ alignas(4) uint8_t line_coding[7]{};  // Initially zero; only T.Flow retains SET
 alignas(4) uint8_t set_lc_buf[8]{};
 uint16_t tx_size{0};
 uint32_t tx_generation{0}, tx_submitted_at{0}, tx_max_defer_ms{0};
-#if defined(USE_ALDES_USB_TFLOW)
+#if defined(USE_ALDES_USB_TFLOW) || defined(USE_ALDES_USB_INSPIRAIR)
 Stats tx_health{};
 #endif
+uint8_t inspirair_slave{2};
 bool tx_zlp{false};
 uint32_t now_ms() { return uint32_t(esp_timer_get_time() / 1000); }
 
@@ -238,10 +242,16 @@ bool transfer(uint8_t rhport, uint8_t endpoint, xfer_result_t result, uint32_t s
 
 void deferred_submit(void *) {
 #if defined(USE_ALDES_USB_DISCOVERY) || \
-    (defined(USE_ALDES_USB_TFLOW) ? !defined(USE_ALDES_USB_TFLOW_TX) : !defined(USE_ALDES_USB_APPLICATION_TX))
+    (defined(USE_ALDES_USB_INSPIRAIR) ? (!defined(USE_ALDES_USB_INSPIRAIR_TX) || defined(USE_ALDES_USB_TFLOW) || defined(USE_ALDES_USB_APPLICATION_TX)) : \
+     (defined(USE_ALDES_USB_TFLOW) ? !defined(USE_ALDES_USB_TFLOW_TX) : !defined(USE_ALDES_USB_APPLICATION_TX)))
   tx_phase.store(0); push(EventKind::TX_FAILED); return;
 #endif
-#if defined(USE_ALDES_USB_TFLOW)
+#ifdef USE_ALDES_USB_INSPIRAIR
+  if (!inspirair::allowed_request(tx_buf, tx_size, inspirair_slave)) {
+    tx_phase.store(0); push(EventKind::TX_FAILED); return;
+  }
+#endif
+#if defined(USE_ALDES_USB_TFLOW) || defined(USE_ALDES_USB_INSPIRAIR)
   const auto health = stats();
   if (health.overflows != tx_health.overflows || health.rx_errors != tx_health.rx_errors ||
       health.rearm_errors != tx_health.rearm_errors || health.bus_resets != tx_health.bus_resets) {
@@ -307,18 +317,23 @@ bool stop() {
   portENTER_CRITICAL(&trace_mux); diagnostic.poll_stage = 0; portEXIT_CRITICAL(&trace_mux);
   tx_phase.store(0); bus_generation.fetch_add(1); xQueueReset(events); return true;
 }
+void set_inspirair_slave(uint8_t slave) { if (!installed.load()) inspirair_slave = slave; }
 bool submit(const uint8_t *data, size_t size, uint32_t max_defer_ms) {
 #if defined(USE_ALDES_USB_DISCOVERY) || \
-    (defined(USE_ALDES_USB_TFLOW) ? !defined(USE_ALDES_USB_TFLOW_TX) : !defined(USE_ALDES_USB_APPLICATION_TX))
+    (defined(USE_ALDES_USB_INSPIRAIR) ? (!defined(USE_ALDES_USB_INSPIRAIR_TX) || defined(USE_ALDES_USB_TFLOW) || defined(USE_ALDES_USB_APPLICATION_TX)) : \
+     (defined(USE_ALDES_USB_TFLOW) ? !defined(USE_ALDES_USB_TFLOW_TX) : !defined(USE_ALDES_USB_APPLICATION_TX)))
   (void)data; (void)size; (void)max_defer_ms;
   return false;
+#endif
+#ifdef USE_ALDES_USB_INSPIRAIR
+  if (!inspirair::allowed_request(data, size, inspirair_slave)) return false;
 #endif
   if (!mounted() || size == 0 || size > sizeof(tx_buf)) return false;
   uint8_t idle = 0;
   if (!tx_phase.compare_exchange_strong(idle, 1)) return false;
   tx_generation = bus_generation.load(); tx_size = uint16_t(size);
   tx_submitted_at = now_ms(); tx_max_defer_ms = max_defer_ms;
-#if defined(USE_ALDES_USB_TFLOW)
+#if defined(USE_ALDES_USB_TFLOW) || defined(USE_ALDES_USB_INSPIRAIR)
   tx_health = stats();
 #endif
   std::memcpy(tx_buf, data, size);

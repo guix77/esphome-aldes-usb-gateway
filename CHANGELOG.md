@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add an experimental read-only InspirAIR Top profile with a local ESPHome package, allowlisted FC03 polling and fail-closed timeout handling. USB role and compatibility remain unverified; no Web distribution.
+
 ## 0.5.0 — 2026-12-11
 
 ### Experimental T.Flow
