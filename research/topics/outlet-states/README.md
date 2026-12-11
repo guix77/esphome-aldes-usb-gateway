@@ -1,0 +1,223 @@
+# Individual outlet states (T.One AIR and AquaAIR)
+
+Investigation: 10 December 2026. **No individual outlet-state mapping has been
+established over USB.** The objective is to identify a live logical channel state
+that could support zone `hvac_action`, not to claim measurement of mechanical
+damper position. Thermostat mode, target temperature, heat demand, logical channel
+state, electrical actuator drive and actual opening are distinct quantities.
+
+## Remote-control Modbus reference
+
+Aldes installations can have nine thermostat zones (K1–K9) and ten outlets,
+with K1a/K1b sharing a thermostat; see the
+[zone layout and its limits](../../reports/0x21.md#zones-dampers-and-candidate-slots).
+The [TOUG project](https://github.com/djtef/toug) by djtef exposes logical channels
+from holding register **5029 (`0x13A5`) on the remote-control Modbus bus**.
+The following convention is verified against its
+[implementation](https://github.com/djtef/toug/blob/5f3c03ad6b050b8cca9054b212b1aaf902a9e716/esphome/devices/telecommande_air.yaml#L272-L343).
+
+| Channel | Bit (zero-based) | TOUG mask | HST field order |
+|---|---:|---|---|
+| K1a | 0 | `0x001` | Same |
+| K1b | 1 | `0x002` | Same |
+| K2 | 2 | `0x004` | Same |
+| K3 | 3 | `0x008` | Same |
+| K4 | 4 | `0x010` | Same |
+| K5 | 5 | `0x020` | Same |
+| K6 | 6 | `0x040` | Same |
+| K7 | 7 | `0x080` | Same |
+| K8 | 8 | `0x100` | Same |
+| K9 | 9 | Not declared | `0x200` candidate |
+
+TOUG's [register table](https://github.com/djtef/toug/blob/5f3c03ad6b050b8cca9054b212b1aaf902a9e716/doc/telecommande.md)
+says bit 3 for K2; its actual configuration uses bit 2. Prefer the implementation
+when comparing masks. The HST ordering agrees for the declared channels, but not
+all bits vary in the available HST specimen, and K9 is not independently verified
+on Modbus.
+
+The [AIR package](https://github.com/djtef/toug/blob/5f3c03ad6b050b8cca9054b212b1aaf902a9e716/esphome/devices/tone_air.yaml)
+includes separate remote-control, user-Modbus, USB and GPIO inputs. The
+[AquaAIR package](https://github.com/djtef/toug/blob/5f3c03ad6b050b8cca9054b212b1aaf902a9e716/esphome/devices/tone_aquaair.yaml)
+inherits the same channel definitions. Its GPIO `commande_k*` signals are distinct
+from `canal_k*`. The [author's explanation](https://www.hacf.fr/toug-aldes-t-one/)
+distinguishes logical channel activation from intermittent electrical drive of
+thermal actuators. Neither is an independent measurement of mechanical position.
+TOUG's [thermostat example](https://github.com/djtef/toug/blob/5f3c03ad6b050b8cca9054b212b1aaf902a9e716/README.md#ajouter-un-thermostat)
+uses the channel state for `hvac_action`; its remote-control implementation also
+checks refrigerant-circuit routing (`Coil AIR`).
+
+The [USB configuration](https://github.com/djtef/toug/blob/5f3c03ad6b050b8cca9054b212b1aaf902a9e716/esphome/devices/usb.yaml)
+logs incoming UART data without decoding these channel states. Register 5029 is
+not a user-Modbus address or a USB offset by implication. There is no established
+USB Modbus RTU interface or arithmetic translation of the register number.
+
+## Historical HST evidence
+
+The public AquaAIR history export shared by Evariste86 on
+[HACF #576](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/576), dated
+24 June 2021, has reported SHA-256
+`64ff3db60c822151d517d624c290f15a354b7313700bad750e19168bc64c9b38`.
+See also [AndroidDRE's journal analysis](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/580)
+and the [source index](../../sources.md#additional-technical-and-historical-references).
+The named journal fields in record type `0aaf` support interpreting the low ten
+bits of a little-endian state word as channel flags. The following counts are
+from a supplied follow-up analysis of the same 21,776 journal records, not a
+second independent installation or a new synchronized USB/Modbus trial.
+
+| K1a | K1b | Records |
+|---:|---:|---:|
+| 0 | 0 | 19,565 |
+| 1 | 1 | 2,139 |
+| 1 | 0 | 72 |
+| 0 | 1 | 0 |
+
+The supplied comparison finds K1a/K1b measured temperatures equal in all
+21,776 records and their respective setpoints equal in all 21,776 records.
+Nevertheless, K1a alone is active in 72 records, distributed across 40 runs of
+consecutive five-minute samples. The longest run has ten samples spanning
+45 minutes, not proof of continuous activity throughout that interval.
+This supports a finer-grained logical state than the common K1 thermostat
+settings. It does not establish physical outlet position or universal K1 behavior.
+
+Among the 392 samples with bit 2 set, K2's measured temperature is at or below
+its target in 295 and above it in 97. K3 never meets that comparison in those
+samples. Bit 4 is associated with K4 (196 of 299 samples at or below target).
+Bits 3 and 6–9 do not vary in this specimen. These are descriptive associations,
+not independent observations or validation of a thermostat control algorithm.
+Earlier supplied findings also report correlation of the HST channel flags with
+fan operation; this does not establish physical damper position.
+The reported fan-speed targets also overlap between masks, and one mask can
+have multiple targets. Neither instantaneous temperature error nor fan speed
+alone can reconstruct the exact channel state.
+
+For arithmetic cross-checking, the supplied low-ten-bit mask histogram is:
+
+| Decimal mask | 0 | 1 | 3 | 4 | 5 | 7 | 16 | 17 | 19 | 20 | 23 | 35 | 48 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Records | 19242 | 27 | 1846 | 236 | 16 | 107 | 77 | 29 | 158 | 8 | 25 | 3 | 2 |
+
+The histogram and marginal totals can be checked against one another. The
+original HST and its parsed journal are not included with the supplied results;
+the journal extraction and sample-level comparisons have not been independently
+reproduced for this record.
+
+## USB evidence and negative results
+
+Offsets below are zero-based in the complete USB frame. The earlier
+[AIR owner observations](../../reports/0x24.md#individual-dampers-findings-and-unknowns)
+retain the partial P24 readings and their timing limitations. P24 word 25 was
+zero when stopped and three in several different observed opening combinations;
+P21 byte 86 also remained `0x0A` with zero then two dampers open. Neither is an
+established direct physical-outlet mask. The old gateway's outlet inputs were
+GPIO signals, not simultaneous readings of remote-control register 5029.
+
+### AIR K2 closure
+
+A supplied scan of ten complete checksum-valid 87-byte P24 reports from an
+existing AIR experiment compared five physically annotated pre-closure frames
+with three post-closure frames. Two uncertain transition frames were excluded.
+For each of the 79 adjacent two-byte windows starting at offsets 5–83, the scan
+compared the low ten bits in both byte orders against the following expected
+values, requiring equality in every retained frame of each group.
+
+| Before → after (decimal) | Tested convention | Matching windows |
+|---|---|---:|
+| 7 → 3 | K1a/K1b + K2 → K1a/K1b | 0 |
+| 5 → 1 | K1a + K2 → K1a | 0 |
+| 3 → 1 | Compact thermostat numbering | 0 |
+| 11 → 3 | Former K2-bit-3 hypothesis | 0 |
+| 6 → 2 | K1b + K2 → K1b | 0 |
+
+A separate per-bit scan across bytes 5–84 found changes in known compressor
+frequency and Th6 temperature fields as well as an unassigned bit. No independent
+comparison identifies the unassigned bit as a channel flag. Correlation with this
+single transition is insufficient for a mapping.
+
+The supplied frame-list digest is SHA-256
+`d346ba35697bd501f51d4191df569246e8298292803c8261c6438b1fdf07da1b`.
+The complete annotated frames are not retained with the supplied analysis, so
+the scan is a reported negative result, not a locally replayable fixture. It
+excludes only the tested representations and physical-state expectations in
+these eight frames. Delayed or different logical states, other encodings and
+other reports remain possible. In particular, P24 word 25 is not universally
+excluded as some form of internal logical state.
+
+### Outlet slots versus thermostat slots
+
+A supplied comparison of earlier AIR and six-zone AquaAIR logs gives the
+following configuration values. The P22 configuration mapping itself is
+maintained in the [P22 audit](../../reports/0x22.md); this comparison concerns
+only the uncertain relation between configuration and live slots.
+
+| Field | AIR | AquaAIR |
+|---|---|---|
+| P22 +47, 10 LE16 open-area slots | 91, 0, 91, 91, 0, 0, 0, 0, 0, 0 | 405, 91, 153, 153, 153, 153, 153, 0, 0, 0 |
+| P22 +67, 10 LE16 closed-area slots | All zero | All zero |
+| P22 +95, configured outlet count | 3 | 6 |
+| P22 +43/+45, opening/closing times | 60/60 (raw) | 60/60 (raw) |
+| P24 +5..24, 10 LE16 target slots | 1800, 1800, then zeros | One nonzero first slot, then zeros |
+
+The AIR configuration's second open-area slot is zero despite a nonzero second
+live target. If the area order follows K1a/K1b/K2…, K1b could be absent or
+unconfigured. That is a hypothesis, not a wiring inventory. Do not equate P22
+physical outlet slots with P21/P24 thermostat slots or infer units for the raw
+areas and times.
+
+### Missing discriminating AquaAIR capture
+
+The six-zone AquaAIR heating capture is described in the
+[P24 comparison](../../reports/0x24.md#six-zone-aquaair-labeled-ihm-comparisons-and-history-export-leads).
+The supplied follow-up counts 106 valid P24 and 157 valid P21 reports; P24 word 25
+is three in 84 frames and zero in 22. During P24 acquisition only the first target
+slot is nonzero. The last P24 is at 13:19:38.875; additional target slots first
+appear in P21 at 13:20:38.887, then 13:20:58.890 and 13:21:18.877. There is no
+subsequent P24 or independently observed K2-only state in that capture. These
+counts and timings are supplied results, not a new verification of the full log.
+The available 0/3 values therefore cannot distinguish K1-specific activity from
+a global state on AquaAIR.
+
+## Next discriminating observation
+
+**Priority: capture an independently observed K2-only state on AquaAIR.** The
+existing capture lacks this discriminating state. Then compare the other states
+below. Use an existing installation, preferably one with independent logical-channel
+readings. Capture complete P24 reports with several stable
+observations of each state, using normal thermostat controls and actual observed
+activity rather than assuming an immediate response to a target change.
+
+| Observed logical channels | Expected mask if TOUG/HST convention applies |
+|---|---|
+| K1a + K1b only | `0x003` |
+| K2 only | `0x004` |
+| K1a + K1b + K2 | `0x007` |
+| None | `0x000` |
+
+If only K1a is active, use `0x001` and `0x005` instead of `0x003` and `0x007`.
+Record which outlets actually exist. K1a/K1b need not switch together. Record
+independent channel values, observed physical activity when available, target
+and actual temperatures, air mode, fan/compressor state, DHW/defrost state and
+capture times. Allow the real equipment to settle; do not assume the raw P22
+timing values are seconds. Include transition reports and disclose observation,
+polling or debounce delays.
+
+Simultaneous register 5029 readings from an already functioning TOUG setup would
+be especially valuable, but are not required for the initial USB comparison.
+Do not add another bus master, change wiring or send unqualified USB commands.
+Keep anonymized complete frames and independent observations using the existing
+[capture policy](../../captures/README.md) and
+[community validation guide](../../validation/community-validation.md).
+
+Test P24 word 25 and the same two-byte windows against the independently
+observed mask. A repeated K2-only logical state with word 25 still equal to three
+would further weaken that candidate. A matching transition would require
+repetition and cross-installation validation before assigning a mapping.
+
+## Gateway implications
+
+No decoder or climate-action change is justified yet. Do not expose P24 word 25
+as an individual outlet state or infer that every zone is heating from global
+fan/compressor activity. Once a reliable channel mapping exists, independently
+qualify the distinction between an inactive enabled zone (`idle`) and an explicitly
+off zone, heating/cooling direction, DHW/defrost routing and data freshness.
+If the current reports remain insufficient, investigate other documented or
+observed telemetry paths; no new USB report number or command is established here.

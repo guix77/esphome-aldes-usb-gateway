@@ -14,6 +14,7 @@ hypothesis. Do not treat repeated copies of one capture as independent evidence.
 
 ## Topics
 
+- [Individual outlet states](topics/outlet-states/README.md): consolidated TOUG/HST and USB evidence, mapping limits and the priority AquaAIR K2-only comparison.
 - [T.Flow](topics/tflow/README.md): experimental telemetry and commands, sources, fixtures and hardware qualification limits.
 - [Clock writing](topics/clock-write/README.md): three failed AIR USB writes, including the post-IHM-initialization retry; TX/RX evidence, logs and archived patches.
 - [Energy history](topics/energy-history/README.md): block periods, IHM comparisons and open questions.

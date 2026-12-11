@@ -77,6 +77,15 @@ separate evidence, and credit does not imply endorsement.
   [early interpretations #584](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/584),
   [capture provenance #596](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/596)
   and the [TOUG project presentation](https://forum.hacf.fr/t/defidiy25-toug-passerelle-esphome-pour-piloter-la-pac-aldes-t-one-sans-cloud-et-avec-routeur-solaire/68244).
+  The consolidated [outlet-state reference](topics/outlet-states/README.md#remote-control-modbus-reference)
+  uses TOUG revision `5f3c03ad6b050b8cca9054b212b1aaf902a9e716`: remote-control
+  register 5029 and channel masks in `esphome/devices/telecommande_air.yaml`,
+  AIR/AquaAIR package inheritance, separate GPIO drive signals and the USB logger.
+  Credit djtef for this logical-channel implementation and the
+  [actuator-drive explanation](https://www.hacf.fr/toug-aldes-t-one/). The topic records
+  the implementation/table discrepancy and unverified channel limits.
+  This is a separate-bus reference, not a USB mapping, mechanical-position
+  measurement or hardware validation of this port; no TOUG code is imported here.
   Initial report labels, mode assignments and initialization/navigation claims
   remain historical hypotheses wherever later independent evidence differs.
 - **RD13:** secondary T.One reports and IHM comparisons: weekly programs,
