@@ -5,7 +5,7 @@ YAML. Start with [installation](installation.md) for a new device or to adopt
 Web firmware. Changes below take effect after validating, compiling and installing
 the configuration; they do not modify the running gateway on their own.
 
-The examples use the `v0.5.0` references and ESPHome 2026.11.0. Use the
+The examples use the `v0.5.1` references and ESPHome 2026.11.0. Use the
 same version for all project packages in a device configuration. For
 the controls and diagnostics exposed by the component, see the current
 [entity catalogue](entities.md). Discovery uses a different, passive profile:
@@ -130,8 +130,8 @@ firmware reference. For example:
 
 ```yaml
 packages:
-  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/tone-air-3.yaml@v0.5.0
-  developer: github://guix77/esphome-aldes-usb-gateway/packages/tone-developer.yaml@v0.5.0
+  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/tone-air-3.yaml@v0.5.1
+  developer: github://guix77/esphome-aldes-usb-gateway/packages/tone-developer.yaml@v0.5.1
 ```
 
 It enables developer mode and DEBUG/raw logging and adds technical entities and

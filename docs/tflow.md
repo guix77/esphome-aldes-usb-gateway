@@ -20,9 +20,9 @@ Create a personal configuration, for example `tflow-device.yaml`:
 
 ```yaml
 packages:
-  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/tflow.yaml@v0.5.0
+  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/tflow.yaml@v0.5.1
   # Optional: expose the eight additional raw diagnostics.
-  # developer: github://guix77/esphome-aldes-usb-gateway/packages/tflow-developer.yaml@v0.5.0
+  # developer: github://guix77/esphome-aldes-usb-gateway/packages/tflow-developer.yaml@v0.5.1
 substitutions:
   device_name: aldes-tflow
   model: HYGRO_PLUS
@@ -30,9 +30,8 @@ substitutions:
 ```
 
 Use the same published project tag for both packages and the component.
-These references use `v0.5.0`, the first release with this remote entry point;
-installation requires that tag to be published. For validation before publication,
-see [development checks](development.md#release-checks).
+These references use `v0.5.1`; installation requires that tag to be published.
+For validation before publication, see [development checks](development.md#release-checks).
 
 Put `wifi_ssid`, `wifi_password` and a unique `api_encryption_key` in private
 `secrets.yaml` beside your configuration; see

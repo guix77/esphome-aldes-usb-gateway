@@ -1,8 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.5.1 — 2026-12-11
 
-- Add an experimental read-only InspirAIR Top profile with a local ESPHome package, allowlisted FC03 polling and fail-closed timeout handling. USB role and compatibility remain unverified; no Web distribution.
+- Add an experimental, exclusively read-only InspirAIR Top profile with an independent Modbus RTU parser, a local ESPHome configuration and a reusable package. USB role and compatibility remain unverified, with no hardware validation and no Web distribution.
+- Restrict InspirAIR transmission to eight allowlisted FC03 reads, starting with operating level. Skip rejected registers and halt polling on ambiguous timeouts or transport loss, without automatic retries.
+- Document the first InspirAIR hardware trial procedure and direct feedback to its dedicated discussion #8; keep generic Discovery feedback in discussion #5.
+- Synchronize project/distribution metadata, component/package pins, adoption references and installation examples to 0.5.1.
 
 ## 0.5.0 — 2026-12-11
 
