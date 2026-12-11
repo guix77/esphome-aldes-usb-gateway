@@ -1,17 +1,49 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 — 2026-12-11
 
-- Allow experimental T.Flow installation through versioned remote ESPHome packages, including the optional developer package; retain the local development configuration and keep T.Flow outside the Web Installer.
+### Experimental T.Flow
 
-- Rename internal root, package and firmware YAML files from `aldes-*.yaml` to `*.yaml`, without compatibility aliases. Migration: update local includes, package URLs and adoption references (for example `packages/aldes-tone-air.yaml` → `packages/tone-air.yaml` and `firmware/aldes-tone-air-3.yaml` → `firmware/tone-air-3.yaml`) when moving to the release containing these paths; older tags keep their original filenames. Device names/hostnames, existing MAC suffix behavior, Aldes friendly names, distribution identifiers, binary artifacts and OTA manifest URLs are unchanged.
-- Add optional `packages/tflow-developer.yaml` exposing the eight raw T.Flow diagnostics for Hygro+ and Nano, with or without integrated VMC. Standardize validation labels around real user/developer packages and explicit hardware settings, replacing synthetic all-entity configurations.
+- Support Hygro+ and Nano, independently configurable with or without integrated VMC, through versioned remote ESPHome packages. Add the optional `tflow-developer.yaml` package exposing eight additional raw diagnostics. T.Flow remains outside the Web Installer; Nano has no hardware validation.
+- Add native temperature/mode controls and local Comfort/Vacation duration drafts, with serialized optimistic requests and telemetry confirmation. Writes remain hardware-unvalidated on this gateway.
+- Retain CDC line coding for T.Flow after the first positive community reading trial with a local fix. The integrated fix remains hardware-unvalidated; T.One and Discovery CDC behavior is unchanged.
 
-- Add experimental T.Flow native temperature/mode commands, local duration drafts and serialized optimistic transactions with telemetry confirmation; configure Hygro+/Nano and integrated VMC at build time. Writes remain hardware-unvalidated on this gateway.
+### AquaAIR developer diagnostics
 
-- Retain CDC line coding after SET ACK only for experimental T.Flow, following the first positive community hardware feedback with a local fix; keep CDC responses separate from explicit native-command TX authorization and preserve T.One/Discovery CDC behavior. The integrated fix remains hardware-unvalidated.
-- Rename the four AquaAIR developer P24 Unknowns at bytes 29–36 to refrigeration three-way valve 1/2 and 1/4 target/actual angles; preserve the AIR raw views.
-- Decode AquaAIR DHW exchanger pressure as signed S16LE /100 bar, preserving negative values.
+- Replace the four raw P24 fields at bytes 29–36 with three-way valve 1/2 and 1/4 target/actual angles; retain the AIR raw views.
+- Correct DHW exchanger pressure decoding to signed S16LE /100 bar, preserving negative values.
+
+### Packages, documentation and release delivery
+
+- Remove `aldes-` from internal root, package and firmware YAML filenames, without compatibility aliases. Standardize validation labels around real user/developer packages and explicit hardware settings.
+- Consolidate user documentation, technical reference and research, preserving attribution and the limited scope of five- and six-zone AquaAIR contributions.
+- Fix waiting for Pages artifact availability and update GitHub Actions references.
+- Synchronize project/distribution metadata, component/package pins, adoption references and installation examples to 0.5.0.
+
+### Migration from 0.4.3 and earlier
+
+Update local includes, package URLs and adoption references to the new filenames
+when changing to `v0.5.0`: for example, `aldes-tone-air.yaml` → `tone-air.yaml`,
+`packages/aldes-tone-air.yaml` → `packages/tone-air.yaml`, and
+`firmware/aldes-tone-air-3.yaml` → `firmware/tone-air-3.yaml`. Apply the same
+prefix removal to AquaAIR, Discovery and T.Flow filenames, and pin all project
+packages to the same release. Older tags retain their original paths.
+
+For custom AquaAIR developer YAML, replace the following root `aldes_usb` fields
+with the corresponding entries under `aldes_usb.secondary`; update affected HA
+dashboards and automations. These AIR raw keys remain supported.
+
+| Former AquaAIR key | Replacement under `secondary` |
+|---|---|
+| `unknown_24_29_30` | `valve_12_target_angle` |
+| `unknown_24_31_32` | `valve_14_target_angle` |
+| `unknown_24_33_34` | `valve_12_actual_angle` |
+| `unknown_24_35_36` | `valve_14_actual_angle` |
+
+Existing Web installations keep their stock OTA channels. Device names/hostnames,
+existing MAC suffix behavior, Aldes friendly names, distribution identifiers and
+binary artifact/manifest URL patterns are unchanged. Renaming YAML files does not
+require renaming devices or reflashing through USB.
 
 ## 0.4.3 — 2026-12-10
 

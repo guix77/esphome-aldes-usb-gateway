@@ -4,7 +4,7 @@ esphome:
   min_version: 2026.11.0
   project:
     name: guix77.esphome-aldes-usb-gateway
-    version: 0.4.3
+    version: 0.5.0
 esp32:
   board: esp32-s3-devkitc-1
   variant: esp32s3
@@ -33,4 +33,4 @@ api:
   reboot_timeout: 0s
 substitutions:
   device_name: aldes-gateway
-  component_source: github://guix77/esphome-aldes-usb-gateway@v0.4.3
+  component_source: github://guix77/esphome-aldes-usb-gateway@v0.5.0
