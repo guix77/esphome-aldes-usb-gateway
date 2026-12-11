@@ -56,6 +56,20 @@ the Compose cache in the `esphome-cache` volume. These are not source files. For
 research logs, use an ignored private location such as `captures/`; inspect and
 redact all logs before sharing them.
 
+## Profile packages
+
+`base.yaml` is shared on the reference board. T.One AIR/AquaAIR use their model
+package, `tone-common.yaml` and `tone-zones.yaml`; optional `tone-developer.yaml`
+adds T.One tools. `distribution.yaml` remains the T.One Web assembly for
+provisioning, adoption and updates.
+
+Experimental T.Flow uses `tflow.yaml` with optional `tflow-developer.yaml`, and
+Discovery uses `discovery.yaml`. These profiles do not inherit the T.One packages.
+T.Flow remains checkout-only and outside the Web Installer; follow its
+[setup guide](tflow.md). The [catalogue](entities.md#experimental-tflow-readings)
+defines user/developer and VMC exposure; `model` and `integrated_vmc` are explicit
+hardware settings, independent of validation labels.
+
 ## Local release-tag protection
 
 Enable the versioned Git hooks once per clone, from the repository root:
@@ -97,10 +111,22 @@ python3 -B tests/check_release.py
 
 | Check | Scope |
 |---|---|
-| `scripts/test.sh` | Native protocol, command vectors, actual USB transport with tracing on/off, T.One adapter including captured command-queue timeline replay, Discovery passivity/export, and T.Flow decoding, native command vectors/transactions, final RX loss without a successor, cancellation/no replay and dedicated TX authorization. Checks capture/fixture provenance; uses sanitizers and test doubles. |
+| `scripts/test.sh` | Native protocol, command vectors, actual USB transport with tracing on/off, T.One adapter including captured command-queue timeline replay, Discovery passivity/export, and T.Flow protocol/adapter/command checks detailed below. Checks capture/fixture provenance; uses sanitizers and test doubles. |
 | `scripts/check-config.sh` | Component schema and resolved packages, including both T.One models, developer mode, zones, Discovery restrictions and T.Flow model/VMC combinations, native entity registrations and rejected cross-profile controls. |
 | `tests/compile_configs.py` | Compiles eight checkout-backed ESP32-S3/ESP-IDF configurations: AIR and AquaAIR user/developer, Discovery, T.Flow Hygro+ with VMC user/developer, and T.Flow Nano without VMC developer. Checks generated registration and build defines. All four T.Flow hardware combinations are checked in user/developer mode by the schema/codegen suite without firmware compilation. |
 | `tests/check_release.py` | Checks versions, selected captures and redaction, internal Markdown links and anchors, entity-key coverage, README structure and private-file exclusion. It does not check remote links. |
+
+T.Flow native tests cover both provenance-checked fixtures, structural corruption
+with repaired checksums, all two-part cuts, chunks 1–64, consecutive reports,
+noise, partial timeout/rollover, sentinels, flags, LE counters and sums beyond
+32 bits. Adapter tests use the actual USB transport with HAL doubles: final loss
+without a successor, counter-only rearm loss without a queued event, loss during
+USB installation/logging, old backlog rejection, continuity gaps, reset/generation,
+raw capture, unknown fields, freshness, trace-loss separation, CDC responses and
+unchanged NVS. TX must fail closed without dedicated T.Flow authorization, even
+with a conflicting T.One TX define. Command tests cover supplied vectors, model
+bounds, day drafts, optimism, post-delivery confirmation, unknown modes, timeouts,
+losses and no replay.
 
 The schema and build checks stage packages under ignored `build/package-validation`
 and replace the component source with the current checkout. They use fictional

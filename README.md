@@ -11,8 +11,8 @@
 You need an **[ESP32-S3 DevKitC-1 with a WROOM-1 N16R8 module](https://www.amazon.fr/dp/B0DMN5T1GQ?tag=guix77-21)** (affiliate link), with 16 MB flash and 8 MB PSRAM, and a USB data cable.
 
 - **T.One AIR:** validated on installations with three and six thermostats, up to K6. See the [hardware validation record](research/validation/validation.md#first-community-hardware-validation-hugz-six-zone-reading--4-december-2026).
-- **T.One AquaAIR:** standard support; [partially validated on one five-zone installation](research/validation/validation.md#aquaair-field-feedback--6-december-2026).
-- **T.Flow:** an experimental telemetry and controls profile is available from a repository checkout. It exposes community-decoded telemetry plus native setpoint/mode controls whose writes remain hardware-unvalidated on this gateway; a [first positive community hardware report](research/topics/tflow/README.md#first-community-hardware-feedback--10-december-2026) covers one Hygro+ installation with a local CDC fix. Universal compatibility, including Nano, and hardware validation of the integrated patch remain unestablished. It is not available in the Web installer. See the [T.Flow guide](docs/tflow.md) for installation and limitations.
+- **T.One AquaAIR:** standard support; partial field validation and contributions from [five-zone](research/validation/validation.md#aquaair-field-feedback--6-december-2026) and [six-zone](research/validation/validation.md#aquaair-ecs-and-navigation-handoff-10-december-2026) installations, with feature-specific limits.
+- **T.Flow Hygro+ and Nano:** experimental reading and control support. First positive hardware trials on Hygro+. ESPHome installation only. See the [T.Flow guide](docs/tflow.md).
 - **Other Aldes equipment:** use Discovery for generic passive exploration; it does not establish model compatibility.
 
 Discovery has received frames and reported diagnostics on the reference AIR; other models remain to be explored.
@@ -64,7 +64,7 @@ These earlier contributions helped make this ESPHome implementation possible:
 - **[RD13](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/619)**, for his research on scheduling reports, technical measurements and energy consumption.
 - **[Yann Doublet](https://github.com/YannDoublet/Open-connect-box)**, for his pioneering work on USB communication and T.Flow decoding.
 - **[Neuvidor](https://github.com/Neuvidor/Open-connect-box)**, who initiated community research on the T.Flow, for his many further discoveries about its protocol.
-- **[benjaminsavoie33](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/2#discussioncomment-20299712)**, for the first positive community T.Flow hardware feedback with a local CDC fix.
+- **[benjaminsavoie33](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/2#discussioncomment-20299712)**, for the first positive community T.Flow hardware feedback.
 - **[saniho](https://github.com/saniho/aldes-bridge)**, for his work on exchanges with Aldes infrastructure and operating mode correspondences.
 - **[Yanis (arreus)](https://github.com/kikisarem/aldes-pilot-community/pull/2)**, for extending support to zones K5 and K6.
 

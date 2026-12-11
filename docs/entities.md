@@ -6,10 +6,11 @@ The configuration [reference](configuration.md) covers scalar settings.
 
 ## How to read this catalogue
 
-The same standard Aldes entities are used by Web distribution and model packages.
-The developer package adds technical reports and tools. **Standard + developer**
+For T.One, the same standard entities are used by Web distribution and model packages.
+The T.One developer package adds technical reports and tools. **Standard + developer**
 means the entity can be declared in either mode; **Developer** means it is rejected
-without developer mode. Package presence and initial HA activation are separate.
+without T.One developer mode. T.Flow has separate package exposure rules in its
+[section](#experimental-tflow-readings). Package presence and initial HA activation are separate.
 Existing HA registry choices take precedence over firmware defaults; explicit
 `disabled_by_default` overrides are supported. Optional schema entities not
 supplied by a package are identified in the descriptions below.
@@ -374,58 +375,63 @@ Web and model packages expose the same standard 0x21 controls, 0x26 energy/cost 
 
 ## Experimental T.Flow readings
 
-These keys apply only to `profile: TFLOW`. See [T.Flow configuration and limits](tflow.md)
-and the [community mapping](../research/topics/tflow/README.md#community-mapping).
-All report readings start unknown and expire after >60 seconds or immediately on
-observed USB/RX trust loss. Diagnostics are local. Ventilation fields follow the
-compile-time `integrated_vmc` option (default true). Native commands are included
-in the package; no developer mode is required. Writes remain experimental and
-are not hardware-validated on this gateway.
-Energy counters deliberately have no state class pending reset/rollover evidence.
-The eight additional raw diagnostics are exposed by the optional
-[T.Flow developer package](tflow.md#telemetry).
+These keys apply only to `profile: TFLOW`; the profile remains experimental and
+checkout-only; native writes remain hardware-unvalidated. See the [user guide](tflow.md),
+[availability/error invariants](architecture.md#tflow-availability-and-errors) and
+[community mapping](../research/topics/tflow/README.md#community-mapping).
 
-| Key | Interpretation | Unit; category |
-|---|---|---|
-| `target_temperature` <!-- entity: tflow.target_temperature --> | Optimistic Number with telemetry confirmation; 45–65 °C Hygro+, 50–65 °C Nano, 0.5 °C steps | °C; normal |
-| `operating_mode` <!-- entity: tflow.operating_mode --> | Optimistic Select: Auto/Boost/Comfort/Vacation; provisional readback mapping, unknown codes leave Select unknown | None; normal |
-| `comfort_days` <!-- entity: tflow.comfort_days --> | Local command draft, 1–254 days, default 1; never observed/confirmed duration | d; config |
-| `vacation_days` <!-- entity: tflow.vacation_days --> | Local command draft, 1–254 days, default 2; never observed/confirmed duration | d; config |
-| `dhw_setpoint` <!-- entity: tflow.dhw_setpoint --> | Observed ECS setpoint | °C; normal |
-| `hp_temperature` <!-- entity: tflow.hp_temperature --> | Heat-pump temperature | °C; normal |
-| `vmc_temperature` <!-- entity: tflow.vmc_temperature --> | Optional ventilation temperature | °C; diagnostic |
-| `evaporator_temperature` <!-- entity: tflow.evaporator_temperature --> | Evaporator temperature | °C; normal |
-| `dhw_top_temperature` <!-- entity: tflow.dhw_top_temperature --> | Tank top temperature | °C; normal |
-| `dhw_bottom_temperature` <!-- entity: tflow.dhw_bottom_temperature --> | Tank bottom temperature | °C; normal |
-| `hp_power` <!-- entity: tflow.hp_power --> | PAC electrical power | W; normal |
-| `state_raw` <!-- entity: tflow.state_raw --> | Composite state byte | None; diagnostic |
-| `heating_mode_code` <!-- entity: tflow.heating_mode_code --> | Mode code; no label | None; diagnostic |
-| `dhw_level_raw` <!-- entity: tflow.dhw_level_raw --> | Raw level 0–3; not percent | None; diagnostic |
-| `counter_1_raw` <!-- entity: tflow.counter_1_raw --> | Unidentified LE16 counter | None; diagnostic |
-| `counter_2_raw` <!-- entity: tflow.counter_2_raw --> | Unidentified LE16 counter | None; diagnostic |
-| `off_peak_input_raw` <!-- entity: tflow.off_peak_input_raw --> | HC input byte; polarity unknown | None; diagnostic |
-| `comp_c` <!-- entity: tflow.comp_c --> | Community C value / 2; unit unknown | None; diagnostic |
-| `comp_r` <!-- entity: tflow.comp_r --> | Community R value / 2; unit unknown | None; diagnostic |
-| `dp_raw` <!-- entity: tflow.dp_raw --> | Raw DP; unit unknown | None; diagnostic |
-| `ventilation_flow` <!-- entity: tflow.ventilation_flow --> | Optional community flow; unit unknown | None; diagnostic |
-| `ventilation_speed` <!-- entity: tflow.ventilation_speed --> | Optional presumed ventilation speed | rpm; diagnostic |
-| `vmc_energy` <!-- entity: tflow.vmc_energy --> | Optional VMC energy counter | kWh; diagnostic |
-| `hp_energy` <!-- entity: tflow.hp_energy --> | PAC energy counter | kWh; normal |
-| `resistance_energy` <!-- entity: tflow.resistance_energy --> | Resistance energy counter | kWh; normal |
-| `total_energy` <!-- entity: tflow.total_energy --> | Sum VMC + PAC + resistance | kWh; normal |
-| `dhw_energy` <!-- entity: tflow.dhw_energy --> | Sum PAC + resistance | kWh; normal |
-| `filter_wear` <!-- entity: tflow.filter_wear --> | Optional filter wear; no replacement-interval claim | %; diagnostic |
-| `hp_active_raw` <!-- entity: tflow.hp_active_raw --> | Raw PAC-active byte | None; diagnostic |
-| `resistance_request` <!-- entity: tflow.resistance_request --> | Resistance request bit 0x40 | Boolean; diagnostic |
-| `hp_request` <!-- entity: tflow.hp_request --> | PAC request mask 0x30 | Boolean; diagnostic |
-| `resistance_active` <!-- entity: tflow.resistance_active --> | Supposed resistance logical feedback, bit 0x08 | Boolean; diagnostic |
-| `hp_active` <!-- entity: tflow.hp_active --> | PAC active: 00/FF; other codes unknown | Boolean; diagnostic |
-| `software` <!-- entity: tflow.software --> | Raw software version as two hexadecimal characters | Text; diagnostic |
+**Main** means supplied by `packages/tflow.yaml`. **Developer** identifies the
+eight additional diagnostics supplied by `packages/tflow-developer.yaml`, enabled
+by default for either model with or without VMC. This package does not use the
+T.One `developer_mode` option. **Main + VMC** means included only when
+`integrated_vmc: 'true'` (the default); explicit ventilation entities are rejected
+when it is false. Exposure does not imply hardware validation. Energy counters
+have no state class pending reset/rollover evidence and cannot yet be used in
+the HA Energy dashboard.
+
+| Key | Interpretation | Unit; category | Exposure |
+|---|---|---|---|
+| `target_temperature` <!-- entity: tflow.target_temperature --> | Optimistic Number with telemetry confirmation; 45–65 °C Hygro+, 50–65 °C Nano, 0.5 °C steps | °C; normal | Main |
+| `operating_mode` <!-- entity: tflow.operating_mode --> | Optimistic Select: Auto/Boost/Comfort/Vacation; provisional readback mapping, unknown codes leave Select unknown | None; normal | Main |
+| `comfort_days` <!-- entity: tflow.comfort_days --> | Local command draft, 1–254 days, default 1; never observed/confirmed duration | d; config | Main |
+| `vacation_days` <!-- entity: tflow.vacation_days --> | Local command draft, 1–254 days, default 2; never observed/confirmed duration | d; config | Main |
+| `dhw_setpoint` <!-- entity: tflow.dhw_setpoint --> | Observed ECS setpoint | °C; normal | Main |
+| `hp_temperature` <!-- entity: tflow.hp_temperature --> | Heat-pump temperature | °C; normal | Main |
+| `vmc_temperature` <!-- entity: tflow.vmc_temperature --> | Optional ventilation temperature | °C; diagnostic | Main + VMC |
+| `evaporator_temperature` <!-- entity: tflow.evaporator_temperature --> | Evaporator temperature | °C; normal | Main |
+| `dhw_top_temperature` <!-- entity: tflow.dhw_top_temperature --> | Tank top temperature | °C; normal | Main |
+| `dhw_bottom_temperature` <!-- entity: tflow.dhw_bottom_temperature --> | Tank bottom temperature | °C; normal | Main |
+| `hp_power` <!-- entity: tflow.hp_power --> | PAC electrical power | W; normal | Main |
+| `state_raw` <!-- entity: tflow.state_raw --> | Composite state byte | None; diagnostic | Developer |
+| `heating_mode_code` <!-- entity: tflow.heating_mode_code --> | Mode code; no label | None; diagnostic | Main |
+| `dhw_level_raw` <!-- entity: tflow.dhw_level_raw --> | Raw level 0–3; not percent | None; diagnostic | Main |
+| `counter_1_raw` <!-- entity: tflow.counter_1_raw --> | Unidentified raw counter | None; diagnostic | Developer |
+| `counter_2_raw` <!-- entity: tflow.counter_2_raw --> | Unidentified raw counter | None; diagnostic | Developer |
+| `off_peak_input_raw` <!-- entity: tflow.off_peak_input_raw --> | HC input byte; polarity unknown | None; diagnostic | Developer |
+| `comp_c` <!-- entity: tflow.comp_c --> | Community C reading; physical meaning and unit unknown | None; diagnostic | Developer |
+| `comp_r` <!-- entity: tflow.comp_r --> | Community R reading; physical meaning and unit unknown | None; diagnostic | Developer |
+| `dp_raw` <!-- entity: tflow.dp_raw --> | Raw DP; unit unknown | None; diagnostic | Developer |
+| `ventilation_flow` <!-- entity: tflow.ventilation_flow --> | Optional community flow; unit unknown | None; diagnostic | Main + VMC |
+| `ventilation_speed` <!-- entity: tflow.ventilation_speed --> | Optional presumed ventilation speed | rpm; diagnostic | Main + VMC |
+| `vmc_energy` <!-- entity: tflow.vmc_energy --> | Optional VMC energy counter | kWh; diagnostic | Main + VMC |
+| `hp_energy` <!-- entity: tflow.hp_energy --> | PAC energy counter | kWh; normal | Main |
+| `resistance_energy` <!-- entity: tflow.resistance_energy --> | Resistance energy counter | kWh; normal | Main |
+| `total_energy` <!-- entity: tflow.total_energy --> | Sum VMC + PAC + resistance | kWh; normal | Main |
+| `dhw_energy` <!-- entity: tflow.dhw_energy --> | Sum PAC + resistance | kWh; normal | Main |
+| `filter_wear` <!-- entity: tflow.filter_wear --> | Optional filter wear; no replacement-interval claim | %; diagnostic | Main + VMC |
+| `hp_active_raw` <!-- entity: tflow.hp_active_raw --> | Raw PAC-active byte | None; diagnostic | Developer |
+| `resistance_request` <!-- entity: tflow.resistance_request --> | Resistance request indicator | Boolean; diagnostic | Main |
+| `hp_request` <!-- entity: tflow.hp_request --> | PAC request indicator | Boolean; diagnostic | Main |
+| `resistance_active` <!-- entity: tflow.resistance_active --> | Supposed resistance logical feedback | Boolean; diagnostic | Main |
+| `hp_active` <!-- entity: tflow.hp_active --> | PAC activity; unrecognized codes unavailable | Boolean; diagnostic | Main |
+| `software` <!-- entity: tflow.software --> | Raw software version as two hexadecimal characters | Text; diagnostic | Main |
 
 ### T.Flow diagnostics
 
-Keys are nested under `diagnostics` in this profile. Capture loss is cumulative;
-fresh-report availability and the current reception status are separate.
+Keys are nested under `diagnostics` in this profile and included by the main
+package, independently of model, VMC and developer diagnostics. They are local,
+enabled by default and classified as diagnostic entities. Capture loss and
+fresh-report availability are separate.
 
 | Key | Function |
 |---|---|
@@ -437,9 +443,9 @@ fresh-report availability and the current reception status are separate.
 | `valid_frames` <!-- entity: tflow.diagnostics.valid_frames --> | Structurally valid reconstructions; publication may be withheld after a fault |
 | `invalid_frames` <!-- entity: tflow.diagnostics.invalid_frames --> | Rejected structural/checksum candidates |
 | `truncated_frames` <!-- entity: tflow.diagnostics.truncated_frames --> | Abandoned partial reconstructions |
-| `report_age` <!-- entity: tflow.diagnostics.report_age --> | Age of last accepted report in seconds; unknown until first report |
+| `report_age` <!-- entity: tflow.diagnostics.report_age --> | Age of last accepted report in seconds, even after invalidation; unknown until first report |
 | `last_command` <!-- entity: tflow.diagnostics.last_command --> | Distinguishes local acceptance, USB delivery, telemetry confirmation and failure; durations never confirmed by mode alone |
-| `status` <!-- entity: tflow.diagnostics.status --> | Current reception state |
-| `capture_status` <!-- entity: tflow.diagnostics.capture_status --> | Cumulative USB capture health |
+| `status` <!-- entity: tflow.diagnostics.status --> | `waiting_for_host`, `waiting_for_report`, `receiving`, `rx_loss`, `stale` or `stopped` |
+| `capture_status` <!-- entity: tflow.diagnostics.capture_status --> | `capture_loss` persists after RX or trace loss until restart; separate from current reception |
 | `usb_mounted` <!-- entity: tflow.diagnostics.usb_mounted --> | Current USB mounted and not suspended |
 | `data_available` <!-- entity: tflow.diagnostics.data_available --> | Fresh valid report; individual fields may be unknown |

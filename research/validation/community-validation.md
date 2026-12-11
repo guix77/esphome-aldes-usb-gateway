@@ -69,8 +69,9 @@ fields, use the [shared observations](#shared-tone-observations).
 Share installation feedback in the [T.One AIR and AquaAIR discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/1).
 
 Use the **T.One AquaAIR** profile with the installed thermostat
-count. See the [field record](validation.md#aquaair-field-feedback--6-december-2026)
-for current coverage. Begin with passive reports and independent comparisons.
+count. See the [five-zone field record](validation.md#aquaair-field-feedback--6-december-2026)
+and [six-zone contributions](validation.md#aquaair-ecs-and-navigation-handoff-10-december-2026)
+for the limits of current coverage. Begin with passive reports and independent comparisons.
 For developer acquisitions, compare requested reports, temporary K1 change and
 restoration on the thermostat, unchanged other zones and final stable `0x21`.
 Treat successful report navigation separately from lasting K1 restoration. The
@@ -211,11 +212,11 @@ sequences actually received. Fundamental work on neutral navigation belongs in
 
 Share gateway trial results in the [T.Flow discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/2).
 
-The [first positive community hardware feedback](../topics/tflow/README.md#first-community-hardware-feedback--10-december-2026)
-covers one Hygro+ installation with a local CDC fix; the integrated patch still
-needs hardware validation. Native writes remain unvalidated on this gateway. The profile remains experimental and
-available from a repository checkout, **not the Web installer**. Follow the [T.Flow guide](../../docs/tflow.md)
-and consult the [pinned sources and mappings](../topics/tflow/README.md).
+Use the checkout-only [T.Flow guide](../../docs/tflow.md) for setup and connection
+precautions. The [hardware evidence](../topics/tflow/README.md#first-community-hardware-feedback--10-december-2026)
+defines the limited Hygro+ reading coverage; Nano, the integrated CDC fix and
+native writes still need hardware trials. Protocol references belong in the
+[T.Flow research](../topics/tflow/README.md).
 
 - **Hygro+ and variants with or without integrated VMC:** where the documented
   USB hardware interface is appropriate and the known 77-byte format is a
@@ -237,11 +238,12 @@ result is established by the reading report above.
 
 Useful comparisons, whichever subset is available:
 
-- Enumeration, first spontaneous reports, cadence, framing, continuity/losses
-  and recovery during ordinary use. Record cold startup only when it already
-  occurs; do not invent initialization commands if the device is silent.
-- Tank top/bottom and other fitted temperatures, observed DHW setpoint and level,
-  raw heating mode, PAC/resistance command indicators and actual operating states.
+- Integrated CDC behavior, enumeration, first spontaneous reports, longer-term
+  cadence, framing, continuity/losses and recovery during ordinary use. Record
+  cold startup only when it already occurs; do not invent initialization commands if the device is silent.
+- Tank top/bottom and other fitted temperatures, including active-compressor
+  operation, observed DHW setpoint and level, raw heating mode, PAC/resistance
+  command indicators and actual operating states.
   Compare independent displays/observations and retain unknown encodings.
 - Electrical power and VMC/PAC/resistance energy counters and sums, units,
   plausible periods, naturally occurring resets/rollovers and missing-probe

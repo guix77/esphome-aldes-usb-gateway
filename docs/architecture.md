@@ -89,18 +89,9 @@ recovery or restoration journals.
 
 ## Framing, reports and session state
 
-The experimental [T.Flow profile](tflow.md) has its own `tflow_protocol` framer,
-decoder and `TFlowUSB` adapter, independent of T.One sessions and NVS journals.
-It shares transport/capture helpers with Discovery but does not change Discovery's
-generic capture contract. `USE_ALDES_USB_TFLOW_TX`, generated only for T.Flow,
-authorizes native commands in both submission paths; a T.One TX define alone
-cannot authorize T.Flow, and Discovery always blocks TX. T.Flow serializes explicit
-commands with optimistic display and 30-second post-delivery readback confirmation,
-without NVS or retry. See [transactions](tflow.md#native-commands). Events also
-carry a pre-enqueue continuity number. T.Flow checks
-RX/rearm/overflow counters even without new events, invalidates on loss, and logs
-the queued backlog without decoding until it drains. Diagnostic trace loss alone
-does not invalidate readings. See [availability](tflow.md#freshness-and-transport-losses).
+T.One session behavior is described below. T.Flow uses a separate framer and
+adapter; see [T.Flow transport](#tflow-transport),
+[transactions](#tflow-transactions) and [availability](#tflow-availability-and-errors).
 
 The T.One framer assembles USB packets into bounded application frames. It checks
 signature, declared length, terminator and additive checksum before decoding. A
@@ -379,3 +370,73 @@ These tests establish behavior within their simulated or build scope, not physic
 USB timing, power behavior or compatibility on every PAC. Hardware observations
 and their limits are recorded in [compatibility](../README.md#hardware-and-compatibility) and
 [research validation](../research/validation/validation.md).
+
+## T.Flow transport
+
+`TFlowUSB` and `tflow_protocol` are independent of T.One sessions and NVS journals.
+The heater is the USB host; this gateway emulates a device, not an electrical tap.
+T.Flow shares descriptors and capture helpers with Discovery without changing its
+capture contract. Unknown payloads, ZLPs and old-generation events are logged
+before decoding filters. `CAPTURE`/`CAPTURE_LOSS` use the shared exporter, which
+preserves boot-log replay duplicates; see [capture export](discovery.md#collect-and-export-a-capture).
+
+Under `USE_ALDES_USB_TFLOW`, `SET_LINE_CODING` with `wLength == 7` copies the seven
+received bytes at `CONTROL_STAGE_ACK`; subsequent `GET_LINE_CODING` replies return
+them, including after a new SET. Initial GET returns zeros. T.One and Discovery
+retain their zero reply. No YAML option is needed. The
+[community CDC evidence](../research/topics/tflow/README.md#first-community-hardware-feedback--10-december-2026)
+does not establish hardware validation of this integrated fix.
+
+`USE_ALDES_USB_TFLOW_TX`, generated only for T.Flow, authorizes native commands in
+both immediate and deferred submission paths. A T.One TX define alone cannot
+authorize T.Flow; Discovery takes precedence over either define and blocks
+application TX. Standard USB enumeration and CDC responses remain enabled and
+do not authorize commands. T.Flow sends no startup command, automatic restoration,
+periodic TX, report request, application ACK/Pong or debug command.
+
+## T.Flow transactions
+
+Admission requires a mounted, idle, healthy transport, no undrained USB events
+and a valid report at most 60 seconds old. One active transaction is allowed;
+additional requests are rejected rather than queued. Accepted Number/Select
+requests publish optimistically, independently of observed telemetry. Reports
+received before delivery or still showing the previous value do not undo optimism.
+
+A 30-second delivery deadline bounds deferred/armed requests. A separate
+30-second confirmation deadline starts **after USB delivery**. Only a complete
+post-delivery report matching the requested field can confirm it. Mode readback
+never confirms a duration; unknown mode codes leave the Select unknown rather
+than inventing a mapping. The [command research](../research/topics/tflow/README.md#native-command-provenance)
+contains encodings and the provisional readback mapping.
+
+Failure or timeout ends the transaction and resynchronizes controls to valid
+observations, or makes them unknown if transport trust is lost. No command is
+resent. Deferred TX rejects changed generation, RX/rearm/overflow/reset counters
+or an expired lifetime. If cancellation still owns a USB transfer, the controller
+is stopped and enumeration restarted, requiring a new mount so a later host poll
+cannot deliver the abandoned request. No application recovery or restoration
+command is sent. Neither commands nor duration drafts are persisted in NVS.
+
+## T.Flow availability and errors
+
+All readings start unknown. A complete valid report makes them available for
+60 seconds from its USB receive timestamp; identical reports refresh freshness.
+After expiry, disconnect/suspend, reset/generation change, RX/rearm error or queue
+overflow, sensor, binary and software readings are invalidated. No telemetry is
+restored from flash or HA history.
+
+Transport counters are checked on every loop even with no incoming event, during
+queue draining and before/after publication. A pre-enqueue continuity number also
+identifies gaps. On receive loss, reconstruction is abandoned and the queued
+backlog logged without decoding until drained. A newly completed report is
+required; a queued pre-loss report cannot republish old measurements. No USB
+recovery or application request is sent for receive loss.
+
+Trace loss affects capture diagnostics without invalidating correctly received
+measurements. Corrupt or unknown application data is logged without publication;
+the last valid report ages normally. Partial reconstruction expires after
+1.5 seconds between fragments. Short USB packets and ZLPs are not application
+delimiters. Accepted framing and field-specific unknown-value rules are documented
+in the [protocol research](../research/topics/tflow/README.md#format-and-fixtures).
+Diagnostic states and counter meanings are listed in the
+[entity catalogue](entities.md#tflow-diagnostics).

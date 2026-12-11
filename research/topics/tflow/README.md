@@ -153,8 +153,10 @@ conservatively withheld. These are provisional field-specific rules, not proven
 sentinel semantics. Zero RPM is accepted. No blanket `FF` exclusion applies to
 raw diagnostics or energy integers. Byte 31, byte 35 and other unmapped bytes
 remain uninterpreted. The filter progression estimate is not an Aldes maintenance
-interval. Counter resets/rollovers remain unqualified; no `total_increasing`
-class or persistent correction is synthesized. Native commands use the separate
+interval. Energy conversion assumes W·min divided by 60000. Raw 32-bit counters
+are summed in 64 bits before conversion; displayed precision is three decimals
+and final ESPHome states have standard float precision. Counter resets/rollovers
+remain unqualified; no `total_increasing` class or persistent correction is synthesized. Native commands use the separate
 encoder described below; they do not change observed telemetry semantics.
 
 ## First community hardware feedback — 10 December 2026
@@ -194,12 +196,9 @@ behavior, other operating states, optional fields and counter reset semantics
 are not established. Only passive reading was reported; no application TX was
 validated or enabled in that trial.
 
-The integrated fix copies the seven received CDC line-coding bytes at
-`CONTROL_STAGE_ACK` for `SET_LINE_CODING` with `wLength == 7`, only under
-`USE_ALDES_USB_TFLOW`. Later GET requests return those bytes, including after a
-new SET. Initial GET remains zero; T.One and Discovery retain their zero reply.
-The CDC fix requires no YAML option. Experimental native commands now have a
-separate internal TX authorization; CDC responses do not authorize commands.
+Current [CDC handling and TX authorization](../../../docs/architecture.md#tflow-transport)
+are documented in the architecture; neither the integrated fix nor native writes
+are hardware-validated by this reading-only trial.
 
 ## Native command provenance
 
@@ -255,29 +254,16 @@ Readback temperature instead uses `report[8] / 2 - 20`. Mapping `report[6] & 7`
 back to the four mode labels is provisional, inferred from the encoder rather
 than an independent characterization of every reported code. Raw codes remain
 available and unknown codes are not mapped. Observing a matching mode never
-confirms its duration. See [current transaction behavior](../../../docs/tflow.md#native-commands).
+confirms its duration. See [current transaction behavior](../../../docs/architecture.md#tflow-transactions).
 
 ## Validation boundaries
 
-Native tests cover both fixtures, structural corruption with repaired checksums,
-all two-part cuts, chunks 1–64, consecutive reports, noise, partial timeout and
-rollover, sentinels, flags, LE counters and sums beyond 32 bits. Adapter tests
-use the actual USB transport with HAL doubles: final loss without a successor,
-counter-only rearm loss without a queued event, loss during USB installation or logging, old backlog
-rejection, continuity gaps, reset/generation, raw capture, unknown fields,
-freshness, trace-loss separation, CDC responses, no NVS changes and fail-closed TX
-without dedicated T.Flow authorization, including with a conflicting T.One TX
-define. Command tests cover supplied vectors, model bounds, day drafts, optimism,
-post-delivery confirmation, unknown modes, timeouts, losses and no replay.
-YAML/code-generation and CI firmware compile checks
-cover minimal/all-entity T.Flow and existing T.One/Discovery configurations.
-Use [development checks](../../../docs/development.md#checks-without-device-access)
-and report results for the actual reviewed checkout.
+For the current native, schema/code-generation and representative user/developer
+firmware checks, see [development checks](../../../docs/development.md#checks-without-device-access).
+These automated checks do not establish hardware compatibility. The fixture
+provenance and independent arithmetic expectations above remain the reproducible
+protocol evidence.
 
-Hardware work remaining: validate the integrated CDC patch and native writes
-on this gateway hardware, cold-start
-enumeration and spontaneous first reports, longer-term cadence/losses, active
-compressor readings, optional VMC fields, sentinel codes and counter resets.
-Extend model/firmware and independent display comparisons beyond the one
-installation below. No other variant is declared compatible without evidence.
-If silent, investigate USB/CDC passively; do not improvise application commands.
+Outstanding hardware comparisons are listed in the
+[community validation guide](../../validation/community-validation.md#tflow-hygro-and-nano);
+implementation work remains in [TODO](../../../TODO.md#tflow-hygro-and-nano).

@@ -11,6 +11,8 @@ a USB data cable. Check the
 [compatibility limits](../README.md#hardware-and-compatibility) and [USB and power precautions](troubleshooting.md#usb-connections-and-power)
 before connecting it.
 
+For experimental checkout-only T.Flow installation, use the [T.Flow guide](tflow.md).
+
 ## Web installation
 
 The standard AIR and AquaAIR profiles use the same Web installation workflow.

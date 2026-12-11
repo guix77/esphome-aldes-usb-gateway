@@ -5,6 +5,8 @@ whether the gateway was installed from the browser or with ESPHome. Entity names
 can differ if you renamed or customized them. The optional developer package adds
 [technical readings and actions](#technical-readings-and-actions).
 
+For T.Flow controls and readings, use the separate [T.Flow guide](tflow.md).
+
 Before using a control, check that the gateway is online, **USB mounted** and
 **Data available** indicate a connection and received data, and the zone readings
 are current. These diagnostics are on the gateway's device page under **Settings →

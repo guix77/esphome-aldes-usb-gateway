@@ -5,6 +5,8 @@ Assistant, or cannot communicate with the PAC. The checks apply to T.One AIR and
 AquaAIR installations using either Web firmware or a personal ESPHome configuration.
 For Discovery, use the [Discovery guide](discovery.md).
 
+For T.Flow connection precautions and diagnostics, use the [T.Flow guide](tflow.md).
+
 ## USB connections and power
 
 The recommended board is an ESP32-S3 DevKitC-1 with a WROOM-1 N16R8 module.

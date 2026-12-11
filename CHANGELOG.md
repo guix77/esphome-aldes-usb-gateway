@@ -7,7 +7,7 @@
 
 - Add experimental checkout-only T.Flow native temperature/mode commands, local duration drafts and serialized optimistic transactions with telemetry confirmation; configure Hygro+/Nano and integrated VMC at build time. Writes remain hardware-unvalidated on this gateway.
 
-- Retain CDC line coding after SET ACK only for experimental T.Flow, following the first positive community hardware feedback with a local fix; keep application TX prohibited and T.One/Discovery CDC behavior unchanged.
+- Retain CDC line coding after SET ACK only for experimental T.Flow, following the first positive community hardware feedback with a local fix; keep CDC responses separate from explicit native-command TX authorization and preserve T.One/Discovery CDC behavior. The integrated fix remains hardware-unvalidated.
 - Rename the four AquaAIR developer P24 Unknowns at bytes 29–36 to refrigeration three-way valve 1/2 and 1/4 target/actual angles; preserve the AIR raw views.
 - Decode AquaAIR DHW exchanger pressure as signed S16LE /100 bar, preserving negative values.
 

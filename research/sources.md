@@ -100,6 +100,9 @@ separate evidence, and credit does not imply endorsement.
   connection after changing the USB cable. The PR itself does not establish
   physical validation of every zone or of this port; retain that distinction
   when citing community feedback.
+  His [six-zone AquaAIR contributions](validation/validation.md#aquaair-ecs-and-navigation-handoff-10-december-2026)
+  include supplied captures and IHM comparisons; their scope does not validate
+  every function or the latest decoder.
 
 The exchanges [#581–589](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/581)
 include framing/checksum research, USB receipt versus device response, premature
@@ -110,6 +113,7 @@ and an ineffective K1 zero command. These are leads with installation-specific
 limits, not a deterministic navigation specification.
 
 ### T.Flow: pioneering work and directly used decoding
+
 
 - **Yann Doublet / yanoooou:** pioneering ConnectBox USB emulation and T.Flow
   decoding/framing/checksum investigation from October 2024, later developed
@@ -130,9 +134,8 @@ limits, not a deterministic navigation specification.
   semantics retained as raw fields. Exact change references and mapping limits
   are in the [T.Flow topic](topics/tflow/README.md#community-decoding-provenance).
 
-The T.Flow sources remain pinned to YannDoublet
-`be34eefb36d84473388cc78c8bd5c6ef037bf709` and Neuvidor
-`6205012a3b093ccdb9417776ef3fbc7bea4e4a3e`, under Yann Doublet's MIT license.
+Pinned revisions and the retained MIT provenance are listed in the
+[T.Flow source table](topics/tflow/README.md#sources-and-pinned-revisions).
 The [T.Flow topic](topics/tflow/README.md) retains exact ELF identity, static
 inspection limits and fixture provenance. No STM32 executable is included or
 linked. The first ESP32-S3 T.Flow community hardware feedback, by

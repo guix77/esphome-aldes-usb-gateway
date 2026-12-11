@@ -11,16 +11,12 @@ the controls and diagnostics exposed by the component, see the current
 [entity catalogue](entities.md). Discovery uses a different, passive profile:
 see its [configuration guide](discovery.md).
 
-The experimental `TFLOW` profile uses a checkout-based reference. Use its separate
-[T.Flow guide](tflow.md) for local sources, model/VMC selection, native commands and hardware qualification
-limits. Do not mix its package with T.One or developer packages.
+The experimental `TFLOW` profile uses a checkout-based reference. Follow the
+[T.Flow guide](tflow.md) for installation, model/VMC selection and controls.
+Do not combine T.Flow with T.One packages or Discovery.
 
-In the current checkout, `base.yaml` is shared by all profiles on the reference
-board. The T.One-only packages are [tone-common.yaml](../packages/tone-common.yaml)
-(AIR/AquaAIR readings and controls), [tone-zones.yaml](../packages/tone-zones.yaml)
-(K1–K6 climates), and [tone-developer.yaml](../packages/tone-developer.yaml)
-(T.One technical tools). `distribution.yaml` remains the T.One Web firmware
-assembly, including provisioning, adoption and updates.
+Package composition and checkout validation are described in
+[development](development.md#profile-packages).
 
 ## Choose a reference and identify the device
 
@@ -118,10 +114,16 @@ exposes only the PAC reading.
 
 ## Developer package
 
-This package is specific to T.One AIR/AquaAIR. In a local checkout, add
+Developer packages extend the matching main package:
+`tone-developer.yaml` is for T.One AIR/AquaAIR tools and raw logging;
+`tflow-developer.yaml` adds raw T.Flow diagnostics without T.One
+`developer_mode` or `raw_logging` options. Neither selects hardware or establishes
+compatibility. See the [T.Flow setup](tflow.md#telemetry) and the
+[entity catalogue](entities.md) for exposure conditions.
+
+For T.One in a local checkout, add
 `developer: !include packages/tone-developer.yaml` alongside the existing local
-device package. Experimental T.Flow has a separate checkout-only
-[developer package](tflow.md#telemetry).
+device package.
 
 Add the developer package to the existing personal configuration, alongside its
 firmware reference. For example:
