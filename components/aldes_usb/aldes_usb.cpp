@@ -131,7 +131,7 @@ climate::ClimateTraits ZoneClimate::traits() {
   t.set_visual_min_temperature(parent_?parent_->temperature_limits()[0]:16); t.set_visual_max_temperature(parent_?parent_->temperature_limits()[3]:31);
   // Aldes ATec 14.5/17-2271_V9 §2.2.3.2: 1 °C setpoint increments.
   t.set_visual_target_temperature_step(1.0f);
-  t.set_visual_current_temperature_step(0.5f);
+  t.set_visual_current_temperature_step(0.1f);
   return t;
 }
 void ZoneClimate::control(const climate::ClimateCall &call) {

@@ -359,7 +359,7 @@ static void test_zone_temperature_steps(){
     climate.observed(&report,21.87f);
     const auto traits=climate.traits();
     assert(traits.get_visual_target_temperature_step()==1.0f);
-    assert(traits.get_visual_current_temperature_step()==0.5f);
+    assert(traits.get_visual_current_temperature_step()==0.1f);
     assert(climate.current_temperature==21.87f && climate.target_temperature==22.5f);
    }
   }

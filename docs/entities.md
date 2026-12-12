@@ -75,8 +75,8 @@ USB pending ≤90 s, then readback ≤60 s; no automatic retry. Climate controls
 1 °C target steps in all AIR/AquaAIR profiles, for heating and cooling (see
 [usage](usage.md#zones-and-global-air-mode)). The USB command layer rejects fractional-degree
 requests rather than rounding them, including direct service calls, queued requests
-and temporary K1 return writes. Effective mode limits still apply. Measured temperatures retain their precision and
-their existing display step. Special zero is only individual OFF.
+and temporary K1 return writes. Effective mode limits still apply. Measured temperatures retain their precision;
+climate controls display current temperatures in 0.1 °C steps. Special zero is only individual OFF.
 
 ## Acquisition actions
 
