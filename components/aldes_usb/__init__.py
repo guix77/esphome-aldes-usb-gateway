@@ -267,7 +267,7 @@ TONE_SCHEMA = cv.All(default_diagnostics, cv.Schema({
     cv.Optional("zones", default=[]): cv.ensure_list(ZONE_SCHEMA),
     cv.Optional("air_mode"): select.select_schema(ModeSelect),
     cv.Optional("ecs_mode"): select.select_schema(ModeSelect),
-    cv.Optional("ecs_level"): sensor.sensor_schema(sensor.Sensor, unit_of_measurement="%", accuracy_decimals=0),
+    cv.Optional("ecs_level"): sensor.sensor_schema(sensor.Sensor, unit_of_measurement="/5", accuracy_decimals=0),
     **{cv.Optional(key): sensor.sensor_schema(sensor.Sensor, accuracy_decimals=0, entity_category="diagnostic") for key in RAW_KEYS},
     cv.Optional("unknown_21_25_26"): sensor.sensor_schema(sensor.Sensor, accuracy_decimals=0, entity_category="diagnostic"),
     cv.Optional("unknown_21_27_28"): sensor.sensor_schema(sensor.Sensor, accuracy_decimals=0, entity_category="diagnostic"),

@@ -328,7 +328,7 @@ static void test_report21_entities(){
   source.valid=true;
   setenv("TZ","UTC0",1);tzset();receive(f.gateway,report,1100);
   assert(departure.state=="2026-07-10T12:00:00Z" && return_date.state=="2026-11-26T12:00:00Z");
-  assert(clock.state=="2026-11-26T12:34:56Z" && level.state==24 && ecs.has_state());
+  assert(clock.state=="2026-11-26T12:34:56Z" && level.state==1 && ecs.has_state());
   const auto clock_count=clock.publications,climate_count=f.climate.publications,departure_count=departure.publications;
   receive(f.gateway,report,2200);assert(clock.publications==clock_count && f.climate.publications==climate_count && departure.publications==departure_count);
   setenv("TZ","CET-1CEST,M3.5.0,M10.5.0/3",1);tzset();receive(f.gateway,report,3300);
@@ -348,6 +348,33 @@ static void test_report21_entities(){
   setenv("TZ","UTC0",1);tzset();
  }
  clean();
+}
+static void test_ecs_level() {
+ clean(); {
+  Fixture f;esphome::sensor::Sensor level;f.gateway.set_model_aqua(true);f.gateway.set_ecs_level(&level);
+  auto report=frame();
+  auto observe=[&](uint8_t raw) {
+   report.bytes[73]=raw;seal(report.bytes.data(),report.size);
+   receive(f.gateway,report,uint32_t(fake_time/1000)+1100);
+   assert(f.gateway.session().report.ecs_level==raw); // Protocol observations stay raw.
+  };
+  observe(0);observe(255);assert(!level.has_state());
+  const uint8_t codes[]={24,25,50,75,100};
+  for(unsigned i=0;i<5;i++) {
+   observe(codes[i]);assert(level.has_state() && level.state==i+1);
+   const auto count=level.publications;
+   observe(codes[i]);assert(level.publications==count);
+  }
+  const auto count=level.publications;
+  for(unsigned raw=0;raw<256;raw++) {
+   if(std::find(std::begin(codes),std::end(codes),raw)!=std::end(codes))continue;
+   observe(uint8_t(raw));assert(level.state==5 && level.publications==count);
+  }
+  observe(24);assert(level.state==1 && level.publications==count+1);
+  receive(f.gateway,frame(0x20),uint32_t(fake_time/1000)+1100);
+  time_at(uint32_t(fake_time/1000)+100001);f.gateway.loop();
+  assert(level.has_state() && level.state==1 && level.publications==count+1 && !f.available.state);
+ }
 }
 static void test_zone_temperature_steps(){
  for(bool aqua:{false,true}) for(bool developer:{false,true}) {
@@ -1846,7 +1873,7 @@ static void test_energy_all_p21_retention() {
   complete_poll_tx(f,44000);receive(f.gateway,energy_report(),44500);
   assert(!f.gateway.session().available(44500) && !f.gateway.session().write_ready(44500));
   assert(f.gateway.session().report_at==source_at && f.gateway.session().age(44500)==4400);
-  assert(f.candidate.has_state() && f.candidate.state==20.5f && gauge.state==24 && setback.state==2);
+  assert(f.candidate.has_state() && f.candidate.state==20.5f && gauge.state==1 && setback.state==2);
   assert(routing.has_state() && routing.state==2 && counter.state==10 && legacy.state==65535);
   assert(raw_byte.has_state() && raw_byte.state==255 && raw_word.state==61536 && raw_tail.state==0);
   assert(clock.has_state() && clock.state==clock_value && raw_byte.publications==byte_publications);
@@ -1855,7 +1882,7 @@ static void test_energy_all_p21_retention() {
    time_at(46100);f.gateway.loop();complete_poll_tx(f,47000);
    state.bytes[53]=0x34;state.bytes[54]=8;state.bytes[73]=50;state.bytes[86]=11;state.bytes[74]=7;
    seal(state.bytes.data(),state.size);receive(f.gateway,state,48000);
-   assert(f.candidate.state==21 && gauge.state==50 && counter.state==11 && raw_byte.state==7);
+   assert(f.candidate.state==21 && gauge.state==3 && counter.state==11 && raw_byte.state==7);
    assert(fake_deferred && f.gateway.session().report_at==48000);continue;
   }
   if(ending==1) { // Source expiry is not renewed by repeated P26 reports.
@@ -1866,7 +1893,7 @@ static void test_energy_all_p21_retention() {
   else if(ending==3)receive(f.gateway,report24(),45000);
   else if(ending==4) {auto bad=frame();bad.bytes[89]^=1;receive(f.gateway,bad,45000);}
   else if(ending==5) {driver->reset(0);open_interfaces();time_at(45000);f.gateway.loop();}
-  assert(f.candidate.has_state() && f.candidate.state==20.5f && gauge.state==24 && setback.state==2);
+  assert(f.candidate.has_state() && f.candidate.state==20.5f && gauge.state==1 && setback.state==2);
   assert(routing.has_state() && routing.state==2 && counter.state==10 && legacy.state==65535);
   assert(raw_byte.has_state() && raw_byte.state==255 && raw_word.state==61536 && raw_tail.state==0 && !clock.has_state());
   assert(raw_byte.publications==byte_publications && f.gateway.session().report_at==source_at);
@@ -2272,7 +2299,7 @@ int main(){
  test_manual_pong();
  test_direct23_and_ack();
 
- test_rx_clock_races();test_zone_temperature_steps();test_fractional_target_rejection();test_no_fan_modes();test_report21_entities();test_rejections();
+ test_rx_clock_races();test_zone_temperature_steps();test_fractional_target_rejection();test_no_fan_modes();test_report21_entities();test_ecs_level();test_rejections();
  clean();{
   Fixture f;assert(std::isnan(f.climate.target_temperature) && !f.climate.has_state());stable(f.gateway);
   assert(f.climate.target_temperature==22 && f.available.state && f.status.state=="ready");

@@ -101,9 +101,13 @@ The request follows the same confirmation and availability rules as other contro
 check **Last message** after making a change. The displayed mode may change before
 the PAC confirms it.
 
-**DHW level** is the PAC-reported hot-water gauge as a percentage. It is not a
-water temperature or a measured volume of hot water available. The mode and gauge
-need current PAC data and can become unavailable if communication is interrupted.
+**DHW level** shows the hot-water gauge as five discrete levels, from **1 /5**
+to **5 /5**, with no decimals. See the [entity catalogue](entities.md) for the
+raw-code mapping. Unrecognized codes are ignored; the sensor starts unknown and
+keeps its last recognized level across report changes and communication loss.
+The level is not an exact percentage, water temperature or measured volume.
+Use availability and report-age diagnostics to assess freshness; **DHW mode**
+still requires current trusted PAC data.
 
 DHW temperature setpoint, household composition, anti-legionella, all-electric
 mode and anode maintenance/reset are not exposed; their USB mapping is unknown.

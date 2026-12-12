@@ -1342,7 +1342,16 @@ void AldesUSB::publish_(uint32_t now) {
   if (ecs_ != nullptr) { if (ecs_report != nullptr && ecs_report->ecs <= 2) ecs_->observed(size_t(ecs_report->ecs)); else ecs_->invalidate(); }
   if (publication != control_display_.publication) return;
   if (telemetry != nullptr) {
-    if (telemetry->ecs_level <= 100) publish_changed(ecs_level_, float(telemetry->ecs_level));
+    uint8_t level = 0;
+    switch (telemetry->ecs_level) {
+      case 24: level = 1; break;
+      case 25: level = 2; break;
+      case 50: level = 3; break;
+      case 75: level = 4; break;
+      case 100: level = 5; break;
+      default: break;
+    }
+    if (level != 0) publish_changed(ecs_level_, float(level));
     for (size_t i = 0; i < unknown_words_.size(); i++)
       publish_changed(unknown_words_[i], float(telemetry->unknown_words[i]));
     publish_changed(heating_setback_, telemetry->heating_setback / 100.0f);

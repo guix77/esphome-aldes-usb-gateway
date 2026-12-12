@@ -16,6 +16,8 @@ def plain(value):
     if isinstance(value, str): return re.sub(r'\x1b\[[0-9;]*m', '', value).replace('\\033[8m', '').replace('\\033[28m', '')
     return value
 base = plain(base)
+assert base["aldes_usb"]["ecs_level"]["unit_of_measurement"] == "/5"
+assert base["aldes_usb"]["ecs_level"]["accuracy_decimals"] == 0
 # Resolved configuration has absolute build path from the container; this is build-only.
 cases = []
 def case(name, expected, change):
