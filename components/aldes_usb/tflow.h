@@ -13,10 +13,6 @@
 #include "esphome/components/text_sensor/text_sensor.h"
 
 namespace esphome::aldes_usb {
-class TFlowSensor : public sensor::Sensor {
- public:
-  void invalidate();
-};
 class TFlowTextSensor : public text_sensor::TextSensor {
  public:
   void invalidate();
@@ -59,7 +55,7 @@ class TFlowUSB : public Component {
   void dump_config() override;
   void on_shutdown() override;
   float get_setup_priority() const override { return setup_priority::BUS; }
-  void set_sensor(uint8_t i, TFlowSensor *s) { if (i < sensors_.size()) sensors_[i] = s; }
+  void set_sensor(uint8_t i, sensor::Sensor *s) { if (i < sensors_.size()) sensors_[i] = s; }
   void set_flag(uint8_t i, binary_sensor::BinarySensor *s) { if (i < flags_.size()) flags_[i] = s; }
   void set_software(TFlowTextSensor *s) { software_ = s; }
   void set_counter(uint8_t i, sensor::Sensor *s) { if (i < counters_.size()) counters_[i] = s; }
@@ -89,7 +85,7 @@ class TFlowUSB : public Component {
   void invalidate_();
   void publish_report_();
   void publish_diagnostics_();
-  std::array<TFlowSensor *, size_t(tflow::Field::COUNT)> sensors_{};
+  std::array<sensor::Sensor *, size_t(tflow::Field::COUNT)> sensors_{};
   std::array<binary_sensor::BinarySensor *, size_t(tflow::Flag::COUNT)> flags_{};
   std::array<sensor::Sensor *, 9> counters_{};
   TFlowTextSensor *software_{nullptr};

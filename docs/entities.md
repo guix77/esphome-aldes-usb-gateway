@@ -15,16 +15,14 @@ Existing HA registry choices take precedence over firmware defaults; explicit
 `disabled_by_default` overrides are supported. Optional schema entities not
 supplied by a package are identified in the descriptions below.
 
-**P21** means refreshed on a valid active report 21. During a healthy normal
-energy acquisition initiated by the gateway, P21 values can remain displayed as
-held observations for at most 60 s of the cycle and while their original source
-report is at most 60 s old. Trust/USB loss, unexpected navigation, technical
-acquisition or expiry ends this exception; ordinary page changes invalidate live
-P21 values. The clock stays at its last observed value. Retention does not renew
-source timestamps, confirm settings or authorize USB writes. **P21-C** uses this
-same display base for controls, with valid optimistic intentions taking precedence.
-**P24** means live report 24 only, immediately NaN on leaving the page,
-explicit monitoring exit, communication/freshness loss (>60 s). **Retained** means
+**P21** means updated from a valid active report 21; **P24** means updated
+from a valid report 24. Numeric sensors follow the retention rules in
+[availability and persistence](architecture.md#availability-and-persistence).
+**P21-C** controls use a bounded display base during healthy gateway-initiated
+energy acquisition: at most 60 s of the cycle and 60 s since the source report.
+Trust/USB loss or unexpected navigation ends this exception. Valid optimistic
+intentions take precedence. The PAC clock follows this bounded display rule.
+**Retained** means
 last received valid value remains in RAM between reports and PAC disconnection,
 without TTL or flash copy, and starts unknown after ESP32 reboot. **Local** means
 controller/USB state; recalculated about once per second and on events, changed
@@ -42,7 +40,7 @@ See [compatibility](../README.md#hardware-and-compatibility) for hardware suppor
 | Key | Function / source / unit | Mode; category; enabled by default | Availability / action |
 |---|---|---|---|
 | `zones.climate` <!-- entity: zones.climate --> | Zone target and current temperature; PAC or external temperature source | Standard + developer; Normal; yes | P21-C; guarded setting and individual Off/restore; one confirmed nonzero target saved in preferences. Incompatible global mode is refused. |
-| `zones.temperature` <!-- entity: zones.temperature --> | PAC zone temperature; °C | Standard + developer; Normal; yes | P21; zero and FFFF readings are unavailable. |
+| `zones.temperature` <!-- entity: zones.temperature --> | PAC zone temperature; °C | Standard + developer; Normal; yes | P21; zero and FFFF samples are ignored. |
 | `air_mode` <!-- entity: air_mode --> | Global Air mode: Off, heating or cooling modes | Standard + developer; Normal; yes | P21-C; guarded mode change affects all zones. |
 | `ecs_mode` <!-- entity: ecs_mode --> | AquaAIR domestic hot water mode: Off / On / Boost | Standard + developer; Normal; yes | P21-C; guarded mode change; omitted from AIR packages. |
 | `ecs_level` <!-- entity: ecs_level --> | AquaAIR domestic hot water gauge; % | Standard + developer; Normal; yes | P21; not a temperature or measured volume. |
@@ -112,7 +110,7 @@ PAC-provided cumulative readings; totals sum the DHW, cooling and heating values
 and cost estimates can decrease. Values refresh only on the
 corresponding valid report; periodic energy is 1 hour in packages, technical
 acquisition is developer-only and remains on demand by default. Report 24 values
-of −40 are unavailable; zero fan speed is valid. AIR packages omit DHW entities.
+of −40 are ignored; zero fan speed is valid. AIR packages omit DHW entities.
 
 | Key | Function; unit / device class / state class | Mode; category; enabled by default | Lifetime |
 |---|---|---|---|
@@ -213,7 +211,7 @@ P24 75–76 remains unsigned raw Unknown on both models. No compressor discharge
 identity is assigned to it. Four AquaAIR refrigeration three-way valve angles
 replace raw Unknowns at 29–36; AIR retains those Unknowns. These integer-degree
 diagnostics describe refrigeration valves, not room dampers. They use the same
-P24 freshness, invalidation and changed-value publication as the other technical
+P24 valid-sample and changed-value publication as the other technical
 measurements, with no control or additional polling.
 
 P22 parameters are read-only configuration, retained until a new valid report or
@@ -233,11 +231,9 @@ U16LE is a neutral unsigned view, not proof of a physical field boundary or
 signedness. Values 0, 65535 and probe-marker bit patterns are preserved unchanged;
 no temperature scaling or sentinel filtering applies to these sensors.
 
-P21 raw candidates share the bounded energy-display retention defined above.
-P24 follows technical-report availability and is invalidated on report exit,
-staleness, transport interruption or return to normal monitoring. Retained raw
-values from P20/P22 stay in RAM until a new observation or restart; they are not
-persistent configuration. These sensors never initiate an acquisition or write.
+Raw candidates retain their last valid observations under the same numeric
+sensor policy as semantic measurements. They are not persistent configuration.
+These sensors never initiate an acquisition or write.
 Existing semantic sensors retain their mappings and IDs. The older P21 Unknown
 keys use the same report-qualified convention as the new candidates; their raw
 interpretations and availability are unchanged.

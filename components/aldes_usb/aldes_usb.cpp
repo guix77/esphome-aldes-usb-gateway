@@ -103,14 +103,6 @@ template<typename T, typename V> static void publish_changed(T *entity, const V 
 template<typename T> static void publish_changed(T *entity, float value) {
   if (entity != nullptr && (!entity->has_state() || !same_float(entity->state, value))) entity->publish_state(value);
 }
-void ObservedSensor::invalidate() {
-  if (!has_state()) return;
-  state = NAN; set_has_state(false);
-  callback_.call(NAN);
-#if defined(USE_CONTROLLER_REGISTRY) && defined(USE_SENSOR)
-  ControllerRegistry::notify_sensor_update(this);
-#endif
-}
 void ObservedTextSensor::invalidate() {
   if (!has_state()) return;
   state.clear(); set_has_state(false);
@@ -253,11 +245,6 @@ bool AldesUSB::load_limits_() {
   if(result!=ESP_OK || size!=sizeof(cache) || cache.version!=2 || cache.aqua!=model_aqua_ || !valid_limits_(cache.values)) return true;
   setpoint_limits_=cache.values;limits_source_="persistent";saved_limits_=cache.values;saved_limits_valid_=true;return true;
 }
-void AldesUSB::invalidate_technical_() {
-  for(auto &raw : raw_sensors_) if(raw.sensor && raw.page==0x24) raw.sensor->invalidate();
-  for(unsigned i=6;i<secondary_sensors_.size();i++)
-    if((i<=11 || (i>=22 && i<=30) || i>=82) && secondary_sensors_[i]) secondary_sensors_[i]->invalidate();
-}
 void AldesUSB::observe_limits_(const std::array<float,4> &values) {
   if(!valid_limits_(values)) {ESP_LOGW(TAG,"Invalid report 0x22 temperature limits ignored");return;}
   setpoint_limits_=values;limits_seen_=true;limits_source_="report_22";
@@ -277,7 +264,7 @@ bool AldesUSB::request_acquisition(uint8_t page) {
   if(page==0x21) {
     if(return_journal_.phase) {user_message("Return transaction in progress. Waiting for confirmation.");return true;}
     if(acquisition_phase_==WAIT_STABLE) {finish_acquisition_(now);user_message("Queued acquisition cancelled. Normal operation active.");return true;}
-    if(acquisition_phase_==TECHNICAL || acquisition_phase_==MONITORING) {acquisition_phase_=TECHNICAL;acquisition_started_=now;stop_monitoring_=true;invalidate_technical_();user_message("Return to normal operation requested.");return true;}
+    if(acquisition_phase_==TECHNICAL || acquisition_phase_==MONITORING) {acquisition_phase_=TECHNICAL;acquisition_started_=now;stop_monitoring_=true;user_message("Return to normal operation requested.");return true;}
     if(session_.available(now)) {user_message("Normal operation active.");return true;}
     if(acquisition_phase_) {user_message("Another operation is in progress. Try again.");return false;}
   }
@@ -536,7 +523,6 @@ void AldesUSB::setup() {
 }
 void AldesUSB::on_shutdown() {
   cancel_pending_settings_("Cancelled. Gateway is shutting down.");
-  invalidate_technical_();
   shutting_down_ = true; return_stable_valid_=false; session_.transport_fault(); last_valid_=false; usb::stop();
   if (control_display_.active || control_display_.refresh || published_retained_controls_) publish_(now_ms());
 }
@@ -610,13 +596,11 @@ void AldesUSB::observe_raw_sensors_(const Frame &frame) {
   if(frame.opcode()==0x24 && (stop_monitoring_ || return_journal_.phase)) return;
   for(auto &raw : raw_sensors_) {
     if(!raw.sensor || raw.page!=frame.opcode()) continue;
-    raw.value=raw.width==1 ? frame.bytes[raw.offset] : le16(frame.bytes.data()+raw.offset);
-    // P21 publication uses the bounded energy-display policy in publish_().
-    if(raw.page!=0x21) publish_changed(raw.sensor,float(raw.value));
+    const auto value=raw.width==1 ? frame.bytes[raw.offset] : le16(frame.bytes.data()+raw.offset);
+    publish_changed(raw.sensor,float(value));
   }
 }
 void AldesUSB::on_frame_(const Frame &frame) {
-  if(frame.opcode()!=0x24) invalidate_technical_();
   protocol::Secondary secondary;
   if(protocol::decode_secondary(frame,model_aqua_,secondary)) {
     observe_raw_sensors_(frame);
@@ -646,8 +630,7 @@ void AldesUSB::on_frame_(const Frame &frame) {
         else if(!model_aqua_ && i>=3) index=23+i-3; // Shared probe entities.
       }
       const double value=secondary.values[i];
-      if((secondary.page==0x24 && value==-40) || !std::isfinite(value)) { if(secondary_sensors_[index]) secondary_sensors_[index]->invalidate(); }
-      else publish_changed(secondary_sensors_[index],float(value));
+      if((secondary.page!=0x24 || value!=-40) && std::isfinite(value)) publish_changed(secondary_sensors_[index],float(value));
     }
   }
   protocol::Schedule23 schedule;
@@ -732,7 +715,6 @@ void AldesUSB::on_frame_(const Frame &frame) {
 }
 void AldesUSB::cancel_transport_(uint32_t now) {
   cancel_pending_settings_("Cancelled. USB connection interrupted.");
-  invalidate_technical_();
   acquisition_response_seen_=false;
   const auto before = session_.status;
   if (session_.command().kind == CommandKind::RECOVERY &&
@@ -898,10 +880,6 @@ void AldesUSB::loop() {
   if (session_.usb_timed_out(now)) { ESP_LOGW(TAG,"USB stop reason: pending TX deadline"); cancel_transport_(now); }
 
   service_acquisition_(now);
-  if(!usb::mounted() || !last_valid_ || session_.active_page!=0x24 || stop_monitoring_ || return_journal_.phase ||
-     !report_seen_[3] || now-report_seen_at_[3]>60000) {
-    invalidate_technical_();
-  }
 
   // Publish the terminal readback/rollback before recovery can replace command().
   if (control_display_.active && !session_.pending()) {
@@ -1316,9 +1294,9 @@ void AldesUSB::publish_(uint32_t now) {
   const Report21 *r = available ? &session_.report : nullptr;
   published_retained_controls_ = retain_energy_controls_(now);
   const Report21 *controls = (available || published_retained_controls_) ? &session_.report : nullptr;
-  // Display-only snapshot for all P21 telemetry; never renew report_at or use
-  // retained values for admission, confirmation, remembered targets or drafts.
-  const Report21 *telemetry = controls;
+  // Measurements only publish valid fresh observations. Their native sensor
+  // states hold the last value independently of the bounded control display.
+  const Report21 *telemetry = r;
   // Projection only. Never feed this report to admission, confirmation or memory.
   const uint8_t refresh = control_display_.refresh;
   control_display_.refresh = 0; // Preserve changes made by publication callbacks.
@@ -1353,10 +1331,8 @@ void AldesUSB::publish_(uint32_t now) {
         : (controls != nullptr && controls->candidate_valid[i] ? controls->candidates[i] / 100.0f : NAN);
     if (z.climate != nullptr) z.climate->observed((fields & uint8_t((1U << i) | (1U << 6))) ? &display : controls, temperature);
     if (publication != control_display_.publication) return;
-    if (z.report_temperature != nullptr) {
-      if (telemetry != nullptr && telemetry->candidate_valid[i]) publish_changed(z.report_temperature, telemetry->candidates[i] / 100.0f);
-      else z.report_temperature->invalidate();
-    }
+    if (telemetry != nullptr && telemetry->candidate_valid[i])
+      publish_changed(z.report_temperature, telemetry->candidates[i] / 100.0f);
     if (publication != control_display_.publication) return;
   }
   const Report21 *air_report = fields & (1U << 6) ? &display : controls;
@@ -1365,32 +1341,15 @@ void AldesUSB::publish_(uint32_t now) {
   if (publication != control_display_.publication) return;
   if (ecs_ != nullptr) { if (ecs_report != nullptr && ecs_report->ecs <= 2) ecs_->observed(size_t(ecs_report->ecs)); else ecs_->invalidate(); }
   if (publication != control_display_.publication) return;
-  if (ecs_level_ != nullptr) {
-    if (telemetry != nullptr && telemetry->ecs_level <= 100) publish_changed(ecs_level_, float(telemetry->ecs_level));
-    else ecs_level_->invalidate();
+  if (telemetry != nullptr) {
+    if (telemetry->ecs_level <= 100) publish_changed(ecs_level_, float(telemetry->ecs_level));
+    for (size_t i = 0; i < unknown_words_.size(); i++)
+      publish_changed(unknown_words_[i], float(telemetry->unknown_words[i]));
+    publish_changed(heating_setback_, telemetry->heating_setback / 100.0f);
+    publish_changed(unknown_83_, float(telemetry->unknown_83));
+    publish_changed(unknown_86_, float(telemetry->unknown_86));
   }
-  for (size_t i = 0; i < unknown_words_.size(); i++) {
-    if (unknown_words_[i] == nullptr) continue;
-    if (telemetry != nullptr) publish_changed(unknown_words_[i], float(telemetry->unknown_words[i]));
-    else unknown_words_[i]->invalidate();
-  }
-  for(auto &raw : raw_sensors_) if(raw.sensor && raw.page==0x21) {
-    if(telemetry) publish_changed(raw.sensor,float(raw.value));
-    else raw.sensor->invalidate();
-  }
-  if (heating_setback_ != nullptr) {
-    if (telemetry != nullptr) publish_changed(heating_setback_, telemetry->heating_setback / 100.0f);
-    else heating_setback_->invalidate();
-  }
-  if (unknown_83_ != nullptr) {
-    if (telemetry != nullptr) publish_changed(unknown_83_, float(telemetry->unknown_83));
-    else unknown_83_->invalidate();
-  }
-  if (unknown_86_ != nullptr) {
-    if (telemetry != nullptr) publish_changed(unknown_86_, float(telemetry->unknown_86));
-    else unknown_86_->invalidate();
-  }
-  publish_timestamp_(pac_clock_, telemetry != nullptr ? telemetry->clock : 0);
+  publish_timestamp_(pac_clock_, controls != nullptr ? controls->clock : 0);
   if(r) {publish_timestamp_(vacation_departure_,r->departure);publish_timestamp_(vacation_return_,r->return_date);}
   if(r) {if(vacation_departure_draft_) vacation_departure_draft_->observed(r->departure);if(vacation_return_draft_) vacation_return_draft_->observed(r->return_date);}
   // The last real value is published once on termination, then normal freshness

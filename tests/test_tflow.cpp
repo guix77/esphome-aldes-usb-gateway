@@ -39,7 +39,7 @@ static void no_tx() {
 int main() {
   uint8_t n;driver=usbd_app_driver_get_cb(&n);assert(n==1);fake_mounted=true;fake_time=1000000;
   fake_nvs_durable["return"]={1,2,3};const auto nvs_before=fake_nvs_durable;
-  TFlowUSB t;TFlowSensor top;TFlowTextSensor software;
+  TFlowUSB t;esphome::sensor::Sensor top;TFlowTextSensor software;
   esphome::binary_sensor::BinarySensor active,available;esphome::text_sensor::TextSensor status,capture;
   esphome::sensor::Sensor errors;
   t.set_sensor(uint8_t(tflow::Field::DHW_TOP_TEMPERATURE),&top);t.set_software(&software);
@@ -67,42 +67,44 @@ int main() {
   const auto before_loss_publications=top.publications;
   for(unsigned i=0;i<30;i++)packet(nullptr,0);
   packet(PYTHON_EXAMPLE.data(),64);assert(usb::stats().overflows>0);
-  t.loop();assert(!top.has_state() && !active.has_state() && !software.has_state() && !available.state);
+  t.loop();assert(top.has_state() && top.state==53.5f && !active.has_state() && !software.has_state() && !available.state);
   assert(top.publications==before_loss_publications);
   assert(status.state=="rx_loss" && !usb::pending_events());
-  t.loop();assert(!top.has_state());report(t);assert(top.has_state());
+  t.loop();assert(top.has_state() && top.state==53.5f);report(t);assert(top.has_state());
   // Last RX_ERROR is itself dropped: counters detect it with no later event.
   for(unsigned i=0;i<32;i++)packet(nullptr,0);
-  driver->xfer_cb(0,1,1,0);t.loop();assert(!top.has_state() && errors.state>0);
+  driver->xfer_cb(0,1,1,0);t.loop();assert(top.has_state() && top.state==53.5f && errors.state>0);
   report(t);assert(top.has_state());
   // Rearm failure with NO event enqueued at all (open path).
   fake_xfer=false;
   assert(driver->open(0,reinterpret_cast<const tusb_desc_interface_t *>(usb::CONFIG_DESCRIPTOR+44),23)==0);
-  fake_xfer=true;assert(!usb::pending_events());t.loop();assert(!top.has_state() && !available.state);
+  fake_xfer=true;assert(!usb::pending_events());t.loop();assert(top.has_state() && top.state==53.5f && !available.state);
   open_interfaces();report(t);assert(top.has_state());
   // A loss happens while the loop logs an event: no publish from its fragments.
   packet(PYTHON_EXAMPLE.data(),64);
   fake_log_hook=[](){fake_xfer=false;driver->open(0,reinterpret_cast<const tusb_desc_interface_t *>(usb::CONFIG_DESCRIPTOR+44),23);fake_xfer=true;};
-  t.loop();packet(PYTHON_EXAMPLE.data()+64,13);t.loop();assert(!top.has_state());
+  t.loop();packet(PYTHON_EXAMPLE.data()+64,13);t.loop();assert(top.has_state() && top.state==53.5f);
   report(t);assert(top.has_state());
   // Continuity gap is independently rejected even when counters are unchanged.
   packet(PYTHON_EXAMPLE.data(),64);t.loop();packet(PYTHON_EXAMPLE.data()+64,13);
   auto &raw=queue_storage[0]->values.front();usb::Event altered;std::memcpy(&altered,raw.data(),sizeof(altered));
   altered.continuity+=1;std::memcpy(raw.data(),&altered,sizeof(altered));
-  t.loop();assert(!top.has_state());report(t);assert(top.has_state());
+  t.loop();assert(top.has_state() && top.state==53.5f);report(t);assert(top.has_state());
   // Old-generation reports remain in raw capture but never reach entities.
   packet(HACF_252.data(),64);driver->reset(0);open_interfaces();
-  packet(HACF_252.data()+64,13);t.loop();assert(!top.has_state());
+  packet(HACF_252.data()+64,13);t.loop();assert(top.has_state() && top.state==53.5f);
   assert(logged("hex=33FF4C3326") && logged("length=0 hex=") && logged("CAPTURE_LOSS"));
   report(t);assert(top.has_state());
   auto unknown=PYTHON_EXAMPLE;unknown[27]=0x42;unknown[36]=0xFF;unsigned sum=0;
   for(size_t i=0;i<76;i++)sum+=unknown[i];unknown[76]=uint8_t(0U-sum);
   packet(unknown.data(),64);packet(unknown.data()+64,13);t.loop();
-  assert(!top.has_state() && !active.has_state() && available.state);
+  assert(top.has_state() && top.state==53.5f && !active.has_state() && available.state);
   report(t);assert(top.has_state());
+  const auto held_publications=top.publications;
   fake_time+=60000000;t.loop();assert(top.has_state());
-  fake_time+=1000;t.loop();assert(!top.has_state() && !available.state && status.state=="stale");
-  report(t);assert(top.has_state());fake_mounted=false;t.loop();assert(!top.has_state());
+  fake_time+=1000;t.loop();assert(top.has_state() && top.state==53.5f && !available.state && status.state=="stale");
+  assert(top.publications==held_publications);
+  report(t);assert(top.has_state());fake_mounted=false;t.loop();assert(top.has_state() && top.state==53.5f);
   fake_mounted=true;report(t);assert(top.has_state());
   // Unchanged values still refresh the receive timestamp; unsigned rollover.
   fake_time=int64_t(UINT32_MAX-500)*1000;report(t);fake_time=1000000;t.loop();assert(top.has_state());
@@ -128,11 +130,11 @@ int main() {
     assert(std::memcmp(fake_control_buffer,coding,7)==0);previous=coding;
     no_tx();
   }
-  no_tx();assert(fake_nvs_durable==nvs_before);t.on_shutdown();assert(!top.has_state());no_tx();
+  no_tx();assert(fake_nvs_durable==nvs_before);t.on_shutdown();assert(top.has_state() && top.state==53.5f);no_tx();
   assert(usb::start());open_interfaces();no_tx();assert(usb::stop());
   // Receive callbacks can run before driver installation returns. Do not absorb
   // that loss into the initial counter baseline and accept its queued report.
-  TFlowUSB early;TFlowSensor early_top;
+  TFlowUSB early;esphome::sensor::Sensor early_top;
   early.set_sensor(uint8_t(tflow::Field::DHW_TOP_TEMPERATURE),&early_top);
   fake_install_hook=[](){
     open_interfaces();packet(PYTHON_EXAMPLE.data(),64);packet(PYTHON_EXAMPLE.data()+64,13);

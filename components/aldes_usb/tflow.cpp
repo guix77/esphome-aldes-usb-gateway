@@ -15,13 +15,6 @@
 namespace esphome::aldes_usb {
 static const char *const TAG = "aldes_usb";
 static uint32_t now_ms() { return uint32_t(esp_timer_get_time() / 1000); }
-void TFlowSensor::invalidate() {
-  if (!has_state()) return;
-  state = NAN; set_has_state(false); callback_.call(NAN);
-#if defined(USE_CONTROLLER_REGISTRY) && defined(USE_SENSOR)
-  ControllerRegistry::notify_sensor_update(this);
-#endif
-}
 void TFlowTextSensor::invalidate() {
   if (!has_state()) return;
   state.clear(); set_has_state(false); callback_.call(state);
@@ -160,7 +153,6 @@ void TFlowUSB::invalidate_() {
   valid_ = false; staged_ = false;
   finish_command_("Cancelled. Transport or telemetry lost; no retry.");
   sync_controls_();
-  for (auto *s : sensors_) if (s != nullptr) s->invalidate();
   for (auto *s : flags_) if (s != nullptr) s->invalidate_state();
   if (software_ != nullptr) software_->invalidate();
   if (available_ != nullptr && (!available_->has_state() || available_->state)) available_->publish_state(false);
@@ -248,8 +240,7 @@ void TFlowUSB::publish_report_() {
   for (size_t i = 0; i < sensors_.size(); i++) {
     auto *s = sensors_[i]; if (s == nullptr) continue;
     const float value = float(staged_report_.value(tflow::Field(i)));
-    if (std::isnan(value)) s->invalidate();
-    else if (!s->has_state() || s->state != value) s->publish_state(value);
+    if (std::isfinite(value) && (!s->has_state() || s->state != value)) s->publish_state(value);
   }
   for (size_t i = 0; i < flags_.size(); i++) {
     auto *s = flags_[i]; if (s == nullptr) continue;

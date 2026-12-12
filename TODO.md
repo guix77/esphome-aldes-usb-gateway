@@ -15,7 +15,7 @@ Open work only. Evidence and procedures belong in the linked records and guides.
 - Find deterministic sequences to request T.One reports and return to `0x21`
   without changing PAC settings, including a neutral return from `0x24`. See
   [report transitions](research/topics/report-transitions/README.md).
-- Extend hardware coverage of P21 energy-display retention to source/cycle expiry
+- Extend hardware coverage of P21 control-display retention to source/cycle expiry
   and fault cancellation; see the [validation scope](research/validation/validation.md#p21-energy-display-retention-validated-behavior-and-capture-scope).
 
 ### Unknown fields and proprietary protocols

@@ -208,24 +208,22 @@ and [timezone configuration](configuration.md#usb-and-timezone-constraints).
 
 ## Understand missing or retained readings
 
-Live zone temperatures, targets and modes become unavailable when the gateway no
-longer has sufficiently fresh and trusted PAC data. Technical navigation also
-makes them unavailable until normal observations resume. Only a healthy periodic
-energy cycle gets the short control-display retention described above. An
-external temperature sensor follows its own source.
+Numeric measurements keep their last valid observations across report changes,
+freshness expiry and PAC disconnection. See the [retention policy](architecture.md#availability-and-persistence)
+for native ESPHome states, Home Assistant timestamps and their limits. Use
+connection and report-age diagnostics to judge whether communication is current.
 
-Energy, cost and vacation values may instead retain the last valid observation
-across a PAC disconnection or report change. These retained values are not restored
-from the gateway after its restart; they appear again after new PAC data arrives.
-Home Assistant may still show its own previous history. Use the connection
-diagnostics alongside retained values when deciding whether information is current.
+Climate targets and modes still require fresh trusted PAC data; technical
+navigation can interrupt them. A healthy periodic energy cycle gets the bounded
+control-display retention described above. An external temperature sensor follows
+its own source.
 
 ## Technical readings and actions
 
 The developer package includes **Unknown 0x21 86**, enabled by default, to record the
 raw unsigned byte at offset 86 of report `0x21` in HA history. It has no unit or
-assigned meaning and follows the same P21 availability as the other unknown
-readings, including unavailability during energy acquisition. It does not initiate
+assigned meaning and follows the same retention policy as the other numeric
+readings. It does not initiate
 acquisitions or change controls. A counter or internal-event index is only a
 hypothesis; this byte may also belong to a larger field. See the
 [existing observations](../research/reports/0x21.md#report-21-offset-86-investigation-after-first-hardware-write).
@@ -234,8 +232,8 @@ The optional [developer package](configuration.md#developer-package) adds system
 information, tariffs, limits, schedules, technical measurements and acquisition
 buttons. These additions are intended for a user who understands their effect on
 the installation. They are not included in the standard Web firmware. Technical
-measurements require the corresponding PAC data and can become unavailable when
-monitoring ends; retained configuration values may instead show the last reading.
+measurements update only from the corresponding valid PAC data and keep their
+last valid readings after monitoring ends.
 
 The developer actions can request system information, tariffs and limits, weekly
 schedules or technical monitoring. Monitor **Last message** for progress and use

@@ -20,13 +20,11 @@ ns = cg.esphome_ns.namespace("aldes_usb")
 AldesUSB = ns.class_("AldesUSB", cg.Component)
 DiscoveryUSB = ns.class_("DiscoveryUSB", cg.Component)
 InspirAIRUSB = ns.class_("InspirAIRUSB", cg.Component)
-InspirAIRSensor = ns.class_("InspirAIRSensor", sensor.Sensor)
 InspirAIRTextSensor = ns.class_("InspirAIRTextSensor", text_sensor.TextSensor)
 TFlowUSB = ns.class_("TFlowUSB", cg.Component)
 TFlowNumber = ns.class_("TFlowNumber", number.Number)
 TFlowModeSelect = ns.class_("TFlowModeSelect", select.Select)
 TFLOW_MODELS = ns.namespace("tflow").enum("Model", is_class=True)
-TFlowSensor = ns.class_("TFlowSensor", sensor.Sensor)
 TFlowTextSensor = ns.class_("TFlowTextSensor", text_sensor.TextSensor)
 ZoneClimate = ns.class_("ZoneClimate", climate.Climate)
 ModeSelect = ns.class_("ModeSelect", select.Select)
@@ -36,7 +34,6 @@ PongButton = ns.class_("PongButton", button.Button)
 AckButton = ns.class_("AckButton", button.Button)
 RecoverySwitch = ns.class_("RecoverySwitch", switch.Switch)
 AcquisitionButton = ns.class_("AcquisitionButton", button.Button)
-ObservedSensor = ns.class_("ObservedSensor", sensor.Sensor)
 VacationDateTime = ns.class_("VacationDateTime", datetime.DateTimeEntity)
 ObservedTextSensor = ns.class_("ObservedTextSensor", text_sensor.TextSensor)
 
@@ -47,7 +44,7 @@ ECS_MODES = ["Off", "On", "Boost"]
 ZONE_SCHEMA = cv.Schema({
     cv.Required("zone"): cv.int_range(min=1, max=6),
     cv.Optional("climate"): climate.climate_schema(ZoneClimate),
-    cv.Optional("temperature"): sensor.sensor_schema(ObservedSensor, unit_of_measurement="°C", accuracy_decimals=2,
+    cv.Optional("temperature"): sensor.sensor_schema(sensor.Sensor, unit_of_measurement="°C", accuracy_decimals=2,
                                                               device_class="temperature", state_class="measurement"),
     cv.Optional("temperature_sensor"): cv.use_id(sensor.Sensor),
 })
@@ -225,7 +222,7 @@ def secondary_schema(key, v):
     if key not in ENERGY_SENSORS: args["entity_category"] = "diagnostic"
     if v[2]: args["device_class"] = v[2]
     if v[3]: args["state_class"] = v[3]
-    return sensor.sensor_schema(ObservedSensor, **args)
+    return sensor.sensor_schema(sensor.Sensor, **args)
 
 def default_diagnostics(config):
     if not isinstance(config, dict): return config
@@ -260,7 +257,7 @@ TONE_SCHEMA = cv.All(default_diagnostics, cv.Schema({
         cv.Optional("cooling_max",default=31): cv.float_range(min=5,max=35),
     }),
     **{cv.Optional(k): button.button_schema(AcquisitionButton, entity_category="diagnostic") for k in ACQUISITION_BUTTONS},
-    **{cv.Optional("effective_"+k): diagnostic_disabled(sensor.sensor_schema(ObservedSensor,unit_of_measurement="°C",device_class="temperature",accuracy_decimals=1,entity_category="diagnostic")) for k in LIMIT_KEYS},
+    **{cv.Optional("effective_"+k): diagnostic_disabled(sensor.sensor_schema(sensor.Sensor,unit_of_measurement="°C",device_class="temperature",accuracy_decimals=1,entity_category="diagnostic")) for k in LIMIT_KEYS},
     cv.Optional("temperature_limits_source"): diagnostic_disabled(text_sensor.text_sensor_schema(ObservedTextSensor,entity_category="diagnostic")),
     cv.Optional("energy_poll_interval", default="0s"): cv.positive_time_period_milliseconds,
     cv.Optional("secondary", default={}): cv.Schema({**{cv.Optional(k): secondary_schema(k, v) for k,v in SECONDARY_SENSORS.items()}, **{cv.Optional("program_"+p+"_schedule"): text_sensor.text_sensor_schema(ObservedTextSensor, entity_category="diagnostic") for p in "abcd"}}),
@@ -270,19 +267,19 @@ TONE_SCHEMA = cv.All(default_diagnostics, cv.Schema({
     cv.Optional("zones", default=[]): cv.ensure_list(ZONE_SCHEMA),
     cv.Optional("air_mode"): select.select_schema(ModeSelect),
     cv.Optional("ecs_mode"): select.select_schema(ModeSelect),
-    cv.Optional("ecs_level"): sensor.sensor_schema(ObservedSensor, unit_of_measurement="%", accuracy_decimals=0),
-    **{cv.Optional(key): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic") for key in RAW_KEYS},
-    cv.Optional("unknown_21_25_26"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
-    cv.Optional("unknown_21_27_28"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
-    cv.Optional("unknown_21_29_30"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
-    cv.Optional("unknown_21_31_32"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
-    cv.Optional("unknown_21_65_66"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
-    cv.Optional("unknown_21_67_68"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
-    cv.Optional("unknown_21_69_70"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
-    cv.Optional("unknown_21_71_72"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
-    cv.Optional("heating_setback"): diagnostic_disabled(sensor.sensor_schema(ObservedSensor, unit_of_measurement="°C", icon="mdi:thermometer", accuracy_decimals=1, state_class="measurement", entity_category="diagnostic")),
-    cv.Optional("unknown_21_83"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
-    cv.Optional("unknown_21_86"): sensor.sensor_schema(ObservedSensor, accuracy_decimals=0, entity_category="diagnostic"),
+    cv.Optional("ecs_level"): sensor.sensor_schema(sensor.Sensor, unit_of_measurement="%", accuracy_decimals=0),
+    **{cv.Optional(key): sensor.sensor_schema(sensor.Sensor, accuracy_decimals=0, entity_category="diagnostic") for key in RAW_KEYS},
+    cv.Optional("unknown_21_25_26"): sensor.sensor_schema(sensor.Sensor, accuracy_decimals=0, entity_category="diagnostic"),
+    cv.Optional("unknown_21_27_28"): sensor.sensor_schema(sensor.Sensor, accuracy_decimals=0, entity_category="diagnostic"),
+    cv.Optional("unknown_21_29_30"): sensor.sensor_schema(sensor.Sensor, accuracy_decimals=0, entity_category="diagnostic"),
+    cv.Optional("unknown_21_31_32"): sensor.sensor_schema(sensor.Sensor, accuracy_decimals=0, entity_category="diagnostic"),
+    cv.Optional("unknown_21_65_66"): sensor.sensor_schema(sensor.Sensor, accuracy_decimals=0, entity_category="diagnostic"),
+    cv.Optional("unknown_21_67_68"): sensor.sensor_schema(sensor.Sensor, accuracy_decimals=0, entity_category="diagnostic"),
+    cv.Optional("unknown_21_69_70"): sensor.sensor_schema(sensor.Sensor, accuracy_decimals=0, entity_category="diagnostic"),
+    cv.Optional("unknown_21_71_72"): sensor.sensor_schema(sensor.Sensor, accuracy_decimals=0, entity_category="diagnostic"),
+    cv.Optional("heating_setback"): diagnostic_disabled(sensor.sensor_schema(sensor.Sensor, unit_of_measurement="°C", icon="mdi:thermometer", accuracy_decimals=1, state_class="measurement", entity_category="diagnostic")),
+    cv.Optional("unknown_21_83"): sensor.sensor_schema(sensor.Sensor, accuracy_decimals=0, entity_category="diagnostic"),
+    cv.Optional("unknown_21_86"): sensor.sensor_schema(sensor.Sensor, accuracy_decimals=0, entity_category="diagnostic"),
     cv.Optional("time_id"): cv.use_id(time.RealTimeClock),
     cv.Optional("pac_clock"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp", entity_category="diagnostic"),
     cv.Optional("vacation_departure"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp"),
@@ -351,7 +348,7 @@ def tflow_sensor_schema(spec):
     if device_class: args["device_class"] = device_class
     if state_class: args["state_class"] = state_class
     if diagnostic: args["entity_category"] = "diagnostic"
-    return sensor.sensor_schema(TFlowSensor, **args)
+    return sensor.sensor_schema(sensor.Sensor, **args)
 
 TFLOW_VMC_FIELDS = ("vmc_temperature", "ventilation_speed", "ventilation_flow", "vmc_energy", "filter_wear")
 
@@ -393,7 +390,7 @@ INSPIRAIR_SCHEMA = cv.All(cv.Schema({
     cv.Required("model"): cv.one_of("TOP", upper=True),
     cv.Optional("slave_address", default=2): cv.int_range(min=1, max=247),
     **{cv.Optional(k): (text_sensor.text_sensor_schema(InspirAIRTextSensor, entity_category="diagnostic")
-       if k in ("product_sap", "board_sap") else sensor.sensor_schema(InspirAIRSensor,
+       if k in ("product_sap", "board_sap") else sensor.sensor_schema(sensor.Sensor,
        **({"unit_of_measurement":"°C", "accuracy_decimals":2, "device_class":"temperature", "state_class":"measurement"}
           if k in ("inlet_temperature", "extract_air_temperature") else {"accuracy_decimals":0})))
        for k in INSPIRAIR_FIELDS},

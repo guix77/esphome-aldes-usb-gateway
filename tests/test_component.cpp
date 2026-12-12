@@ -65,7 +65,7 @@ struct Fixture {
    assert(save_return_());
   }
   bool reload_limits() {return load_limits_();}} gateway;
- ObservedSensor candidate;TestZoneClimate climate;
+ esphome::sensor::Sensor candidate;TestZoneClimate climate;
  esphome::text_sensor::TextSensor status,last_command,last_message,recovery;esphome::binary_sensor::BinarySensor available;
  Fixture(bool recovery=false,bool developer=true,bool raw=false){
   gateway.set_model_aqua(fixture_aqua);
@@ -315,7 +315,7 @@ static void test_rejections(){
 static uint32_t fat(unsigned y,unsigned m,unsigned d,unsigned h,unsigned min,unsigned sec){return ((y-1980)<<25)|(m<<21)|(d<<16)|(h<<11)|(min<<5)|(sec/2);}
 static void test_report21_entities(){
  clean();{
-  Fixture f;ObservedTextSensor clock,departure,return_date;ObservedSensor level;ModeSelect ecs;esphome::time::RealTimeClock source;
+  Fixture f;ObservedTextSensor clock,departure,return_date;esphome::sensor::Sensor level;ModeSelect ecs;esphome::time::RealTimeClock source;
   ecs.options={"Off","On","Boost"};f.gateway.set_ecs_mode(&ecs);f.gateway.set_ecs_level(&level);
   f.gateway.set_vacation_departure(&departure);f.gateway.set_vacation_return(&return_date);f.gateway.set_time_source(&source);f.gateway.set_pac_clock(&clock);
   auto report=frame();auto stamp=fat(2026,11,26,12,34,56);
@@ -341,7 +341,7 @@ static void test_report21_entities(){
   const auto invalid_date=fat(2025,2,29,12,0,0);for(unsigned i=0;i<4;i++)report.bytes[5+i]=invalid_date>>(8*i);
   report.bytes[82]=3;report.bytes[73]=101;for(unsigned i=77;i<81;i++)report.bytes[i]=0;
   seal(report.bytes.data(),report.size);receive(f.gateway,report,6600);
-  assert(!clock.has_state() && !ecs.has_state() && !level.has_state() && !departure.has_state() && return_date.has_state() && f.available.state);
+  assert(!clock.has_state() && !ecs.has_state() && level.has_state() && !departure.has_state() && return_date.has_state() && f.available.state);
   for(unsigned i=5;i<13;i++)report.bytes[i]=0;seal(report.bytes.data(),report.size);
   receive(f.gateway,report,7700);assert(!departure.has_state() && !return_date.has_state());
   time_at(69000);f.gateway.loop();assert(!clock.has_state() && !departure.has_state() && !return_date.has_state() && !f.available.state);
@@ -511,7 +511,7 @@ static void test_spontaneous_navigation_and_expiry() {
 }
 static void test_secondary_and_periodic_energy() {
  clean(); {
-  Fixture f(true); ObservedSensor heating,total;f.gateway.set_secondary_sensor(14,&heating);f.gateway.set_secondary_sensor(15,&total);
+  Fixture f(true); esphome::sensor::Sensor heating,total;f.gateway.set_secondary_sensor(14,&heating);f.gateway.set_secondary_sensor(15,&total);
   stable(f.gateway); f.gateway.set_energy_poll_interval(3600000);
   receive(f.gateway,frame(),3600000);receive(f.gateway,frame(),3620000);receive(f.gateway,frame(),3640000);
   assert(fake_deferred);deferred();assert(fake_transfers.back().buffer[4]==0x45);
@@ -536,7 +536,7 @@ static void test_write_limits_and_secondary_availability() {
  }
  // P22 configuration is retained independently of P24 freshness on both models.
  for(bool aqua:{false,true}) {
-  clean();Fixture f;f.gateway.set_model_aqua(aqua);std::array<ObservedSensor,51> parameters;
+  clean();Fixture f;f.gateway.set_model_aqua(aqua);std::array<esphome::sensor::Sensor,51> parameters;
   for(unsigned i=0;i<parameters.size();i++)f.gateway.set_secondary_sensor(31+i,&parameters[i]);
   auto r=report22();std::fill(r.bytes.begin()+17,r.bytes.begin()+87,255);
   for(unsigned off:{17U,19U}){r.bytes[off]=100;r.bytes[off+1]=0;}
@@ -734,20 +734,28 @@ static void test_data_policy_and_limits() {
  auto captured_limits=[](){Frame f{};f.size=sizeof(capture_22);std::copy(capture_22,capture_22+f.size,f.bytes.begin());return f;};
  for(bool aqua : {false,true}) {
   clean();Fixture f;f.gateway.set_model_aqua(aqua);
-  std::array<ObservedSensor,82> sensors;
+  std::array<esphome::sensor::Sensor,82> sensors;
   for(unsigned i=0;i<sensors.size();i++)f.gateway.set_secondary_sensor(i,&sensors[i]);
   auto r=report24(1600);receive(f.gateway,r,100);
   assert(sensors[6].has_state() && sensors[22].has_state());
+  const auto held=sensors;
+  auto unchanged=[&]() {
+   for(unsigned i=0;i<sensors.size();i++) {
+    assert(sensors[i].has_state()==held[i].has_state());
+    if(held[i].has_state()) assert(sensors[i].state==held[i].state);
+    assert(sensors[i].publications==held[i].publications);
+   }
+  };
   receive(f.gateway,frame(),200);
-  for(unsigned i=6;i<sensors.size();i++)if(i<=11 || i>=22)assert(!sensors[i].has_state() && std::isnan(sensors[i].state));
+  unchanged();
   receive(f.gateway,r,300);assert(sensors[6].has_state());
-  time_at(60301);f.gateway.loop();assert(!sensors[6].has_state());
+  time_at(60301);f.gateway.loop();unchanged();
   receive(f.gateway,r,60400);assert(sensors[6].has_state());
-  fake_suspended=true;time_at(60500);f.gateway.loop();assert(!sensors[6].has_state());
+  fake_suspended=true;time_at(60500);f.gateway.loop();unchanged();
   assert(!fake_nvs_durable.count("limits") && !fake_nvs_durable.count("return"));
  }
  clean();{
-  Fixture f;ObservedSensor tariff,energy;f.gateway.set_secondary_sensor(20,&tariff);f.gateway.set_secondary_sensor(14,&energy);
+  Fixture f;esphome::sensor::Sensor tariff,energy;f.gateway.set_secondary_sensor(20,&tariff);f.gateway.set_secondary_sensor(14,&energy);
   receive(f.gateway,captured_limits(),100);
   Frame r{};r.size=sizeof(capture_26);std::copy(capture_26,capture_26+r.size,r.bytes.begin());receive(f.gateway,r,200);
   receive(f.gateway,frame(),300);time_at(86401000);f.gateway.loop();assert(tariff.has_state() && energy.has_state());
@@ -1048,11 +1056,11 @@ static void test_monitoring_unlimited() {
 static void test_requested_monitoring() {
  for(bool developer : {false,true}) for(bool raw : {false,true}) for(bool explicit_stop : {false,true}) {
   clean();Fixture f(false,developer,raw);
-  ObservedSensor fan;f.gateway.set_secondary_sensor(22,&fan);
+  esphome::sensor::Sensor fan;f.gateway.set_secondary_sensor(22,&fan);
   stable(f.gateway);assert(f.gateway.request_acquisition(0x24));complete_poll_tx(f,40200);
   receive(f.gateway,report24(1600),40300);assert(fan.has_state());
   receive(f.gateway,report24(1600),60300);assert(!fake_deferred);
-  if(explicit_stop) {assert(f.gateway.request_acquisition(0x21));assert(!fan.has_state());time_at(60301);f.gateway.loop();}
+  if(explicit_stop) {assert(f.gateway.request_acquisition(0x21));assert(fan.has_state());time_at(60301);f.gateway.loop();}
   else {receive(f.gateway,report24(1600),100300);assert(!fake_deferred && fan.has_state());assert(f.gateway.request_acquisition(0x21));time_at(100301);f.gateway.loop();}
   assert(fake_deferred && f.gateway.session().command().value==1700);
   complete_poll_tx(f,100400,88);receive(f.gateway,frame(0x21,1700),100500);
@@ -1065,25 +1073,25 @@ static void test_requested_monitoring() {
 }
 static void test_monitoring_interruptions_and_energy() {
  for(unsigned outcome=0;outcome<4;outcome++) {
-  clean();Fixture f(true);ObservedSensor fan;f.gateway.set_secondary_sensor(22,&fan);
+  clean();Fixture f(true);esphome::sensor::Sensor fan;f.gateway.set_secondary_sensor(22,&fan);
   stable(f.gateway);assert(f.gateway.request_acquisition(0x24));complete_poll_tx(f,40200);
   receive(f.gateway,report24(1600),40300);f.gateway.set_energy_poll_interval(3600000);
   assert(fan.has_state() && !f.climate.has_state() && !fake_deferred);
   if(outcome==0) {
-   receive(f.gateway,frame(),60400);assert(!f.gateway.acquisition() && !fake_deferred && !fan.has_state());
+   receive(f.gateway,frame(),60400);assert(!f.gateway.acquisition() && !fake_deferred && fan.has_state());
    receive(f.gateway,frame(),80400);receive(f.gateway,frame(),100400);assert(!fake_deferred);
    receive(f.gateway,frame(),120400);assert(fake_deferred && f.gateway.acquisition()==1);
    deferred();assert(fake_transfers.back().buffer[4]==0x45); // periodic energy resumes
   } else if(outcome==1) {
    receive(f.gateway,frame(0x20),60400);assert(!f.gateway.acquisition() && f.gateway.suspended());
-   time_at(61400);f.gateway.loop();assert(fake_deferred && !fan.has_state());
+   time_at(61400);f.gateway.loop();assert(fake_deferred && fan.has_state());
    assert(f.gateway.session().command().kind==CommandKind::RECOVERY && f.gateway.session().command().value==0x20);
   } else if(outcome==2) {
    time_at(100301);f.gateway.loop();assert(!f.gateway.acquisition() && f.gateway.suspended());
-   assert(!fake_deferred && !fan.has_state() && !f.available.state);
+   assert(!fake_deferred && fan.has_state() && !f.available.state);
   } else {
    driver->reset(0);open_interfaces();time_at(50000);f.gateway.loop();
-   assert(!f.gateway.acquisition() && f.gateway.suspended() && !fake_deferred && !fan.has_state());
+   assert(!f.gateway.acquisition() && f.gateway.suspended() && !fake_deferred && fan.has_state());
   }
  }
  clean();{Fixture f;stable(f.gateway);assert(f.gateway.request_acquisition(0x24));complete_poll_tx(f,40200);
@@ -1206,7 +1214,7 @@ static void test_one_shot_secondary_safety() {
 static void test_raw_report_sensors() {
  for(bool aqua:{false,true}) {
   clean();Fixture f;f.gateway.set_model_aqua(aqua);
-  ObservedSensor system,parameter,byte,word,tail,technical;
+  esphome::sensor::Sensor system,parameter,byte,word,tail,technical;
   f.gateway.set_raw_sensor(0,0x20,7,2,&system);
   f.gateway.set_secondary_sensor(42,&parameter);
   f.gateway.set_raw_sensor(2,0x21,74,1,&byte);
@@ -1224,34 +1232,34 @@ static void test_raw_report_sensors() {
   auto probes=report24();probes.bytes[65]=0x60;probes.bytes[66]=0xF0;seal(probes.bytes.data(),probes.size);
   receive(f.gateway,probes,4400);
   assert(technical.has_state() && technical.state==61536); // Raw marker is not a physical -40 C.
-  assert(!byte.has_state() && !word.has_state() && !tail.has_state());
+  assert(byte.has_state() && word.has_state() && tail.has_state());
   assert(system.has_state() && parameter.has_state());
-  time_at(64401);f.gateway.loop();assert(!technical.has_state());
+  time_at(64401);f.gateway.loop();assert(technical.has_state());
   receive(f.gateway,probes,65000);assert(technical.has_state());
   auto corrupt=normal;corrupt.bytes[87]=99; // Invalid checksum must not publish the new byte.
-  receive(f.gateway,corrupt,66000);assert(!tail.has_state() && !technical.has_state());
-  receive(f.gateway,normal,67100);assert(tail.has_state() && tail.state==0 && !technical.has_state());
+  receive(f.gateway,corrupt,66000);assert(tail.has_state() && technical.has_state());
+  receive(f.gateway,normal,67100);assert(tail.has_state() && tail.state==0 && technical.has_state());
   normal.bytes[0]=0xFA;normal.bytes[87]=42;seal(normal.bytes.data(),normal.size);
-  receive(f.gateway,normal,68200);assert(!tail.has_state()); // Wrong report-21 signature.
+  receive(f.gateway,normal,68200);assert(tail.has_state()); // Wrong report-21 signature.
   assert(system.has_state() && parameter.has_state() && !fake_deferred && in_count()==0);
  }
 }
 static void test_indoor_fan_speed() {
  for(bool aqua : {false,true}) {
   clean(); {Fixture f;f.gateway.set_developer_mode(false);f.gateway.set_model_aqua(aqua);
-   ObservedSensor fan;f.gateway.set_secondary_sensor(22,&fan);
+   esphome::sensor::Sensor fan;f.gateway.set_secondary_sensor(22,&fan);
    auto report=report24();report.bytes[39]=0xf8;report.bytes[40]=0x0c;seal(report.bytes.data(),report.size);
    receive(f.gateway,report,1100);assert(fan.has_state() && std::fabs(fan.state-332.0f)<0.001f);
    report.bytes[39]=0;report.bytes[40]=0;seal(report.bytes.data(),report.size);
    receive(f.gateway,report,2200);assert(fan.has_state() && fan.state==0);
-   report.bytes[39]=100;receive(f.gateway,report,3300);assert(std::isnan(fan.state) && !fan.has_state());
+   report.bytes[39]=100;receive(f.gateway,report,3300);assert(fan.state==0 && fan.has_state());
   }
  }
 }
 static void test_compressor_frequencies() {
  for(bool aqua : {false,true}) {
   clean(); {Fixture f;f.gateway.set_model_aqua(aqua);
-   ObservedSensor target,actual,top,bottom,fan;
+   esphome::sensor::Sensor target,actual,top,bottom,fan;
    f.gateway.set_secondary_sensor(27,&target);f.gateway.set_secondary_sensor(28,&actual);
    f.gateway.set_secondary_sensor(7,&top);f.gateway.set_secondary_sensor(8,&bottom);
    f.gateway.set_secondary_sensor(22,&fan);
@@ -1266,17 +1274,17 @@ static void test_compressor_frequencies() {
    else assert(!top.has_state() && !bottom.has_state());
    r.bytes[41]=r.bytes[42]=r.bytes[43]=r.bytes[44]=0;seal(r.bytes.data(),r.size);
    receive(f.gateway,r,2200);assert(target.has_state() && target.state==0 && actual.has_state() && actual.state==0);
-   r.bytes[41]=1;receive(f.gateway,r,3300);assert(!target.has_state() && !actual.has_state());
+   r.bytes[41]=1;receive(f.gateway,r,3300);assert(target.has_state() && actual.has_state());
    seal(r.bytes.data(),r.size);receive(f.gateway,r,4400);assert(target.has_state() && actual.has_state());
-   time_at(64401);f.gateway.loop();assert(!target.has_state() && !actual.has_state());
-   receive(f.gateway,r,65000);receive(f.gateway,frame(),66100);assert(!target.has_state() && !actual.has_state());
+   time_at(64401);f.gateway.loop();assert(target.has_state() && actual.has_state());
+   receive(f.gateway,r,65000);receive(f.gateway,frame(),66100);assert(target.has_state() && actual.has_state());
   }
  }
 }
 static void test_shared_probe_sensors() {
  for(bool aqua : {false,true}) {
   clean(); {Fixture f; f.gateway.set_developer_mode(false); f.gateway.set_model_aqua(aqua);
-   ObservedSensor th5,th6,th3,thor,th4,hp,pressure,raw75; ObservedSensor *sensors[]={&th5,&th6,&th3,&thor};
+   esphome::sensor::Sensor th5,th6,th3,thor,th4,hp,pressure,raw75; esphome::sensor::Sensor *sensors[]={&th5,&th6,&th3,&thor};
    f.gateway.set_secondary_sensor(29,&th4);f.gateway.set_secondary_sensor(11,&hp);f.gateway.set_secondary_sensor(30,&pressure);
    f.gateway.set_raw_sensor(32,0x24,75,2,&raw75);
    for(unsigned i=0;i<4;i++) f.gateway.set_secondary_sensor(23+i,sensors[i]);
@@ -1290,7 +1298,7 @@ static void test_shared_probe_sensors() {
    assert(raw75.has_state() && raw75.state==61536);
    if(aqua) assert(std::fabs(th4.state-27.91f)<0.001f && std::fabs(hp.state+27.05f)<0.001f && std::fabs(pressure.state+255.36f)<0.001f);
    else assert(!th4.has_state() && !hp.has_state() && !pressure.has_state());
-   report.bytes[51]=0x60;report.bytes[52]=0xf0;seal(report.bytes.data(),report.size);receive(f.gateway,report,2200);assert(!th5.has_state());
+   report.bytes[51]=0x60;report.bytes[52]=0xf0;seal(report.bytes.data(),report.size);receive(f.gateway,report,2200);assert(th5.has_state() && std::fabs(th5.state-46.64f)<0.001f);
   }
  }
 }
@@ -1298,7 +1306,7 @@ static void test_aquaair_valves_and_pressure() {
  const float pressures[]={-0.76f,-0.22f,0.28f,1.58f,9.66f,10.02f};
  const unsigned angles[][4]={{90,45,90,45},{90,45,90,45},{90,45,90,45},{90,90,90,53},{0,0,69,69},{0,0,0,0}};
  for(bool aqua : {false,true}) {
-  clean(); {ObservedSensor valves[4],raw[4],pressure,raw_pressure;
+  clean(); {esphome::sensor::Sensor valves[4],raw[4],pressure,raw_pressure;
    Fixture f;f.gateway.set_model_aqua(aqua);
    for(unsigned i=0;i<4;i++) {
     f.gateway.set_secondary_sensor(82+i,&valves[i]);
@@ -1320,18 +1328,18 @@ static void test_aquaair_valves_and_pressure() {
    const auto publications=valves[0].publications;
    receive(f.gateway,r,7700);assert(valves[0].publications==publications);
    time_at(67701);f.gateway.loop();
-   for(unsigned i=0;i<4;i++)assert(!valves[i].has_state() && !raw[i].has_state());
-   assert(!pressure.has_state());
+   for(unsigned i=0;i<4;i++)assert(valves[i].has_state()==aqua && raw[i].has_state()!=aqua);
+   assert(pressure.has_state()==aqua);
    receive(f.gateway,r,69000);receive(f.gateway,frame(),70100);
-   for(unsigned i=0;i<4;i++)assert(!valves[i].has_state() && !raw[i].has_state());
+   for(unsigned i=0;i<4;i++)assert(valves[i].has_state()==aqua && raw[i].has_state()!=aqua);
    receive(f.gateway,r,71200);r.bytes[86]^=1;receive(f.gateway,r,72300);
-   for(unsigned i=0;i<4;i++)assert(!valves[i].has_state() && !raw[i].has_state());
-   assert(!pressure.has_state() && !fake_deferred && in_count()==0);
+   for(unsigned i=0;i<4;i++)assert(valves[i].has_state()==aqua && raw[i].has_state()!=aqua);
+   assert(pressure.has_state()==aqua && !fake_deferred && in_count()==0);
   }
  }
 }
 static void test_unknown_83() {
- clean(); {Fixture f;f.gateway.set_developer_mode(false);ObservedSensor routing;
+ clean(); {Fixture f;f.gateway.set_developer_mode(false);esphome::sensor::Sensor routing;
   f.gateway.set_unknown_83(&routing);
   const uint8_t values[]={0,1,2,3,4,5,6,255};
   for(unsigned i=0;i<8;i++) {
@@ -1339,13 +1347,13 @@ static void test_unknown_83() {
    assert(routing.state==values[i]);
   }
   auto bad=frame();bad.bytes[83]=2;receive(f.gateway,bad,10000); // checksum not repaired
-  assert(!routing.has_state());
-  receive(f.gateway,frame(0x20),11100);assert(!routing.has_state());
+  assert(routing.has_state());
+  receive(f.gateway,frame(0x20),11100);assert(routing.has_state());
  }
 }
 static void test_unknown_86() {
  clean(); {
-  ObservedSensor raw;Fixture f;f.gateway.set_unknown_86(&raw);assert(!raw.has_state());
+  esphome::sensor::Sensor raw;Fixture f;f.gateway.set_unknown_86(&raw);assert(!raw.has_state());
   const uint8_t values[]={0,9,10,11,128,255};
   for(unsigned i=0;i<6;i++) {
    auto r=frame();r.bytes[85]=0xA5;r.bytes[86]=values[i];r.bytes[87]=0x5A;seal(r.bytes.data(),r.size);
@@ -1357,22 +1365,22 @@ static void test_unknown_86() {
   assert(raw.state==255 && raw.publications==count); // No interpretation from mode/target changes.
  }
  for(unsigned loss=0;loss<4;loss++) {
-  clean();ObservedSensor raw;Fixture f;f.gateway.set_unknown_86(&raw);stable(f.gateway);assert(raw.has_state());
+  clean();esphome::sensor::Sensor raw;Fixture f;f.gateway.set_unknown_86(&raw);stable(f.gateway);assert(raw.has_state());
   if(loss==0)receive(f.gateway,frame(0x20),41200);
   else if(loss==1){time_at(100101);f.gateway.loop();}
   else if(loss==2){fake_suspended=true;time_at(41200);f.gateway.loop();}
   else {auto bad=frame();bad.bytes[89]^=1;receive(f.gateway,bad,41200);}
-  assert(!raw.has_state());
+  assert(raw.has_state());
  }
  clean(); {
-  ObservedSensor raw;Fixture f;f.gateway.set_unknown_86(&raw);stable(f.gateway);
+  esphome::sensor::Sensor raw;Fixture f;f.gateway.set_unknown_86(&raw);stable(f.gateway);
   f.gateway.set_energy_poll_interval(3600000);time_at(41100);f.gateway.loop();complete_poll_tx(f,44000);
   Frame energy{};energy.size=sizeof(capture_26);std::copy(capture_26,capture_26+energy.size,energy.bytes.begin());
-  receive(f.gateway,energy,44500);assert(f.climate.has_state() && raw.has_state()); // Bounded energy-display retention.
+  receive(f.gateway,energy,44500);assert(f.climate.has_state() && raw.has_state()); // Native measurement retention.
  }
 }
 static void test_unknown_words() {
- clean(); {Fixture f; ObservedSensor sensors[8];
+ clean(); {Fixture f; esphome::sensor::Sensor sensors[8];
   for (unsigned i=0;i<8;i++) f.gateway.set_unknown_word(i,&sensors[i]);
   auto r=frame(); const unsigned offsets[]={25,27,29,31,65,67,69,71};
   const uint16_t words[]={0,65535,32768,4660,1,65280,255,43981};
@@ -1380,12 +1388,12 @@ static void test_unknown_words() {
   seal(r.bytes.data(),r.size);receive(f.gateway,r,1100);
   for (unsigned i=0;i<8;i++) assert(sensors[i].has_state() && sensors[i].state==words[i]);
   auto bad=r;bad.bytes[25]^=1;receive(f.gateway,bad,2200);
-  for (auto &sensor:sensors) assert(!sensor.has_state());
+  for (unsigned i=0;i<8;i++) assert(sensors[i].has_state() && sensors[i].state==words[i]);
  }
 }
 static void test_heating_setback() {
  clean(); {
-  ObservedSensor setback;Fixture f;f.gateway.set_developer_mode(false);f.gateway.set_heating_setback(&setback);
+  esphome::sensor::Sensor setback;Fixture f;f.gateway.set_developer_mode(false);f.gateway.set_heating_setback(&setback);
   auto r=frame();receive(f.gateway,r,1100);assert(setback.has_state() && setback.state==0);
   r.bytes[81]=2;seal(r.bytes.data(),r.size);receive(f.gateway,r,2200);
   assert(setback.state==0); // Eco alone must not synthesize the setback.
@@ -1402,16 +1410,16 @@ static void test_heating_setback() {
   }
  }
  for(unsigned loss=0;loss<4;loss++) {
-  clean();ObservedSensor setback;Fixture f;f.gateway.set_heating_setback(&setback);stable(f.gateway);assert(setback.has_state());
+  clean();esphome::sensor::Sensor setback;Fixture f;f.gateway.set_heating_setback(&setback);stable(f.gateway);assert(setback.has_state());
   if(loss==0)receive(f.gateway,frame(0x20),41200);
   else if(loss==1){time_at(100101);f.gateway.loop();}
   else if(loss==2){fake_suspended=true;time_at(41200);f.gateway.loop();}
   else {auto bad=frame();bad.bytes[89]^=1;receive(f.gateway,bad,41200);}
-  assert(!setback.has_state());
+  assert(setback.has_state());
  }
  // A healthy energy cycle also retains this real P21 measurement.
  clean(); {
-  ObservedSensor setback;Fixture f;f.gateway.set_heating_setback(&setback);stable(f.gateway);
+  esphome::sensor::Sensor setback;Fixture f;f.gateway.set_heating_setback(&setback);stable(f.gateway);
   f.gateway.set_energy_poll_interval(3600000);time_at(41100);f.gateway.loop();complete_poll_tx(f,44000);
   Frame energy{};energy.size=sizeof(capture_26);std::copy(capture_26,capture_26+energy.size,energy.bytes.begin());
   receive(f.gateway,energy,44500);assert(f.climate.has_state() && setback.has_state());
@@ -1419,7 +1427,7 @@ static void test_heating_setback() {
 }
 static void test_new_diagnostic_sensors() {
  clean(); {Fixture f;f.gateway.set_developer_mode(false);
-  ObservedSensor peak,offpeak;
+  esphome::sensor::Sensor peak,offpeak;
   f.gateway.set_secondary_sensor(20,&peak);f.gateway.set_secondary_sensor(21,&offpeak);
   Frame tariff{};tariff.size=sizeof(capture_22);std::copy(capture_22,capture_22+tariff.size,tariff.bytes.begin());
   receive(f.gateway,tariff,3300);assert(std::fabs(peak.state-0.270f)<0.0001f && std::fabs(offpeak.state-0.207f)<0.0001f);
@@ -1819,7 +1827,7 @@ static void test_explicit_zone_reactivation() {
 }
 static void test_energy_all_p21_retention() {
  for(bool aqua:{false,true}) for(unsigned ending=0;ending<6;ending++) {
-  clean();ObservedSensor gauge,setback,routing,counter,legacy,raw_byte,raw_word,raw_tail;
+  clean();esphome::sensor::Sensor gauge,setback,routing,counter,legacy,raw_byte,raw_word,raw_tail;
   ObservedTextSensor clock;esphome::time::RealTimeClock source;Fixture f;
   f.gateway.set_model_aqua(aqua);f.gateway.set_ecs_level(&gauge);f.gateway.set_heating_setback(&setback);
   f.gateway.set_unknown_83(&routing);f.gateway.set_unknown_86(&counter);f.gateway.set_unknown_word(0,&legacy);
@@ -1858,26 +1866,27 @@ static void test_energy_all_p21_retention() {
   else if(ending==3)receive(f.gateway,report24(),45000);
   else if(ending==4) {auto bad=frame();bad.bytes[89]^=1;receive(f.gateway,bad,45000);}
   else if(ending==5) {driver->reset(0);open_interfaces();time_at(45000);f.gateway.loop();}
-  assert(!f.candidate.has_state() && !gauge.has_state() && !setback.has_state());
-  assert(!routing.has_state() && !counter.has_state() && !legacy.has_state());
-  assert(!raw_byte.has_state() && !raw_word.has_state() && !raw_tail.has_state() && !clock.has_state());
+  assert(f.candidate.has_state() && f.candidate.state==20.5f && gauge.state==24 && setback.state==2);
+  assert(routing.has_state() && routing.state==2 && counter.state==10 && legacy.state==65535);
+  assert(raw_byte.has_state() && raw_byte.state==255 && raw_word.state==61536 && raw_tail.state==0 && !clock.has_state());
+  assert(raw_byte.publications==byte_publications && f.gateway.session().report_at==source_at);
   assert(!f.gateway.session().write_ready(uint32_t(fake_time/1000)));
  }
  // Independent cycle deadline: P21 arrives while entry USB delivery is still
  // pending, refreshing source age without ending the active acquisition.
- clean();{ObservedSensor raw;Fixture f;f.gateway.set_unknown_86(&raw);stable(f.gateway);
+ clean();{esphome::sensor::Sensor raw;Fixture f;f.gateway.set_unknown_86(&raw);stable(f.gateway);
   f.gateway.set_energy_poll_interval(3600000);time_at(41100);f.gateway.loop();
   receive(f.gateway,frame(),60000);complete_poll_tx(f,80000);receive(f.gateway,energy_report(),80100);
   assert(raw.has_state() && f.gateway.acquisition());
   time_at(101099);f.gateway.loop();assert(raw.has_state());
   time_at(101100);f.gateway.loop();
-  assert(!raw.has_state() && !f.candidate.has_state() && f.gateway.session().age(101100)==41100);
+  assert(raw.has_state() && !f.candidate.has_state() && f.gateway.session().age(101100)==41100);
  }
- // An unsolicited energy report or a manual technical acquisition cannot retain P21.
+ // Measurements also survive unsolicited energy reports and manual acquisition.
  for(bool manual:{false,true}) {
-  clean();ObservedSensor raw;Fixture f;f.gateway.set_unknown_86(&raw);stable(f.gateway);
+  clean();esphome::sensor::Sensor raw;Fixture f;f.gateway.set_unknown_86(&raw);stable(f.gateway);
   if(manual) {assert(f.gateway.request_acquisition(0x20));complete_poll_tx(f,40200);}
-  receive(f.gateway,energy_report(),41000);assert(!raw.has_state() && !f.candidate.has_state());
+  receive(f.gateway,energy_report(),41000);assert(raw.has_state() && !f.candidate.has_state());
  }
 }
 static void test_energy_control_retention_and_settings() {
@@ -2278,7 +2287,7 @@ int main(){
   time_at(1200);f.gateway.loop();assert(f.climate.current_temperature==21.5f);
   assert(std::abs(f.candidate.state-15.87f)<0.01f);
   f.gateway.set_zone_temperature_sensor(0,nullptr);auto missing=frame();receive(f.gateway,missing,2200);
-  assert(!f.candidate.has_state() && std::isnan(f.climate.current_temperature));
+  assert(f.candidate.has_state() && std::abs(f.candidate.state-15.87f)<0.01f && std::isnan(f.climate.current_temperature));
  }
 
  clean();{

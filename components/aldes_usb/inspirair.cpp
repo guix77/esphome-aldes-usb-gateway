@@ -13,13 +13,6 @@
 namespace esphome::aldes_usb {
 static const char *const TAG = "aldes_usb";
 static uint32_t now_ms() { return uint32_t(esp_timer_get_time() / 1000); }
-void InspirAIRSensor::invalidate() {
-  if (!has_state()) return;
-  state = NAN; set_has_state(false); callback_.call(NAN);
-#if defined(USE_CONTROLLER_REGISTRY) && defined(USE_SENSOR)
-  ControllerRegistry::notify_sensor_update(this);
-#endif
-}
 void InspirAIRTextSensor::invalidate() {
   if (!has_state()) return;
   state.clear(); set_has_state(false); callback_.call(state);
@@ -30,7 +23,6 @@ void InspirAIRTextSensor::invalidate() {
 
 void InspirAIRUSB::invalidate_(size_t slot) {
   seen_[slot] = false;
-  if (sensors_[slot]) sensors_[slot]->invalidate();
   if (slot == 1 || slot == 2) { if (identities_[slot-1]) identities_[slot-1]->invalidate(); }
 }
 void InspirAIRUSB::halt_() {

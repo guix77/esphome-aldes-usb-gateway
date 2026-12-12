@@ -219,7 +219,8 @@ manual attention; deadlines never authorize replay or overwriting external chang
 
 A spontaneous valid 0x21 ends monitoring, then normal stabilization permits energy
 acquisition again. A different report, stale 0x24, or USB loss suspends monitoring
-without initiating further navigation. Normal 0x21 readings expire normally.
+without initiating further navigation. Normal 0x21 control availability still
+requires fresh reports.
 A reboot does not resume monitoring; a pending K1 journal still takes precedence.
 No initial or periodic 0x22 acquisition is introduced. See
 [technical readings](usage.md#technical-readings-and-actions).
@@ -257,37 +258,33 @@ delayed reversion.
 
 ## Availability and persistence
 
-Live zone, mode, clock and technical readings depend on the appropriate current
-report, freshness and trusted USB session. For `0x21` and `0x24`, freshness is
-60 seconds; technical values also become unavailable on exit. During a healthy
-gateway-initiated normal energy cycle only, climates, Air/DHW mode selects and
-all P21 telemetry retain the last real `0x21` observations as the display base.
-This includes separate PAC zone temperatures, DHW gauge, applied setback, all
-raw Unknown views and the PAC clock (held, not extrapolated). Valid optimistic intentions take precedence over this base. This ends when the
-source `0x21` exceeds 60 seconds, the excursion reaches 60 seconds, communication
-becomes untrusted, or the controller leaves the normal energy path. Invalidations
-are published when retention ends, including USB loss. The captured reference
-cycle returned to `0x21` in about 23 seconds; that is an observation, not a bound.
-The [3 December campaign](../research/validation/validation.md#user-command-queue-hardware-validation--3-december-2026)
-observed a 20.063-second `0x26` residence with three queued commands executed after
-return, and the owner validated retained control usability. Retention expiration
-and USB-loss cancellation in this mechanism remain hardware-unqualified.
-PAC temperatures inside climates are held observations during retention; an
-explicitly configured external temperature source continues to update independently.
-Technical readings do not gain retention. Publication uses the existing guarded
-energy-display predicate; it does not change `Session::available`, write readiness,
-confirmation, observation sequence/age, remembered targets or vacation drafts.
-No ACK pacing/deadline is changed. Retained displays never enable writes outside
-fresh `0x21`. The [AquaAIR overnight sample](../research/validation/validation.md#aquaair-overnight-capture--67-december-2026)
-provides the sensor-gap evidence; it predates the telemetry-retention extension. The
-[later validation record](../research/validation/validation.md#p21-energy-display-retention-validated-behavior-and-capture-scope)
-distinguishes maintainer-confirmed nominal retention from the selected raw capture
-and remaining expiry/fault coverage.
-Energy, costs,
-vacation dates and selected configuration observations retain their last valid
-value across page changes and connection loss while the gateway runs. They are
-not restored from Home Assistant history after a gateway restart. The
-[entity catalogue](entities.md) lists the detailed publication rules.
+Numeric measurement sensors across T.One (including raw and technical reports),
+T.Flow and InspirAIR start unknown and keep their last valid value in their native
+ESPHome sensor state. Report changes, freshness expiry, invalid samples and
+transport loss do not clear or republish that value. A later valid observation
+updates it; zero remains valid where the protocol allows it. There is no extra
+cache, entity or persistence, and no restoration from HA history after reboot.
+Home Assistant's native `last_updated` timestamp indicates the last state change,
+not the age of the source report: unchanged values can accompany fresh reports.
+Use the existing availability and report-age diagnostics to assess communication.
+A lost ESPHome API connection can still make entities unavailable in HA.
+
+Control entities (climates, mode selects and setpoint numbers) keep their own
+availability rules. During a healthy gateway-initiated normal energy cycle,
+T.One climates, Air/DHW mode selects and the PAC clock use the last real `0x21`
+as a bounded display base, with valid optimistic intentions taking precedence.
+This ends when the source report or excursion exceeds 60 seconds, communication
+becomes untrusted, or the controller leaves the normal energy path. External
+climate temperature sources continue to update independently.
+The [energy-display validation record](../research/validation/validation.md#p21-energy-display-retention-validated-behavior-and-capture-scope)
+describes hardware evidence and its limits for this control behavior.
+
+Holding numeric sensor states does not change `Session::available`, write readiness,
+confirmation, observation sequence/age, remembered targets, vacation drafts or
+ACK pacing/deadlines. Commands still require fresh trusted protocol evidence.
+Energy, costs, vacation dates and selected configuration observations also retain
+their valid values while the gateway runs; the [entity catalogue](entities.md)
+lists their publication rules.
 
 `Data available` uses 100 seconds for the slower report `0x20` and 60 seconds
 for other reports; it is not the write-readiness predicate. Observed PAC limits
@@ -420,10 +417,12 @@ command is sent. Neither commands nor duration drafts are persisted in NVS.
 
 ## T.Flow availability and errors
 
-All readings start unknown. A complete valid report makes them available for
-60 seconds from its USB receive timestamp; identical reports refresh freshness.
+All readings start unknown. A complete valid report establishes internal data
+availability for 60 seconds from its USB receive timestamp; identical reports
+refresh freshness.
 After expiry, disconnect/suspend, reset/generation change, RX/rearm error or queue
-overflow, sensor, binary and software readings are invalidated. No telemetry is
+overflow, control, binary and software states are invalidated; numeric sensor
+values follow the retention policy above. No telemetry is
 restored from flash or HA history.
 
 Transport counters are checked on every loop even with no incoming event, during

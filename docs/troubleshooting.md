@@ -127,9 +127,10 @@ PAC fault. For a persistent problem, collect the context described below.
 - **A zone is missing:** check the model, number of configured thermostats and
   K1–K6 mapping in the selected variant or personal YAML. Zero configured zones
   creates no zone entities. Check whether the entity is disabled in Home Assistant.
-- **A live temperature or mode is unavailable:** check the gateway and PAC
-  connection as above. The gateway makes live readings unavailable when current
-  trusted data is missing; a temporary acquisition can also interrupt them.
+- **A climate or mode is unavailable:** check the gateway and PAC connection as
+  above. Controls require current trusted data; a temporary acquisition can also
+  interrupt them. Numeric measurements keep their last valid state; check the
+  existing availability and age diagnostics when a value looks old.
 - **An energy or cost total remains visible:** it may be the last received value
   rather than a fresh measurement. Standard configurations request energy every
   one hour, subject to other activity. PAC cost values are estimates and may
@@ -141,7 +142,7 @@ PAC fault. For a persistent problem, collect the context described below.
   does not set the PAC clock.
 - **A technical measurement is unavailable:** check that the developer package is
   installed and that the required technical data is being received. These readings
-  can disappear after monitoring ends. See [technical readings](usage.md#technical-readings-and-actions).
+  start unknown and keep their last valid value after monitoring ends. See [technical readings](usage.md#technical-readings-and-actions).
 
 An external temperature sensor follows its own source. See the [usage guide](usage.md)
 for the difference between current readings, retained values and Home Assistant

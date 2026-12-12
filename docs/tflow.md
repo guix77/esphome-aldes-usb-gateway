@@ -121,9 +121,9 @@ Raw fields with unqualified meanings should not be treated as physical measureme
 
 ## Freshness and transport losses
 
-Readings start unknown and become unavailable after 60 seconds without a valid
-report or when the USB connection loses trust. Reconnection requires fresh data;
-previous readings are not restored from flash or Home Assistant history.
+Numeric readings follow the [measurement retention policy](architecture.md#availability-and-persistence).
+After 60 seconds without a valid report or when USB loses trust, data availability
+and control, binary and software states are invalidated. Reconnection requires fresh data.
 **USB mounted** alone does not establish reception, and **Data available** does
 not guarantee every optional field is known. See the
 [diagnostic catalogue](entities.md#tflow-diagnostics) to interpret status and loss

@@ -44,7 +44,7 @@ static void delivered(TFlowUSB &t) {
 int main() {
   uint8_t count;driver=usbd_app_driver_get_cb(&count);assert(count==1);fake_mounted=true;fake_time=1000000;
   const auto nvs_before=fake_nvs_durable;const auto preferences_before=esphome::fake_preferences;
-  TFlowUSB t;TestNumber target,comfort,vacation;TestMode mode;TFlowSensor observed;
+  TFlowUSB t;TestNumber target,comfort,vacation;TestMode mode;esphome::sensor::Sensor observed;
   esphome::text_sensor::TextSensor result;
   for(auto *n:{&target,&comfort,&vacation})n->set_parent(&t);
   comfort.set_kind(1);vacation.set_kind(2);mode.set_parent(&t);mode.options={"Auto","Boost","Comfort","Vacation"};
@@ -116,7 +116,7 @@ int main() {
   // Final queue overflow cancels an armed command even with no successor event.
   assert(t.request_temperature(60));arm();stops=fake_uninstalls;
   for(unsigned i=0;i<33;i++)packet(nullptr,0);
-  t.loop();assert(fake_uninstalls==stops+1 && !target.has_state() && !observed.has_state());
+  t.loop();assert(fake_uninstalls==stops+1 && !target.has_state() && observed.has_state() && observed.state==56);
   mount();t.loop();report(t);sent=tx_count();
   // A standalone continuity gap also cancels a deferred command.
   assert(t.request_temperature(60));packet(nullptr,0);

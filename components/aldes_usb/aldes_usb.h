@@ -18,10 +18,6 @@
 
 namespace esphome::aldes_usb {
 class AldesUSB;
-class ObservedSensor : public sensor::Sensor {
- public:
-  void invalidate();
-};
 class ObservedTextSensor : public text_sensor::TextSensor {
  public:
   void invalidate();
@@ -133,29 +129,29 @@ class AldesUSB : public Component {
   void set_model_aqua(bool v) { model_aqua_ = v; }
   bool request_acquisition(uint8_t page);
   void set_fallback_limits(float a,float b,float c,float d) { fallback_limits_={{a,b,c,d}};fallback_limits_set_=true; }
-  void set_effective_limit(uint8_t i,ObservedSensor *v) { effective_limit_sensors_[i]=v; }
+  void set_effective_limit(uint8_t i,sensor::Sensor *v) { effective_limit_sensors_[i]=v; }
   void set_limits_source(ObservedTextSensor *v) { limits_source_sensor_=v; }
   const std::array<float,4> &temperature_limits() const { return setpoint_limits_; }
   void set_energy_poll_interval(uint32_t v) { energy_interval_ = v; }
-  void set_secondary_sensor(uint8_t i, ObservedSensor *v) { secondary_sensors_[i]=v; }
-  void set_raw_sensor(uint8_t i, uint8_t page, uint8_t offset, uint8_t width, ObservedSensor *v) {
-    raw_sensors_[i] = {v, 0, page, offset, width};
+  void set_secondary_sensor(uint8_t i, sensor::Sensor *v) { secondary_sensors_[i]=v; }
+  void set_raw_sensor(uint8_t i, uint8_t page, uint8_t offset, uint8_t width, sensor::Sensor *v) {
+    raw_sensors_[i] = {v, page, offset, width};
   }
   void set_program_schedule(uint8_t i, ObservedTextSensor *v) { program_schedules_[i]=v; }
   void set_raw_logging(bool value) { raw_logging_ = value; }
   void enable_zone(uint8_t i) { zones_[i].enabled = true; }
   void set_zone_climate(uint8_t i, ZoneClimate *ent) { zones_[i].climate = ent; }
-  void set_zone_report_temperature(uint8_t i, ObservedSensor *ent) { zones_[i].report_temperature = ent; }
+  void set_zone_report_temperature(uint8_t i, sensor::Sensor *ent) { zones_[i].report_temperature = ent; }
   void set_zone_temperature_sensor(uint8_t i, sensor::Sensor *ent) { zones_[i].temperature = ent; }
   void set_air_mode(ModeSelect *ent) { air_ = ent; }
   void set_ecs_mode(ModeSelect *ent) { ecs_ = ent; }
-  void set_ecs_level(ObservedSensor *ent) { ecs_level_ = ent; }
+  void set_ecs_level(sensor::Sensor *ent) { ecs_level_ = ent; }
   void set_time_source(time::RealTimeClock *source) { time_source_ = source; }
   void set_pac_clock(ObservedTextSensor *sensor) { pac_clock_ = sensor; }
-  void set_unknown_word(uint8_t index, ObservedSensor *sensor) { unknown_words_[index] = sensor; }
-  void set_heating_setback(ObservedSensor *sensor) { heating_setback_ = sensor; }
-  void set_unknown_83(ObservedSensor *sensor) { unknown_83_ = sensor; }
-  void set_unknown_86(ObservedSensor *sensor) { unknown_86_ = sensor; }
+  void set_unknown_word(uint8_t index, sensor::Sensor *sensor) { unknown_words_[index] = sensor; }
+  void set_heating_setback(sensor::Sensor *sensor) { heating_setback_ = sensor; }
+  void set_unknown_83(sensor::Sensor *sensor) { unknown_83_ = sensor; }
+  void set_unknown_86(sensor::Sensor *sensor) { unknown_86_ = sensor; }
   void set_vacation_departure(ObservedTextSensor *ent) { vacation_departure_ = ent; }
   void set_vacation_departure_draft(VacationDateTime *ent) { vacation_departure_draft_ = ent; }
   void set_vacation_return(ObservedTextSensor *ent) { vacation_return_ = ent; }
@@ -235,7 +231,7 @@ class AldesUSB : public Component {
   struct Zone {
     bool enabled{false};
     ZoneClimate *climate{nullptr};
-    ObservedSensor *report_temperature{nullptr};
+    sensor::Sensor *report_temperature{nullptr};
     sensor::Sensor *temperature{nullptr};
   };
   std::array<Zone, 6> zones_{};
@@ -246,11 +242,11 @@ class AldesUSB : public Component {
   text_sensor::TextSensor *last_message_{nullptr};
   bool recovering_message_{false}, startup_message_{true}, connection_seen_{false};
   bool recovery_announced_{false}, recovery_paused_message_{false};
-  ObservedSensor *ecs_level_{nullptr};
-  std::array<ObservedSensor *, 8> unknown_words_{};
-  ObservedSensor *heating_setback_{nullptr};
-  ObservedSensor *unknown_83_{nullptr};
-  ObservedSensor *unknown_86_{nullptr};
+  sensor::Sensor *ecs_level_{nullptr};
+  std::array<sensor::Sensor *, 8> unknown_words_{};
+  sensor::Sensor *heating_setback_{nullptr};
+  sensor::Sensor *unknown_83_{nullptr};
+  sensor::Sensor *unknown_86_{nullptr};
   VacationDateTime *vacation_departure_draft_{nullptr}, *vacation_return_draft_{nullptr};
   ObservedTextSensor *vacation_departure_{nullptr}, *vacation_return_{nullptr};
   ObservedTextSensor *pac_clock_{nullptr};
@@ -285,19 +281,17 @@ class AldesUSB : public Component {
   std::array<float,4> setpoint_limits_{{16,24,22,31}}, fallback_limits_{{16,24,22,31}};
   bool fallback_limits_set_{false};
   const char *limits_source_{"builtin"};
-  std::array<ObservedSensor *,4> effective_limit_sensors_{};
+  std::array<sensor::Sensor *,4> effective_limit_sensors_{};
   ObservedTextSensor *limits_source_sensor_{nullptr};
   std::array<float,4> saved_limits_{};
   bool saved_limits_valid_{false};
   bool load_limits_();
-  void invalidate_technical_();
   void observe_limits_(const std::array<float,4> &values);
   static bool valid_limits_(const std::array<float,4> &values);
   bool limits_seen_{false};
-  std::array<ObservedSensor *, 86> secondary_sensors_{};
+  std::array<sensor::Sensor *, 86> secondary_sensors_{};
   struct RawSensor {
-    ObservedSensor *sensor{nullptr};
-    uint16_t value{0};
+    sensor::Sensor *sensor{nullptr};
     uint8_t page{0}, offset{0}, width{0};
   };
   std::array<RawSensor, 33> raw_sensors_{};
