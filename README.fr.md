@@ -12,7 +12,7 @@ Il vous faut une **[ESP32-S3 DevKitC-1 équipée du module WROOM-1 N16R8](https:
 
 - **T.One AIR :** validé sur des installations à trois et six thermostats, jusqu’à K6. Voir le [dossier de validation matérielle](research/validation/validation.md#first-community-hardware-validation-hugz-six-zone-reading--4-december-2026).
 - **T.One AquaAIR :** prise en charge standard ; validation matérielle partielle et contributions sur des installations à [cinq zones](research/validation/validation.md#aquaair-field-feedback--6-december-2026) et [six zones](research/validation/validation.md#aquaair-ecs-and-navigation-handoff-10-december-2026), avec des limites propres à chaque fonction.
-- **T.Flow Hygro+ et Nano :** prise en charge expérimentale en lecture et commande. Premiers essais matériels positifs sur Hygro+. Installation par packages ESPHome uniquement. Voir le [guide T.Flow](docs/tflow.md).
+- **T.Flow Hygro+ avec VMC intégrée :** Benjamin rapporte une communication USB stable, les modes Auto/Boost/Comfort/Vacation et les changements de consigne entre 50 et 65 °C fonctionnels sur son B200-FAN en v0.5.0. Installation Web, adoption et OTA disponibles. Nano et Hygro+ sans VMC restent expérimentaux, par packages uniquement. Voir le [guide T.Flow](docs/tflow.md).
 - **InspirAIR Top :** profil expérimental en lecture seule ; rôle et compatibilité USB non vérifiés. Package ESPHome local uniquement ; voir le [guide InspirAIR](docs/inspirair.md).
 - **Autres équipements Aldes :** Discovery permet une exploration passive générique, sans établir la compatibilité d’un modèle.
 
@@ -35,9 +35,11 @@ Installez la passerelle directement depuis votre navigateur, sans ESPHome Device
 
 ## Utilisation et mises à jour
 
-Le firmware Web permet les commandes utilisateur, les températures de zone, le mode Air, les informations et l’annulation des vacances, ainsi que les consommations et coûts fournis par la PAC. Les relevés énergétiques sont demandés toutes les heures. Les coûts sont des estimations de la PAC, pas des factures historiques.
+Pour T.One, le firmware Web permet les commandes utilisateur, les températures de zone, le mode Air, les informations et l’annulation des vacances, ainsi que les consommations et coûts fournis par la PAC. Les relevés énergétiques sont demandés toutes les heures. Les coûts sont des estimations de la PAC, pas des factures historiques.
 
 AquaAIR expose également le mode et le niveau d’eau chaude sanitaire. Les deux modèles sont disponibles dans l’installateur Web.
+
+Le T.Flow Hygro+ avec VMC intégrée expose les données d’eau chaude, Auto/Boost/Comfort/Vacation et une consigne de 50 à 65 °C. Les autres variantes T.Flow et InspirAIR restent hors distribution Web.
 
 Les commandes sont activées avec les protections du contrôleur. Le firmware Web ne propose ni outils développeur, ni acquisitions techniques avancées, ni modification temporaire automatique de K1.
 

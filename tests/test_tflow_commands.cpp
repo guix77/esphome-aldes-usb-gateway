@@ -57,7 +57,7 @@ int main() {
   for(float days:{0.0f,255.0f,1.5f,NAN,INFINITY})assert(!t.request_days(1,days));
   assert(comfort.state==254);assert(!t.request_days(0,1));
   report(t);assert(target.state==56 && target.has_state() && mode.has_state() && observed.state==56);
-  for(float value:{44.5f,65.5f,52.25f,NAN,INFINITY})assert(!t.request_temperature(value));
+  for(float value:{45.0f,49.5f,65.5f,52.25f,NAN,INFINITY})assert(!t.request_temperature(value));
   assert(!t.request_mode(0) && !t.request_mode(5));
   target.control(52.5);assert(target.state==52.5 && observed.state==56 && fake_deferred);
   assert(result.state.find("Optimistic")!=std::string::npos);
@@ -131,8 +131,14 @@ int main() {
   // A request near the freshness boundary expires in the deferred callback itself.
   report(t);fake_time+=59999000;assert(t.request_temperature(60));fake_time+=2000;
   sent=tx_count();arm();assert(tx_count()==sent);t.loop();assert(!target.has_state());
-  report(t);t.set_model(tflow::Model::NANO);assert(!t.request_temperature(49.5));assert(t.request_temperature(50));
-  delivered(t);report(t,50);assert(target.state==50 && result.state=="Confirmed by telemetry.");
+  for(auto model:{tflow::Model::HYGRO_PLUS,tflow::Model::NANO}) {
+    report(t);t.set_model(model);
+    for(float value:{45.0f,49.5f,65.5f})assert(!t.request_temperature(value));
+    for(float value:{50.0f,65.0f}) {
+      assert(t.request_temperature(value));delivered(t);report(t,value);
+      assert(target.state==value && result.state=="Confirmed by telemetry.");
+    }
+  }
   // Confirmation timing is unsigned and works across the millisecond rollover.
   fake_time=int64_t(UINT32_MAX-1000)*1000;report(t,50);assert(t.request_temperature(52.5));delivered(t);
   fake_time+=10000000;report(t,52.5);assert(result.state=="Confirmed by telemetry.");

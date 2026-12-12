@@ -1,0 +1,15 @@
+# Public firmware and adoption configuration for Hygro+ with integrated VMC.
+substitutions:
+  model: HYGRO_PLUS
+  integrated_vmc: 'true'
+  variant: aldes-tflow-hygro-fan
+  device_name: aldes-tflow-hygro-fan
+  friendly_name: Aldes T.Flow Hygro+
+  release_version: 0.5.1
+
+packages:
+  firmware: github://guix77/esphome-aldes-usb-gateway/packages/tflow-distribution.yaml@v0.5.1
+
+dashboard_import:
+  package_import_url: github://guix77/esphome-aldes-usb-gateway/firmware/tflow-hygro-fan.yaml@v0.5.1
+  import_full_config: false

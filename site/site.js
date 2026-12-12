@@ -19,7 +19,7 @@ function chooseLanguage() {
 function renderStatus() {
   const t = translations[language];
   status.textContent = firmware === null ? t.checking : firmware === false ? t.unavailable :
-    t.version.replace('{version}', firmware.version).replace('{model}', model.value.toUpperCase()).replace('{zones}', zones.value);
+    (model.value === 'aldes-tflow-hygro-fan' ? t.versionTflow : t.version).replace('{version}', firmware.version).replace('{model}', model.value.toUpperCase()).replace('{zones}', zones.value);
 }
 function setLanguage(next) {
   language = next;
@@ -34,7 +34,11 @@ async function chooseFirmware() {
   installer.hidden = true;
   firmware = null;
   renderStatus();
-  const url = `firmware/${model.value}-${zones.value}/manifest.json`;
+  const tflow = model.value === 'aldes-tflow-hygro-fan';
+  document.querySelector('#zones-field').hidden = tflow;
+  zones.disabled = tflow;
+  const variant = tflow ? model.value : `${model.value}-${zones.value}`;
+  const url = `firmware/${variant}/manifest.json`;
   try {
     const response = await fetch(url, {cache:'no-store'});
     if (!response.ok) throw new Error('manifest unavailable');

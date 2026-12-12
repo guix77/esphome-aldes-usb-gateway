@@ -385,7 +385,8 @@ received bytes at `CONTROL_STAGE_ACK`; subsequent `GET_LINE_CODING` replies retu
 them, including after a new SET. Initial GET returns zeros. T.One and Discovery
 retain their zero reply. No YAML option is needed. The
 [community CDC evidence](../research/topics/tflow/README.md#first-community-hardware-feedback--10-december-2026)
-does not establish hardware validation of this integrated fix.
+describes the initial local fix; later [v0.5.0 feedback](../research/topics/tflow/README.md#v050-community-control-feedback)
+reports stable USB and basic controls on one Hygro+ B200-FAN.
 
 `USE_ALDES_USB_TFLOW_TX`, generated only for T.Flow, authorizes native commands in
 both immediate and deferred submission paths. A T.One TX define alone cannot

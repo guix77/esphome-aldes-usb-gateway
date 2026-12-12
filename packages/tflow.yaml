@@ -32,6 +32,7 @@ api:
   - logger.replay_boot_logs: {}
 ota:
 - platform: esphome
+  id: native_ota
   encryption: {}
 aldes_usb:
   profile: TFLOW

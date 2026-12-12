@@ -12,7 +12,7 @@ Necesita una **[ESP32-S3 DevKitC-1 con módulo WROOM-1 N16R8](https://www.amazon
 
 - **T.One AIR:** validado en instalaciones con tres y seis termostatos, hasta K6. Consulte el [registro de validación física](research/validation/validation.md#first-community-hardware-validation-hugz-six-zone-reading--4-december-2026).
 - **T.One AquaAIR:** compatibilidad estándar; validación física parcial y contribuciones en instalaciones de [cinco zonas](research/validation/validation.md#aquaair-field-feedback--6-december-2026) y [seis zonas](research/validation/validation.md#aquaair-ecs-and-navigation-handoff-10-december-2026), con límites propios de cada función.
-- **T.Flow Hygro+ y Nano:** soporte experimental de lectura y control. Primeras pruebas de hardware positivas en Hygro+. Instalación solo mediante paquetes ESPHome. Consulte la [guía de T.Flow](docs/tflow.md).
+- **T.Flow Hygro+ con VMC integrada:** Benjamin informa de USB estable, modos Auto/Boost/Comfort/Vacation y cambios de consigna entre 50 y 65 °C funcionales en un B200-FAN con v0.5.0. Instalación Web, adopción y OTA disponibles. Nano y Hygro+ sin VMC siguen siendo experimentales, solo mediante paquetes. Consulte la [guía de T.Flow](docs/tflow.md).
 - **InspirAIR Top:** perfil experimental de solo lectura; rol y compatibilidad USB sin verificar. Solo paquete ESPHome local; consulte la [guía InspirAIR](docs/inspirair.md).
 - **Otros equipos Aldes:** Discovery permite una exploración pasiva genérica, pero no establece la compatibilidad de ningún modelo.
 
@@ -35,9 +35,11 @@ Instale la pasarela directamente desde su navegador, sin ESPHome Device Builder 
 
 ## Uso y actualizaciones
 
-El firmware Web ofrece controles de usuario, temperaturas de zona, modo Air, información y cancelación de vacaciones, y lecturas de energía y costes de la bomba. Las lecturas energéticas se solicitan cada hora. Los costes son estimaciones de la bomba, no facturas históricas.
+Para T.One, el firmware Web ofrece controles de usuario, temperaturas de zona, modo Air, información y cancelación de vacaciones, y lecturas de energía y costes de la bomba. Las lecturas energéticas se solicitan cada hora. Los costes son estimaciones de la bomba, no facturas históricas.
 
 AquaAIR también ofrece el modo y el nivel de agua caliente sanitaria. Ambos modelos están disponibles en el instalador Web.
+
+T.Flow Hygro+ con VMC integrada ofrece datos de agua caliente, Auto/Boost/Comfort/Vacation y una consigna de 50–65 °C. Las demás variantes T.Flow e InspirAIR quedan fuera de la distribución Web.
 
 Los controles están habilitados con las protecciones del controlador. El firmware Web no incluye herramientas de desarrollo, adquisiciones técnicas avanzadas ni cambios temporales automáticos de K1.
 

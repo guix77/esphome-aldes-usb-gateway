@@ -12,7 +12,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 URL = 'https://guix77.github.io/esphome-aldes-usb-gateway'
 VERSION = (ROOT / 'VERSION').read_text().strip()
-VARIANTS = [f'{model}-{zones}' for model in ('aldes-tone-air', 'aldes-tone-aquaair') for zones in range(1, 7)]
+VARIANTS = [f'{model}-{zones}' for model in ('aldes-tone-air', 'aldes-tone-aquaair') for zones in range(1, 7)] + ['aldes-tflow-hygro-fan']
 
 def source_hashes():
     paths = [p for folder, pattern in [('components/aldes_usb','*'),('packages','*.yaml'),('firmware','*.yaml')]
@@ -67,12 +67,13 @@ def build(variant, output, validate_only):
     source = work / 'source'
     shutil.copytree(ROOT/'packages', source/'packages', dirs_exist_ok=True)
     shutil.copytree(ROOT/'firmware', source/'firmware', dirs_exist_ok=True)
-    published = f'github://guix77/esphome-aldes-usb-gateway/packages/distribution.yaml@v{VERSION}'
     for source_variant in VARIANTS:
         variant_path = source / 'firmware' / f'{source_variant.removeprefix("aldes-")}.yaml'
+        package = 'tflow-distribution' if source_variant == 'aldes-tflow-hygro-fan' else 'distribution'
+        published = f'github://guix77/esphome-aldes-usb-gateway/packages/{package}.yaml@v{VERSION}'
         variant_text = variant_path.read_text()
         assert published in variant_text, f'{source_variant}: unexpected public package reference'
-        variant_path.write_text(variant_text.replace(published, '!include ../packages/distribution.yaml'))
+        variant_path.write_text(variant_text.replace(published, f'!include ../packages/{package}.yaml'))
     base_path = source/'packages/base.yaml'
     base = yaml.safe_load(base_path.read_text())
     base['external_components'] = [{'source': {'type': 'local', 'path': str(ROOT/'components')}, 'components': ['aldes_usb']}]
@@ -90,11 +91,17 @@ def build(variant, output, validate_only):
         assert data['esphome']['project']['name'] == f'guix77.{variant}'
         assert data['update'][0]['source'] == f'{URL}/firmware/{variant}/manifest.json'
         a = data['aldes_usb']
-        assert not a['developer_mode'] and a['automatic_recovery']
-        assert 'secondary_polling' not in a
-        assert a['energy_poll_interval'] == '1h'
-        assert a['model'] == ('TONE_AIR' if variant.rsplit('-', 1)[0] == 'aldes-tone-air' else 'TONE_AQUAAIR') and len(a['zones']) == int(variant.rsplit('-', 1)[1])
-        assert 'timezone' not in data['time'][0] and not data['api']['encryption'].get('key')
+        tflow = variant == 'aldes-tflow-hygro-fan'
+        if tflow:
+            assert a['profile'] == 'TFLOW' and a['model'] == 'HYGRO_PLUS' and a['integrated_vmc']
+            assert 'zones' not in a and 'secondary' not in a and 'comfort_days' in a
+        else:
+            assert not a['developer_mode'] and a['automatic_recovery']
+            assert 'secondary_polling' not in a and a['energy_poll_interval'] == '1h'
+            assert a['model'] == ('TONE_AIR' if variant.rsplit('-', 1)[0] == 'aldes-tone-air' else 'TONE_AQUAAIR') and len(a['zones']) == int(variant.rsplit('-', 1)[1])
+            assert 'timezone' not in data['time'][0]
+            assert set(a['secondary']) <= {'dhw_energy','cooling_energy','heating_energy','total_energy','dhw_cost','cooling_cost','heating_cost','total_cost'}
+        assert not data['api']['encryption'].get('key')
         assert 'ssid' not in data['wifi'] and 'password' not in data['wifi']
         assert {x['platform'] for x in data['ota']} == {'http_request', 'esphome'}
         assert '-DUSE_OTA_ENCRYPTION_REQUIRED' in data['esphome']['build_flags']
@@ -103,14 +110,20 @@ def build(variant, output, validate_only):
         assert len(data['update']) == 1 and data['update'][0]['id'] == 'firmware_update'
         for key in ('report_system_information','report_tariffs_and_limits','report_weekly_schedules','report_switch_to_technical_monitoring','report_switch_to_normal_monitoring'):
             assert key not in a
-        assert set(a['secondary']) <= {'dhw_energy','cooling_energy','heating_energy','total_energy','dhw_cost','cooling_cost','heating_cost','total_cost'}
+        assert data['provisioning']['timeout'] == '10min' and 'improv_serial' in data
         print(f'PASS Web schema: {variant}', flush=True); return
     generated = (build_path/'src/main.cpp').read_text()
     defines = (build_path/'src/esphome/core/defines.h').read_text()
-    assert 'set_developer_mode(false)' in generated
+    tflow = variant == 'aldes-tflow-hygro-fan'
+    if tflow:
+        assert 'TFlowUSB' in generated and 'set_model(aldes_usb::tflow::Model::HYGRO_PLUS)' in generated
+        assert '#define USE_ALDES_USB_TFLOW_TX' in defines
+        assert 'set_min_value(50)' in generated and 'set_max_value(65)' in generated
+    else:
+        assert 'set_developer_mode(false)' in generated
     assert 'AcquisitionButton' not in generated and 'DebugK1Button' not in generated
     assert 'set_secondary_polling' not in generated and 'HttpRequestUpdate' in generated
-    assert '#define USE_HOMEASSISTANT_TIMEZONE' in defines
+    assert ('#define USE_HOMEASSISTANT_TIMEZONE' in defines) == (not tflow)
     assert '#define USE_API_NOISE_PSK_FROM_YAML' not in defines
     assert '#define USE_OTA_ENCRYPTION_PROVISIONED' in defines
     assert '-DUSE_OTA_ENCRYPTION_REQUIRED' in (build_path/'CMakeLists.txt').read_text() or '-DUSE_OTA_ENCRYPTION_REQUIRED' in (build_path/'build/compile_commands.json').read_text()

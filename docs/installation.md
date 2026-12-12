@@ -11,11 +11,11 @@ a USB data cable. Check the
 [compatibility limits](../README.md#hardware-and-compatibility) and [USB and power precautions](troubleshooting.md#usb-connections-and-power)
 before connecting it.
 
-For experimental T.Flow installation with ESPHome packages, use the [T.Flow guide](tflow.md).
+For T.Flow model selection, connection precautions and package installation, use the [T.Flow guide](tflow.md).
 
 ## Web installation
 
-The standard AIR and AquaAIR profiles use the same Web installation workflow.
+The standard AIR, AquaAIR and T.Flow Hygro+ with integrated VMC profiles use the same Web installation workflow. Select a thermostat count only for T.One. Other T.Flow variants and InspirAIR remain outside Web distribution.
 Technical acquisitions and protocol-research entities remain developer features;
 see the [developer tools](development.md#developer-tools) for their limitations.
 
@@ -44,7 +44,7 @@ establishes that zone controls are ready. Wait for fresh zone readings before
 issuing commands. See the [diagnostic checks](troubleshooting.md#start-with-the-device-status)
 for detailed interpretation and connection problems.
 
-Set Home Assistant's timezone to match the PAC's local clock. The Web firmware
+For T.One, set Home Assistant's timezone to match the PAC's local clock. Its Web firmware
 receives timezone rules from Home Assistant; it does not set the PAC clock.
 After changing the Home Assistant timezone, reload the ESPHome integration to
 send the new rules.
@@ -120,7 +120,7 @@ notes and install the compiled configuration through Device Builder or native OT
 If changing the API key, update the Home Assistant connection accordingly. To
 return to stock firmware, reinstall the chosen Web variant and recheck provisioning.
 
-Adoption YAML has automated configuration checks for all twelve variants, but
+Adoption YAML has automated configuration checks for all thirteen variants, but
 adoption and native OTA have not yet been qualified on hardware. See the
 [validation record](../research/validation/validation.md).
 

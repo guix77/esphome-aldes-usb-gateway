@@ -34,7 +34,7 @@ with tempfile.TemporaryDirectory(prefix='aldes-public-tag-') as directory:
         return yaml.load(result.stdout, Loader=Loader)
 
     if not args.tflow_only:
-        for model in [*(f'{prefix}-{zone}' for prefix in ('tone-air', 'tone-aquaair') for zone in range(7)), 'discovery']:
+        for model in [*(f'{prefix}-{zone}' for prefix in ('tone-air', 'tone-aquaair') for zone in range(7)), 'discovery', 'tflow-hygro-fan']:
             data = yaml.load((ROOT / f'firmware/{model}.yaml').read_text(), Loader=Loader)
             resolve(model, data)
 

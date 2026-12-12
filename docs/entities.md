@@ -376,7 +376,9 @@ Web and model packages expose the same standard 0x21 controls, 0x26 energy/cost 
 ## Experimental T.Flow readings
 
 These keys apply only to `profile: TFLOW`; the profile remains experimental and
-available through remote ESPHome packages; native writes remain hardware-unvalidated. See the [user guide](tflow.md),
+available through remote ESPHome packages and, for Hygro+ with integrated VMC,
+the Web Installer. Basic controls have community hardware feedback on one B200-FAN;
+see the [user guide](tflow.md),
 [availability/error invariants](architecture.md#tflow-availability-and-errors) and
 [community mapping](../research/topics/tflow/README.md#community-mapping).
 
@@ -391,7 +393,7 @@ the HA Energy dashboard.
 
 | Key | Interpretation | Unit; category | Exposure |
 |---|---|---|---|
-| `target_temperature` <!-- entity: tflow.target_temperature --> | Optimistic Number with telemetry confirmation; 45–65 °C Hygro+, 50–65 °C Nano, 0.5 °C steps | °C; normal | Main |
+| `target_temperature` <!-- entity: tflow.target_temperature --> | Optimistic Number with telemetry confirmation; 50–65 °C for both models, 0.5 °C steps | °C; normal | Main |
 | `operating_mode` <!-- entity: tflow.operating_mode --> | Optimistic Select: Auto/Boost/Comfort/Vacation; provisional readback mapping, unknown codes leave Select unknown | None; normal | Main |
 | `comfort_days` <!-- entity: tflow.comfort_days --> | Local command draft, 1–254 days, default 1; never observed/confirmed duration | d; config | Main |
 | `vacation_days` <!-- entity: tflow.vacation_days --> | Local command draft, 1–254 days, default 2; never observed/confirmed duration | d; config | Main |

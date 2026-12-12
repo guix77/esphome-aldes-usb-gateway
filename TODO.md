@@ -92,15 +92,12 @@ for equipment-specific procedures and reporting.
 
 ### T.Flow Hygro+ and Nano
 
-- Validate native T.Flow writes on hardware, including provisional mode readback
-  and duration acceptance; see [command evidence and limits](research/topics/tflow/README.md#native-command-provenance).
-- After sufficient hardware qualification, consider Web distribution of the four
-  model/VMC combinations from the shared T.Flow package.
-- Validate the integrated T.Flow CDC fix on hardware and extend passive results
-  to other installations and VMC variants; see the
-  [first community feedback](research/topics/tflow/README.md#first-community-hardware-feedback--10-december-2026).
-  Explore Nano and other unknown formats
-  with Discovery first; no model compatibility is presumed. See
+- Validate Comfort/Vacation durations independently of mode readback and observe
+  natural Boost return; see [remaining command limits](research/topics/tflow/README.md#native-command-provenance).
+- Qualify Hygro+ Web flashing, provisioning, adoption and OTA on hardware.
+- Extend USB and control feedback to other installations and VMC variants;
+  explore Nano and unknown formats with Discovery first. Other T.Flow variants
+  remain outside Web distribution pending hardware evidence. See
   [T.Flow observations](research/validation/community-validation.md#tflow-hygro-and-nano).
 
 ### InspirAIR Top and Side

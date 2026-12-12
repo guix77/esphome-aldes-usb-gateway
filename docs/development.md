@@ -60,12 +60,13 @@ redact all logs before sharing them.
 
 `base.yaml` is shared on the reference board. T.One AIR/AquaAIR use their model
 package, `tone-common.yaml` and `tone-zones.yaml`; optional `tone-developer.yaml`
-adds T.One tools. `distribution.yaml` remains the T.One Web assembly for
-provisioning, adoption and updates.
+adds T.One tools. `distribution.yaml` assembles T.One Web firmware and
+`tflow-distribution.yaml` assembles Hygro+ with VMC; both use
+`distribution-common.yaml` for provisioning, adoption and updates.
 
 Experimental T.Flow uses `tflow.yaml` with optional `tflow-developer.yaml`, and
 Discovery uses `discovery.yaml`. These profiles do not inherit the T.One packages.
-T.Flow also supports remote packages and remains outside the Web Installer; follow its
+T.Flow also supports remote packages; Hygro+ with integrated VMC has a Web variant. Follow its
 [setup guide](tflow.md). The [catalogue](entities.md#experimental-tflow-readings)
 defines user/developer and VMC exposure; `model` and `integrated_vmc` are explicit
 hardware settings, independent of validation labels.
@@ -154,7 +155,9 @@ python3 -B tests/test_adoption.py
 python3 -B tests/test_native_time.py
 ```
 
-The Web policy check resolves all twelve model/zone variants. Entity tests check
+The Web policy check resolves all thirteen variants (twelve T.One model/zone
+combinations and Hygro+ with VMC). `node --test tests/test_site.mjs` checks model
+switching, manifest selection and translated Hygro+ status. Entity tests check
 generated registrations; adoption tests resolve generated Device Builder YAML;
 the time test exercises ESPHome's calendar conversion implementation. These are
 software checks, not a browser flash, real adoption or hardware OTA test.
@@ -202,7 +205,7 @@ docker compose run --rm --entrypoint /bin/sh esphome -c \
   'python3 -B tests/compile_configs.py'
 ```
 
-For the complete Web release artifact check, build all twelve variants and then
+For the complete Web release artifact check, build all thirteen variants and then
 check the assembled site. This is substantially longer than schema validation:
 
 ```sh
@@ -306,7 +309,7 @@ including the developer package, without compiling firmware. It does not validat
 an unpublished tag; after publication, the normal check above resolves the full
 remote firmware entry point and its release pins.
 
-`python3 -B scripts/build-web.py` compiles the twelve variants and assembles a
+`python3 -B scripts/build-web.py` compiles the thirteen variants and assembles a
 local site under ignored `build/web-site`; it does not upload to hardware. The Web
 release workflow builds the variants, verifies the assembled artifacts and deploys
 Pages on a version-tag push. Manual workflow dispatch creates artifacts without

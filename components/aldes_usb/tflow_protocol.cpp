@@ -21,8 +21,7 @@ void command(uint8_t temperature, uint8_t mode, uint8_t parameter, uint8_t days,
 }
 bool encode_temperature(Model model, float temperature, Command &out) {
   if (model != Model::HYGRO_PLUS && model != Model::NANO) return false;
-  const float minimum = model == Model::NANO ? 50 : 45;
-  if (!std::isfinite(temperature) || temperature < minimum || temperature > 65 ||
+  if (!std::isfinite(temperature) || temperature < 50 || temperature > 65 ||
       std::floor(temperature * 2) != temperature * 2) return false;
   command(uint8_t(temperature * 2), 0xFF, 0xFF, 0xFF, out);
   return true;

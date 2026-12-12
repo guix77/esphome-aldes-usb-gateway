@@ -1,0 +1,36 @@
+# Shared Web provisioning, adoption and encrypted OTA policy.
+substitutions:
+  name: ''
+  release_version: 0.5.1
+  distribution_url: https://guix77.github.io/esphome-aldes-usb-gateway
+esphome:
+  friendly_name: ${friendly_name}
+  name_add_mac_suffix: true
+  # Require encrypted OTA using the API key provisioned on the device.
+  # ESPHome 2026.11.0 offers that key automatically but otherwise accepts plaintext.
+  build_flags:
+    - -DUSE_OTA_ENCRYPTION_REQUIRED
+  project:
+    name: guix77.${variant}
+    version: ${release_version}
+logger:
+  baud_rate: 115200
+wifi: {}
+  # Credentials are provisioned over the separate USB/UART connector.
+api:
+  encryption: {}
+provisioning:
+  timeout: 10min
+improv_serial:
+http_request:
+  verify_ssl: true
+  buffer_size_rx: 2048
+# HTTP updates and encrypted native OTA for device adoption.
+ota:
+  - platform: http_request
+    id: web_ota
+  - id: !extend native_ota
+    encryption: !remove
+# Adopted devices use their own YAML, so they must not offer stock firmware updates.
+update: >-
+  ${[] if name else [{'platform': 'http_request', 'id': 'firmware_update', 'name': 'Firmware update', 'source': distribution_url ~ '/firmware/' ~ variant ~ '/manifest.json', 'ota_id': 'web_ota'}]}

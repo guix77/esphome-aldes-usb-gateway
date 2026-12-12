@@ -27,6 +27,13 @@ for model in ('aldes-tone-air', 'aldes-tone-aquaair'):
         body = (ROOT / f'firmware/{filename}').read_text()
         require(f'packages/distribution.yaml@v{version}' in body, f'{variant}: stale package ref')
         require(f'firmware/{filename}@v{version}' in body, f'{variant}: stale adoption ref')
+variant = 'tflow-hygro-fan'
+body = (ROOT / f'firmware/{variant}.yaml').read_text()
+require(f'release_version: {version}' in body, 'Web T.Flow: stale release version')
+require(f'packages/tflow-distribution.yaml@v{version}' in body, 'Web T.Flow: stale package ref')
+require(f'firmware/{variant}.yaml@v{version}' in body, 'Web T.Flow: stale adoption ref')
+for name in ('distribution', 'distribution-common'):
+    require(f'release_version: {version}' in (ROOT / f'packages/{name}.yaml').read_text(), f'{name}: stale release version')
 require(f'packages/discovery.yaml@v{version}' in (ROOT / 'firmware/discovery.yaml').read_text(), 'Discovery: stale package ref')
 require(f'packages/tflow.yaml@v{version}' in (ROOT / 'firmware/tflow.yaml').read_text(), 'T.Flow: stale package ref')
 for path in (ROOT / 'packages').glob('*.yaml'):
@@ -99,12 +106,12 @@ translations_source = (ROOT / 'site/translations.js').read_text()
 zone_select = re.search(r'<select id="zones">(.*?)</select>', site, re.S)
 require(zone_select is not None and re.findall(r'<option(?:\s+selected)?>(\d+)</option>', zone_select.group(1)) == list('123456'), 'Web zone selector must offer exactly 1–6 zones')
 model_select = re.search(r'<select id="model">(.*?)</select>', site, re.S)
-require(model_select is not None and re.findall(r'value="([^"]+)"', model_select.group(1)) == ['aldes-tone-air','aldes-tone-aquaair'], 'Web installer must offer AIR and AquaAIR equally')
+require(model_select is not None and re.findall(r'value="([^"]+)"', model_select.group(1)) == ['aldes-tone-air','aldes-tone-aquaair','aldes-tflow-hygro-fan'], 'Web installer must offer AIR, AquaAIR and only Hygro+ with VMC')
 aqua_row = re.search(r'<tr><th scope="row">T.One AquaAIR</th>(.*?)</tr>',site,re.S)
 require(aqua_row is not None and 'experimental' not in aqua_row.group(1), 'Standard Web AquaAIR must not be experimental')
 translation_json = translations_source.split('export const translations = ', 1)[1].strip().removesuffix(';')
 translations = json.loads(translation_json)
-site_keys = set(re.findall(r'data-i18n="([^"]+)"', site)) | {'checking', 'unavailable', 'version'}
+site_keys = set(re.findall(r'data-i18n="([^"]+)"', site)) | {'checking', 'unavailable', 'version', 'versionTflow'}
 require(set(translations) == {'en', 'fr', 'es', 'pt', 'it'}, 'Site languages differ from README languages')
 for language, values in translations.items():
     require(values.get('aquaOption') == 'T.One AquaAIR', f'Standard AquaAIR label: {language}')

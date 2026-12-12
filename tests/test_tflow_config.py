@@ -95,7 +95,7 @@ if __name__ == '__main__':
         assert 'aldes_usb::TFlowNumber();' in generated
         assert 'aldes_usb::TFlowModeSelect();' in generated
         assert 'set_step(0.5f)' in generated
-        assert ('set_min_value(50)' if model == 'NANO' else 'set_min_value(45)') in generated
+        assert 'set_min_value(50)' in generated
         # Check each actual sensor slot, including all eight optional raw diagnostics.
         for index, key in enumerate(r['TFLOW_SENSORS']):
             assert bool(re.search(rf'tflow_gateway->set_sensor\({index},', generated)) == (key in expected_sensors), key

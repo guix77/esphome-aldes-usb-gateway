@@ -1,20 +1,30 @@
 # Experimental T.Flow telemetry and controls
 
-T.Flow Hygro+ and Nano have experimental reading and control support through
-ESPHome packages, outside the Web Installer. First positive community reading
-trials cover one Hygro+ installation; Nano is untested. **Native writes and the
-integrated CDC fix remain hardware-unvalidated on this gateway.** See the
-[hardware evidence and its limits](../research/topics/tflow/README.md#first-community-hardware-feedback--10-december-2026).
+T.Flow Hygro+ with integrated VMC is available in the Web Installer, with Wi-Fi/API
+provisioning, ESPHome adoption and stock OTA updates. Benjamin reports stable USB,
+working Auto, Boost, Comfort and Vacation modes, and setpoint changes from 50 to
+65 °C on his B200-FAN with v0.5.0. This community result covers one installation;
+Nano and Hygro+ without integrated VMC remain experimental ESPHome packages only.
+See the [hardware evidence and its limits](../research/topics/tflow/README.md#v050-community-control-feedback).
 
 <a id="install-from-an-experimental-checkout"></a>
+
+## Web installation
+
+For **Hygro+ with integrated VMC**, select that model in the
+[Web Installer](https://guix77.github.io/esphome-aldes-usb-gateway/); no thermostat
+count is needed. Follow the [installation, adoption and update workflow](installation.md).
+The public reference is [firmware/tflow-hygro-fan.yaml](../firmware/tflow-hygro-fan.yaml).
+Browser flashing, provisioning, adoption and OTA still need hardware qualification.
+Other T.Flow combinations and InspirAIR are outside Web distribution.
 
 ## Install with ESPHome packages
 
 Use ESPHome **2026.11.0** or newer and the project's ESP32-S3 DevKitC-1 N16R8 /
 ESP-IDF configuration. [firmware/tflow.yaml](../firmware/tflow.yaml) is the user
-reference: it imports the versioned [main package](../packages/tflow.yaml), without
-Web provisioning, adoption or stock OTA manifests. T.Flow is not a Web Installer
-variant. Do not combine it with T.One packages or Discovery.
+reference for custom configurations: it imports the versioned
+[main package](../packages/tflow.yaml), without Web provisioning, adoption or stock
+OTA manifests. Do not combine it with T.One packages or Discovery.
 
 Create a personal configuration, for example `tflow-device.yaml`:
 
@@ -77,7 +87,8 @@ readings exposed by each setting.
 
 The main package includes temperature and mode controls; a developer package is
 not required. Use the [entity catalogue](entities.md#experimental-tflow-readings)
-for ranges, steps, modes and duration defaults.
+for ranges, steps, modes and duration defaults. Target temperature controls and
+command validation use **50–65 °C**, in 0.5 °C steps, for both models.
 
 Set the duration **before** selecting Comfort or Vacation. Changing a duration
 draft sends nothing and does not alter a command already submitted. Restarting

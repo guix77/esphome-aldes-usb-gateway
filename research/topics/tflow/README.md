@@ -197,8 +197,24 @@ are not established. Only passive reading was reported; no application TX was
 validated or enabled in that trial.
 
 Current [CDC handling and TX authorization](../../../docs/architecture.md#tflow-transport)
-are documented in the architecture; neither the integrated fix nor native writes
-are hardware-validated by this reading-only trial.
+are documented in the architecture. This reading-only trial did not validate the
+integrated fix or writes; the later v0.5.0 feedback below covers basic controls.
+
+## v0.5.0 community control feedback
+
+Source: Benjamin (benjaminsavoie33), [T.Flow discussion #2](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/2),
+follow-up relayed by the maintainer on 12 December 2026. On the same **T.Flow
+Hygro+ B200-FAN with integrated VMC**, running **v0.5.0**, he reports stable USB
+communication, working **Auto, Boost, Comfort and Vacation**, and successful
+setpoint changes between **50 and 65 °C**.
+
+This is community hardware feedback on one installation, not an independent test
+or a byte-level capture. No new raw RX/TX excerpts were supplied. It supports the
+integrated transport and basic controls on this unit; it does not establish every
+Comfort/Vacation duration, natural Boost return, other model/VMC combinations or
+the Web flashing/provisioning/adoption/OTA workflow. The gateway now restricts
+both models to 50–65 °C; the older notice-derived 45 °C Hygro+ lower bound below
+is retained as source provenance, not as the supported command range.
 
 ## Native command provenance
 
@@ -219,7 +235,7 @@ Supplied community evidence: HACF topic 15188 messages
 and [#288](https://forum.hacf.fr/t/passerelle-mqtt-chauffe-eau-aldes-b200-fan-t-flow-hygro/15188/288)
 cover successful Boost in December 2024, the encoder published in May 2025 and
 Neuvidor's daily Auto/Vacation use. These are upstream community reports, not
-ESP32-S3 write validation. Benjamin validated reading only on this gateway.
+ESP32-S3 write validation. Benjamin’s later gateway feedback is recorded above.
 No new source review, log analysis or hardware trial is claimed here.
 
 The supplied analysis of the [official Hygro+/Nano installation notice](https://assets.aldes.fr/assets/docsFR/5LhSCdSi/t.flow-hygro-t.flow-nano-notice-d-installation.pdf),

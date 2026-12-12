@@ -437,7 +437,7 @@ async def tflow_to_code(config):
     cg.add(var.set_model(config["model"]))
     for kind, key, setter in ((0, "target_temperature", "set_setpoint"), (1, "comfort_days", "set_comfort_days"), (2, "vacation_days", "set_vacation_days")):
         if key in config:
-            minimum = (50 if str(config["model"]) == "NANO" else 45) if kind == 0 else 1
+            minimum = 50 if kind == 0 else 1
             entity = await number.new_number(config[key], min_value=minimum, max_value=65 if kind == 0 else 254, step=0.5 if kind == 0 else 1)
             cg.add(entity.set_parent(var))
             cg.add(entity.set_kind(kind))

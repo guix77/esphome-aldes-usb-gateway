@@ -215,8 +215,9 @@ Share gateway trial results in the [T.Flow discussion](https://github.com/guix77
 
 Use the [T.Flow guide](../../docs/tflow.md) for setup and connection
 precautions. The [hardware evidence](../topics/tflow/README.md#first-community-hardware-feedback--10-december-2026)
-defines the limited Hygro+ reading coverage; Nano, the integrated CDC fix and
-native writes still need hardware trials. Protocol references belong in the
+and [v0.5.0 feedback](../topics/tflow/README.md#v050-community-control-feedback)
+cover reading and basic controls on one Hygro+ B200-FAN with integrated VMC.
+Nano and other configurations still need hardware trials. Protocol references belong in the
 [T.Flow research](../topics/tflow/README.md).
 
 - **Hygro+ and variants with or without integrated VMC:** where the documented
@@ -229,13 +230,13 @@ native writes still need hardware trials. Protocol references belong in the
   assume T.One framing, T.Flow framing or shared commands. Consider the T.Flow
   profile only when captured traffic supports its documented format.
 
-Native write validation is a separate open task. For an owner-planned change,
+Extend native write validation beyond the reported basic controls. For an owner-planned change,
 record the explicit request, locally accepted/USB-delivered/readback result and
 independent heater display before/after. Validate model bounds, provisional mode
 mapping, Comfort/Vacation duration acceptance and natural Boost return separately;
 mode readback alone cannot validate a duration. Follow the
-[native-command limits](../../docs/tflow.md#native-commands). No ESP32-S3 write
-result is established by the reading report above.
+[native-command limits](../../docs/tflow.md#native-commands). Web flashing,
+provisioning, adoption and OTA require separate hardware qualification.
 
 Useful comparisons, whichever subset is available:
 

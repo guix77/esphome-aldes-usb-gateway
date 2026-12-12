@@ -17,6 +17,7 @@ jobs:
         env:
           CXX: clang++
       - run: python3 -B tests/check_release.py
+      - run: node --test tests/test_site.mjs
   policy:
     runs-on: ubuntu-latest
     container: ghcr.io/esphome/esphome:2026.11.0
@@ -35,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [aldes-tone-air-1, aldes-tone-air-2, aldes-tone-air-3, aldes-tone-air-4, aldes-tone-air-5, aldes-tone-air-6, aldes-tone-aquaair-1, aldes-tone-aquaair-2, aldes-tone-aquaair-3, aldes-tone-aquaair-4, aldes-tone-aquaair-5, aldes-tone-aquaair-6]
+        variant: [aldes-tone-air-1, aldes-tone-air-2, aldes-tone-air-3, aldes-tone-air-4, aldes-tone-air-5, aldes-tone-air-6, aldes-tone-aquaair-1, aldes-tone-aquaair-2, aldes-tone-aquaair-3, aldes-tone-aquaair-4, aldes-tone-aquaair-5, aldes-tone-aquaair-6, aldes-tflow-hygro-fan]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: python3 -B tests/check_release.py

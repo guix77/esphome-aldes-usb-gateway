@@ -1,0 +1,6 @@
+# Public Hygro+ with integrated VMC; other T.Flow combinations use packages only.
+packages:
+  gateway: !include tflow.yaml
+  distribution: !include distribution-common.yaml
+logger:
+  baud_rate: 115200
