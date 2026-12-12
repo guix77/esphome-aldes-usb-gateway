@@ -12,8 +12,8 @@ Il vous faut une **[ESP32-S3 DevKitC-1 équipée du module WROOM-1 N16R8](https:
 
 - **T.One AIR et AquaAIR :** mesures et commandes des zones pour 1 à 6 thermostats ; installation Web ou ESPHome.
 - **T.Flow Hygro+ avec VMC intégrée :** mesures et commandes d’eau chaude ; installation Web ou ESPHome. Les autres variantes T.Flow utilisent des packages expérimentaux. Voir le [guide T.Flow](docs/tflow.md).
-- **InspirAIR Top :** profil expérimental en lecture seule, compatibilité USB non vérifiée ; package ESPHome local. Voir le [guide InspirAIR](docs/inspirair.md).
-- **Autres équipements Aldes :** exploration passive avec Discovery.
+- **InspirAIR Top :** profil expérimental en lecture seule, compatibilité USB non vérifiée ; installation avec ESPHome. Voir le [guide InspirAIR](docs/inspirair.md).
+- **Autres équipements Aldes :** exploration passive avec [Discovery](docs/discovery.md#install-discovery).
 
 Voir le [dossier de compatibilité matérielle](research/validation/validation.md).
 

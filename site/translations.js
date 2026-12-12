@@ -71,7 +71,7 @@ export const translations = {
     "tflowOtherFeatures": "Nano and Hygro+ without integrated VMC: experimental ESPHome packages only; outside Web distribution.",
     "tflowOption": "T.Flow Hygro+ (VMC)",
     "versionTflow": "v{version} — T.Flow Hygro+ (VMC)",
-    "inspirairFeatures": "Experimental read-only profile through a local ESPHome package. USB compatibility and hardware operation unverified; outside Web distribution.",
+    "inspirairFeatures": "Experimental read-only profile through ESPHome. USB compatibility and hardware operation unverified; outside Web distribution.",
     "tflowConnection": "For T.Flow, the T.One shutdown/wait/reconnect procedure above is not qualified. Follow the T.Flow guide and the heater’s instructions for USB connections and power."
   },
   "fr": {
@@ -146,7 +146,7 @@ export const translations = {
     "tflowOtherFeatures": "Nano et Hygro+ sans VMC intégrée : packages ESPHome expérimentaux uniquement, hors distribution Web.",
     "tflowOption": "T.Flow Hygro+ (VMC)",
     "versionTflow": "v{version} — T.Flow Hygro+ (VMC)",
-    "inspirairFeatures": "Profil expérimental en lecture seule par package ESPHome local. Compatibilité USB et fonctionnement matériel non vérifiés ; hors distribution Web.",
+    "inspirairFeatures": "Profil expérimental en lecture seule avec ESPHome. Compatibilité USB et fonctionnement matériel non vérifiés ; hors distribution Web.",
     "tflowConnection": "Pour T.Flow, la procédure T.One d’arrêt, d’attente et de reconnexion ci-dessus n’est pas qualifiée. Suivez le guide T.Flow et la notice du chauffe-eau pour les connexions USB et l’alimentation."
   },
   "es": {
@@ -221,7 +221,7 @@ export const translations = {
     "tflowOtherFeatures": "Nano e Hygro+ sin VMC integrada: solo paquetes ESPHome experimentales, fuera de la distribución Web.",
     "tflowOption": "T.Flow Hygro+ (VMC)",
     "versionTflow": "v{version} — T.Flow Hygro+ (VMC)",
-    "inspirairFeatures": "Perfil experimental de solo lectura mediante un paquete ESPHome local. Compatibilidad USB y funcionamiento físico sin verificar; fuera de la distribución Web.",
+    "inspirairFeatures": "Perfil experimental de solo lectura mediante ESPHome. Compatibilidad USB y funcionamiento físico sin verificar; fuera de la distribución Web.",
     "tflowConnection": "Para T.Flow, el procedimiento T.One de apagado, espera y reconexión anterior no está validado. Siga la guía T.Flow y las instrucciones del calentador para USB y alimentación."
   },
   "pt": {
@@ -296,7 +296,7 @@ export const translations = {
     "tflowOtherFeatures": "Nano e Hygro+ sem VMC integrada: apenas pacotes ESPHome experimentais, fora da distribuição Web.",
     "tflowOption": "T.Flow Hygro+ (VMC)",
     "versionTflow": "v{version} — T.Flow Hygro+ (VMC)",
-    "inspirairFeatures": "Perfil experimental apenas de leitura através de um pacote ESPHome local. Compatibilidade USB e funcionamento físico por verificar; fora da distribuição Web.",
+    "inspirairFeatures": "Perfil experimental apenas de leitura através do ESPHome. Compatibilidade USB e funcionamento físico por verificar; fora da distribuição Web.",
     "tflowConnection": "Para T.Flow, o procedimento T.One de desligar, aguardar e voltar a ligar acima não está validado. Siga o guia T.Flow e as instruções do aquecedor para USB e alimentação."
   },
   "it": {
@@ -371,7 +371,7 @@ export const translations = {
     "tflowOtherFeatures": "Nano e Hygro+ senza VMC integrata: solo pacchetti ESPHome sperimentali, esclusi dalla distribuzione Web.",
     "tflowOption": "T.Flow Hygro+ (VMC)",
     "versionTflow": "v{version} — T.Flow Hygro+ (VMC)",
-    "inspirairFeatures": "Profilo sperimentale di sola lettura tramite pacchetto ESPHome locale. Compatibilità USB e funzionamento hardware non verificati; escluso dalla distribuzione Web.",
+    "inspirairFeatures": "Profilo sperimentale di sola lettura tramite ESPHome. Compatibilità USB e funzionamento hardware non verificati; escluso dalla distribuzione Web.",
     "tflowConnection": "Per T.Flow, la procedura T.One di spegnimento, attesa e riconnessione descritta sopra non è qualificata. Segui la guida T.Flow e le istruzioni dello scaldacqua per USB e alimentazione."
   }
 };

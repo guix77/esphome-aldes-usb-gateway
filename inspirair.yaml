@@ -1,4 +1,4 @@
-# Experimental local-only InspirAIR Top. Read docs/inspirair.md before connecting.
+# Local development configuration for experimental InspirAIR Top. Read docs/inspirair.md before connecting.
 substitutions:
   component_source:
     type: local

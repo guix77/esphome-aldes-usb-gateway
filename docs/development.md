@@ -71,7 +71,8 @@ T.Flow also supports remote packages; Hygro+ with integrated VMC has a Web varia
 defines user/developer and VMC exposure; `model` and `integrated_vmc` are explicit
 hardware settings, independent of validation labels.
 
-Experimental InspirAIR Top uses the local-only `inspirair.yaml` and reusable
+Experimental InspirAIR Top uses `firmware/inspirair.yaml` for versioned remote
+installation and the root `inspirair.yaml` for local development. Both use
 `packages/inspirair.yaml`, independently of the other profiles. See its
 [limitations and first hardware test procedure](inspirair.md). Run
 `sh scripts/test-inspirair.sh` for focused native protocol, adapter and TX safety
@@ -290,7 +291,7 @@ For a published release tag, run:
 python3 -B tests/check_remote_packages.py
 ```
 
-This check resolves the actual public AIR, AquaAIR, Discovery and T.Flow references
+This check resolves the actual public AIR, AquaAIR, Discovery, T.Flow and InspirAIR references
 (including all four T.Flow model/VMC combinations in user/developer mode) from a
 fresh configuration directory and compares downloaded component files with the
 checkout. It needs network access and a published tag matching `VERSION`; use the

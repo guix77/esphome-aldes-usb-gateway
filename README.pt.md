@@ -12,8 +12,8 @@
 
 - **T.One AIR e AquaAIR:** leituras e comandos de zonas para 1–6 termóstatos; instalação Web ou ESPHome.
 - **T.Flow Hygro+ com VMC integrada:** leituras e comandos de água quente; instalação Web ou ESPHome. As outras variantes T.Flow usam pacotes experimentais. Consulte o [guia T.Flow](docs/tflow.md).
-- **InspirAIR Top:** perfil experimental apenas de leitura, compatibilidade USB por verificar; pacote ESPHome local. Consulte o [guia InspirAIR](docs/inspirair.md).
-- **Outros equipamentos Aldes:** exploração passiva com Discovery.
+- **InspirAIR Top:** perfil experimental apenas de leitura, compatibilidade USB por verificar; instalação com ESPHome. Consulte o [guia InspirAIR](docs/inspirair.md).
+- **Outros equipamentos Aldes:** exploração passiva com [Discovery](docs/discovery.md#install-discovery).
 
 Consulte o [registo de compatibilidade de hardware](research/validation/validation.md).
 

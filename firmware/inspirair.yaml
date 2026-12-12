@@ -1,0 +1,13 @@
+# Experimental read-only ESPHome package reference; not a Web installer variant.
+# USB compatibility remains unverified. See docs/inspirair.md.
+substitutions:
+  device_name: aldes-inspirair
+  slave_address: '2'
+packages:
+  gateway: github://guix77/esphome-aldes-usb-gateway/packages/inspirair.yaml@v0.5.1
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+api:
+  encryption:
+    key: !secret api_encryption_key

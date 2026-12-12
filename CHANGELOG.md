@@ -6,7 +6,7 @@
 - Restrict T.Flow target controls and native command validation to 50–65 °C for both Hygro+ and Nano, retaining 0.5 °C steps.
 - Add Hygro+ with integrated VMC to the Web Installer with provisioning, ESPHome adoption and encrypted OTA; keep other T.Flow variants and InspirAIR outside Web distribution. Extend CI schema, adoption and release artifact coverage to thirteen Web variants.
 - Display current zone temperatures in 0.1 °C steps while retaining 1 °C target steps and full measurement precision.
-- Add an experimental, exclusively read-only InspirAIR Top profile with an independent Modbus RTU parser, a local ESPHome configuration and a reusable package. USB role and compatibility remain unverified, with no hardware validation and no Web distribution.
+- Add an experimental, exclusively read-only InspirAIR Top profile with an independent Modbus RTU parser, versioned remote ESPHome packages and a local development configuration. USB role and compatibility remain unverified, with no hardware validation and no Web distribution.
 - Restrict InspirAIR transmission to eight allowlisted FC03 reads, starting with operating level. Skip rejected registers and halt polling on ambiguous timeouts or transport loss, without automatic retries.
 - Document the first InspirAIR hardware trial procedure and direct feedback to its dedicated discussion #8; keep generic Discovery feedback in discussion #5.
 - Synchronize project/distribution metadata, component/package pins, adoption references and installation examples to 0.5.1.

@@ -36,6 +36,7 @@ for name in ('distribution', 'distribution-common'):
     require(f'release_version: {version}' in (ROOT / f'packages/{name}.yaml').read_text(), f'{name}: stale release version')
 require(f'packages/discovery.yaml@v{version}' in (ROOT / 'firmware/discovery.yaml').read_text(), 'Discovery: stale package ref')
 require(f'packages/tflow.yaml@v{version}' in (ROOT / 'firmware/tflow.yaml').read_text(), 'T.Flow: stale package ref')
+require(f'packages/inspirair.yaml@v{version}' in (ROOT / 'firmware/inspirair.yaml').read_text(), 'InspirAIR: stale package ref')
 for path in (ROOT / 'packages').glob('*.yaml'):
     require('!secret' not in path.read_text(), f'{path.name}: remote secret lookup')
 require(subprocess.run(['git','check-ignore','-q','NOTES.private.md'], cwd=ROOT).returncode == 0, 'Private notes must be ignored')

@@ -11,7 +11,7 @@ a USB data cable. Check the
 [compatibility limits](../README.md#hardware-and-compatibility) and [USB and power precautions](troubleshooting.md#usb-connections-and-power)
 before connecting it.
 
-For T.Flow model selection, connection precautions and package installation, use the [T.Flow guide](tflow.md).
+For T.Flow model selection, connection precautions and package installation, use the [T.Flow guide](tflow.md). For experimental InspirAIR Top installation with ESPHome packages, use the [InspirAIR guide](inspirair.md).
 
 ## Web installation
 

@@ -33,7 +33,16 @@ for logger in ({'level':'INFO'}, {'hardware_uart':'USB_CDC'}, {'hardware_uart':'
 # The explicit model is mandatory even outside the reusable package.
 bad=copy.deepcopy(resolved);del bad['aldes_usb']['model']
 validate('inspirair-require-model',bad,False)
-for label, fixture in [('inspirair',data)] + [(p,config(p)) for p in ('tone-air','tone-aquaair','tflow','discovery')]:
+# Resolve the public user reference against this checkout before its tag exists.
+reference = yaml.load((ROOT / 'firmware/inspirair.yaml').read_text(), Loader=Loader)
+version = (ROOT / 'VERSION').read_text().strip()
+assert reference['packages']['gateway'] == f'github://guix77/esphome-aldes-usb-gateway/packages/inspirair.yaml@v{version}'
+assert 'component_source' not in reference['substitutions']
+reference['packages'] = {'gateway': '__INCLUDE__packages/inspirair.yaml'}
+remote_resolved = validate('inspirair-remote-reference', reference)
+assert remote_resolved['aldes_usb'] == resolved['aldes_usb']
+assert not any(remote_resolved.get(k) for k in ('provisioning','dashboard_import','update'))
+for label, fixture in [('inspirair',data), ('inspirair-remote',reference)] + [(p,config(p)) for p in ('tone-air','tone-aquaair','tflow','discovery')]:
     build = ROOT / 'build/entity-validation' / (label + '-inspirair-isolation')
     fixture['esphome'] = {'build_path':str(build)}
     path=write(label + '-inspirair-isolation',fixture)
@@ -41,10 +50,10 @@ for label, fixture in [('inspirair',data)] + [(p,config(p)) for p in ('tone-air'
     assert result.returncode == 0,result.stderr+result.stdout
     generated=(build / 'src/main.cpp').read_text()
     defines=(build / 'src/esphome/core/defines.h').read_text()
-    assert ('aldes_usb::InspirAIRUSB();' in generated) == (label=='inspirair')
-    assert ('#define USE_ALDES_USB_INSPIRAIR\n' in defines) == (label=='inspirair')
-    assert ('#define USE_ALDES_USB_INSPIRAIR_TX\n' in defines) == (label=='inspirair')
-    if label=='inspirair':
+    assert ('aldes_usb::InspirAIRUSB();' in generated) == label.startswith('inspirair')
+    assert ('#define USE_ALDES_USB_INSPIRAIR\n' in defines) == label.startswith('inspirair')
+    assert ('#define USE_ALDES_USB_INSPIRAIR_TX\n' in defines) == label.startswith('inspirair')
+    if label.startswith('inspirair'):
         for forbidden in ('aldes_usb::AldesUSB','aldes_usb::TFlow','ZoneClimate','AckButton','PongButton',
                           'App.register_climate','App.register_number','App.register_select','App.register_button','App.register_switch'):
             assert forbidden not in generated,forbidden
