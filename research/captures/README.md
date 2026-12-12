@@ -418,3 +418,35 @@ owns the mask scan and its limits; the
 owns the additional probe/state negative evidence. Selected frames support
 sample-level inspection; they do not reproduce the population scans, alarm
 absence, runtime estimates or continuous mechanical states.
+
+
+### AIR HST/HA electrical-drive selection, 11–12 December 2026
+
+Sequence `air_hst_ha_20261212` in the existing
+[December corpus](tone-field-evidence-2026-12.json) retains selected evidence from
+`tone-air-hst-ha-evidence.md`, supplied by the maintainer on 13 December 2026.
+The source entry records the handoff's computed SHA-256 and reported digests of
+the private HST, HA CSV, compressed USB capture and unchanged `hst2csv.py`.
+Only the handoff was read. The original HST, full decoded journal, HA CSV, USB
+log and decoder were not reopened or published; population results remain
+attributed to the supplied analysis.
+
+Retain one complete P21, the selected four-byte HST date prefix and four-byte
+status slice with original header/payload file offsets, decoded K3 operating
+values, the HA K3 on/off interval, and all six supplied mismatch/off-transition
+time pairs. HST slices are not a complete record or proof of its checksum.
+`input_lines` refer to the handoff; the HST's original file offsets are explicitly
+separate. HA channels use neutral K1a/K2/K3 labels without entity or room names.
+No original HST file or duplicate full capture is retained.
+
+Normalize USB hex and apply the existing P21 redaction: zero vacation bytes
+5–12 and PAC-clock bytes 77–80, then recompute the checksum; other bytes remain
+unchanged. Keep the supplied decoded time for correlation, not the original P21
+clock/checksum. HST/P21 FAT times were interpreted as UTC+1 winter local time;
+HA times are already UTC. The P21 event's `time_utc` is the converted PAC clock,
+not a logger/USB receive timestamp. The HST date prefix is a selected permitted
+excerpt and remains unchanged. The [existing outlet-state topic](../topics/outlet-states/README.md#air-hst-and-ha-electrical-drive-comparison-1112-december-2026)
+owns the comparison method, aggregate results, zero-target K3 observation and
+negative P21 mask search. These excerpts support sample-level inspection, not
+reproduction of the full 457-record matrix, 23 active zero-target K3 records or
+6,845-frame USB scan.

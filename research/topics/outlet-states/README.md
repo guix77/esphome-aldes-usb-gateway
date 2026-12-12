@@ -213,6 +213,87 @@ channel mask. **There is still no K2-only P24**, even though K2-only P21 is now
 represented. The next discriminating observation remains necessary to separate
 K1-specific from global internal-state hypotheses; no mapping is established.
 
+### AIR HST and HA electrical-drive comparison, 11–12 December 2026
+
+The maintainer supplied a passive-acquisition comparison on the three-zone
+T.One AIR with gateway v0.5.0. The
+[selected HST/HA slices and complete normalized P21](../../captures/README.md#air-hstha-electrical-drive-selection-1112-december-2026)
+retain the evidence and source digests. The original HST remains private.
+Results below are supplied analysis, not a local rerun of the original HST,
+HA CSV or USB log. HA binary sensors observe **electrical actuator commands**,
+not mechanical opening; no simultaneous remote-control Modbus reading is claimed.
+
+The embedded HST schemas name a four-byte channel/status bitfield at **payload
+offset 25** in both 69-byte and 94-byte Journal3 records. Its low bits 0–9 are
+explicitly named K1a, K1b, K2…K9. These are HST record offsets, not USB offsets;
+upper bits are not identified here. The unchanged contributor decoder yields
+21,786 five-minute records, but its length-based record selection does not
+independently validate an HST record checksum.
+
+#### Logical activation versus electrical drive
+
+The common interval contains 457 HST records, spaced exactly 300 seconds, from
+11 December 08:21:54 to 12 December 22:21:54 UTC. HST and P21 FAT timestamps are
+interpreted as winter local time (UTC+1); HA CSV times are UTC. HA state at an
+HST timestamp is the most recent event at or before that time, without carrying
+a known state across an explicit unavailable state. Nearest P21 temperatures
+within 30 seconds give mean absolute differences of 0.034/0.032/0.025 °C for
+K1/K2/K3, supporting this alignment on the observed installation.
+
+| Channel | HST off / HA off | HST off / HA on | HST on / HA off | HST on / HA on |
+|---|---:|---:|---:|---:|
+| K1a | 392 | 1 | 0 | 64 |
+| K2 | 324 | 2 | 0 | 131 |
+| K3 | 453 | 3 | 0 | 1 |
+
+All six disagreements have HST off while HA electrical drive is still on.
+Each precedes the corresponding HA transition to off by 4.5–65.0 seconds; the
+capture retains their individual timestamps. This supports a close relationship
+between logical activation and electrical drive on this AIR, with no observed
+HST-on/HA-off sample in the overlap. Delayed electrical deactivation is a possible
+explanation, not an established cause or timing constant. K3 has only one active
+HST sample in this interval, limiting positive-state coverage. Five-minute
+sampling and these comparisons do not establish continuous equivalence or
+mechanical damper position.
+
+#### K3 active with a zero thermostat setpoint
+
+At **11 December 22:21:54 UTC**, HST has K3 active with `ThCon3=0`,
+`ThMes3=15.25 °C`, `FreqReal=39 Hz` and `RealVentUI=280 rpm`. The selected
+94-byte record's status slice is `0C 00 82 00`, whose low ten bits are `0x00C`
+(K2 + K3). HA K3 electrical drive is on from 22:21:02.561 to 22:24:03.463 UTC.
+The retained P21's PAC clock is 23:21:52 local (22:21:52 UTC), two seconds
+before the HST sample; its K3 target at bytes 17–18 is zero. Exact HST file
+locations, date/status byte slices and the HA interval are retained with that
+frame, without publishing the complete HST record or original file.
+
+The supplied full-log analysis reports K3 target zero in all 6,845 extracted
+P21 and 23 active-K3 records with `ThCon3=0` in the full decoded Journal3.
+Those totals cannot be reproduced from the selected single example. The example
+supports both logical activation and electrical drive despite a zero thermostat
+setpoint. **A zero setpoint does not establish an inactive channel.** The reason
+for activation is unknown; neither an active channel nor global fan/compressor
+activity alone establishes a zone heating request.
+
+#### P21 direct-mask search with an independent HST reference
+
+The supplied USB scan finds 6,845 complete checksum-valid P21 and no P24.
+Selecting P21 bracketed by adjacent five-minute HST samples with identical
+low-ten-bit masks yields 6,382 frames:
+
+| Decimal mask | 0 | 4 (K2) | 7 (K1a + K1b + K2) | 3 (K1a + K1b) |
+|---|---:|---:|---:|---:|
+| P21 frames | 4493 | 1079 | 615 | 195 |
+
+No adjacent two-byte window starting at offsets 5–86 in either byte order,
+restricted to its low ten bits, matches the reference mask across all selected
+frames. Best agreement is 70.4%, equal to the constant-zero baseline. Equal
+bracketing samples do not prove a continuous mask between them; the brief K3
+example is not represented in these stable-mask populations. This independent
+AIR reference complements the AquaAIR negative result, excluding only the tested
+direct representations in these corpora. It does not identify a USB mapping or
+exclude delayed, scattered, encoded or other-report channel telemetry.
+
 ## Next discriminating observation
 
 **Priority: capture an independently observed K2-only state on AquaAIR.** The
@@ -251,7 +332,9 @@ repetition and cross-installation validation before assigning a mapping.
 
 ## Gateway implications
 
-No decoder or climate-action change is justified yet. Do not expose P24 word 25
+No decoder or climate-action change is justified yet. A zero target alone cannot
+substitute for an observed inactive channel, as the AIR K3 comparison shows.
+Do not expose P24 word 25
 as an individual outlet state or infer that every zone is heating from global
 fan/compressor activity. Once a reliable channel mapping exists, independently
 qualify the distinction between an inactive enabled zone (`idle`) and an explicitly

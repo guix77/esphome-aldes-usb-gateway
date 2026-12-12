@@ -147,6 +147,21 @@
           "excerpt": "2026-12-11 18:02:44 → 0 | 2026-12-11 17:09:56 Pac=19642454.0; 2026-12-11 18:09:56 Pac=19645878.0 | inferred bounds 19645446–19645622"
         }
       ]
+    },
+    "air_hst_ha_20261212": {
+      "equipment": "Maintainer three-zone T.One AIR, gateway v0.5.0; passive acquisition",
+      "input_kind": "tone-air-hst-ha-evidence.md, supplied 13 December 2026; selected private-HST, HA electrical-command and USB analysis",
+      "input_sha256": "e136e34853041cca87ae4028325e31aabf7ac8e13a76037123af307de0fb9c30",
+      "reported_source_sha256": {
+        "Private HST": "b7723344f1ba40324d54c1f97e0f0b0f1d3888527e5e0a8c2138358c2b261609",
+        "HA CSV": "5f4a8dea7bc346eeeeca3f59be9331dd8ec75958dc9570881b892ffbec0c9748",
+        "Compressed USB capture": "b5a784a1266be9d44fd43a02e29e2d74579d268fd07e16d05b65beb933872c87",
+        "Contributor's `hst2csv.py`": "89aa63c4f3cd027546252d1e473725554f02744e3470194fa767be754e04d006"
+      },
+      "source_access": "Only the supplied handoff read; private HST, original HA CSV, USB gzip and unchanged contributor decoder not opened or published. Population statistics remain supplied findings, not rerun here.",
+      "timezone": "HST/P21 FAT times interpreted as local winter UTC+01:00 and converted to UTC; HA timestamps already UTC. P21 time is PAC clock, not a USB receive timestamp.",
+      "transformations": "USB hex normalized; P21 vacation bytes 5-12 and clock bytes 77-80 zeroed, checksum recomputed; other bytes unchanged. Decoded UTC correlation time retained. No original P21 clock/checksum retained. Only the supplied four-byte HST date prefix and four-byte status slice retained, not a complete HST record or file; no HST record-checksum validation claimed. HA entity names reduced to K1a/K2/K3 without installation identifiers. input_lines are 1-based inclusive handoff lines.",
+      "limits": "Only one selected P21 and the supplied HST/HA slices are retained. The complete comparison matrix, full-log masks, 6845 P21 total and 23 zero-target active K3 records cannot be independently regenerated from this selection. Electrical actuator drive is not mechanical position or a confirmed heating request."
     }
   },
   "payloads": {
@@ -1663,6 +1678,14 @@
       "length": 90,
       "complete": true,
       "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2D 08 1B 08 8B 08 D0 08 3A 08 00 00 00 00 00 00 00 00 00 00 4B 00 00 00 00 00 00 00 01 01 02 00 00 09 00 FE 03",
+      "original_sum_mod256": 0
+    },
+    "p191": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 08 07 08 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 1A 07 EF 06 F5 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 02 00 00 0E 00 FE 4D",
       "original_sum_mod256": 0
     }
   },
@@ -6626,6 +6649,109 @@
         ],
         "payload": "p185",
         "hst_brackets_excerpt": "2026-12-11 17:59:56 mask=39 GetPipe=0 DhwProd=0 DhwV40=231.0 | 2026-12-11 18:04:56 mask=39 GetPipe=0 DhwProd=0 DhwV40=231.0"
+      }
+    ],
+    "air_hst_ha_20261212": [
+      {
+        "time_utc": "2026-12-11T22:21:52Z",
+        "time_basis": "PAC FAT clock converted from 23:21:52 UTC+01:00",
+        "input_lines": [
+          42,
+          44
+        ],
+        "payload": "p191",
+        "hst_excerpt": {
+          "input_line": 39,
+          "time_utc": "2026-12-11T22:21:54Z",
+          "record_payload_length": 94,
+          "original_file_payload_offset": 1062090,
+          "original_file_record_header_offset": 1062078,
+          "payload_slices": [
+            {
+              "offset": 0,
+              "hex": "BB BA 8B 5D"
+            },
+            {
+              "offset": 25,
+              "hex": "0C 00 82 00"
+            }
+          ],
+          "low_ten_bit_mask": "0x00C",
+          "ThCon3": 0,
+          "ThMes3_celsius": 15.25,
+          "FreqReal_hertz": 39,
+          "RealVentUI_rpm": 280
+        },
+        "ha_k3_electrical_drive_excerpt": {
+          "on_time_utc": "2026-12-11T22:21:02.561Z",
+          "off_time_utc": "2026-12-11T22:24:03.463Z"
+        }
+      },
+      {
+        "time_utc": "2026-12-11T22:21:54Z",
+        "input_lines": [
+          28,
+          28
+        ],
+        "hst_channel": "K1a",
+        "hst_active": false,
+        "ha_electrical_command": "on",
+        "ha_off_time_utc": "2026-12-11T22:22:03.463Z"
+      },
+      {
+        "time_utc": "2026-12-11T23:46:54Z",
+        "input_lines": [
+          29,
+          29
+        ],
+        "hst_channel": "K2",
+        "hst_active": false,
+        "ha_electrical_command": "on",
+        "ha_off_time_utc": "2026-12-11T23:47:25.414Z"
+      },
+      {
+        "time_utc": "2026-12-12T05:11:54Z",
+        "input_lines": [
+          31,
+          31
+        ],
+        "hst_channel": "K3",
+        "hst_active": false,
+        "ha_electrical_command": "on",
+        "ha_off_time_utc": "2026-12-12T05:12:10.166Z"
+      },
+      {
+        "time_utc": "2026-12-12T06:36:54Z",
+        "input_lines": [
+          30,
+          30
+        ],
+        "hst_channel": "K2",
+        "hst_active": false,
+        "ha_electrical_command": "on",
+        "ha_off_time_utc": "2026-12-12T06:37:26.102Z"
+      },
+      {
+        "time_utc": "2026-12-12T10:01:54Z",
+        "input_lines": [
+          32,
+          32
+        ],
+        "hst_channel": "K3",
+        "hst_active": false,
+        "ha_electrical_command": "on",
+        "ha_off_time_utc": "2026-12-12T10:02:58.954Z"
+      },
+      {
+        "time_utc": "2026-12-12T19:41:54Z",
+        "input_lines": [
+          33,
+          33
+        ],
+        "hst_channel": "K3",
+        "hst_active": false,
+        "ha_electrical_command": "on",
+        "ha_off_time_utc": "2026-12-12T19:41:58.532Z"
       }
     ]
   }
