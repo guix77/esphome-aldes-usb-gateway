@@ -10,15 +10,12 @@
 
 You need an **[ESP32-S3 DevKitC-1 with a WROOM-1 N16R8 module](https://www.amazon.fr/dp/B0DMN5T1GQ?tag=guix77-21)** (affiliate link), with 16 MB flash and 8 MB PSRAM, and a USB data cable.
 
-- **T.One AIR:** validated on installations with three and six thermostats, up to K6. See the [hardware validation record](research/validation/validation.md#first-community-hardware-validation-hugz-six-zone-reading--4-december-2026).
-- **T.One AquaAIR:** standard support; partial field validation and contributions from [five-zone](research/validation/validation.md#aquaair-field-feedback--6-december-2026) and [six-zone](research/validation/validation.md#aquaair-ecs-and-navigation-handoff-10-december-2026) installations, with feature-specific limits.
-- **T.Flow Hygro+ with integrated VMC:** Benjamin reports stable USB and working Auto/Boost/Comfort/Vacation and 50–65 °C setpoint changes on a B200-FAN with v0.5.0. Web installation, adoption and OTA are available. Nano and Hygro+ without VMC remain experimental packages only. See the [T.Flow guide](docs/tflow.md).
-- **InspirAIR Top:** experimental read-only candidate; USB role and compatibility unverified. Local ESPHome package only; see the [InspirAIR guide](docs/inspirair.md).
-- **Other Aldes equipment:** use Discovery for generic passive exploration; it does not establish model compatibility.
+- **T.One AIR and AquaAIR:** zone readings and controls for 1–6 thermostats; Web or ESPHome installation.
+- **T.Flow Hygro+ with integrated VMC:** hot water readings and controls; Web or ESPHome installation. Other T.Flow variants use experimental packages. See the [T.Flow guide](docs/tflow.md).
+- **InspirAIR Top:** experimental read-only profile, USB compatibility unverified; local ESPHome package. See the [InspirAIR guide](docs/inspirair.md).
+- **Other Aldes equipment:** passive exploration with Discovery.
 
-Discovery has received frames and reported diagnostics on the reference AIR; other models remain to be explored.
-
-See the [hardware validation record](research/validation/validation.md).
+See the [hardware compatibility record](research/validation/validation.md).
 
 ## Installation
 
@@ -35,17 +32,9 @@ Install the gateway directly from your browser, without ESPHome Device Builder o
 
 ## Use and updates
 
-For T.One, web firmware provides user controls, zone temperatures, Air mode, vacation information and cancellation, plus PAC-provided energy and cost readings. Energy readings are requested every hour. Costs are PAC estimates, not historical bills.
+Control your equipment and view its readings in Home Assistant. Web firmware updates are offered there too.
 
-AquaAIR also exposes domestic hot water mode and level. Both models are available in the Web installer.
-
-T.Flow Hygro+ with integrated VMC provides hot water readings, Auto/Boost/Comfort/Vacation and a 50–65 °C target control. Other T.Flow variants and InspirAIR remain outside Web distribution.
-
-Controls are enabled with the controller’s safety checks. Web firmware includes no developer tools, advanced technical acquisitions or automatic temporary K1 changes.
-
-Firmware updates are offered in Home Assistant.
-
-See the [usage guide](docs/usage.md) for daily controls and readings.
+See the [usage guide](docs/usage.md) for daily use and the model-specific guides above for available functions and limits.
 
 ## Advanced use and development
 
