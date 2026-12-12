@@ -146,8 +146,8 @@ void TFlowUSB::setup() {
   generation_ = usb::generation();
   if (comfort_days_ != nullptr) comfort_days_->publish_state(comfort_duration_);
   if (vacation_days_ != nullptr) vacation_days_->publish_state(vacation_duration_);
-  command_result_("No command. Experimental writes are not hardware-validated.");
-  ESP_LOGI(TAG, "T.Flow experimental: limited community reading feedback; writes not hardware-validated");
+  command_result_("No command. Hygro+ B200-FAN controls have community hardware feedback; durations and other variants remain unvalidated.");
+  ESP_LOGI(TAG, "T.Flow: community feedback confirms stable USB and basic controls on one Hygro+ B200-FAN (v0.5.0); durations and other variants remain unvalidated");
   publish_diagnostics_();
 }
 void TFlowUSB::decoded_(void *context, const tflow::Report &report, uint32_t at) {
@@ -287,7 +287,7 @@ void TFlowUSB::publish_diagnostics_() {
     capture_status_->publish_state(capture);
 }
 void TFlowUSB::dump_config() {
-  ESP_LOGCONFIG(TAG, "Aldes T.Flow experimental: 77-byte reader with experimental native commands; writes not hardware-validated");
+  ESP_LOGCONFIG(TAG, "Aldes T.Flow: 77-byte reader with explicit native commands; community-tested on one Hygro+ B200-FAN; durations and other variants remain unvalidated");
   ESP_LOGCONFIG(TAG, "  Explicit commands only; confirmation 30s after USB delivery; freshness 60s");
 }
 void TFlowUSB::on_shutdown() {

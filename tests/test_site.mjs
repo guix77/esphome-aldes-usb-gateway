@@ -48,3 +48,11 @@ test('all languages describe Hygro+ firmware without a thermostat count', async 
     assert.doesNotMatch(e.status.textContent, /zones|\{\w+\}/);
   }
 });
+
+test('hidden fields override the site display rules', () => {
+  const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+  const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
+  // Author display rules such as label{display:block} override the browser's
+  // default hidden styling unless the site gives hidden elements precedence.
+  assert.match(css, /\[hidden\]\s*\{\s*display\s*:\s*none\s*!important\s*;?\s*\}/);
+});

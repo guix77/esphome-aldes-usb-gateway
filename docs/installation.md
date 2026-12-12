@@ -20,9 +20,10 @@ Technical acquisitions and protocol-research entities remain developer features;
 see the [developer tools](development.md#developer-tools) for their limitations.
 
 Use the [Web installer](https://guix77.github.io/esphome-aldes-usb-gateway/)
-for the standard installation procedure, prerequisites, first PAC connection and
-checks before using controls. It offers AIR and AquaAIR firmware for 1–6 configured
-thermostats; model and zone count are selected manually.
+for the standard installation procedure, prerequisites, first equipment connection
+and checks before using controls. Select AIR or AquaAIR with 1–6 configured
+thermostats, or Hygro+ with integrated VMC without a thermostat count.
+Model selection is manual.
 
 The following information complements that procedure. For connection failures,
 see [troubleshooting](troubleshooting.md).
@@ -40,9 +41,17 @@ allowing several gateways on the same network.
 In Home Assistant, open **Settings → Devices & services → ESPHome**, select the
 gateway and inspect its diagnostic entities. **USB mounted** indicates the USB
 connection; **Data available** indicates receipt of valid data. Neither alone
-establishes that zone controls are ready. Wait for fresh zone readings before
-issuing commands. See the [diagnostic checks](troubleshooting.md#start-with-the-device-status)
-for detailed interpretation and connection problems.
+establishes that commands are ready. Before issuing commands:
+
+- **T.One:** wait for fresh zone readings and check the PAC clock after restarting it.
+  See the [diagnostic checks](troubleshooting.md#start-with-the-device-status).
+- **T.Flow:** wait for fresh hot water temperatures, the observed setpoint and mode;
+  inspect **Last command result** after a request. See the
+  [T.Flow connection precautions and diagnostics](tflow.md#freshness-and-transport-losses).
+
+The T.One shutdown/wait/reconnect procedure is not qualified for T.Flow; follow
+the [T.Flow guide](tflow.md#install-with-esphome-packages) and the heater's own
+instructions for USB connections and power.
 
 For T.One, set Home Assistant's timezone to match the PAC's local clock. Its Web firmware
 receives timezone rules from Home Assistant; it does not set the PAC clock.
@@ -52,8 +61,9 @@ send the new rules.
 ### Web firmware updates and recovery
 
 The site's [update instructions](https://guix77.github.io/esphome-aldes-usb-gateway/)
-cover routine updates. If an update interrupts a command, acquisition or K1
-restoration, check the PAC's actual settings before making another request:
+cover routine updates. Wait for commands to finish before updating; for T.One,
+also wait for acquisitions and any K1 restoration. If an update interrupts an
+operation, check the equipment's actual settings before making another request:
 a restart can leave the result uncertain.
 
 To change model or zone count, reinstall the appropriate Web variant. An erase or
@@ -71,7 +81,7 @@ have succeeded on a board. See the [validation record](../research/validation/va
 
 Adoption lets you manage an existing Web-installed gateway in ESPHome Device
 Builder and customize its configuration. The running firmware advertises the
-matching model-and-zone YAML from [firmware/](../firmware/). Adoption creates a
+matching model YAML (and zone count for T.One) from [firmware/](../firmware/). Adoption creates a
 configuration; it does not itself replace the running firmware.
 
 1. Make sure the gateway is online and available to ESPHome Device Builder. Leave
