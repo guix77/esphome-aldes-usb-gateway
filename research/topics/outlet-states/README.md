@@ -176,6 +176,43 @@ counts and timings are supplied results, not a new verification of the full log.
 The available 0/3 values therefore cannot distinguish K1-specific activity from
 a global state on AquaAIR.
 
+### Synchronized AquaAIR USB/HST comparison, 6–12 December 2026
+
+The [12 December handoff](../../captures/README.md#aquaair-synchronized-usbhst-selection-612-december-2026)
+adds same-installation USB and contributor-decoded HST CSV comparisons. These
+are supplied population results, not a new decoding of original HST or a local
+rerun of the full-log scan. Selected complete frames retain HST brackets for
+sample-level inspection; they do not reproduce the entire scan.
+
+Use the low-ten-bit convention above: K1a bit 0, K1b bit 1, K2 bit 2 through K9
+bit 9. Select P21 bracketed by equal HST masks no more than 310 seconds apart;
+an exact HST timestamp may serve as both ends. This yields 23,532 P21 frames:
+
+| Decimal mask | 0 | 3 | 4 | 5 | 7 | 8 | 15 | 32 | 35 | 36 | 37 | 39 | 40 | 47 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| P21 frames | 8677 | 195 | 3718 | 150 | 4015 | 15 | 60 | 285 | 615 | 514 | 135 | 4523 | 15 | 615 |
+
+No adjacent two-byte window starting at offsets 5–86, in either byte order and
+masked to its low ten bits, equals the HST mask across all selected rows.
+The best exact agreement is 36.873%, equal to the all-zero baseline. This excludes
+only those tested direct representations in this corpus, not delayed, encoded,
+scattered or other-report channel telemetry. Equal bracketing samples do not
+prove the state was continuous between them.
+
+In all 21,759 HST timestamps, K1a/K1b measured and target temperatures are equal,
+while channel-state counts are 00 = 17,094, 10 = 129, 11 = 4,536, 01 = 0.
+This independently extends the earlier specimen's evidence for distinct logical
+channels sharing thermostat values. There are also 238 HST samples with a nonzero
+channel mask and `RealVentUI=0`; neither fan speed nor temperature equality is a
+substitute for the mask or a measurement of mechanical position.
+
+Of the 12 supplied P24 observations, word 25 is 1 in eleven with nearest HST mask
+0, and 3 in one with mask 39 (`0x027`, K1a/K1b + K2 + K5). Bracketing masks also
+agree for the retained examples. These values do not directly equal the full
+channel mask. **There is still no K2-only P24**, even though K2-only P21 is now
+represented. The next discriminating observation remains necessary to separate
+K1-specific from global internal-state hypotheses; no mapping is established.
+
 ## Next discriminating observation
 
 **Priority: capture an independently observed K2-only state on AquaAIR.** The

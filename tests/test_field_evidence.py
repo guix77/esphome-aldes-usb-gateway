@@ -213,7 +213,7 @@ def validate():
     assert [int.from_bytes(b[63:65], 'little', signed=True) for b in ecs] == [-76,-22,28,158,966,1002]
     assert [[value(b,o) for o in (29,31,33,35)] for b in ecs] == [
         [90,45,90,45], [90,45,90,45], [90,45,90,45], [90,90,90,53], [0,0,69,69], [0,0,0,0]]
-    assert len(payloads)==177
+    assert len(payloads)==191
     return corpus
 
 

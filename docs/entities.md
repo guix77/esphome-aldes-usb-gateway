@@ -43,7 +43,7 @@ See [compatibility](../README.md#hardware-and-compatibility) for hardware suppor
 | `zones.temperature` <!-- entity: zones.temperature --> | PAC zone temperature; °C | Standard + developer; Normal; yes | P21; zero and FFFF samples are ignored. |
 | `air_mode` <!-- entity: air_mode --> | Global Air mode: Off, heating or cooling modes | Standard + developer; Normal; yes | P21-C; guarded mode change affects all zones. |
 | `ecs_mode` <!-- entity: ecs_mode --> | AquaAIR domestic hot water mode: Off / On / Boost | Standard + developer; Normal; yes | P21-C; guarded mode change; omitted from AIR packages. |
-| `ecs_level` <!-- entity: ecs_level --> | AquaAIR domestic hot water gauge; % | Standard + developer; Normal; yes | P21; not a temperature or measured volume. |
+| `ecs_level` <!-- entity: ecs_level --> | AquaAIR domestic hot water gauge; % | Standard + developer; Normal; yes | P21; raw gauge code, not an exact percentage, temperature or measured volume; see the [five-level hypothesis](../research/reports/0x21.md#synchronized-gauge-comparison-and-led-level-hypothesis). |
 | `unknown_21_25_26` <!-- entity: unknown_21_25_26 --> | Unidentified report 21 word at offsets 25–26; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
 | `unknown_21_27_28` <!-- entity: unknown_21_27_28 --> | Unidentified report 21 word at offsets 27–28; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |
 | `unknown_21_29_30` <!-- entity: unknown_21_29_30 --> | Unidentified report 21 word at offsets 29–30; unsigned raw value | Developer; Diagnostic; yes | P21; no unit or inferred meaning; see the report 21 research. |

@@ -105,6 +105,48 @@
       "log_url": "https://github.com/user-attachments/files/36171490/aldes-tone-aquaair-6-logs.chauffe.ECS.txt",
       "ihm_url": "https://github.com/user-attachments/files/36171659/tableau.pac.ECS.csv",
       "scope": "Six unmodified 87-byte P24 specimens selected for signed pressure and target/actual valve regressions. No identifying P20 frame retained. Aggregate counts and IHM pair statistics in the report are supplied analysis, not independently recomputed here."
+    },
+    "aquaair_hst_20261212": {
+      "equipment": "AquaAIR 06, Aarklendoia/Edtech; same contributor, not a new independent installation",
+      "input_kind": "Supplied aarklendoia-research-evidence.md, 12 December 2026; selected synchronized USB and contributor-decoded HST CSV evidence, not original HST or complete logs",
+      "input_sha256": "852f2071e2cf0098a270e63812a843779b555bd0e78e28da7fc80ba43dc19be7",
+      "reported_source_sha256": {
+        "aldes-capture-complete.log.gz": "471eba95ee394097a963d08c797828228c81df74313d5d28ba740494c4a8583f",
+        "Journal3_5min.csv.gz": "7c7f2912175488604e6de4c567b3599d9cf7ba98eff1e7f2ecb292d4f5ee44c8",
+        "Journal4_1h.csv.gz": "38dcedd89d469da5dbfcac0e83730e9494622298465814c7e374a1ffef99db46",
+        "Journal1_Alarmes.csv": "0532bd8062564479185242ca91f9166892375268a3846536fbc721c22e9be083",
+        "hst2csv.py": "89aa63c4f3cd027546252d1e473725554f02744e3470194fa767be754e04d006"
+      },
+      "timezone": "PAC-local CET (UTC+01:00); P21 times decoded by contributor from bytes 77-80; P24 times estimated from preceding P21 clock plus elapsed log time; not USB RX timestamps",
+      "source_access": "Only the supplied handoff read. Original logs, CSV, HST decoder and external references not reopened; upstream digests and population analyses remain supplied results.",
+      "scope": "Keep paired P21 byte86 transitions, stable gauge brackets, two contrasting-mask P21 examples, a DhwProd=1 example and two contrasting P24 states. Omit a redundant gauge75 P21 and a later mask0 P24. This overlaps previous December selections; no independent new hardware run.",
+      "transformations": "Reuse existing payload IDs after normalizing hex, zeroing P21 vacation bytes 5-12 and PAC-clock bytes 77-80, and recomputing P21 checksum. Other bytes unchanged; P24 bytes unmodified. Keep supplied decoded PAC-local times for HST correlation, not original clock/checksum bytes. HST annotations are contributor CSV excerpts, not independently decoded HST. input_lines are 1-based inclusive lines in the handoff.",
+      "runtime_counter_excerpts": [
+        {
+          "input_line": 64,
+          "excerpt": "2026-12-06 13:22:54 → 10 | 2026-12-06 13:09:56 Pac=19307673.0; 2026-12-06 14:09:56 Pac=19311104.0 | inferred bounds 19308282–19308451"
+        },
+        {
+          "input_line": 65,
+          "excerpt": "2026-12-07 13:16:34 → 11 | 2026-12-07 13:09:56 Pac=19375063.0; 2026-12-07 14:09:56 Pac=19378663.0 | inferred bounds 19375461–19375461"
+        },
+        {
+          "input_line": 66,
+          "excerpt": "2026-12-08 12:52:54 → 12 | 2026-12-08 12:09:56 Pac=19441488.0; 2026-12-08 13:09:56 Pac=19443718.0 | inferred bounds 19442696–19443718"
+        },
+        {
+          "input_line": 67,
+          "excerpt": "2026-12-09 10:45:44 → 13 | 2026-12-09 10:09:56 Pac=19510148.0; 2026-12-09 11:09:56 Pac=19513748.0 | inferred bounds 19512296–19512296"
+        },
+        {
+          "input_line": 68,
+          "excerpt": "2026-12-10 13:54:04 → 14 | 2026-12-10 13:09:56 Pac=19581074.0; 2026-12-10 14:09:56 Pac=19582683.0 | inferred bounds 19581731–19582683"
+        },
+        {
+          "input_line": 69,
+          "excerpt": "2026-12-11 18:02:44 → 0 | 2026-12-11 17:09:56 Pac=19642454.0; 2026-12-11 18:09:56 Pac=19645878.0 | inferred bounds 19645446–19645622"
+        }
+      ]
     }
   },
   "payloads": {
@@ -1510,6 +1552,118 @@
       "complete": true,
       "original_sum_mod256": 0,
       "hex": "FA FD 57 FF 24 08 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 52 03 C7 13 E9 13 92 09 85 0A 94 03 9B 12 FC 15 28 04 EA 03 60 F0 FC 03 2D 09 3B 09 F0 04 1C 0C 96 13 D6 36 C8 64 00 00 FE F9"
+    },
+    "p177": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 4D 08 4D 08 46 08 AA 08 4D 08 00 00 00 00 00 00 00 00 00 00 64 00 00 00 00 00 00 00 01 01 02 00 00 0D 00 FE EC",
+      "original_sum_mod256": 0
+    },
+    "p178": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 4D 08 3A 08 91 08 A4 08 59 08 00 00 00 00 00 00 00 00 00 00 64 00 00 00 00 00 00 00 01 01 02 00 00 0D 00 FE AE",
+      "original_sum_mod256": 0
+    },
+    "p179": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 1B 08 14 08 4D 08 9E 08 21 08 00 00 00 00 00 00 00 00 00 00 19 00 00 00 00 00 00 00 01 01 02 00 00 0D 00 FE D3",
+      "original_sum_mod256": 0
+    },
+    "p180": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 46 08 46 08 8B 08 AA 08 46 08 00 00 00 00 00 00 00 00 00 00 4B 00 00 00 00 00 00 00 01 01 02 00 00 0C 00 FE D6",
+      "original_sum_mod256": 0
+    },
+    "p181": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 46 08 46 08 8B 08 AA 08 46 08 00 00 00 00 00 00 00 00 00 00 4B 00 00 00 00 00 00 00 01 01 02 00 00 0D 00 FE D5",
+      "original_sum_mod256": 0
+    },
+    "p182": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 21 08 14 08 7F 08 E3 08 34 08 00 00 00 00 00 00 00 00 00 00 4B 00 00 00 00 00 00 00 01 01 02 00 00 0D 00 FE 11",
+      "original_sum_mod256": 0
+    },
+    "p183": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 21 08 14 08 7F 08 E3 08 34 08 00 00 00 00 00 00 00 00 00 00 4B 00 00 00 00 00 00 00 01 01 02 00 00 0E 00 FE 10",
+      "original_sum_mod256": 0
+    },
+    "p184": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 3A 08 1B 08 78 08 8B 08 34 08 00 00 00 00 00 00 00 00 00 00 64 00 00 00 00 00 00 00 01 01 02 00 00 0E 00 FE 36",
+      "original_sum_mod256": 0
+    },
+    "p185": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 3A 08 1B 08 78 08 8B 08 34 08 00 00 00 00 00 00 00 00 00 00 64 00 00 00 00 00 00 00 01 01 02 00 00 00 00 FE 44",
+      "original_sum_mod256": 0
+    },
+    "p186": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 14 08 14 08 72 08 BD 08 21 08 00 00 00 00 00 00 00 00 00 00 18 00 00 00 00 00 00 00 01 01 02 00 00 0B 00 FE 99",
+      "original_sum_mod256": 0
+    },
+    "p187": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 4D 08 59 08 46 08 D6 08 4D 08 00 00 00 00 00 00 00 00 00 00 19 00 00 00 00 00 00 00 01 01 02 00 00 0A 00 FE 02",
+      "original_sum_mod256": 0
+    },
+    "p188": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 34 08 3A 08 91 08 CA 08 4D 08 00 00 00 00 00 00 00 00 00 00 32 00 00 00 00 00 00 00 01 01 02 00 00 0A 00 FE E2",
+      "original_sum_mod256": 0
+    },
+    "p189": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2D 08 1B 08 8B 08 D0 08 2D 08 00 00 00 00 00 00 00 00 00 00 4B 00 00 00 00 00 00 00 01 01 02 00 00 09 00 FE 10",
+      "original_sum_mod256": 0
+    },
+    "p190": {
+      "kind": "RAW RX",
+      "opcode": "0x21",
+      "length": 90,
+      "complete": true,
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 34 08 34 08 34 08 34 08 34 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2D 08 1B 08 8B 08 D0 08 3A 08 00 00 00 00 00 00 00 00 00 00 4B 00 00 00 00 00 00 00 01 01 02 00 00 09 00 FE 03",
+      "original_sum_mod256": 0
     }
   },
   "sequences": {
@@ -6227,6 +6381,251 @@
           131
         ],
         "payload": "aquaair_ecs_150100"
+      }
+    ],
+    "aquaair_hst_20261212": [
+      {
+        "time_local": "2026-12-06T10:34:54",
+        "input_lines": [
+          60,
+          60
+        ],
+        "payload": "p30",
+        "hst_gauge_excerpt": "HST 2026-12-06 10:34:56 DhwV40=239, raw gauge=100"
+      },
+      {
+        "time_local": "2026-12-06T10:35:14",
+        "input_lines": [
+          61,
+          61
+        ],
+        "payload": "p30",
+        "hst_gauge_excerpt": "HST 2026-12-06 10:34:56 DhwV40=239, raw gauge=100"
+      },
+      {
+        "time_local": "2026-12-06T12:19:54",
+        "input_lines": [
+          57,
+          57
+        ],
+        "payload": "p189",
+        "hst_gauge_excerpt": "HST 2026-12-06 12:19:56 DhwV40=170, raw gauge=75"
+      },
+      {
+        "time_local": "2026-12-06T12:20:14",
+        "input_lines": [
+          58,
+          58
+        ],
+        "payload": "p190",
+        "hst_gauge_excerpt": "HST 2026-12-06 12:19:56 DhwV40=170, raw gauge=75"
+      },
+      {
+        "time_local": "2026-12-06T13:22:34",
+        "input_lines": [
+          28,
+          28
+        ],
+        "payload": "p13",
+        "hst_brackets_excerpt": "2026-12-06 13:19:56 mask=7 GetPipe=0 DhwProd=0 DhwV40=169.0 | 2026-12-06 13:24:56 mask=7 GetPipe=0 DhwProd=0 DhwV40=169.0"
+      },
+      {
+        "time_local": "2026-12-06T13:22:54",
+        "input_lines": [
+          29,
+          29
+        ],
+        "payload": "p14",
+        "hst_brackets_excerpt": "2026-12-06 13:19:56 mask=7 GetPipe=0 DhwProd=0 DhwV40=169.0 | 2026-12-06 13:24:56 mask=7 GetPipe=0 DhwProd=0 DhwV40=169.0"
+      },
+      {
+        "time_local": "2026-12-06T14:12:34.009000",
+        "input_lines": [
+          42,
+          42
+        ],
+        "payload": "p35",
+        "hst_brackets_excerpt": "HST 2026-12-06 14:09:56: mask=0 TDisch=51.0, RealVentUI=0.0 | HST 2026-12-06 14:14:56: mask=0 TDisch=45.0, RealVentUI=0.0"
+      },
+      {
+        "time_local": "2026-12-06T18:59:54",
+        "input_lines": [
+          54,
+          54
+        ],
+        "payload": "p188",
+        "hst_gauge_excerpt": "HST 2026-12-06 18:59:56 DhwV40=147, raw gauge=50"
+      },
+      {
+        "time_local": "2026-12-06T19:00:14",
+        "input_lines": [
+          55,
+          55
+        ],
+        "payload": "p188",
+        "hst_gauge_excerpt": "HST 2026-12-06 18:59:56 DhwV40=147, raw gauge=50"
+      },
+      {
+        "time_local": "2026-12-06T21:34:54",
+        "input_lines": [
+          51,
+          51
+        ],
+        "payload": "p187",
+        "hst_gauge_excerpt": "HST 2026-12-06 21:34:56 DhwV40=61, raw gauge=25"
+      },
+      {
+        "time_local": "2026-12-06T21:35:14",
+        "input_lines": [
+          52,
+          52
+        ],
+        "payload": "p187",
+        "hst_gauge_excerpt": "HST 2026-12-06 21:34:56 DhwV40=61, raw gauge=25"
+      },
+      {
+        "time_local": "2026-12-07T13:16:14",
+        "input_lines": [
+          30,
+          30
+        ],
+        "payload": "p59",
+        "hst_brackets_excerpt": "2026-12-07 13:14:56 mask=7 GetPipe=0 DhwProd=0 DhwV40=168.0 | 2026-12-07 13:19:56 mask=7 GetPipe=0 DhwProd=0 DhwV40=168.0"
+      },
+      {
+        "time_local": "2026-12-07T13:16:34",
+        "input_lines": [
+          31,
+          31
+        ],
+        "payload": "p60",
+        "hst_brackets_excerpt": "2026-12-07 13:14:56 mask=7 GetPipe=0 DhwProd=0 DhwV40=168.0 | 2026-12-07 13:19:56 mask=7 GetPipe=0 DhwProd=0 DhwV40=168.0"
+      },
+      {
+        "time_local": "2026-12-07T22:46:55.024000",
+        "input_lines": [
+          43,
+          43
+        ],
+        "payload": "p77",
+        "hst_brackets_excerpt": "HST 2026-12-07 22:44:56: mask=39 TDisch=36.0, RealVentUI=280.0 | HST 2026-12-07 22:49:56: mask=39 TDisch=38.0, RealVentUI=410.0"
+      },
+      {
+        "time_local": "2026-12-08T02:39:54",
+        "input_lines": [
+          48,
+          48
+        ],
+        "payload": "p186",
+        "hst_gauge_excerpt": "HST 2026-12-08 02:39:56 DhwV40=0, raw gauge=24"
+      },
+      {
+        "time_local": "2026-12-08T02:40:14",
+        "input_lines": [
+          49,
+          49
+        ],
+        "payload": "p186",
+        "hst_gauge_excerpt": "HST 2026-12-08 02:39:56 DhwV40=0, raw gauge=24"
+      },
+      {
+        "time_local": "2026-12-08T12:52:34",
+        "input_lines": [
+          32,
+          32
+        ],
+        "payload": "p109",
+        "hst_brackets_excerpt": "2026-12-08 12:49:56 mask=39 GetPipe=0 DhwProd=0 DhwV40=168.0 | 2026-12-08 12:54:56 mask=39 GetPipe=0 DhwProd=0 DhwV40=167.0"
+      },
+      {
+        "time_local": "2026-12-08T12:52:54",
+        "input_lines": [
+          33,
+          33
+        ],
+        "payload": "p110",
+        "hst_brackets_excerpt": "2026-12-08 12:49:56 mask=39 GetPipe=0 DhwProd=0 DhwV40=168.0 | 2026-12-08 12:54:56 mask=39 GetPipe=0 DhwProd=0 DhwV40=167.0"
+      },
+      {
+        "time_local": "2026-12-09T10:45:24",
+        "input_lines": [
+          34,
+          34
+        ],
+        "payload": "p180",
+        "hst_brackets_excerpt": "2026-12-09 10:44:56 mask=36 GetPipe=0 DhwProd=0 DhwV40=171.0 | 2026-12-09 10:49:56 mask=36 GetPipe=0 DhwProd=0 DhwV40=171.0"
+      },
+      {
+        "time_local": "2026-12-09T10:45:44",
+        "input_lines": [
+          35,
+          35
+        ],
+        "payload": "p181",
+        "hst_brackets_excerpt": "2026-12-09 10:44:56 mask=36 GetPipe=0 DhwProd=0 DhwV40=171.0 | 2026-12-09 10:49:56 mask=36 GetPipe=0 DhwProd=0 DhwV40=171.0"
+      },
+      {
+        "time_local": "2026-12-09T17:20:24",
+        "input_lines": [
+          25,
+          25
+        ],
+        "payload": "p178",
+        "hst_brackets_excerpt": "2026-12-09 17:19:56 mask=4 GetPipe=0 DhwProd=0 DhwV40=230.0 | 2026-12-09 17:24:56 mask=4 GetPipe=0 DhwProd=0 DhwV40=230.0"
+      },
+      {
+        "time_local": "2026-12-09T23:19:24",
+        "input_lines": [
+          27,
+          27
+        ],
+        "payload": "p179",
+        "hst_brackets_excerpt": "2026-12-09 23:14:56 mask=39 GetPipe=0 DhwProd=1 DhwV40=59.0 | 2026-12-09 23:19:56 mask=39 GetPipe=0 DhwProd=1 DhwV40=59.0"
+      },
+      {
+        "time_local": "2026-12-10T05:33:04",
+        "input_lines": [
+          24,
+          24
+        ],
+        "payload": "p177",
+        "hst_brackets_excerpt": "2026-12-10 05:29:56 mask=0 GetPipe=0 DhwProd=0 DhwV40=249.0 | 2026-12-10 05:34:56 mask=0 GetPipe=0 DhwProd=0 DhwV40=249.0"
+      },
+      {
+        "time_local": "2026-12-10T13:53:44",
+        "input_lines": [
+          36,
+          36
+        ],
+        "payload": "p182",
+        "hst_brackets_excerpt": "2026-12-10 13:49:56 mask=7 GetPipe=0 DhwProd=0 DhwV40=165.0 | 2026-12-10 13:54:56 mask=7 GetPipe=0 DhwProd=0 DhwV40=165.0"
+      },
+      {
+        "time_local": "2026-12-10T13:54:04",
+        "input_lines": [
+          37,
+          37
+        ],
+        "payload": "p183",
+        "hst_brackets_excerpt": "2026-12-10 13:49:56 mask=7 GetPipe=0 DhwProd=0 DhwV40=165.0 | 2026-12-10 13:54:56 mask=7 GetPipe=0 DhwProd=0 DhwV40=165.0"
+      },
+      {
+        "time_local": "2026-12-11T18:02:24",
+        "input_lines": [
+          38,
+          38
+        ],
+        "payload": "p184",
+        "hst_brackets_excerpt": "2026-12-11 17:59:56 mask=39 GetPipe=0 DhwProd=0 DhwV40=231.0 | 2026-12-11 18:04:56 mask=39 GetPipe=0 DhwProd=0 DhwV40=231.0"
+      },
+      {
+        "time_local": "2026-12-11T18:02:44",
+        "input_lines": [
+          39,
+          39
+        ],
+        "payload": "p185",
+        "hst_brackets_excerpt": "2026-12-11 17:59:56 mask=39 GetPipe=0 DhwProd=0 DhwV40=231.0 | 2026-12-11 18:04:56 mask=39 GetPipe=0 DhwProd=0 DhwV40=231.0"
       }
     ]
   }

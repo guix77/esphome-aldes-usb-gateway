@@ -31,11 +31,13 @@ Open work only. Evidence and procedures belong in the linked records and guides.
   verify the current decoder on hardware. See the [ECS evidence and limits](research/reports/0x24.md#aquaair-ecs-comparison-10-december-2026).
 - Extend hardware validation of the [P22 configuration](research/reports/0x22.md),
   especially physical outlet-slot order and unqualified code, area and time meanings.
-- Identify `0x21` fields `unknown_21_83` and `unknown_21_86` through natural variations,
-  using independent routing/operating-state readings alongside complete frames;
-  do not infer direct Air/ECS routing from either byte.
-  See the [field analysis](research/reports/0x21.md#entities-and-remaining-hypotheses)
-  and [AquaAIR procedure](research/validation/community-validation.md#tone-aquaair).
+- Identify `0x21` byte 83 through independent operating/routing-state variations.
+  Distinguish runtime, wall-clock and event triggers for byte 86 across further
+  natural increments/resets with tighter counter brackets. See the
+  [synchronized analysis](research/reports/0x21.md#synchronized-aquaair-usbhst-comparison-612-december-2026).
+- Confirm the five-level ECS gauge/LED correspondence, especially blinking code 24
+  versus steady code 25, and independently qualify `DhwV40` units/scale. See the
+  [gauge hypothesis](research/reports/0x21.md#synchronized-gauge-comparison-and-led-level-hypothesis).
 - Decode unknown fields through independent observations. See the
   [report analyses](research/reports/README.md), especially
   [0x20](research/reports/0x20.md), [0x21](research/reports/0x21.md) and

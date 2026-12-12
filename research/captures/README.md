@@ -368,3 +368,53 @@ owns the angle, pressure, probe and internal-state findings; the
 [navigation record](../topics/report-transitions/README.md#aquaair-evening-navigation-10-december-2026)
 owns the ACK matrix and K1 timeline. Neither native replay nor these supplied
 observations establishes cross-model hardware compatibility.
+
+
+### AquaAIR synchronized USB/HST selection, 6–12 December 2026
+
+Sequence `aquaair_hst_20261212` in the existing
+[December corpus](tone-field-evidence-2026-12.json) retains selected evidence from
+Aarklendoia/Edtech's `aarklendoia-research-evidence.md`, supplied 12 December.
+The source entry records the handoff's computed SHA-256 and the supplied digests
+of `aldes-capture-complete.log.gz`, `Journal3_5min.csv.gz`, `Journal4_1h.csv.gz`,
+`Journal1_Alarmes.csv` and `hst2csv.py`. Only the handoff was read; these original
+inputs were not reopened. The HST observations are contributor-decoded CSV,
+not an independently decoded original HST. This extends the same contributor's
+December observations, not the number of independently observed installations.
+
+The supplied scan reconstructs contiguous RAW RX chunks after a valid-page
+header to the advertised length, and reports additive sum modulo 256 = 0 for
+27,347 frames: 27,173 P21, 12 P24, 153 P26, six P23 and three P22. P21 spans
+6 December 10:33:54 to 12 December 17:45:24 PAC-local time. Journal3 has 21,759
+unique timestamps, including 1,815 in the common time range. These aggregate
+results are attributed to the supplied analysis, not rerun or recoverable in
+full from the selected records.
+
+Keep 27 complete frame observations: six P21 transition pairs for byte 86,
+five stable gauge pairs with their HST `DhwV40` readings, two P21 examples with
+different HST masks, one P21 with `DhwProd=1`, and two contrasting P24 examples.
+Omit one redundant gauge75 P21 and the later mask0 P24. Normalized payloads reuse
+existing IDs, including observations overlapping earlier selections. Preserve
+HST bracket annotations and the six hourly `Pac` counter excerpts with their
+supplied inferred bounds; `input_lines`/`input_line` locate the handoff, not the
+original log. No full logs or duplicate capture file are added.
+
+`time_local` is **PAC-local CET**, not the logger or USB receive clock. P21 times
+were decoded by the contributor from bytes 77–80. P24 times are estimates from
+the preceding P21 clock plus elapsed log time; fractional digits do not imply
+independent absolute-time precision. HST timestamps use the same local clock.
+This differs from earlier selections' UTC RX times; do not merge them as one
+clock or count the overlap twice. Keep the existing P21 redaction: zero vacation
+bytes 5–12 and clock bytes 77–80, then recompute the checksum; P24 bytes remain
+unchanged. Supplied decoded PAC times are kept as correlation coordinates, while
+original calendar/checksum bytes are not retained. Thus the original FAT-clock
+decoding cannot be independently replayed from the public normalized payloads.
+
+The [P21 analysis](../reports/0x21.md#synchronized-aquaair-usbhst-comparison-612-december-2026)
+owns room temperatures, bytes 83/86 and the gauge interpretation. The
+[outlet-state topic](../topics/outlet-states/README.md#synchronized-aquaair-usbhst-comparison-612-december-2026)
+owns the mask scan and its limits; the
+[P24 comparison](../reports/0x24.md#synchronized-aquaair-hst-comparison-612-december-2026)
+owns the additional probe/state negative evidence. Selected frames support
+sample-level inspection; they do not reproduce the population scans, alarm
+absence, runtime estimates or continuous mechanical states.
