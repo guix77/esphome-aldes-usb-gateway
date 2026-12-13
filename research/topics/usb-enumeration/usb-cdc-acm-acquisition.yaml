@@ -1,0 +1,47 @@
+# Generic CDC stream acquisition with the existing protocol-01 USB configuration.
+# No callback interception, driver replacement or new USB settings.
+packages:
+  native_cdc: !include usb-cdc-acm-protocol-01.yaml
+
+esphome:
+  includes:
+    # Copy and compile the actual pure protocol implementation, not a fork.
+    - ../../../components/aldes_usb/protocol.h
+    - ../../../components/aldes_usb/protocol.cpp
+    - native-cdc-acquisition.h
+  on_loop:
+    then:
+      - lambda: |-
+          aldes_native_cdc_experiment::acquisition.loop(*id(aldes_rx), []() {
+            return id(native_usb).is_mounted() && !tud_suspended();
+          });
+  on_shutdown:
+    then:
+      - lambda: |-
+          aldes_native_cdc_experiment::acquisition.stop();
+
+usb_cdc_acm:
+  interfaces:
+    - id: !extend aldes_rx
+      # The acquisition helper is the sole stream reader and logs RX/TX itself.
+      debug: !remove
+
+button:
+  - platform: template
+    id: native_k1_plus_one
+    name: CDC K1 plus one
+    entity_category: diagnostic
+    on_press:
+      - lambda: |-
+          aldes_native_cdc_experiment::acquisition.request_k1(*id(aldes_rx), []() {
+            return id(native_usb).is_mounted() && !tud_suspended();
+          }, false);
+  - platform: template
+    id: native_k1_restore
+    name: CDC K1 restore
+    entity_category: diagnostic
+    on_press:
+      - lambda: |-
+          aldes_native_cdc_experiment::acquisition.request_k1(*id(aldes_rx), []() {
+            return id(native_usb).is_mounted() && !tud_suspended();
+          }, true);

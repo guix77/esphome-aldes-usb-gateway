@@ -1,0 +1,27 @@
+# Native CDC experiment: change only the control interface's protocol byte.
+# Inherit every device/network/USB setting from the original experiment.
+packages:
+  native_cdc: !include usb-cdc-acm-experimental.yaml
+
+esphome:
+  includes:
+    - native-cdc-protocol-01.h
+  on_boot:
+    # TinyUSB initializes at BUS priority 1000. Supply the descriptor first.
+    priority: 1100
+    then:
+      - lambda: |-
+          aldes_native_cdc_experiment::apply_protocol_01(id(native_usb));
+
+esp32:
+  framework:
+    # Preserve the exact versions resolved by the original native experiment.
+    version: 5.5.6
+    components:
+      - name: espressif/esp_tinyusb
+        ref: 2.2.1
+      - name: espressif/tinyusb
+        ref: 0.21.0~6
+
+tinyusb:
+  id: native_usb

@@ -1,0 +1,34 @@
+Selected maintainer-supplied native CDC Slave/IRQ K1 failure on one T.One AIR.
+Feedback received 2026-12-14; printed clock times have no calendar date/timezone.
+Provenance: log excerpts and decoded crash report supplied in the research chat;
+the failed trial used usb-cdc-acm-acquisition.yaml (DMA disabled). No new trial.
+Transformations: chat/ANSI formatting removed, line-source numbers retained;
+only TX bytes, discard, crash summary and subsequent K1 readbacks retained.
+No RX payloads or network/device IDs. The crash report was supplied separately
+without an exact crash timestamp; the following is not a continuous trace.
+The 88 TX bytes encode K1=1900 (6C 07); additive checksum is zero.
+No physical USB completion, DTR state, packet boundary or bus capture available.
+
+[23:18:24.134][D][native_acquisition:163]: TX requested (USB delivery unconfirmed) +000: FD FA 58 FF 10 FF FF FF FF FF FF FF FF 6C 07 FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+[23:18:24.138][D][native_acquisition:163]: TX requested (USB delivery unconfirmed) +032: FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF 00 00 00 00 00 00 00 00 00 00 00
+[23:18:24.138][D][native_acquisition:163]: TX requested (USB delivery unconfirmed) +064: 00 00 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF FF FE 6C
+[23:18:24.138][I][native_acquisition:092]: TX buffers drained; USB delivery remains unconfirmed
+[23:18:24.138][W][usb_cdc_acm:249][usb_tx_0]: USB TX itf=0: not connected; dropping 24 bytes
+
+Reason: Interrupt wdt - Interrupt wdt timeout on CPU1 (cause 6)
+Crashed core: 1
+PC: 0x42020888
+handle_ep_irq at dcd_dwc2.c:1232
+BT0: dwc2_ep_count at dcd_dwc2.c:131
+  inlined by handle_ep_irq at dcd_dwc2.c:1225
+  inlined by dcd_int_handler at dcd_dwc2.c:1383
+BT1: dwc2_int_handler_wrap at dwc2_esp32.h:111
+BT2: _xt_lowint1
+BT3: esp_cpu_wait_for_intr
+BT4: esp_vApplicationIdleHook
+BT5: prvIdleTask
+
+[23:19:02.664] RX valid report 0x21 length=90
+[23:19:02.670] K1 report 0x21 readback=18.00 C
+[23:19:22.666] RX valid report 0x21 length=90
+[23:19:22.666] K1 report 0x21 readback=18.00 C

@@ -22,7 +22,8 @@ esp32:
       CONFIG_TINYUSB_MODE_SLAVE: "y"
       CONFIG_ESP_CONSOLE_USB_CDC: "n"
       CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG: "n"
-      # User SDK options override tinyusb's 0x0100 default in this ESPHome version.
+      # Retain the original request; ESPHome 2026.11.0 actually resolves 0x0256.
+      # See the local-artifact comparison in README.md; do not silently correct it.
       CONFIG_TINYUSB_DESC_BCD_DEVICE: "0x0200"
 
 psram:

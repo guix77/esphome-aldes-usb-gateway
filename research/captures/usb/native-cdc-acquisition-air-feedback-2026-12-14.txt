@@ -1,0 +1,27 @@
+Selected ESPHome network-log excerpt from the native CDC acquisition experiment.
+Maintainer confirmation received 2026-12-14; printed clock times are retained
+verbatim and have no date/timezone in the original lines. Do not infer the trial's
+calendar date from this later extraction date.
+Source: existing Compose container suffix 3854a32053e8, command `run
+research/topics/usb-enumeration/usb-cdc-acm-acquisition.yaml --device ...`,
+read-only `docker logs --tail 6000`; no new USB requests, firmware build or flash.
+Transformations: ANSI color escapes and trailing spaces removed; retain the first
+available valid
+25/26/27/28 diagnostics, their requested 8-byte ACKs, three valid 21 diagnostics
+and the first ready status. Omit raw application payloads and network/device IDs.
+RX validity is the running parser's diagnostic, not independent validation of
+omitted payloads. Requested TX bytes are not proof of USB delivery. No native
+USB completion callback is intercepted or simulated in this experiment.
+
+[23:01:22.917][I][native_acquisition:152]: RX valid report 0x25 length=175
+[23:01:22.917][D][native_acquisition:106]: TX requested (USB delivery unconfirmed) +000: FD FA 08 FF 45 25 FE 9A
+[23:01:22.955][I][native_acquisition:152]: RX valid report 0x26 length=175
+[23:01:42.974][D][native_acquisition:106]: TX requested (USB delivery unconfirmed) +000: FD FA 08 FF 46 26 FE 98
+[23:01:42.975][I][native_acquisition:152]: RX valid report 0x27 length=151
+[23:02:02.946][D][native_acquisition:106]: TX requested (USB delivery unconfirmed) +000: FD FA 08 FF 47 27 FE 96
+[23:02:02.946][I][native_acquisition:152]: RX valid report 0x28 length=127
+[23:02:22.906][D][native_acquisition:106]: TX requested (USB delivery unconfirmed) +000: FD FA 08 FF 48 28 FE 94
+[23:02:22.950][I][native_acquisition:152]: RX valid report 0x21 length=90
+[23:02:42.988][I][native_acquisition:152]: RX valid report 0x21 length=90
+[23:03:02.956][I][native_acquisition:152]: RX valid report 0x21 length=90
+[23:03:02.956][I][native_acquisition:064]: Acquisition: ready; report=0x21; TX requests=5/10; USB delivery unconfirmed

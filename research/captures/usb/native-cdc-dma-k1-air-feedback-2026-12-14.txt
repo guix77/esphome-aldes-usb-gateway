@@ -1,0 +1,57 @@
+Selected existing ESPHome logs: native CDC DMA K1 validation on one T.One AIR.
+Maintainer confirmation/extraction: 2026-12-14. Printed clock times have no
+calendar date or timezone; preserved verbatim, not converted to wall-clock dates.
+Source: Compose container suffix 23c114a15e62; existing command `run
+research/topics/usb-enumeration/usb-cdc-acm-acquisition-dma.yaml --device ...`;
+read-only docker logs --tail 15000. No new command was sent to the PAC.
+Transformations: ANSI escapes/CR/trailing spaces removed; select three initial
+21 diagnostics, ready, +1/restore requests (all TX bytes), matching readbacks
+and final available 21 diagnostic. Omit RX payloads and network/device IDs.
+Validity and matching are running-parser diagnostics, not independent checking
+of omitted RX bytes; no physical USB completion is claimed.
+Existing /config/build/usb-cdc-acm-experimental artifacts read at extraction:
+sdkconfig.aldes-native-usb-rx:1958-1959 Slave unset / DMA=y;
+build/config/sdkconfig.h:875 CONFIG_TINYUSB_MODE_DMA=1, 883-887 CDC enabled,
+count=1, RX=1024, TX=256, endpoint buffer=512.
+Staged src/esphome/components/usb_cdc_acm/usb_cdc_acm_esp32.cpp equals installed
+/esphome/esphome/components/usb_cdc_acm/usb_cdc_acm_esp32.cpp; SHA-256:
+3bcef3414e1547b4f93301f0bd1557244d1afcf3c0a3f464ce5525963347662f.
+The 10 ms flush and tud_cdc_n_connected() retry condition remain present.
+
+[23:33:02.650][I][native_acquisition:209]: RX valid report 0x21 length=90
+[23:33:02.662][I][native_acquisition:211]: K1 report 0x21 readback=18.00 C
+[23:33:22.668][I][native_acquisition:209]: RX valid report 0x21 length=90
+[23:33:22.668][I][native_acquisition:211]: K1 report 0x21 readback=18.00 C
+[23:33:42.634][I][native_acquisition:209]: RX valid report 0x21 length=90
+[23:33:42.635][I][native_acquisition:211]: K1 report 0x21 readback=18.00 C
+[23:33:42.635][I][native_acquisition:108]: Acquisition: ready; report=0x21; TX requests=0/10; USB delivery unconfirmed
+[23:33:50.809][I][native_acquisition:038]: K1 +1 C prepared: 18.00 -> 19.00 C
+[23:33:50.811][I][native_acquisition:051]: K1 +1 C TX requested: target=19.00 C, saved original=18.00 C; USB delivery unconfirmed
+[23:33:50.811][D][native_acquisition:163]: TX requested (USB delivery unconfirmed) +000: FD FA 58 FF 10 FF FF FF FF FF FF FF FF 6C 07 FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+[23:33:50.811][D][native_acquisition:163]: TX requested (USB delivery unconfirmed) +032: FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF 00 00 00 00 00 00 00 00 00 00 00
+[23:33:50.811][D][native_acquisition:163]: TX requested (USB delivery unconfirmed) +064: 00 00 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF FF FE 6C
+[23:33:50.811][I][native_acquisition:092]: TX buffers drained; USB delivery remains unconfirmed
+[23:34:02.773][I][native_acquisition:209]: RX valid report 0x21 length=90
+[23:34:02.779][I][native_acquisition:211]: K1 report 0x21 readback=19.00 C
+[23:34:02.784][I][native_acquisition:154]: K1 +1 C confirmed by subsequent matching report 0x21: 19.00 C; USB delivery remains unconfirmed
+[23:34:22.637][I][native_acquisition:209]: RX valid report 0x21 length=90
+[23:34:22.637][I][native_acquisition:211]: K1 report 0x21 readback=19.00 C
+[23:34:42.630][I][native_acquisition:209]: RX valid report 0x21 length=90
+[23:34:42.641][I][native_acquisition:211]: K1 report 0x21 readback=19.00 C
+[23:34:42.641][I][native_acquisition:108]: Acquisition: ready; report=0x21; TX requests=0/10; USB delivery unconfirmed
+[23:34:59.357][I][native_acquisition:038]: K1 restore prepared: 19.00 -> 18.00 C
+[23:34:59.358][I][native_acquisition:051]: K1 restore TX requested: target=18.00 C, saved original=18.00 C; USB delivery unconfirmed
+[23:34:59.358][D][native_acquisition:163]: TX requested (USB delivery unconfirmed) +000: FD FA 58 FF 10 FF FF FF FF FF FF FF FF 08 07 FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+[23:34:59.358][D][native_acquisition:163]: TX requested (USB delivery unconfirmed) +032: FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF 00 00 00 00 00 00 00 00 00 00 00
+[23:34:59.362][D][native_acquisition:163]: TX requested (USB delivery unconfirmed) +064: 00 00 00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF FF FE D0
+[23:34:59.362][I][native_acquisition:092]: TX buffers drained; USB delivery remains unconfirmed
+[23:35:02.771][I][native_acquisition:209]: RX valid report 0x21 length=90
+[23:35:02.779][I][native_acquisition:211]: K1 report 0x21 readback=18.00 C
+[23:35:02.784][I][native_acquisition:154]: K1 restore confirmed by subsequent matching report 0x21: 18.00 C; USB delivery remains unconfirmed
+[23:35:22.631][I][native_acquisition:209]: RX valid report 0x21 length=90
+[23:35:22.631][I][native_acquisition:211]: K1 report 0x21 readback=18.00 C
+[23:35:42.646][I][native_acquisition:209]: RX valid report 0x21 length=90
+[23:35:42.647][I][native_acquisition:211]: K1 report 0x21 readback=18.00 C
+[23:35:42.649][I][native_acquisition:108]: Acquisition: ready; report=0x21; TX requests=0/10; USB delivery unconfirmed
+[23:40:42.668][I][native_acquisition:209]: RX valid report 0x21 length=90
+[23:40:42.669][I][native_acquisition:211]: K1 report 0x21 readback=18.00 C

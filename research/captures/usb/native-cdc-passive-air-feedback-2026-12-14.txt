@@ -1,0 +1,14 @@
+Selected maintainer-supplied passive native CDC protocol-01 RX on T.One AIR.
+Feedback received 2026-12-14; printed clock times have no date/timezone.
+Source: two uart_debug RX lines supplied in the research chat, using the passive
+usb-cdc-acm-protocol-01.yaml, before the acquisition variant was selected.
+Transformations: chat escaping removed; omit unrelated ESPHome housekeeping.
+Installation-identifying bytes 13..19 (zero-based) zeroed, checksum recomputed,
+following the existing public report-20 redaction. No original identifier retained.
+Both identical anonymized 41-byte frames are retained to preserve the 80.063-second interval.
+Originals were checked: declared length=0x29, terminator FE, additive checksum
+zero. Published checksums reflect redaction; no TX log supplied.
+uart_debug chunks are not proof of USB packet boundaries. No new hardware trial.
+
+[22:55:42.943][D][uart_debug:114]: <<< FA FD 29 FF 20 34 81 08 00 03 00 02 00 00 00 00 00 00 00 00 00 25 00 00 00 01 03 00 02 00 02 02 00 00 00 00 00 00 34 FE 9E
+[22:57:03.006][D][uart_debug:114]: <<< FA FD 29 FF 20 34 81 08 00 03 00 02 00 00 00 00 00 00 00 00 00 25 00 00 00 01 03 00 02 00 02 02 00 00 00 00 00 00 34 FE 9E

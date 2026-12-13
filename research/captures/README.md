@@ -8,6 +8,31 @@ boot-relative timestamp and seven response bytes. Provenance, selection and
 transformations are recorded in the excerpt. Interpretation and hardware
 qualification limits are in the [USB enumeration record](../topics/usb-enumeration/README.md#line-coding-standardization--13-december-2026).
 
+## Native CDC AIR acquisition feedback — 14 December 2026
+
+[`usb/native-cdc-acquisition-air-feedback-2026-12-14.txt`](usb/native-cdc-acquisition-air-feedback-2026-12-14.txt)
+retains selected existing native CDC acquisition logs, including requested ACK
+bytes, valid-report diagnostics and `ready`. Provenance and selection are in the
+excerpt; the [USB enumeration record](../topics/usb-enumeration/README.md#native-cdc-acquisition-feedback--14-december-2026)
+distinguishes reception evidence from unconfirmed USB delivery.
+
+## Native CDC AIR passive RX and K1 comparison — 14 December 2026
+
+- [`usb/native-cdc-passive-air-feedback-2026-12-14.txt`](usb/native-cdc-passive-air-feedback-2026-12-14.txt):
+  two checksum-valid `20` reports 80.063 seconds apart, using the passive reader.
+- [`usb/native-cdc-slave-k1-failure-air-feedback-2026-12-14.txt`](usb/native-cdc-slave-k1-failure-air-feedback-2026-12-14.txt):
+  full 88-byte K1 request, 24-byte discard, supplied DWC2 watchdog backtrace and
+  unchanged 18 °C readbacks after restart, in Slave/IRQ mode.
+- [`usb/native-cdc-dma-k1-air-feedback-2026-12-14.txt`](usb/native-cdc-dma-k1-air-feedback-2026-12-14.txt):
+  DMA artifact settings, full +1/restore TX bytes and subsequent matching
+  `21` diagnostics confirming 18 → 19 → 18 °C on the same AIR.
+
+Each excerpt records provenance, selection, transformations and timing limits.
+The [USB research outcome](../topics/usb-enumeration/README.md#research-outcome--14-december-2026)
+separates observations, hypotheses and qualification limits. RX payloads for the
+K1 trials are omitted: validity/readback are parser diagnostics, not independently
+checked raw RX or USB delivery confirmations. No full private logs are retained.
+
 ## Earlier T.One report corpus
 
 The original 26–27 November corpus concerns one AIR with three thermostats and no ECS. Offsets are zero-based in complete

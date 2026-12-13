@@ -1,0 +1,10 @@
+# Single-variable comparison: native CDC acquisition/K1 experiment with DMA.
+# Keep ESPHome's CDC implementation, 10 ms flush and DTR condition unchanged.
+packages:
+  native_cdc: !include usb-cdc-acm-acquisition.yaml
+
+esp32:
+  framework:
+    sdkconfig_options:
+      CONFIG_TINYUSB_MODE_DMA: "y"
+      CONFIG_TINYUSB_MODE_SLAVE: "n"

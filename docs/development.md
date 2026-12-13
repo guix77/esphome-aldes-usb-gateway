@@ -279,9 +279,11 @@ are removed. Follow the [capture and contribution guidance](../research/reports/
 ### USB enumeration experiments
 
 The [USB enumeration research](../research/topics/usb-enumeration/README.md)
-contains the standalone native CDC experiment, reproduction instructions and
-owner-reported results for USB identity changes by OTA. These experiments are
-separate from the distributed firmware and packages.
+contains the standalone native CDC experiments, reproduction instructions and
+results for USB identity changes by OTA, acquisition and K1 writing with DMA on
+one T.One AIR, including failed trials and evidence limits. These experiments
+are separate from the distributed firmware and packages; they do not qualify
+other models or replace the custom USB transport.
 
 ## Release checks
 
