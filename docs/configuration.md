@@ -57,7 +57,8 @@ aldes_usb:
     disabled_by_default: true
 ```
 
-The standard package and Web variants declare it with this default. Existing
+The standard package and Web variants declare it with this default. Developer
+mode enables `installation_id` and `heating_setback` by default. Existing
 Home Assistant registry choices and explicit `disabled_by_default` overrides apply.
 See the [entity catalogue](entities.md) for its source and state behavior, and
 [public-capture privacy](../research/captures/README.md#installation-id-redaction)

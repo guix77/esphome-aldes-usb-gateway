@@ -24,7 +24,8 @@ for model in ('tone-air', 'tone-aquaair'):
         dev = mode == 'developer'
         installation = entries['Installation ID']
         assert 'App.register_text_sensor' in installation and 'category:diagnostic' in installation
-        assert 'disabled_by_default' in installation and 'uom:' not in installation and 'state_class:' not in installation
+        assert ('disabled_by_default' in installation) == (not dev)
+        assert 'uom:' not in installation and 'state_class:' not in installation
         installation_sensor = re.search(r'App.register_text_sensor\((\w+),', installation).group(1)
         assert f'gateway->set_installation_id({installation_sensor});' in generated
 
@@ -72,7 +73,7 @@ for model in ('tone-air', 'tone-aquaair'):
         setback_id = re.search(r'App.register_sensor\((\w+),', entries['Active heating setback']).group(1)
         assert f'{setback_id}->set_accuracy_decimals(1);' in generated
         assert 'mdi:thermometer' in entries['Active heating setback']
-        assert 'disabled_by_default' in entries['Active heating setback']
+        assert ('disabled_by_default' in entries['Active heating setback']) == (not dev)
         assert 'category:diagnostic' in entries['Active heating setback']
         assert 'Unknown 75-76' not in entries
         assert 'set_heating_setback(' in generated and 'set_unknown_75_76(' not in generated
@@ -107,7 +108,8 @@ for model in ('tone-air', 'tone-aquaair'):
             required.update(prefix + limit for prefix in ('', 'Effective ')
                             for limit in ('heating minimum','heating maximum','cooling minimum','cooling maximum'))
             assert {name.lower() for name in required} <= {name.lower() for name in entries}
-            assert all('disabled_by_default' not in line for name, line in entries.items() if name != 'Active heating setback')
+            disabled = {name for name, line in entries.items() if 'disabled_by_default' in line}
+            assert not disabled, (model, mode, disabled)
         for name in ('Top version', 'Program A schedule', 'Outside temperature',
                      'Unknown 0x21 25-26', 'Unknown 0x21 27-28', 'Unknown 0x21 29-30', 'Unknown 0x21 31-32',
                      'Unknown 0x21 65-66', 'Unknown 0x21 67-68', 'Unknown 0x21 69-70', 'Unknown 0x21 71-72',

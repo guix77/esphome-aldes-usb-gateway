@@ -88,10 +88,10 @@ def validate(label, data, expected=True):
     print(f'PASS package: {label}', flush=True)
     return yaml.load(result.stdout, Loader=Loader) if expected else None
 
-def check_heating_setback(a):
+def check_heating_setback(a, developer=False):
     setback = a['heating_setback']
     assert setback['name'] == 'Active heating setback' and setback['unit_of_measurement'] == '°C'
-    assert setback['entity_category'] == 'diagnostic' and setback['disabled_by_default'] is True
+    assert setback['entity_category'] == 'diagnostic' and setback['disabled_by_default'] == (not developer)
     assert setback['accuracy_decimals'] == 1 and setback['state_class'] == 'measurement'
     assert setback['icon'] == 'mdi:thermometer'
     assert 'unknown_75_76' not in a
@@ -112,7 +112,7 @@ if __name__ == '__main__':
                 assert 'secondary_polling' not in a
                 assert a['energy_poll_interval'] == '1h'
                 assert a['developer_mode'] == developer
-                check_heating_setback(a)
+                check_heating_setback(a, developer)
                 raw = {k: v for k, v in a.items() if k.startswith(('unknown_20_', 'unknown_21_', 'unknown_22_', 'unknown_24_'))}
                 assert len(raw) == ((37 if model == 'tone-air' else 31) if developer else 0)
                 for key, entity in raw.items():
@@ -205,6 +205,13 @@ if __name__ == '__main__':
     result = validate('entity-and-permission-overrides', data)
     assert result['aldes_usb']['zones'][0]['climate']['name'] == 'Living room'
     assert result['aldes_usb']['secondary']['cooling_cost']['disabled_by_default'] is True
+    count += 1
+    data = config('tone-air', developer=True)
+    data['aldes_usb'] = {key: {'disabled_by_default': True}
+                         for key in ('installation_id', 'heating_setback')}
+    result = validate('developer-explicit-diagnostic-defaults', data)
+    assert all(result['aldes_usb'][key]['disabled_by_default']
+               for key in ('installation_id', 'heating_setback'))
     count += 1
     data = config('tone-air')
     data['sensor'] = [{'platform': 'template', 'id': 'external_room', 'name': 'External room', 'lambda': 'return 20.0f;'}]

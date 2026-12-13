@@ -238,7 +238,7 @@ def default_diagnostics(config):
     config["diagnostics"] = {key: {"disabled_by_default": not developer and key in ("writes_available", "last_command"), **entity}
         for key, entity in config.get("diagnostics", {}).items()}
     if developer:
-        for key in ("temperature_limits_source", *("effective_" + k for k in LIMIT_KEYS)):
+        for key in ("installation_id", "heating_setback", "temperature_limits_source", *("effective_" + k for k in LIMIT_KEYS)):
             if key in config: config[key] = {"disabled_by_default": False, **config[key]}
     return config
 

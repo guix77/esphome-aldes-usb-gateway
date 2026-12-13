@@ -17,7 +17,8 @@ def plain(value):
     return value
 base = plain(base)
 assert base["aldes_usb"]["installation_id"]["entity_category"] == "diagnostic"
-assert base["aldes_usb"]["installation_id"]["disabled_by_default"] is True
+assert base["aldes_usb"]["installation_id"]["disabled_by_default"] is False
+assert base["aldes_usb"]["heating_setback"]["disabled_by_default"] is False
 assert "unit_of_measurement" not in base["aldes_usb"]["installation_id"]
 assert "state_class" not in base["aldes_usb"]["installation_id"]
 assert base["aldes_usb"]["ecs_level"]["unit_of_measurement"] == "/5"
