@@ -1,5 +1,15 @@
 # T.One USB captures
 
+## AIR CDC line coding — 13 December 2026
+
+[`usb/line-coding-air-2026-12-13.txt`](usb/line-coding-air-2026-12-13.txt)
+retains selected existing ESPHome log lines, including the GET's original
+boot-relative timestamp and seven response bytes. Provenance, selection and
+transformations are recorded in the excerpt. Interpretation and hardware
+qualification limits are in the [USB enumeration record](../topics/usb-enumeration/README.md#line-coding-standardization--13-december-2026).
+
+## Earlier T.One report corpus
+
 The original 26–27 November corpus concerns one AIR with three thermostats and no ECS. Offsets are zero-based in complete
 frames. These anonymized files are evidence with the limitations below, not an
 exhaustive TX/RX transaction recording or manufacturer specification.

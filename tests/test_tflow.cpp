@@ -113,10 +113,10 @@ int main() {
   assert(driver->control_xfer_cb(0,CONTROL_STAGE_SETUP,&request));
   request.bmRequestType=0xA1;request.bRequest=CDC_REQUEST_GET_LINE_CODING;request.wLength=7;
   assert(driver->control_xfer_cb(0,CONTROL_STAGE_SETUP,&request));assert(fake_control_size==7);
-  const uint8_t zeros[7]{};
-  assert(std::memcmp(fake_control_buffer,zeros,7)==0);
+  const uint8_t initial_coding[7]={0x00,0xC2,0x01,0x00,0x00,0x00,0x08};
+  assert(std::memcmp(fake_control_buffer,initial_coding,7)==0);
   const uint8_t codings[][7]={{1,2,3,4,5,6,7},{8,9,10,11,12,13,14}};
-  const uint8_t *previous=zeros;
+  const uint8_t *previous=initial_coding;
   for(const auto &coding:codings) {
     request.bmRequestType=0x21;request.bRequest=CDC_REQUEST_SET_LINE_CODING;
     assert(driver->control_xfer_cb(0,CONTROL_STAGE_SETUP,&request));assert(fake_control_size==7);

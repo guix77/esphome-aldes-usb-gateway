@@ -10,6 +10,8 @@ and the current support statement is [compatibility](../../README.md#hardware-an
 The first positive community T.Flow hardware feedback (10 December 2026, local
 CDC fix) and its limits are retained in the
 [T.Flow evidence record](../topics/tflow/README.md#first-community-hardware-feedback--10-december-2026).
+The later [13 December AIR LINE_CODING trial](../topics/usb-enumeration/README.md#line-coding-standardization--13-december-2026)
+separately qualifies the initial 115200/8N1 reply, without an observed SET.
 
 ## ESPHome USB identity — 13 December 2026
 

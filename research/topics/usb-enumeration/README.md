@@ -42,8 +42,8 @@ the native components support VID/PID and string overrides, RX debug with a
 dummy receiver, and SDK overrides for DMA mode and `bcdDevice`. The schema
 validated. The native stack retains device class `EF/02/01`, an IAD, standard
 configuration/endpoint descriptors and initial 115200/8N1 line coding. It has no
-YAML option to clone the custom device/configuration descriptors or initial
-all-zero LINE_CODING. The matching identity therefore does not make the two
+YAML option to clone the custom device/configuration descriptors or the
+then-used all-zero LINE_CODING. The matching identity therefore does not make the two
 transports equivalent. See upstream [TinyUSB](https://esphome.io/components/tinyusb/)
 and [USB CDC-ACM](https://esphome.io/components/usb_cdc_acm/) documentation;
 the installed version's sources take precedence over newer documentation.
@@ -105,6 +105,37 @@ tests. They do not establish that an identity change alone resolved earlier
 enumeration problems. AquaAIR, all T.Flow variants, InspirAIR and other equipment
 remain to be qualified with the new identity; their earlier hardware results
 used the previous identity. Current behavior is defined in
+[USB transport and ownership](../../../docs/architecture.md#usb-transport-and-ownership).
+
+## Line coding standardization — 13 December 2026
+
+The normal custom transport was tested on the reference T.One AIR with TinyUSB's
+initial LINE_CODING: `00 C2 01 00 00 00 08` (115200 baud, one stop bit, no parity,
+eight data bits). The [selected ESPHome log excerpt](../../captures/usb/line-coding-air-2026-12-13.txt)
+preserves the boot-relative GET timestamp, response bytes, valid-P21 diagnostics
+and `ready` status, with source and transformations recorded alongside it.
+
+The retained instrumentation reports `GET_LINE_CODING` at **422 ms**, request
+type `A1`, value `0000`, interface `0`, length `7`, and response
+`00 C2 01 00 00 00 08`. The replay's wall-clock time is later than the USB event;
+`@422` is the original boot-relative time. Subsequent parser diagnostics identify
+90-byte `0x21` reports as valid and the protocol status becomes `ready`.
+No `SET_LINE_CODING` was observed in this trial. The maintainer supplied this
+result and the corresponding existing Compose log was inspected read-only;
+no new USB requests, firmware build or flash were performed for this analysis.
+The excerpt contains no raw P21 payload and is not an electrical bus capture.
+
+| Behavior | Hardware evidence and limits |
+|---|---|
+| Standard initial 115200/8N1 reply | Confirmed on this T.One AIR with valid P21 reception and `ready`. No SET occurred, so this does not validate SET retention on AIR or all AIR installations. |
+| Retaining SET values after ACK | Benjamin's earlier T.Flow Hygro+ B200-FAN feedback supports the local CDC fix and later integrated behavior: [initial trial](../tflow/README.md#first-community-hardware-feedback--10-december-2026), [v0.5.0 feedback](../tflow/README.md#v050-community-control-feedback). This is community hardware evidence, without raw request/value captures. It predates the new USB identity and standard initial reply and does not qualify those changes on T.Flow. |
+| Other profiles/models | No hardware validation of this LINE_CODING standardization on AquaAIR, Discovery, InspirAIR or other T.Flow variants. SET retention outside the previously reported T.Flow installation has software coverage only. |
+
+The shared driver now starts with 115200/8N1 and retains seven-byte
+`SET_LINE_CODING` data only after ACK for every profile, removing the T.Flow-only
+condition. The experimental value traces and boot-lifetime RAM capture were
+removed. Descriptor layout, endpoints, DMA mode and application protocols are
+unchanged. Current semantics are defined in
 [USB transport and ownership](../../../docs/architecture.md#usb-transport-and-ownership).
 
 ## Historical investigation — November 2026

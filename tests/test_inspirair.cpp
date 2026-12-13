@@ -2,6 +2,7 @@
 #include "inspirair.h"
 #include "usb_descriptors.h"
 #include "tinyusb.h"
+#include "class/cdc/cdc.h"
 #include "freertos/queue.h"
 #include "nvs.h"
 #include <algorithm>
@@ -39,6 +40,21 @@ int main(int argc,char **argv) {
   esphome::text_sensor::TextSensor status;esphome::binary_sensor::BinarySensor available;
   t.set_sensor(0,&level);t.set_sensor(4,&temp);t.set_sensor(3,&software);t.set_identity(0,&identity);t.set_status(&status);t.set_available(&available);
   t.setup();open_interfaces();t.loop();assert(!fake_deferred);
+  // CDC setup is shared with the other profiles and never authorizes application TX.
+  tusb_control_request_t coding_request{};coding_request.bmRequestType=0xA1;
+  coding_request.bRequest=CDC_REQUEST_GET_LINE_CODING;coding_request.wLength=7;
+  const uint8_t initial_coding[]={0x00,0xC2,0x01,0x00,0x00,0x00,0x08};
+  assert(driver->control_xfer_cb(0,CONTROL_STAGE_SETUP,&coding_request));
+  assert(fake_control_size==7 && std::memcmp(fake_control_buffer,initial_coding,7)==0);
+  coding_request.bmRequestType=0x21;coding_request.bRequest=CDC_REQUEST_SET_LINE_CODING;
+  assert(driver->control_xfer_cb(0,CONTROL_STAGE_SETUP,&coding_request));
+  const uint8_t coding[]={0x80,0x25,0,0,0,0,8};std::memcpy(fake_control_buffer,coding,7);
+  assert(driver->control_xfer_cb(0,CONTROL_STAGE_DATA,&coding_request));
+  auto get_coding=coding_request;get_coding.bmRequestType=0xA1;get_coding.bRequest=CDC_REQUEST_GET_LINE_CODING;
+  assert(driver->control_xfer_cb(0,CONTROL_STAGE_SETUP,&get_coding));assert(std::memcmp(fake_control_buffer,initial_coding,7)==0);
+  assert(driver->control_xfer_cb(0,CONTROL_STAGE_ACK,&coding_request));
+  assert(driver->control_xfer_cb(0,CONTROL_STAGE_SETUP,&get_coding));
+  assert(fake_control_size==7 && std::memcmp(fake_control_buffer,coding,7)==0 && !fake_deferred);
   driver->reset(0);open_interfaces();t.loop();assert(usb::running());
   packet(nullptr,0);t.loop();
   auto request=inspirair::request(2,0);

@@ -209,16 +209,31 @@ int main(int argc, char **) {
  driver->xfer_cb(0,1,XFER_RESULT_SUCCESS,0);assert(expect(usb::EventKind::PACKET).size==0);
  driver->xfer_cb(0,1,1,0);expect(usb::EventKind::RX_ERROR);
  fake_xfer=false;driver->xfer_cb(0,1,XFER_RESULT_SUCCESS,1);expect(usb::EventKind::PACKET);expect(usb::EventKind::RX_ERROR);fake_xfer=true;
- // Both interfaces are mapped to this class; line coding remains seven zero bytes even after SET.
+ // Both interfaces share standard initial coding; SET becomes visible only after ACK.
+ const uint8_t initial_coding[]={0x00,0xC2,0x01,0x00,0x00,0x00,0x08};
  tusb_control_request_t r{};r.bmRequestType=0xA1;r.bRequest=CDC_REQUEST_GET_LINE_CODING;r.wLength=7;
  assert(driver->control_xfer_cb(0,0,&r));assert(fake_control_size==7);
- assert(std::all_of(fake_control_buffer,fake_control_buffer+7,[](uint8_t b){return b==0;}));
- r.bmRequestType=0x21;r.bRequest=CDC_REQUEST_SET_LINE_CODING;r.wIndex=1;
- assert(driver->control_xfer_cb(0,0,&r));std::memset(fake_control_buffer,0xAB,7);
- assert(driver->control_xfer_cb(0,CONTROL_STAGE_DATA,&r));
- assert(driver->control_xfer_cb(0,CONTROL_STAGE_ACK,&r));
- r.bmRequestType=0xA1;r.bRequest=CDC_REQUEST_GET_LINE_CODING;
- assert(driver->control_xfer_cb(0,0,&r));assert(std::all_of(fake_control_buffer,fake_control_buffer+7,[](uint8_t b){return b==0;}));
+ assert(std::memcmp(fake_control_buffer,initial_coding,7)==0);
+ const uint8_t codings[][7]={{0x80,0x25,0,0,0,0,8},{0x00,0xE1,0,0,2,1,7}};
+ const uint8_t *previous=initial_coding;
+ for(const auto &coding:codings) {
+   r.bmRequestType=0x21;r.bRequest=CDC_REQUEST_SET_LINE_CODING;r.wIndex=1;
+   assert(driver->control_xfer_cb(0,CONTROL_STAGE_SETUP,&r));assert(fake_control_size==7);
+   std::memcpy(fake_control_buffer,coding,7);
+   assert(driver->control_xfer_cb(0,CONTROL_STAGE_DATA,&r));
+   auto get=r;get.bmRequestType=0xA1;get.bRequest=CDC_REQUEST_GET_LINE_CODING;
+   assert(driver->control_xfer_cb(0,CONTROL_STAGE_SETUP,&get));
+   assert(std::memcmp(fake_control_buffer,previous,7)==0);
+   assert(driver->control_xfer_cb(0,CONTROL_STAGE_ACK,&r));
+   assert(driver->control_xfer_cb(0,CONTROL_STAGE_SETUP,&get));assert(fake_control_size==7);
+   assert(std::memcmp(fake_control_buffer,coding,7)==0);previous=coding;
+ }
+ // A non-seven-byte SET must not replace the retained value at ACK.
+ r.bmRequestType=0x21;r.bRequest=CDC_REQUEST_SET_LINE_CODING;r.wLength=6;
+ assert(driver->control_xfer_cb(0,CONTROL_STAGE_SETUP,&r));std::memset(fake_control_buffer,0xAB,7);
+ assert(driver->control_xfer_cb(0,CONTROL_STAGE_DATA,&r));assert(driver->control_xfer_cb(0,CONTROL_STAGE_ACK,&r));
+ r.bmRequestType=0xA1;r.bRequest=CDC_REQUEST_GET_LINE_CODING;r.wLength=7;
+ assert(driver->control_xfer_cb(0,CONTROL_STAGE_SETUP,&r));assert(std::memcmp(fake_control_buffer,previous,7)==0);
  for(uint8_t req:{CDC_REQUEST_SET_CONTROL_LINE_STATE,CDC_REQUEST_SEND_BREAK}){r.bRequest=req;assert(driver->control_xfer_cb(0,0,&r));assert(fake_control_size==0);}
  r.bRequest=0x99;assert(!driver->control_xfer_cb(0,0,&r));r.bmRequestType=0;assert(!driver->control_xfer_cb(0,0,&r));
  // Deferred submission, buffer lifetime, one transfer at a time, exact completion.
@@ -255,6 +270,8 @@ int main(int argc, char **) {
  assert(usb::submit(data,8));assert(usb::stop() && fake_uninstalls==1);assert(!usb::running() && fake_deferred==nullptr);
  const auto stop_count=fake_transfers.size();assert(usb::start());assert(fake_transfers.size()==stop_count);
  assert(fake_config.descriptor.string[3]==serial && std::strcmp(serial,"001122aabbcc")==0);
+ r.bmRequestType=0xA1;r.bRequest=CDC_REQUEST_GET_LINE_CODING;r.wLength=7;
+ assert(driver->control_xfer_cb(0,CONTROL_STAGE_SETUP,&r));assert(std::memcmp(fake_control_buffer,previous,7)==0);
  assert(!fake_deferred);fake_suspended=true;assert(!usb::mounted());fake_suspended=false;assert(usb::mounted());
  drain_traces();usb::service_diagnostics();usb::Trace stopped_trace;assert(!usb::pop_trace(stopped_trace));
  usb::stop();
@@ -265,5 +282,5 @@ int main(int argc, char **) {
  fake_install_result=-1;assert(!usb::start(true));fake_install_result=ESP_OK;
  assert(usb::start(true));fake_uninstall_result=-1;assert(!usb::stop());
  fake_uninstall_result=ESP_OK;
- std::cout<<"Detailed tracing="<<detailed<<"; PASS: actual USB driver, descriptors, ISR setup tracing/forwarding, read-only EP0 IRQ/reset/polls/limits/forwarding, lifecycle, isolated trace overflow, zero line coding, transfers, no replay\n";
+ std::cout<<"Detailed tracing="<<detailed<<"; PASS: actual USB driver, descriptors, ISR setup tracing/forwarding, read-only EP0 IRQ/reset/polls/limits/forwarding, lifecycle, isolated trace overflow, 115200/8N1 coding and SET retention only at ACK, transfers, no replay\n";
 }

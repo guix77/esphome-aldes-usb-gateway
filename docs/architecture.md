@@ -59,15 +59,23 @@ for building and testing.
 The component uses ESP-IDF's `esp_tinyusb` and a custom application class driver.
 All profiles and models use ESPHome's standard USB identity: VID/PID `303A:4001`,
 manufacturer and product `ESPHome`, and the ESP32 MAC address as a 12-character
-lowercase hexadecimal serial number without separators. This changes only the
-identity fields: the custom CDC descriptor layout, endpoints, `bcdDevice` (`0200`),
-initial all-zero LINE_CODING, profile-specific CDC handling and Slave/IRQ mode
-(DMA disabled) remain in use. The generic ESPHome CDC components are not loaded.
+lowercase hexadecimal serial number without separators. The custom CDC descriptor
+layout, endpoints, `bcdDevice` (`0200`) and Slave/IRQ mode (DMA disabled) remain
+in use. The generic ESPHome CDC components are not loaded.
 Reception with this identity has been confirmed by the owner on one T.One AIR;
 AquaAIR, T.Flow, InspirAIR and other equipment remain to be qualified with it.
 On that AIR installation, USB identity changes by OTA also resumed reception
 without restarting the PAC; this does not qualify cold-start behavior.
 See the [identity validation record](../research/validation/validation.md#esphome-usb-identity--13-december-2026).
+
+All profiles start with TinyUSB's standard LINE_CODING, `00 C2 01 00 00 00 08`
+(115200 baud, one stop bit, no parity, eight data bits). A class
+`SET_LINE_CODING` request with `wLength == 7` updates the retained seven bytes
+only at `CONTROL_STAGE_ACK`; subsequent `GET_LINE_CODING` replies return them.
+SETUP and DATA do not update the reply. USB reset/reinstallation does not reset
+this RAM value; an ESP32 reboot restores the initial value. No YAML option or
+nonvolatile storage is involved. Standard control replies do not authorize
+application commands. See the [LINE_CODING evidence and limits](../research/topics/usb-enumeration/README.md#line-coding-standardization--13-december-2026).
 
 TinyUSB owns standard control handling, PHY and task lifecycle; the
 project supplies its class callbacks and application transport. It does not fork
@@ -390,11 +398,8 @@ capture contract. Unknown payloads, ZLPs and old-generation events are logged
 before decoding filters. `CAPTURE`/`CAPTURE_LOSS` use the shared exporter, which
 preserves boot-log replay duplicates; see [capture export](discovery.md#collect-and-export-a-capture).
 
-Under `USE_ALDES_USB_TFLOW`, `SET_LINE_CODING` with `wLength == 7` copies the seven
-received bytes at `CONTROL_STAGE_ACK`; subsequent `GET_LINE_CODING` replies return
-them, including after a new SET. Initial GET returns zeros. T.One and Discovery
-retain their zero reply. No YAML option is needed. The
-[community CDC evidence](../research/topics/tflow/README.md#first-community-hardware-feedback--10-december-2026)
+T.Flow uses the [shared CDC line-coding behavior](#usb-transport-and-ownership).
+The [community CDC evidence](../research/topics/tflow/README.md#first-community-hardware-feedback--10-december-2026)
 describes the initial local fix; later [v0.5.0 feedback](../research/topics/tflow/README.md#v050-community-control-feedback)
 reports stable USB and basic controls on one Hygro+ B200-FAN.
 

@@ -1,0 +1,19 @@
+Selected ESPHome network-log lines from the maintainer's T.One AIR, 2026-12-13.
+Source: running Compose service logs, container suffix ba925392faf7, read-only
+`docker logs --tail 3000`; no new hardware action or replayed USB request.
+Transformations: ANSI color escapes removed; only the retained CDC request/reply,
+first three available valid-P21 diagnostic lines and first ready status retained.
+No device/network identifiers, credentials or application payloads are included.
+Wall-clock timestamps are preserved as printed (timezone not supplied by log).
+The CDC RAM lines are later log replays: @422 / SETUP@422 identify the original
+boot-relative event time in milliseconds, not their displayed wall-clock time.
+P21 validity is reported by the firmware parser; no raw P21 payload is retained.
+The maintainer reports no SET_LINE_CODING observed in this trial; this selected
+excerpt alone cannot establish absence of USB requests outside the observation.
+
+[22:03:41.361][C][aldes_usb:012]: CDC RAM #1 @422 GET_LINE_CODING bmRequestType=0xA1 wValue=0x0000 interface=0 length=7
+[22:03:41.362][C][aldes_usb:017]: CDC RAM #1 reply value=00 C2 01 00 00 00 08 SETUP@422
+[22:03:50.349][D][aldes_usb:702]: RX page=0x21 length=90 valid; reports21=1
+[22:03:50.439][S][text_sensor]: 'Protocol status' >> 'ready'
+[22:04:10.336][D][aldes_usb:702]: RX page=0x21 length=90 valid; reports21=2
+[22:04:30.393][D][aldes_usb:702]: RX page=0x21 length=90 valid; reports21=3
