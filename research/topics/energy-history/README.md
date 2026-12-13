@@ -29,6 +29,16 @@ also retains three AquaAIR P26 frames around the reported recharge. Derived
 counter increments and their limits are in the linked field record; the frames
 add no established historical dates or periods.
 
+The [13 December handover](../../captures/README.md#air-overnight-selection-13-december-2026)
+adds supplied full-log summaries: earlier AIR P26 has 40 valid frames, nine
+distinct, with varying aligned U32 words at 133,145,157,169; AquaAIR has 153
+valid, 91 distinct, with varying words at 125,133,137,145,149,157,161,169. All
+observed variations are nondecreasing. This supports the energy-block
+interpretation, not a live channel identity or established period labels.
+No P25/P27/P28 occurs in the three supplied logs; the earlier limited captures
+of those pages retain their existing limits. These are source-derived summaries,
+not new independent energy acquisitions or publicly replayable extraction.
+
 ## Established observations and limits
 
 Each frame begins its payload at byte 5. Treating the payload as 24-byte blocks

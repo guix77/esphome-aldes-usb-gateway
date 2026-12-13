@@ -100,6 +100,10 @@ The P22 layout and HST comparison are maintained in the [P22 reference](0x22.md#
 The HST configuration’s `ProgA`–`ProgD` fields also corroborate P23’s four-by-seven
 U32LE structure: the reported 56 HST/USB words have a zero upper byte, without
 resolving weekday order or independently validating hourly bit polarity.
+The [13 December same-installation comparison](0x22.md#same-installation-stt0-comparison-13-december-2026)
+also reports all six AIR P23 payloads at offsets 5–116 equal to Stt0 1163–1274
+in both private exports. This corroborates the four-by-seven structure, not
+weekday ordering or writable support; actual schedules are withheld.
 
 Model-specific `0x24` mappings must not be transferred between AIR and AquaAIR
 by position alone. Local AIR comparisons and supplied AquaAIR IHM/USB comparisons

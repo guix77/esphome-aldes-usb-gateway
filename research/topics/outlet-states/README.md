@@ -1,8 +1,8 @@
 # Individual outlet states (T.One AIR and AquaAIR)
 
-Investigation: 10 December 2026. **No individual outlet-state mapping has been
-established over USB.** The objective is to identify a live logical channel state
-that could support zone `hvac_action`, not to claim measurement of mechanical
+Investigation suspended pending new evidence (13 December 2026). **No individual
+outlet-state mapping has been established over USB.** The objective is to identify
+a live logical channel state that could support zone `hvac_action`, not to claim measurement of mechanical
 damper position. Thermostat mode, target temperature, heat demand, logical channel
 state, electrical actuator drive and actual opening are distinct quantities.
 
@@ -294,10 +294,85 @@ AIR reference complements the AquaAIR negative result, excluding only the tested
 direct representations in these corpora. It does not identify a USB mapping or
 exclude delayed, scattered, encoded or other-report channel telemetry.
 
+### AIR overnight P24/HST/HA comparison, 13 December 2026
+
+The [selected evidence](../../captures/README.md#air-overnight-selection-13-december-2026)
+comes from the same three-zone AIR, using a temporary local v0.5.1 variant that
+repeatedly requested technical monitoring after spontaneous return to P21. It is
+not a stock firmware validation. The supplied analysis found 2,045 valid P24,
+207 P21, 56 P22 and six P23. The results below supersede approximate counts for
+this acquisition only; earlier acquisitions remain separate evidence.
+
+HST was aligned by subtracting the median P21 FAT-clock offset, 28,420.808 s,
+from its local timestamps; HA UTC was converted to Europe/Paris winter time.
+HA uses the last known event at or before each observation, without interpolation.
+Of 150 five-minute HST observations inside the P24 span, agreement with HA is
+149/150 for K1a, 150/150 for K2 and 149/150 for K3 (448/450 overall). These are
+electrical actuator signals, not mechanical positions. There is no K1b HA sensor:
+missing electrical observation must not be interpreted as measured off.
+
+| Electrical channels at P24 time | None | K2 | K1a + K2 | K1a | K2 + K3 | K1a + K2 + K3 |
+|---|---:|---:|---:|---:|---:|---:|
+| All P24 frames | 942 | 623 | 467 | 7 | 3 | 3 |
+
+Select P24 bracketed by adjacent HST records at most 310 s apart with identical
+low-ten-bit masks, requiring HA agreement after ignoring K1b. This gives **1,833**
+frames: mask 0 = 880, mask 4 = 578, mask 7 = 375. Equal brackets do not establish
+continuous state between observations. There is no qualifying K1-only or K3-only
+group. Every contiguous two- and four-byte window wholly within payload offsets
+5–84 was tested in both byte orders and at every possible shift of ten bits:
+**no exact mask match**. No single byte categorically separates all three groups.
+Two-byte windows starting at 40 and 82 do separate them, but overlap known
+fan/compressor fields or the copied compressor low byte. They are not independent
+channel flags. More complex, delayed or multi-field representations remain possible.
+
+The three electrical K1-only openings contain 3, 3 and 1 P24 respectively. All
+seven retain offsets 5–44 identical to the preceding all-off frame. That frame
+precedes electrical activation by 13.280, 0.280 and 68.278 s respectively. This
+weakens a live direct-state representation in that prefix, with timing and
+logical/electrical differences still unresolved. It does not exclude other bytes
+or establish AquaAIR behavior. The selected slices reproduce these comparisons;
+the whole-corpus scans above remain supplied results, not replayable from this subset.
+
+The [P24 word-25 and word-37 findings](../../reports/0x24.md#air-overnight-hst-associations-13-december-2026)
+contradict direct equality of word 25 to the HST mask on this AIR, including K2-only
+observations. They do not identify its physical meaning or establish an AquaAIR mapping.
+
+#### Decoder comparison and other-report limits
+
+Both private HST decoders agree on all ten channel flags at every joined timestamp:
+before/after exports contain 21,786/21,760 five-minute records and 10,777/10,752
+hourly records. The embedded 69-byte and 94-byte five-minute schemas describe
+three distinct four-byte flag fields at payload offsets 25 (channel/status),
+29 (DefrostReg/HpAlloc/HpDesire) and 33
+(DhwProd/AirProd/GetPipe/SetPipe/Procedure), including the four-byte FAT timestamp
+in these offsets. AndroidDRE's supplied decoder reads one secondary byte after
+the primary word and applies combined labels, explaining divergences. Use the
+unchanged dictionary-driven decoder for Procedure/Pw correlations. For example,
+before-export five-minute mismatch counts are Procedure 4,166 and DhwProd/GetPipe
+3,362 each. Exact aggregate counts and private-source hashes are retained with
+the selected evidence; no private code or raw HST is redistributed. HST record
+checksums were not independently verified, and this is a decoder comparison,
+not hardware validation of every label.
+
+P22/P23 are invariant in the overnight AIR and supplied AquaAIR captures; the
+[configuration comparison](../../reports/0x22.md#same-installation-stt0-comparison-13-december-2026)
+adds no live channel field. P26 variations support the existing
+[energy-block interpretation](../energy-history/README.md#available-evidence),
+not a live-channel candidate. No P20/P25/P27/P28 occurs in the three supplied logs;
+earlier limited captures of those pages were not reanalyzed. TOUG 5029 remains
+the established low-bit reference; 30/35 occur in mask-like test preconditions,
+and 142 is read as `canaux_actifs` U_WORD with unknown precise semantics in the
+pinned implementation. None establishes another USB mapping. No active-channel
+bitfield was found in the decoded configuration list; this is not a full-memory
+absence claim. No new mapping is established. Investigation is suspended until
+new discriminating evidence is available.
+
 ## Next discriminating observation
 
-**Priority: capture an independently observed K2-only state on AquaAIR.** The
-existing capture lacks this discriminating state. Then compare the other states
+**For resumption: an independently observed K2-only state on AquaAIR remains the
+priority.** The existing AquaAIR capture lacks this discriminating state; AIR
+K2-only observations do not fill that gap. Then compare the other states
 below. Use an existing installation, preferably one with independent logical-channel
 readings. Capture complete P24 reports with several stable
 observations of each state, using normal thermostat controls and actual observed

@@ -9,6 +9,24 @@ developer T.One AIR/AquaAIR profiles. No automatic synchronization or drift
 management is implemented. Further trials are suspended pending new protocol
 evidence; these results do not establish behavior on other models or firmware.
 
+## Overnight clock anomaly, 13 December 2026
+
+The [selected derived offsets](../../captures/README.md#air-overnight-selection-13-december-2026)
+show the P21 raw FAT field itself approximately 28,421 s ahead of logger time:
+median 28,420.808 s, range 28,420.442–28,422.009 s. HST alignment subtracts that
+measured offset, without an additional hardcoded timezone correction. The
+before-export Stt0+64 clock agreed with export time within a minute; the after
+value was similarly ahead (about 7 h 52 min relative to the approximate filename
+time). This is not merely a Home Assistant timestamp-display conversion.
+
+The maintainer later reported the central IHM displayed the correct time.
+The origin is unknown: the interval before the overnight logger began is missing.
+Neither causation by the temporary local firmware nor an error in every clock
+is established. Raw calendar values and filenames remain private; the export
+comparison is a supplied finding, not replayable from the derived offsets.
+No clock-write experiment is justified by this observation. Clock writing
+remains suspended.
+
 ## Third trial: FAT LE32 after IHM initialization
 
 On 3 December 2026 the owner retried the manual action after initializing the

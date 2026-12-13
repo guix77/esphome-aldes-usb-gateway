@@ -20,8 +20,8 @@ Open work only. Evidence and procedures belong in the linked records and guides.
 
 ### Unknown fields and proprietary protocols
 
-- Prioritize an independently observed **AquaAIR K2-only** state with complete P24
-  reports, then compare the other stable channel combinations. See the
+- Resume outlet-state investigation only when new discriminating evidence is
+  available, prioritizing independently observed **AquaAIR K2-only** P24. See the
   [outlet-state topic and capture plan](research/topics/outlet-states/README.md#next-discriminating-observation).
 - Validate **Active heating setback** across AquaAIR Eco/Comfort transitions and characterize its behavior in
   programmed modes and cooling, where applicable. See the

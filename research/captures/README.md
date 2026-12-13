@@ -475,3 +475,64 @@ owns the comparison method, aggregate results, zero-target K3 observation and
 negative P21 mask search. These excerpts support sample-level inspection, not
 reproduction of the full 457-record matrix, 23 active zero-target K3 records or
 6,845-frame USB scan.
+
+### AIR overnight selection, 13 December 2026
+
+[Selected slices and source-derived tables](air-overnight-2026-12-13.json) come
+from the private `aldes-research-20261213` handover. Its analysis and successful
+`replay.txt` were reused; neither private originals nor the supplied full-corpus
+verification were rerun. The acquisition used a temporary local v0.5.1 variant
+repeatedly requesting technical monitoring after spontaneous P21 returns, not
+stock firmware. Reported valid totals are 2,045 P24, 207 P21, 56 P22 and six P23.
+Original frame reconstruction used contiguous `RAW RX +offset` blocks and checked
+length, signature, FE terminator and additive checksum. This selection does not
+independently repeat those extraction checks.
+
+The JSON retains 136 P24 **slices at complete-frame offsets 5–44**, selected as
+the union of the 124 nearest HST pair frames (within 15 s), the seven electrical
+K1-only frames and their three predecessors, and one example per qualifying
+HST-mask/word-25 combination. Overlap is stored once. `source_csv_row` is a
+one-based data row of the supplied `p24_frames.csv`, excluding its header;
+`selection` records each reason. HST row references likewise address the retained
+152-row sample array, including the two boundary observations. Bytes are unchanged
+within each slice; no header, tail or original checksum is retained or invented.
+These are not complete checksum-valid public frames.
+
+Publication review keeps the prefix's existing target slots, state candidates,
+valve candidates, ventilation word and known fan/compressor fields. No identifier,
+calendar or schedule field is established in that retained prefix. Unknown P24
+fields, particularly 79–82, have no established harmless meaning, so **all bytes
+45–84 are withheld** rather than redistributing the complete corpus. No raw HST,
+third-party decoder or verification script, original archive, HA entity identifier,
+installation identifier, schedule or original filename is published. The HST
+projection retains only relative time, low-ten-bit mask, Procedure and Pw; all
+other supplied HST columns are omitted. HA observations retain only channel
+aliases, electrical state and relative event times.
+
+All `t` values are seconds relative to the logger's local midnight, without a
+calendar date. HST sample times already have the median P21 FAT offset
+**28,420.808 s** subtracted; do not subtract it again or apply another timezone
+compensation. HA UTC was converted to Europe/Paris winter local time. At each
+observation use the last HA event at or before that time; unknown/unavailable
+state must not become an off state. K1b has no electrical sensor. HST brackets
+are adjacent records no more than 310 s apart with identical masks; electrical
+agreement ignores K1b. Equal brackets do not establish continuous state.
+
+The selected bytes and observations allow independent inspection of all 124
+word-25/Procedure/Pw pairs, examples of bracket selection and word-37 values,
+and all three unchanged-prefix K1-only comparisons. They **do not** reproduce the
+1,833-frame mask/categorical scans, population ranges or full histograms. Those
+remain supplied results, as do the other-report, Stt0 and decoder-comparison
+aggregate tables. `clock_offsets` retains the supplied derived offset series
+for its range/median, not raw FAT calendar bytes. Private input SHA-256 digests
+in `source_sha256` identify the USB logs, HST exports, HA source and decoder
+implementations; they do not prove the omitted extraction steps. Those require
+the private originals. HST record checksums were not independently verified.
+
+Conclusions belong in the existing [outlet-state topic](../topics/outlet-states/README.md#air-overnight-p24hstha-comparison-13-december-2026),
+[P24 analysis](../reports/0x24.md#air-overnight-hst-associations-13-december-2026),
+[P22 comparison](../reports/0x22.md#same-installation-stt0-comparison-13-december-2026),
+[P23 overview](../reports/README.md#configuration-comparison-with-a-public-aquaair-history-export),
+[energy history](../topics/energy-history/README.md#available-evidence) and
+[clock investigation](../topics/clock-write/README.md#overnight-clock-anomaly-13-december-2026).
+No new hardware validation or protocol mapping is claimed.
