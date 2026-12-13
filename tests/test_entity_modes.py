@@ -22,6 +22,12 @@ for model in ('tone-air', 'tone-aquaair'):
         entries = {re.search(r'ESPHOME_PSTR\("([^"]+)"\)', line).group(1).replace(r'\342\201\204', '/'): line
                    for line in lines if 'ESPHOME_PSTR(' in line}
         dev = mode == 'developer'
+        installation = entries['Installation ID']
+        assert 'App.register_text_sensor' in installation and 'category:diagnostic' in installation
+        assert 'disabled_by_default' in installation and 'uom:' not in installation and 'state_class:' not in installation
+        installation_sensor = re.search(r'App.register_text_sensor\((\w+),', installation).group(1)
+        assert f'gateway->set_installation_id({installation_sensor});' in generated
+
         raw_calls = re.findall(r'gateway->set_raw_sensor\((\d+), (\d+), (\d+), (\d+), (\w+)\);', generated)
         assert len(raw_calls) == ((27 if model == 'tone-air' else 21) if dev else 0)
         assert sum((page, offset, width) == ('36', '27', '2') for _, page, offset, width, _ in raw_calls) == int(dev)

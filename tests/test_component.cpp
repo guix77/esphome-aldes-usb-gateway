@@ -757,6 +757,35 @@ static Frame report24(uint16_t k1=1850) {
  Frame f{};f.size=sizeof(capture_24);std::copy(capture_24,capture_24+f.size,f.bytes.begin());
  f.bytes[5]=k1&255;f.bytes[6]=k1>>8;seal(f.bytes.data(),f.size);return f;
 }
+static void test_installation_id() {
+ for(bool aqua:{false,true}) {
+  clean();Fixture f;esphome::text_sensor::TextSensor identity;
+  f.gateway.set_model_aqua(aqua);f.gateway.set_installation_id(&identity);
+  assert(!identity.has_state());
+  auto p22=report22();
+  auto assign=[&](uint32_t value) {
+   for(unsigned i=0;i<4;i++)p22.bytes[5+i]=uint8_t(value>>(8*i));
+   seal(p22.bytes.data(),p22.size);
+  };
+  // Synthetic identifiers verify all 32 bits without retaining a real installation ID.
+  for(uint32_t value:{0U,0x01000001U,0x12345678U,UINT32_MAX}) {
+   assign(value);receive(f.gateway,p22,uint32_t(fake_time/1000)+1100);
+   assert(identity.has_state() && identity.state==std::to_string(value));
+   const auto count=identity.publications;
+   receive(f.gateway,p22,uint32_t(fake_time/1000)+1100);assert(identity.publications==count);
+  }
+  const auto count=identity.publications;
+  assign(42);p22.bytes[111]^=1;receive(f.gateway,p22,uint32_t(fake_time/1000)+1100);
+  assert(identity.state=="4294967295" && identity.publications==count);
+  auto short_frame=p22;short_frame.size--;seal(short_frame.bytes.data(),short_frame.size);
+  receive(f.gateway,short_frame,uint32_t(fake_time/1000)+1100);
+  receive(f.gateway,frame(),uint32_t(fake_time/1000)+1100);
+  time_at(uint32_t(fake_time/1000)+61001);f.gateway.loop();
+  f.gateway.on_shutdown();
+  assert(identity.has_state() && identity.state=="4294967295" && identity.publications==count);
+  assert(!fake_deferred && in_count()==0 && !fake_nvs_durable.count("installation_id"));
+ }
+}
 static void test_data_policy_and_limits() {
  auto captured_limits=[](){Frame f{};f.size=sizeof(capture_22);std::copy(capture_22,capture_22+f.size,f.bytes.begin());return f;};
  for(bool aqua : {false,true}) {
@@ -2286,7 +2315,7 @@ int main(){
  test_passive_k1_restoration_watch();
  test_requested_monitoring();test_one_shot_secondary_safety();}
  fixture_aqua=false;
- test_raw_report_sensors();test_data_policy_and_limits();test_startup_and_feedback();test_individual_off();test_individual_mode_compatibility();test_spontaneous_navigation_and_expiry();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_unknown_83();test_unknown_86();test_unknown_words();test_heating_setback();test_new_diagnostic_sensors();test_developer_write_serialization();test_schedule_entities();test_optimistic_controls();test_optimistic_rollback();
+ test_raw_report_sensors();test_installation_id();test_data_policy_and_limits();test_startup_and_feedback();test_individual_off();test_individual_mode_compatibility();test_spontaneous_navigation_and_expiry();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_unknown_83();test_unknown_86();test_unknown_words();test_heating_setback();test_new_diagnostic_sensors();test_developer_write_serialization();test_schedule_entities();test_optimistic_controls();test_optimistic_rollback();
  test_fast_write_partial_timeout();
  test_fast_successive_writes_and_status();
  test_diagnostic_classification_and_age_cadence();

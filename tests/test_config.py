@@ -16,6 +16,10 @@ def plain(value):
     if isinstance(value, str): return re.sub(r'\x1b\[[0-9;]*m', '', value).replace('\\033[8m', '').replace('\\033[28m', '')
     return value
 base = plain(base)
+assert base["aldes_usb"]["installation_id"]["entity_category"] == "diagnostic"
+assert base["aldes_usb"]["installation_id"]["disabled_by_default"] is True
+assert "unit_of_measurement" not in base["aldes_usb"]["installation_id"]
+assert "state_class" not in base["aldes_usb"]["installation_id"]
 assert base["aldes_usb"]["ecs_level"]["unit_of_measurement"] == "/5"
 assert base["aldes_usb"]["ecs_level"]["accuracy_decimals"] == 0
 # Resolved configuration has absolute build path from the container; this is build-only.

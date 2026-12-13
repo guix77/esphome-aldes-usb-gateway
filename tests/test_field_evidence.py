@@ -25,6 +25,8 @@ def validate():
             assert data[-2] == 254 and sum(data) % 256 == row['original_sum_mod256'] == 0
         else:
             assert row['kind'] == 'Rejected RX' and len(data) == 64
+        if data[4] == 0x22:
+            assert not any(data[5:9]), "Installation ID must be anonymized"
         if data[4] == 0x21:
             assert not any(data[5:13]) and not any(data[77:81])
     for source, events in corpus['sequences'].items():

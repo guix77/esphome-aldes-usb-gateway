@@ -48,6 +48,21 @@ model packages, the `firmware/` distribution variants receive timezone rules fro
 Home Assistant and do not use `pac_timezone`. See [installation and updates](installation.md)
 before switching between configuration types.
 
+`installation_id` is an optional T.One AIR/AquaAIR diagnostic text sensor:
+
+```yaml
+aldes_usb:
+  installation_id:
+    name: Installation ID
+    disabled_by_default: true
+```
+
+The standard package and Web variants declare it with this default. Existing
+Home Assistant registry choices and explicit `disabled_by_default` overrides apply.
+See the [entity catalogue](entities.md) for its source and state behavior, and
+[public-capture privacy](../research/captures/README.md#installation-id-redaction)
+before sharing its value.
+
 ## Names and entity options
 
 Add substitutions to your personal or adopted YAML. This example changes the

@@ -91,7 +91,7 @@ assigned calendar labels.
 
 | Report | Length | Interpreted fields and limits |
 |---|---:|---|
-| `0x22` | 112 | Read-only configuration: temperature limits, airflow/pressure settings, outlet slots, tariffs and raw codes. The [dedicated reference](0x22.md) defines all offsets, provenance and unresolved zones. |
+| `0x22` | 112 | Read-only configuration: Installation ID, temperature limits, airflow/pressure settings, outlet slots, tariffs and raw codes. The [dedicated reference](0x22.md) defines all offsets, provenance and unresolved zones. |
 | `0x23` | 119 | Four programs of seven little-endian 32-bit day words beginning at offset 5. The low 24 bits represent hourly comfort, bit 0 corresponding to 00:00; upper bits remain unknown. Monday-first ordering is not universally qualified. |
 
 ### Configuration comparison with a public AquaAIR history export
@@ -124,7 +124,8 @@ and tests to reproduce parser/transition behaviour without a PAC.
 
 Before sharing, remove network credentials, names, addresses, source paths and
 identifiers. In 0x20 redact bytes 13–19; in 0x21 redact vacation dates 5–12 and
-clock 77–80. Recompute a valid frame's checksum after redaction and state what was
+clock 77–80; in 0x22 redact Installation ID bytes 5–8. Also remove decoded
+Installation ID values from exported entity states or log messages. Recompute a valid frame's checksum after redaction and state what was
 changed. For deliberately invalid examples preserve the original sum modulo 256
 and identify that transformation. Check photos visually and strip metadata. Unknown
 fields can still contain sensitive data: review each new corpus, not only these

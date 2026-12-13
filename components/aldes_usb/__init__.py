@@ -268,6 +268,7 @@ TONE_SCHEMA = cv.All(default_diagnostics, cv.Schema({
     cv.Optional("air_mode"): select.select_schema(ModeSelect),
     cv.Optional("ecs_mode"): select.select_schema(ModeSelect),
     cv.Optional("ecs_level"): sensor.sensor_schema(sensor.Sensor, unit_of_measurement="/5", accuracy_decimals=0),
+    cv.Optional("installation_id"): diagnostic_disabled(text_sensor.text_sensor_schema(text_sensor.TextSensor, entity_category="diagnostic")),
     **{cv.Optional(key): sensor.sensor_schema(sensor.Sensor, accuracy_decimals=0, entity_category="diagnostic") for key in RAW_KEYS},
     cv.Optional("unknown_21_25_26"): sensor.sensor_schema(sensor.Sensor, accuracy_decimals=0, entity_category="diagnostic"),
     cv.Optional("unknown_21_27_28"): sensor.sensor_schema(sensor.Sensor, accuracy_decimals=0, entity_category="diagnostic"),
@@ -527,6 +528,8 @@ async def to_code(config):
         cg.add(ent.set_parent(var))
         cg.add(var.set_recovery_switch(ent))
     cg.add(var.set_last_message(await text_sensor.new_text_sensor(config["last_message"])))
+    if "installation_id" in config:
+        cg.add(var.set_installation_id(await text_sensor.new_text_sensor(config["installation_id"])))
     for z in config["zones"]:
         i = z["zone"] - 1
         cg.add(var.enable_zone(i))

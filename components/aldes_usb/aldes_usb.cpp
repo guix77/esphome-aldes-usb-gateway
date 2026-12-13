@@ -604,6 +604,8 @@ void AldesUSB::on_frame_(const Frame &frame) {
   protocol::Secondary secondary;
   if(protocol::decode_secondary(frame,model_aqua_,secondary)) {
     observe_raw_sensors_(frame);
+    if (secondary.page == 0x22)
+      publish_changed(installation_id_, std::to_string(le32(frame.bytes.data() + 5)));
     const uint8_t pages[]={0x20,0x22,0x23,0x24,0x26};
     for(unsigned i=0;i<5;i++) if(frame.opcode()==pages[i]) {report_seen_[i]=true;report_seen_at_[i]=frame_at_;}
     if(acquisition_phase_==TECHNICAL && frame.opcode()==0x24 && !technical24_seen_) {technical24_seen_=true;technical24_at_=frame_at_;}

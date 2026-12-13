@@ -146,6 +146,7 @@ class AldesUSB : public Component {
   void set_air_mode(ModeSelect *ent) { air_ = ent; }
   void set_ecs_mode(ModeSelect *ent) { ecs_ = ent; }
   void set_ecs_level(sensor::Sensor *ent) { ecs_level_ = ent; }
+  void set_installation_id(text_sensor::TextSensor *ent) { installation_id_ = ent; }
   void set_time_source(time::RealTimeClock *source) { time_source_ = source; }
   void set_pac_clock(ObservedTextSensor *sensor) { pac_clock_ = sensor; }
   void set_unknown_word(uint8_t index, sensor::Sensor *sensor) { unknown_words_[index] = sensor; }
@@ -240,6 +241,7 @@ class AldesUSB : public Component {
   std::array<binary_sensor::BinarySensor *, 3> diagnostic_binary_{};
   ModeSelect *air_{nullptr}, *ecs_{nullptr};
   text_sensor::TextSensor *last_message_{nullptr};
+  text_sensor::TextSensor *installation_id_{nullptr};
   bool recovering_message_{false}, startup_message_{true}, connection_seen_{false};
   bool recovery_announced_{false}, recovery_paused_message_{false};
   sensor::Sensor *ecs_level_{nullptr};

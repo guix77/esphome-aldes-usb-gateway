@@ -52,10 +52,16 @@ for path in (ROOT / 'research/captures').glob('*.jsonl'):
         require(len(data) == data[2] == row['length'] and data[-2] == 254 and sum(data)%256 == 0, f'{path.name}:{line}: invalid capture')
         if data[4] == 0x20: require(not any(data[13:20]), f'{path.name}:{line}: report20 redaction')
         if data[4] == 0x21: require(not any(data[5:13]) and not any(data[77:81]), f'{path.name}:{line}: report21 redaction')
+        if data[4] == 0x22: require(not any(data[5:9]), f'{path.name}:{line}: report22 installation ID redaction')
         count += 1
 for row in json.loads((ROOT/'research/captures/writes-2026-11-27.json').read_text()):
     if 'original_sum_mod256' in row:
         require(sum(bytes.fromhex(row['hex']))%256 == row['original_sum_mod256'], 'Write capture syndrome changed')
+from test_capture_privacy import validate as validate_capture_privacy
+try:
+    validate_capture_privacy()
+except (AssertionError, ValueError) as error:
+    require(False, f'Installation-ID capture privacy failed: {error}')
 from test_queue_captures import validate as validate_queue_captures, render_header, HEADER
 try:
     queue_corpus = validate_queue_captures()

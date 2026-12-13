@@ -306,7 +306,9 @@ negative connection outcomes, with identifiers removed.
    from USB. Passive captures are welcome when no change was made.
 5. Before posting, remove credentials, Wi-Fi/network identifiers, serial or
    device identifiers, personal room names and sensitive dates. Device clock and
-   vacation dates may be private. Do not silently change frame bytes: document
+   vacation dates may be private. Mask P22 Installation ID bytes 5–8 and remove
+   decoded Installation ID values from HST/entity exports and logs; follow the
+   [capture policy](../captures/README.md#installation-id-redaction). Do not silently change frame bytes: document
    redactions and whether checksums were recomputed, and distinguish original
    checksum failures from anonymization. Ask maintainers how to share privately
    if sanitizing would destroy the evidence.

@@ -22,6 +22,31 @@ USB captures.
 |26|1|
 |4A|19|
 
+## Installation ID redaction
+
+Before publishing a T.One P22 capture, zero complete-frame bytes **5–8**
+(Installation ID, U32LE). Preserve length, offsets, timing and every other field.
+For complete valid frames recompute the additive checksum; for deliberately
+invalid frames adjust it to preserve the original error syndrome. Do not retain
+the original checksum beside a masked identifier. Mask the bytes present in a
+partial capture and leave it partial, without inventing a checksum.
+Remove decoded Installation ID values from entity exports, HST selections and
+sensor log messages too. Raw Discovery export remains lossless and private until
+reviewed; it does not automatically anonymize this field. Do not publish original
+HST files merely to support an identifier comparison.
+
+The existing public corpus was checked across research excerpts and captured
+native fixtures. Fourteen P22 entries in `frames.jsonl` and the matching
+`capture_22` in `tests/fixtures/secondary_captures.h` now have bytes 5–8 zeroed
+and their checksums recomputed. Other frame bytes, order and timestamps are
+unchanged. Other retained P22 excerpts already have zeros in those four bytes
+and are unchanged. The masked field cannot support later identifier comparisons;
+it is an anonymization placeholder, not an observed zero identifier.
+`tests/test_capture_privacy.py` checks complete/partial P22 in spaced hex,
+compact hex and captured C arrays, including nested research selections;
+it runs with the native test script and release checks. The retained material
+supports protocol inspection without reproducing the private installation ID.
+
 <a id="0x26--compteurs-cumulés"></a>
 ## 0x26 cumulative totals
 
