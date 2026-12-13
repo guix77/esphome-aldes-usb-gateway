@@ -4,6 +4,7 @@ import {runInNewContext} from 'node:vm';
 import test from 'node:test';
 
 const source = readFileSync(new URL('../site/site.js', import.meta.url), 'utf8');
+const version = readFileSync(new URL('../VERSION', import.meta.url), 'utf8').trim();
 const translations = JSON.parse(readFileSync(new URL('../site/translations.js', import.meta.url), 'utf8')
   .split('export const translations = ')[1].trim().replace(/;$/, ''));
 
@@ -15,7 +16,7 @@ function page() {
   const requests = [];
   const context = {translations, navigator: {language: 'en'},
     document: {documentElement: {}, querySelector: id => elements[id.slice(1)], querySelectorAll: () => []},
-    fetch: async url => { requests.push(url); return {ok: true, json: async () => ({version: '0.5.1'})}; }};
+    fetch: async url => { requests.push(url); return {ok: true, json: async () => ({version})}; }};
   runInNewContext(source.replace("import {translations} from './translations.js';", ''), context);
   return {elements, requests, context};
 }
@@ -44,7 +45,8 @@ test('all languages describe Hygro+ firmware without a thermostat count', async 
   await e.model.change();
   for (const language of Object.keys(translations)) {
     context.setLanguage(language);
-    assert.match(e.status.textContent, /0\.5\.1.*T.Flow Hygro\+/);
+    assert.ok(e.status.textContent.includes(`v${version}`));
+    assert.match(e.status.textContent, /T.Flow Hygro\+/);
     assert.doesNotMatch(e.status.textContent, /zones|\{\w+\}/);
   }
 });

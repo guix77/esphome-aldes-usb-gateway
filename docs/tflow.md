@@ -30,9 +30,9 @@ Create a personal configuration, for example `tflow-device.yaml`:
 
 ```yaml
 packages:
-  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/tflow.yaml@v0.5.1
+  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/tflow.yaml@v0.5.2
   # Optional: expose the eight additional raw diagnostics.
-  # developer: github://guix77/esphome-aldes-usb-gateway/packages/tflow-developer.yaml@v0.5.1
+  # developer: github://guix77/esphome-aldes-usb-gateway/packages/tflow-developer.yaml@v0.5.2
 substitutions:
   device_name: aldes-tflow
   model: HYGRO_PLUS
@@ -40,7 +40,7 @@ substitutions:
 ```
 
 Use the same published project tag for both packages and the component.
-These references use `v0.5.1`; installation requires that tag to be published.
+These references use `v0.5.2`; installation requires that tag to be published.
 For validation before publication, see [development checks](development.md#release-checks).
 
 Put `wifi_ssid`, `wifi_password` and a unique `api_encryption_key` in private
@@ -121,9 +121,10 @@ Raw fields with unqualified meanings should not be treated as physical measureme
 
 ## Freshness and transport losses
 
-Numeric readings follow the [measurement retention policy](architecture.md#availability-and-persistence).
+Functional readings and controls follow the [native retention policy](architecture.md#availability-and-persistence).
 After 60 seconds without a valid report or when USB loses trust, data availability
-and control, binary and software states are invalidated. Reconnection requires fresh data.
+is revoked and pending commands are cancelled. Displayed states remain held;
+new commands and confirmation require fresh data.
 **USB mounted** alone does not establish reception, and **Data available** does
 not guarantee every optional field is known. See the
 [diagnostic catalogue](entities.md#tflow-diagnostics) to interpret status and loss

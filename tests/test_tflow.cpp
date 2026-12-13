@@ -39,7 +39,7 @@ static void no_tx() {
 int main() {
   uint8_t n;driver=usbd_app_driver_get_cb(&n);assert(n==1);fake_mounted=true;fake_time=1000000;
   fake_nvs_durable["return"]={1,2,3};const auto nvs_before=fake_nvs_durable;
-  TFlowUSB t;esphome::sensor::Sensor top;TFlowTextSensor software;
+  TFlowUSB t;esphome::sensor::Sensor top;esphome::text_sensor::TextSensor software;
   esphome::binary_sensor::BinarySensor active,available;esphome::text_sensor::TextSensor status,capture;
   esphome::sensor::Sensor errors;
   t.set_sensor(uint8_t(tflow::Field::DHW_TOP_TEMPERATURE),&top);t.set_software(&software);
@@ -48,6 +48,7 @@ int main() {
   t.setup();assert(!t.failed);open_interfaces();assert(!top.has_state() && !available.state);no_tx();
   report(t);assert(top.has_state() && top.state==53.5f && available.state);
   assert(active.has_state() && !active.state && software.state=="26");no_tx();
+  const auto flag_count=active.publications,software_count=software.publications;
   // Corrupt, unknown-format and incomplete reports never publish their values.
   const auto initial_publications=top.publications;
   auto corrupt=HACF_252;corrupt[76]^=1;
@@ -67,8 +68,8 @@ int main() {
   const auto before_loss_publications=top.publications;
   for(unsigned i=0;i<30;i++)packet(nullptr,0);
   packet(PYTHON_EXAMPLE.data(),64);assert(usb::stats().overflows>0);
-  t.loop();assert(top.has_state() && top.state==53.5f && !active.has_state() && !software.has_state() && !available.state);
-  assert(top.publications==before_loss_publications);
+  t.loop();assert(top.has_state() && top.state==53.5f && active.has_state() && !active.state && software.has_state() && software.state=="26" && !available.state);
+  assert(top.publications==before_loss_publications && active.publications==flag_count && software.publications==software_count);
   assert(status.state=="rx_loss" && !usb::pending_events());
   t.loop();assert(top.has_state() && top.state==53.5f);report(t);assert(top.has_state());
   // Last RX_ERROR is itself dropped: counters detect it with no later event.
@@ -98,7 +99,7 @@ int main() {
   auto unknown=PYTHON_EXAMPLE;unknown[27]=0x42;unknown[36]=0xFF;unsigned sum=0;
   for(size_t i=0;i<76;i++)sum+=unknown[i];unknown[76]=uint8_t(0U-sum);
   packet(unknown.data(),64);packet(unknown.data()+64,13);t.loop();
-  assert(top.has_state() && top.state==53.5f && !active.has_state() && available.state);
+  assert(top.has_state() && top.state==53.5f && active.has_state() && !active.state && available.state);
   report(t);assert(top.has_state());
   const auto held_publications=top.publications;
   fake_time+=60000000;t.loop();assert(top.has_state());

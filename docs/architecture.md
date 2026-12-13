@@ -174,11 +174,10 @@ waiting intention takes precedence over the pending transaction, then the real
 observation. Confirmation of a predecessor never flashes its intermediate value
 while a successor remains valid. Replacements and removals refresh the display;
 expiry, cancellation or failure falls back to another valid intention/transaction,
-or publishes the real observation or a cached rollback once before normal
-freshness rules resume. This is presentation only: real reports remain separate
+or restores the last valid observation, which remains in the native entity. This is presentation only: real reports remain separate
 and alone govern admission, limits, confirmation and remembered targets. The
-projection also applies during healthy periodic energy acquisition, without
-extending retention, freshness or waiting deadlines. No optimistic value is saved.
+projection also applies during report acquisition, without extending protocol
+freshness or waiting deadlines. No optimistic value is saved.
 Sensor measurements are not optimistic. **Last message** provides
 human-readable queued/expired/cancelled/refused feedback; **Last command result**
 exposes current/last transaction status, not a result for each waiting intention.
@@ -258,33 +257,37 @@ delayed reversion.
 
 ## Availability and persistence
 
-Numeric measurement sensors across T.One (including raw and technical reports),
-T.Flow and InspirAIR start unknown and keep their last valid value in their native
-ESPHome sensor state. Report changes, freshness expiry, invalid samples and
-transport loss do not clear or republish that value. A later valid observation
-updates it; zero remains valid where the protocol allows it. There is no extra
-cache, entity or persistence, and no restoration from HA history after reboot.
+Functional entities across T.One, T.Flow and InspirAIR keep their last valid
+states in their native ESPHome entities: measurements, climates, mode selects,
+setpoint numbers, functional binary readings, clocks, software and identity text.
+PAC-derived states start unknown until valid data is received. Report changes, freshness expiry,
+invalid samples and transport loss do not clear or republish those observations.
+Later valid observations update them. There is no acquisition-specific retention
+window, additional display cache, entity or persistence. State is not restored
+from Home Assistant history after reboot. Existing remembered climate targets,
+local drafts and safety journals retain their separate purposes below.
+
 Home Assistant's native `last_updated` timestamp indicates the last state change,
 not the age of the source report: unchanged values can accompany fresh reports.
-Use the existing availability and report-age diagnostics to assess communication.
-A lost ESPHome API connection can still make entities unavailable in HA.
+Use availability, report-age and write-readiness diagnostics to assess current
+communication and command admission. A disconnected ESPHome API can still make
+entities unavailable in HA. External climate temperature sources update independently;
+a missing temperature sample leaves the last valid current temperature displayed.
 
-Control entities (climates, mode selects and setpoint numbers) keep their own
-availability rules. During a healthy gateway-initiated normal energy cycle,
-T.One climates, Air/DHW mode selects and the PAC clock use the last real `0x21`
-as a bounded display base, with valid optimistic intentions taking precedence.
-This ends when the source report or excursion exceeds 60 seconds, communication
-becomes untrusted, or the controller leaves the normal energy path. External
-climate temperature sources continue to update independently.
-The [energy-display validation record](../research/validation/validation.md#p21-energy-display-retention-validated-behavior-and-capture-scope)
-describes hardware evidence and its limits for this control behavior.
+Optimistic commands and waiting intentions remain bounded by their existing
+transaction and waiting deadlines. Confirmation, failure, cancellation or expiry
+resolves their display to another valid intention or the last valid observation.
+The existing command observations support that correction; optimistic values never
+become protocol evidence or persisted observations. Explicit semantic changes,
+such as clearing vacation dates, still clear the corresponding date fields.
+Malformed nonzero dates and loss of clock synchronization keep the last valid
+timestamp; they do not prevent an explicit observed date clear.
 
-Holding numeric sensor states does not change `Session::available`, write readiness,
-confirmation, observation sequence/age, remembered targets, vacation drafts or
-ACK pacing/deadlines. Commands still require fresh trusted protocol evidence.
-Energy, costs, vacation dates and selected configuration observations also retain
-their valid values while the gateway runs; the [entity catalogue](entities.md)
-lists their publication rules.
+Holding displayed states does not change `Session::available`, write readiness,
+confirmation, observation sequence/age, remembered targets, vacation dispatch or
+ACK pacing/deadlines. Commands still require fresh trusted protocol evidence;
+a displayed setting is not a command-admission check. The
+[entity catalogue](entities.md) lists the report sources and supported behavior.
 
 `Data available` uses 100 seconds for the slower report `0x20` and 60 seconds
 for other reports; it is not the write-readiness predicate. Observed PAC limits
@@ -421,9 +424,9 @@ All readings start unknown. A complete valid report establishes internal data
 availability for 60 seconds from its USB receive timestamp; identical reports
 refresh freshness.
 After expiry, disconnect/suspend, reset/generation change, RX/rearm error or queue
-overflow, control, binary and software states are invalidated; numeric sensor
-values follow the retention policy above. No telemetry is
-restored from flash or HA history.
+overflow, internal data availability is revoked and pending commands are cancelled.
+Functional entity states follow the native retention policy above. No telemetry
+is restored from flash or HA history.
 
 Transport counters are checked on every loop even with no incoming event, during
 queue draining and before/after publication. A pre-enqueue continuity number also

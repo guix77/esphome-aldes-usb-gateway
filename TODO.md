@@ -15,8 +15,6 @@ Open work only. Evidence and procedures belong in the linked records and guides.
 - Find deterministic sequences to request T.One reports and return to `0x21`
   without changing PAC settings, including a neutral return from `0x24`. See
   [report transitions](research/topics/report-transitions/README.md).
-- Extend hardware coverage of P21 control-display retention to source/cycle expiry
-  and fault cancellation; see the [validation scope](research/validation/validation.md#p21-energy-display-retention-validated-behavior-and-capture-scope).
 
 ### Unknown fields and proprietary protocols
 
@@ -71,7 +69,7 @@ modes listed under [Hardware validation](#hardware-validation):
 
 - Cancellation of unsent intentions on external setting/mode conflicts, USB
   loss/reset and unsafe context; preservation of independent waiting requests.
-- The 90-second waiting expiry and 60-second retained-display expiry.
+- The 90-second waiting expiry and observed-state rollback while displays remain held.
 - Uncertain delivery or application, and optimistic display rollback after
   failure, cancellation or expiry.
 - Zone reactivation without a remembered target, and combined mode + temperature

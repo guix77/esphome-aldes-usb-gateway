@@ -35,7 +35,7 @@ int main(int argc,char **argv) {
   std::string scenario=argc>1?argv[1]:"normal";
   uint8_t n;driver=usbd_app_driver_get_cb(&n);assert(n==1);fake_mounted=true;fake_time=1000000;
   auto nvs=fake_nvs_durable;
-  InspirAIRUSB t;esphome::sensor::Sensor level,temp,software;InspirAIRTextSensor identity;
+  InspirAIRUSB t;esphome::sensor::Sensor level,temp,software;esphome::text_sensor::TextSensor identity;
   esphome::text_sensor::TextSensor status;esphome::binary_sensor::BinarySensor available;
   t.set_sensor(0,&level);t.set_sensor(4,&temp);t.set_sensor(3,&software);t.set_identity(0,&identity);t.set_status(&status);t.set_available(&available);
   t.setup();open_interfaces();t.loop();assert(!fake_deferred);
@@ -118,9 +118,10 @@ int main(int argc,char **argv) {
     assert(std::equal(expected.begin(),expected.end(),fake_transfers.back().buffer));respond(t,2);
   }
   // Delayed loop expires internal freshness without clearing numeric states.
-  const auto level_count=level.publications,temp_count=temp.publications;
+  const auto level_count=level.publications,temp_count=temp.publications,identity_count=identity.publications;
   fake_time+=120001000;t.loop();
-  assert(level.has_state() && level.state==2 && temp.has_state() && temp.state==0.02f && !identity.has_state());
-  assert(!available.state && level.publications==level_count && temp.publications==temp_count);
+  assert(level.has_state() && level.state==2 && temp.has_state() && temp.state==0.02f && identity.has_state() && identity.state=="0002 1234");
+  assert(!available.state && level.publications==level_count && temp.publications==temp_count && identity.publications==identity_count);
   assert(nvs==fake_nvs_durable);t.on_shutdown();
+  assert(identity.has_state() && identity.state=="0002 1234" && !available.state);
 }

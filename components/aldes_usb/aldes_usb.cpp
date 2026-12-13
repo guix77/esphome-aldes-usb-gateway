@@ -75,7 +75,8 @@ void AldesUSB::recovery_message_() {
 }
 void AldesUSB::ControlDisplay::observe(const Report21 &report) {
   for (size_t i = 0; i < setpoints.size(); i++)
-    if (report.setpoints[i] <= 3500) setpoints[i] = report.setpoints[i];
+    if (report.setpoints[i] == 0 || (report.setpoints[i] >= 500 && report.setpoints[i] <= 3500))
+      setpoints[i] = report.setpoints[i];
   if (report.air <= 8) air = report.air;
   if (report.ecs <= 2) ecs = report.ecs;
 }
@@ -83,12 +84,7 @@ void AldesUSB::ControlDisplay::begin(const Command &command) {
   kind = command.kind; zone = command.zone; requested = command.value;
   active = kind == CommandKind::SETPOINT || kind == CommandKind::AIR || kind == CommandKind::ECS;
 }
-void AldesUSB::ControlDisplay::apply(Report21 &display, bool available, bool pending) const {
-  if (!available) {
-    display.setpoints = setpoints; display.air = air; display.ecs = ecs;
-  }
-  // A target remains visible even when the current report's air mode is invalid.
-  if (display.air > 8) display.air = air;
+void AldesUSB::ControlDisplay::apply(Report21 &display, bool pending) const {
   switch (kind) {
     case CommandKind::SETPOINT: display.setpoints[zone] = pending ? requested : setpoints[zone]; break;
     case CommandKind::AIR: display.air = pending ? uint8_t(requested) : air; break;
@@ -162,14 +158,13 @@ void ZoneClimate::observed(const Report21 *r, float temperature) {
   if (r == nullptr || r->air > 8 ||
       (r->setpoints[zone_] != 0 && (r->setpoints[zone_] < 500 || r->setpoints[zone_] > 3500))) {
     if (!has_state()) return;
-    current_temperature = target_temperature = NAN;
-    set_has_state(false);
-    state_callback_.call(*this);
-#if defined(USE_CONTROLLER_REGISTRY) && defined(USE_CLIMATE)
-    ControllerRegistry::notify_climate_update(this);
-#endif
+    if (!std::isfinite(temperature) || same_float(current_temperature, temperature)) {
+      if (!had_fan) return;
+    } else current_temperature = temperature;
+    publish_state();
     return;
   }
+  if (!std::isfinite(temperature)) temperature = current_temperature;
   const bool individual_off = r->setpoints[zone_] == 0;
   const float target = individual_off ? (remembered_ ? remembered_ / 100.0f : NAN) : r->setpoints[zone_] > 0 && r->setpoints[zone_] <= 3500 ? r->setpoints[zone_] / 100.0f : NAN;
   const auto next_mode = (r->air == 0 || individual_off) ? climate::CLIMATE_MODE_OFF : r->air < 5 ? climate::CLIMATE_MODE_HEAT : climate::CLIMATE_MODE_COOL;
@@ -184,13 +179,6 @@ void ModeSelect::control(const std::string &value) {
   const auto index = index_of(value);
   if (index.has_value()) parent_->request_mode(ecs_, uint8_t(*index));
   else parent_->user_message(ecs_ ? "Hot water mode: Not sent. Select a valid mode." : "Air mode: Not sent. Select a valid mode.");
-}
-void ModeSelect::invalidate() {
-  if (!has_state()) return;
-  set_has_state(false); state_callback_.call(active_index_);
-#if defined(USE_CONTROLLER_REGISTRY) && defined(USE_SELECT)
-  ControllerRegistry::notify_select_update(this);
-#endif
 }
 void RecoverySwitch::write_state(bool state) { parent_->set_automatic_recovery(state); publish_state(state); }
 void VacationProgramButton::press_action() { parent_->request_vacation_program(); }
@@ -524,7 +512,7 @@ void AldesUSB::setup() {
 void AldesUSB::on_shutdown() {
   cancel_pending_settings_("Cancelled. Gateway is shutting down.");
   shutting_down_ = true; return_stable_valid_=false; session_.transport_fault(); last_valid_=false; usb::stop();
-  if (control_display_.active || control_display_.refresh || published_retained_controls_) publish_(now_ms());
+  if (control_display_.active || control_display_.refresh) publish_(now_ms());
 }
 void AldesUSB::dump_config() {
   ESP_LOGCONFIG(TAG, "Aldes USB: ConnectBox 0483:5740, native GPIO19/20, ESP-IDF");
@@ -895,8 +883,7 @@ void AldesUSB::loop() {
 
   service_recovery_(now_ms());
   now = now_ms();  // Logging may have blocked since RX processing.
-  if (control_display_.refresh || now - last_publish_ >= 1000 || session_.available(now) != published_available_ ||
-      retain_energy_controls_(now) != published_retained_controls_) { publish_(now); last_publish_ = now; }
+  if (control_display_.refresh || now - last_publish_ >= 1000 || session_.available(now) != published_available_) { publish_(now); last_publish_ = now; }
   if (now - last_diagnostics_ >= 1000 || writes_available_(now) != published_writable_) {
     publish_diagnostics_(now); last_diagnostics_ = now;
   }
@@ -998,10 +985,6 @@ bool AldesUSB::settings_wait_allowed_(uint32_t now) const {
   if (setting && session_.readback_can_restore_writes(now)) return true;
   return last_valid_ && !session_.recovery_stabilizing() && session_.age(now) <= protocol::FRESH_MS &&
       (session_.available(now) || (energy && session_.active_page == 0x26));
-}
-bool AldesUSB::retain_energy_controls_(uint32_t now) const {
-  return (acquisition_phase_ == ENERGY_REQUESTED || acquisition_phase_ == ENERGY_RETURN) &&
-      now - acquisition_started_ < ENERGY_DISPLAY_MS && settings_wait_allowed_(now);
 }
 size_t AldesUSB::setting_slot_(CommandKind kind, uint8_t zone) {
   if (kind == CommandKind::SETPOINT) return zone;
@@ -1196,7 +1179,7 @@ static bool vacation_local_time(uint32_t raw,time_t &epoch) {
 void VacationDateTime::observed(uint32_t raw) {
   if(dirty_) return;
   FatDateTime d{};
-  if(!decode_fat_datetime(raw,d)) {if(!has_state()) return;
+  if(!decode_fat_datetime(raw,d)) {if(raw!=0 || !has_state()) return;
     year_=month_=day_=0;publish_state();
 #ifdef USE_CONTROLLER_REGISTRY
     ControllerRegistry::notify_datetime_update(this);
@@ -1269,8 +1252,12 @@ bool AldesUSB::submit_setting_(const PendingSetting &setting) {
 
 void AldesUSB::publish_timestamp_(ObservedTextSensor *sensor, uint32_t raw) {
   if (sensor == nullptr) return;
+  // An explicit cleared vacation date is meaningful, unlike stale/missing data.
+  if (raw == 0 && (sensor == vacation_departure_ || sensor == vacation_return_)) {
+    sensor->invalidate(); return;
+  }
   FatDateTime date{};
-  if (time_source_ == nullptr || !time_source_->now().is_valid() || !decode_fat_datetime(raw, date)) { sensor->invalidate(); return; }
+  if (time_source_ == nullptr || !time_source_->now().is_valid() || !decode_fat_datetime(raw, date)) { return; }
   ESPTime local{};
   local.year = date.year; local.month = date.month; local.day_of_month = date.day;
   local.hour = date.hour; local.minute = date.minute; local.second = date.second;
@@ -1278,7 +1265,7 @@ void AldesUSB::publish_timestamp_(ObservedTextSensor *sensor, uint32_t raw) {
   auto roundtrip = ESPTime::from_epoch_local(local.timestamp);
   if (roundtrip.year != date.year || roundtrip.month != date.month || roundtrip.day_of_month != date.day ||
       roundtrip.hour != date.hour || roundtrip.minute != date.minute || roundtrip.second != date.second) {
-    sensor->invalidate(); return;
+    return;
   }
   auto utc = ESPTime::from_epoch_utc(local.timestamp);
   char value[32]{};
@@ -1294,23 +1281,16 @@ void AldesUSB::publish_(uint32_t now) {
   const uint32_t publication = ++control_display_.publication;
   const bool available = session_.available(now);
   const Report21 *r = available ? &session_.report : nullptr;
-  published_retained_controls_ = retain_energy_controls_(now);
-  const Report21 *controls = (available || published_retained_controls_) ? &session_.report : nullptr;
-  // Measurements only publish valid fresh observations. Their native sensor
-  // states hold the last value independently of the bounded control display.
-  const Report21 *telemetry = r;
   // Projection only. Never feed this report to admission, confirmation or memory.
   const uint8_t refresh = control_display_.refresh;
   control_display_.refresh = 0; // Preserve changes made by publication callbacks.
   uint8_t projected = 0;
   Report21 display = session_.report;
   if (control_display_.active || refresh) {
-    if (!available) {
-      display.setpoints = control_display_.setpoints;
-      display.air = control_display_.air; display.ecs = control_display_.ecs;
-    }
+    display.setpoints = control_display_.setpoints;
+    display.air = control_display_.air; display.ecs = control_display_.ecs;
     if (control_display_.active) {
-      control_display_.apply(display, available, session_.pending());
+      control_display_.apply(display, session_.pending());
       projected |= uint8_t(1U << setting_slot_(control_display_.kind, control_display_.zone));
     }
   }
@@ -1330,22 +1310,22 @@ void AldesUSB::publish_(uint32_t now) {
     auto &z = zones_[i];
     float temperature = z.temperature != nullptr
         ? (z.temperature->has_state() ? z.temperature->state : NAN)
-        : (controls != nullptr && controls->candidate_valid[i] ? controls->candidates[i] / 100.0f : NAN);
-    if (z.climate != nullptr) z.climate->observed((fields & uint8_t((1U << i) | (1U << 6))) ? &display : controls, temperature);
+        : (r != nullptr && r->candidate_valid[i] ? r->candidates[i] / 100.0f : NAN);
+    if (z.climate != nullptr) z.climate->observed((fields & uint8_t((1U << i) | (1U << 6))) ? &display : r, temperature);
     if (publication != control_display_.publication) return;
-    if (telemetry != nullptr && telemetry->candidate_valid[i])
-      publish_changed(z.report_temperature, telemetry->candidates[i] / 100.0f);
+    if (r != nullptr && r->candidate_valid[i])
+      publish_changed(z.report_temperature, r->candidates[i] / 100.0f);
     if (publication != control_display_.publication) return;
   }
-  const Report21 *air_report = fields & (1U << 6) ? &display : controls;
-  const Report21 *ecs_report = fields & (1U << 7) ? &display : controls;
-  if (air_ != nullptr) { if (air_report != nullptr && air_report->air <= 8) air_->observed(size_t(air_report->air)); else air_->invalidate(); }
+  const Report21 *air_report = fields & (1U << 6) ? &display : r;
+  const Report21 *ecs_report = fields & (1U << 7) ? &display : r;
+  if (air_ != nullptr && air_report != nullptr && air_report->air <= 8) air_->observed(size_t(air_report->air));
   if (publication != control_display_.publication) return;
-  if (ecs_ != nullptr) { if (ecs_report != nullptr && ecs_report->ecs <= 2) ecs_->observed(size_t(ecs_report->ecs)); else ecs_->invalidate(); }
+  if (ecs_ != nullptr && ecs_report != nullptr && ecs_report->ecs <= 2) ecs_->observed(size_t(ecs_report->ecs));
   if (publication != control_display_.publication) return;
-  if (telemetry != nullptr) {
+  if (r != nullptr) {
     uint8_t level = 0;
-    switch (telemetry->ecs_level) {
+    switch (r->ecs_level) {
       case 24: level = 1; break;
       case 25: level = 2; break;
       case 50: level = 3; break;
@@ -1355,16 +1335,16 @@ void AldesUSB::publish_(uint32_t now) {
     }
     if (level != 0) publish_changed(ecs_level_, float(level));
     for (size_t i = 0; i < unknown_words_.size(); i++)
-      publish_changed(unknown_words_[i], float(telemetry->unknown_words[i]));
-    publish_changed(heating_setback_, telemetry->heating_setback / 100.0f);
-    publish_changed(unknown_83_, float(telemetry->unknown_83));
-    publish_changed(unknown_86_, float(telemetry->unknown_86));
+      publish_changed(unknown_words_[i], float(r->unknown_words[i]));
+    publish_changed(heating_setback_, r->heating_setback / 100.0f);
+    publish_changed(unknown_83_, float(r->unknown_83));
+    publish_changed(unknown_86_, float(r->unknown_86));
   }
-  publish_timestamp_(pac_clock_, controls != nullptr ? controls->clock : 0);
+  if(r) publish_timestamp_(pac_clock_,r->clock);
   if(r) {publish_timestamp_(vacation_departure_,r->departure);publish_timestamp_(vacation_return_,r->return_date);}
   if(r) {if(vacation_departure_draft_) vacation_departure_draft_->observed(r->departure);if(vacation_return_draft_) vacation_return_draft_->observed(r->return_date);}
-  // The last real value is published once on termination, then normal freshness
-  // rules resume. Retained observations do not make the protocol available.
+  // End the optimistic projection after publishing the observed rollback/readback.
+  // Native entity states do not make the protocol available.
   if (!session_.pending()) control_display_.active = false;
 }
 void AldesUSB::publish_diagnostics_(uint32_t now) {

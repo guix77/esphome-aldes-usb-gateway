@@ -101,10 +101,10 @@ send a command.
    inspect **Last message** and **Active report**. Check the selected model and the
    cable; an unsupported device or a cable that works with a computer is not proof
    of PAC compatibility.
-3. If **Data available** is on but the climate entities are unavailable, wait for
-   normal zone data. The gateway may be receiving another report during energy or
+3. If **Data available** is on but commands are refused, wait for
+   fresh normal zone data. The gateway may be receiving another report during energy or
    technical acquisition; valid data of any kind does not necessarily make zone
-   controls available. Inspect **Last message**, **Active report** and, if enabled,
+   commands admissible. Inspect **Last message**, **Active report** and, if enabled,
    **Writes available**.
 4. If communication remains impossible, including after unplugging and reconnecting
    the gateway, repeat the five-minute PAC shutdown and connection procedure in
@@ -127,10 +127,11 @@ PAC fault. For a persistent problem, collect the context described below.
 - **A zone is missing:** check the model, number of configured thermostats and
   K1–K6 mapping in the selected variant or personal YAML. Zero configured zones
   creates no zone entities. Check whether the entity is disabled in Home Assistant.
-- **A climate or mode is unavailable:** check the gateway and PAC connection as
-  above. Controls require current trusted data; a temporary acquisition can also
-  interrupt them. Numeric measurements keep their last valid state; check the
-  existing availability and age diagnostics when a value looks old.
+- **A climate or mode is unknown, or a displayed setting cannot be changed:**
+  check that valid data has been received and the ESPHome API is connected.
+  Functional entities keep their last valid states during acquisitions or PAC
+  communication loss. Commands still require fresh trusted data; check availability,
+  report age, write readiness and **Last message**.
 - **An energy or cost total remains visible:** it may be the last received value
   rather than a fresh measurement. Standard configurations request energy every
   one hour, subject to other activity. PAC cost values are estimates and may

@@ -4,32 +4,17 @@
 #include "inspirair.h"
 #include "usb_diagnostics.h"
 #include "esphome/core/log.h"
-#ifdef USE_CONTROLLER_REGISTRY
-#include "esphome/core/controller_registry.h"
-#endif
 #include "esp_timer.h"
 #include <cmath>
 #include <cstdio>
 namespace esphome::aldes_usb {
 static const char *const TAG = "aldes_usb";
 static uint32_t now_ms() { return uint32_t(esp_timer_get_time() / 1000); }
-void InspirAIRTextSensor::invalidate() {
-  if (!has_state()) return;
-  state.clear(); set_has_state(false); callback_.call(state);
-#if defined(USE_CONTROLLER_REGISTRY) && defined(USE_TEXT_SENSOR)
-  ControllerRegistry::notify_text_sensor_update(this);
-#endif
-}
-
-void InspirAIRUSB::invalidate_(size_t slot) {
-  seen_[slot] = false;
-  if (slot == 1 || slot == 2) { if (identities_[slot-1]) identities_[slot-1]->invalidate(); }
-}
 void InspirAIRUSB::halt_() {
   halted_ = true; pending_ = delivered_ = staged_ = false; parser_.reset();
   // Cancel an armed transfer in hardware. No restart or automatic retry.
   if (!usb::stop()) mark_failed();
-  for (size_t i = 0; i < seen_.size(); i++) invalidate_(i);
+  seen_.fill(false);
 }
 bool InspirAIRUSB::healthy_() {
   if (halted_) return false;
@@ -89,7 +74,7 @@ void InspirAIRUSB::loop() {
     const auto response = staged_response_;
     pending_ = delivered_ = staged_ = false; parser_.reset();
     if (response.exception) {
-      rejected_[slot_] = true; invalidate_(slot_);
+      rejected_[slot_] = true; seen_[slot_] = false;
       ESP_LOGW(TAG, "InspirAIR register %04X rejected: exception %u; skipping until restart",
                inspirair::REGISTERS[slot_].address, response.exception);
     } else {
@@ -106,7 +91,7 @@ void InspirAIRUSB::loop() {
     slot_ = (slot_ + 1) % inspirair::REGISTERS.size(); next_at_ = now + inspirair::POLL_MS;
   }
   for (size_t i = 0; i < seen_.size(); i++)
-    if (seen_[i] && now - received_[i] > inspirair::FRESH_MS) invalidate_(i);
+    if (seen_[i] && now - received_[i] > inspirair::FRESH_MS) seen_[i] = false;
   if (!pending_ && usb::mounted() && usb::idle() && !usb::pending_events() && int32_t(now - next_at_) >= 0) {
     size_t skipped = 0;
     while (skipped < rejected_.size() && rejected_[slot_]) { slot_ = (slot_+1) % rejected_.size(); skipped++; }

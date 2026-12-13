@@ -22,13 +22,13 @@ Create a personal `inspirair-device.yaml` in your ESPHome configuration director
 
 ```yaml
 packages:
-  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/inspirair.yaml@v0.5.1
+  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/inspirair.yaml@v0.5.2
 substitutions:
   device_name: aldes-inspirair
   slave_address: '2'
 ```
 
-This reference uses `v0.5.1`; installation requires that tag to be published.
+This reference uses `v0.5.2`; installation requires that tag to be published.
 For development against a checkout, the root [inspirair.yaml](../inspirair.yaml)
 uses local packages and components; see [development checks](development.md).
 
@@ -140,9 +140,9 @@ Identity word significance is unresolved: `ABCD 1234` preserves wire order and d
 
 ## Polling and failure behavior
 
-Polling starts with `0420`, five seconds after setup, then waits at least five seconds between completed transactions. Only one request is outstanding. Response framing accepts fragmented and concatenated RTU frames and checks slave, FC03/exception function, byte count and CRC16. The response word count must match the outstanding read. Unsolicited/pre-delivery data cannot update entities. Each field loses internal freshness individually after 120 seconds; `data_available` means at least one field is fresh, not a complete successful sweep. `report_age` measures the most recent accepted non-exception response. Numeric sensors follow the [measurement retention policy](architecture.md#availability-and-persistence).
+Polling starts with `0420`, five seconds after setup, then waits at least five seconds between completed transactions. Only one request is outstanding. Response framing accepts fragmented and concatenated RTU frames and checks slave, FC03/exception function, byte count and CRC16. The response word count must match the outstanding read. Unsolicited/pre-delivery data cannot update entities. Each field loses internal freshness individually after 120 seconds; `data_available` means at least one field is fresh, not a complete successful sweep. `report_age` measures the most recent accepted non-exception response. Numeric and identity sensors follow the [native retention policy](architecture.md#availability-and-persistence).
 
-Any CRC-valid Modbus exception skips that register until restart. This includes transient exceptions: the minimal profile makes no automatic retry (retry bound: zero). Delivery and response each have a three-second deadline. A timeout, failed delivery, USB generation change after polling starts, RX loss or continuity gap stops USB and polling, clears internal field freshness and identity text states and reports `halted_restart_required`. Restart the gateway explicitly to resume. Initial enumeration resets before the first request are allowed.
+Any CRC-valid Modbus exception skips that register until restart. This includes transient exceptions: the minimal profile makes no automatic retry (retry bound: zero). Delivery and response each have a three-second deadline. A timeout, failed delivery, USB generation change after polling starts, RX loss or continuity gap stops USB and polling, clears internal field freshness and reports `halted_restart_required`. Restart the gateway explicitly to resume. Initial enumeration resets before the first request are allowed.
 
 FC03 responses carry no register address or transaction identifier. A quiet delay alone cannot prove that a late response is gone. Consequently, the gateway never advances to another register after an ambiguous timeout, even if a matching late response arrives. USB stop cancels armed transfers; it does not navigate any device application pages. There are no writes, controls, persistence, T.One acknowledgements or recovery navigation.
 
@@ -153,6 +153,6 @@ FC03 responses carry no register address or transaction identifier. A quiet dela
 3. Connect only after the roles and connection are established. Watch enumeration and `usb_mounted`; a mount alone does not validate Modbus. The first application request at slave 2 must be `02 03 04 20 00 01 84 C3`. Check raw TX/RX logs and the locally displayed operating level before interpreting later fields.
 4. If there is no response within the deadline, preserve the minimal timestamped TX/RX and USB diagnostic excerpt and stop the trial. Do not cycle slave addresses, invent framing or add registers. Restart explicitly only for a deliberate new trial after investigating the connection.
 5. If `0420` succeeds, observe one slow sweep. Compare the level, temperatures and bypass with the unit's own display. Preserve exceptions and raw identity words without guessing their order. The board SAP read at slave 2 is `02 03 00 08 00 02 45 FA`.
-6. Check a deliberate disconnect during polling: data availability must become false and polling must halt until restart; numeric measurements keep their last valid values. Record actual hardware results separately from automated tests. Remove any sensitive identifiers from shared excerpts while retaining timing and protocol bytes needed to reproduce the observation.
+6. Check a deliberate disconnect during polling: data availability must become false and polling must halt until restart; numeric and identity sensors keep their last valid states. Record actual hardware results separately from automated tests. Remove any sensitive identifiers from shared excerpts while retaining timing and protocol bytes needed to reproduce the observation.
 
 The synthetic unit-test response `02 03 02 00 01 3D 84` and exception `02 83 02 30 F1` are test vectors, not hardware captures.

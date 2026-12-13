@@ -9,12 +9,11 @@
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "esphome/components/binary_sensor/binary_sensor.h"
 namespace esphome::aldes_usb {
-class InspirAIRTextSensor : public text_sensor::TextSensor { public: void invalidate(); };
 class InspirAIRUSB : public Component {
  public:
   void set_slave_address(uint8_t slave) { slave_ = slave; }
   void set_sensor(uint8_t slot, sensor::Sensor *s) { if (slot < sensors_.size()) sensors_[slot] = s; }
-  void set_identity(uint8_t slot, InspirAIRTextSensor *s) { if (slot < 2) identities_[slot] = s; }
+  void set_identity(uint8_t slot, text_sensor::TextSensor *s) { if (slot < 2) identities_[slot] = s; }
   void set_counter(uint8_t slot, sensor::Sensor *s) { if (slot < counters_.size()) counters_[slot] = s; }
   void set_status(text_sensor::TextSensor *s) { status_ = s; }
   void set_mounted(binary_sensor::BinarySensor *s) { mounted_ = s; }
@@ -28,12 +27,11 @@ class InspirAIRUSB : public Component {
   static void decoded_(void *context, const inspirair::Response &response, uint32_t at);
   void halt_();
   bool healthy_();
-  void invalidate_(size_t slot);
   void diagnostics_();
   inspirair::Parser parser_;
   inspirair::Response staged_response_;
   std::array<sensor::Sensor *, 8> sensors_{};
-  std::array<InspirAIRTextSensor *, 2> identities_{};
+  std::array<text_sensor::TextSensor *, 2> identities_{};
   std::array<sensor::Sensor *, 9> counters_{};
   std::array<uint32_t, 8> received_{};
   std::array<bool, 8> seen_{}, rejected_{};

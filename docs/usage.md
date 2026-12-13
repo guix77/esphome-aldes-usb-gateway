@@ -107,7 +107,7 @@ raw-code mapping. Unrecognized codes are ignored; the sensor starts unknown and
 keeps its last recognized level across report changes and communication loss.
 The level is not an exact percentage, water temperature or measured volume.
 Use availability and report-age diagnostics to assess freshness; **DHW mode**
-still requires current trusted PAC data.
+commands still require current trusted PAC data.
 
 DHW temperature setpoint, household composition, anti-legionella, all-electric
 mode and anode maintenance/reset are not exposed; their USB mapping is unknown.
@@ -125,18 +125,14 @@ Climates and Air/DHW mode selects immediately show the latest accepted intention
 even while it waits. A newer waiting intention remains displayed when its
 predecessor is confirmed. This display does not confirm PAC application. Expiry,
 cancellation or failure restores another valid request, or the real observation;
-normal availability rules then resume. Optimistic values are never saved.
+the last valid observation then remains displayed. Optimistic values are never saved.
 
-During a healthy normal energy acquisition initiated by the gateway, climates,
-global mode selects and all report `0x21` sensors keep their last observed values
-briefly. This includes PAC zone-temperature sensors, DHW level, active heating
-setback, Unknowns and the device clock. They are held readings; the displayed
-clock does not advance. External temperature sources continue independently.
-Retention ends if the last `0x21` becomes older than 60 seconds, the cycle takes
-60 seconds, communication fails, or unexpected navigation occurs. It does not
-apply to technical acquisitions or unsolicited energy reports. Settings are sent
-only after fresh normal observations authorize them. Vacation readings retain
-their existing separate lifetime rules.
+Functional entities keep their last valid states during all report acquisitions,
+freshness expiry and PAC disconnection. Optimistic intentions still expire or are
+cancelled under their normal rules. Retained displays do not confirm PAC
+application or authorize writes: settings are sent only after fresh trusted
+observations and transport checks permit them. See the
+[native retention policy](architecture.md#availability-and-persistence).
 
 Waiting is not an execution guarantee. Invalid settings are refused, and waiting
 requests can expire or be cancelled when the connection or data becomes unsafe,
@@ -212,15 +208,14 @@ and [timezone configuration](configuration.md#usb-and-timezone-constraints).
 
 ## Understand missing or retained readings
 
-Numeric measurements keep their last valid observations across report changes,
-freshness expiry and PAC disconnection. See the [retention policy](architecture.md#availability-and-persistence)
-for native ESPHome states, Home Assistant timestamps and their limits. Use
-connection and report-age diagnostics to judge whether communication is current.
-
-Climate targets and modes still require fresh trusted PAC data; technical
-navigation can interrupt them. A healthy periodic energy cycle gets the bounded
-control-display retention described above. An external temperature sensor follows
-its own source.
+Functional entities keep their last valid observations across report changes,
+freshness expiry and PAC disconnection. Climates, mode selects, setpoint numbers,
+measurements and identity readings follow the same
+[retention policy](architecture.md#availability-and-persistence).
+Use connection, report-age and write-readiness diagnostics to judge whether
+communication is current and commands can be admitted. Displayed settings alone
+do not establish availability. An external temperature sensor follows its own
+source; a missing sample does not erase the climate's last valid temperature.
 
 ## Technical readings and actions
 
@@ -242,7 +237,7 @@ last valid readings after monitoring ends.
 The developer actions can request system information, tariffs and limits, weekly
 schedules or technical monitoring. Monitor **Last message** for progress and use
 **Report: Switch to normal monitoring (0x21)** to end technical monitoring and request a return. A request can be refused,
-produce only partial data or temporarily make normal controls unavailable; a
+produce only partial data or temporarily prevent normal commands; a
 return is attempted, not guaranteed by the PAC.
 
 On AIR and AquaAIR, an acquisition may need a temporary 1 °C change to K1 to return to

@@ -13,17 +13,12 @@
 #include "esphome/components/text_sensor/text_sensor.h"
 
 namespace esphome::aldes_usb {
-class TFlowTextSensor : public text_sensor::TextSensor {
- public:
-  void invalidate();
-};
 class TFlowUSB;
 class TFlowNumber : public number::Number {
  public:
   void set_parent(TFlowUSB *parent) { parent_ = parent; }
   // 0: observed setpoint with optimistic command overlay; 1/2: local day drafts.
   void set_kind(uint8_t kind) { kind_ = kind; }
-  void invalidate();
  protected:
   void control(float value) override;
   TFlowUSB *parent_{nullptr};
@@ -33,7 +28,6 @@ class TFlowModeSelect : public select::Select {
  public:
   void set_parent(TFlowUSB *parent) { parent_ = parent; }
   void observed(size_t index) { if (!has_state() || active_index_ != index) publish_state(index); }
-  void invalidate();
  protected:
   void control(const std::string &value) override;
   TFlowUSB *parent_{nullptr};
@@ -57,7 +51,7 @@ class TFlowUSB : public Component {
   float get_setup_priority() const override { return setup_priority::BUS; }
   void set_sensor(uint8_t i, sensor::Sensor *s) { if (i < sensors_.size()) sensors_[i] = s; }
   void set_flag(uint8_t i, binary_sensor::BinarySensor *s) { if (i < flags_.size()) flags_[i] = s; }
-  void set_software(TFlowTextSensor *s) { software_ = s; }
+  void set_software(text_sensor::TextSensor *s) { software_ = s; }
   void set_counter(uint8_t i, sensor::Sensor *s) { if (i < counters_.size()) counters_[i] = s; }
   void set_status(text_sensor::TextSensor *s) { status_ = s; }
   void set_capture_status(text_sensor::TextSensor *s) { capture_status_ = s; }
@@ -88,7 +82,7 @@ class TFlowUSB : public Component {
   std::array<sensor::Sensor *, size_t(tflow::Field::COUNT)> sensors_{};
   std::array<binary_sensor::BinarySensor *, size_t(tflow::Flag::COUNT)> flags_{};
   std::array<sensor::Sensor *, 9> counters_{};
-  TFlowTextSensor *software_{nullptr};
+  text_sensor::TextSensor *software_{nullptr};
   text_sensor::TextSensor *status_{nullptr}, *capture_status_{nullptr};
   binary_sensor::BinarySensor *mounted_{nullptr}, *available_{nullptr};
   tflow::Framer framer_;

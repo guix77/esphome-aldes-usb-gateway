@@ -16,12 +16,11 @@ Existing HA registry choices take precedence over firmware defaults; explicit
 supplied by a package are identified in the descriptions below.
 
 **P21** means updated from a valid active report 21; **P24** means updated
-from a valid report 24. Numeric sensors follow the retention rules in
+from a valid report 24. Functional entities follow the native retention rules in
 [availability and persistence](architecture.md#availability-and-persistence).
-**P21-C** controls use a bounded display base during healthy gateway-initiated
-energy acquisition: at most 60 s of the cycle and 60 s since the source report.
-Trust/USB loss or unexpected navigation ends this exception. Valid optimistic
-intentions take precedence. The PAC clock follows this bounded display rule.
+**P21-C** controls use P21 observations with valid optimistic intentions taking
+precedence until confirmed, cancelled or expired. Retained displays never authorize
+commands without fresh trusted protocol data.
 **Retained** means
 last received valid value remains in RAM between reports and PAC disconnection,
 without TTL or flash copy, and starts unknown after ESP32 reboot. **Local** means
@@ -56,9 +55,9 @@ See [compatibility](../README.md#hardware-and-compatibility) for hardware suppor
 | `unknown_21_83` <!-- entity: unknown_21_83 --> | Unidentified report 21 byte; raw numeric value | Developer; Diagnostic; yes | P21; no semantic label or vent-position claim; see the report 21 research. |
 | `unknown_21_86` <!-- entity: unknown_21_86 --> | Raw UInt8 at report 21 offset 86; no unit | Developer only; Diagnostic; yes | P21; read-only, no inferred meaning; exposed for passive HA history. May belong to a wider field; see the report 21 research. |
 | `installation_id` <!-- entity: installation_id --> | Installation ID; exact unsigned decimal text | Standard + developer + Web; Diagnostic; no | P22 bytes 5–8, U32LE. No unit or state class; last valid value retained natively until a new valid P22 or reboot. Disabled by default; redact from public captures and exported entity states. |
-| `pac_clock` <!-- entity: pac_clock --> | PAC local clock as UTC ISO8601 timestamp | Standard + developer; Diagnostic; yes | P21; requires time_id and a valid time source/timezone; invalid or nonexistent local dates are unavailable. Read-only. |
-| `vacation_departure` <!-- entity: vacation_departure --> | Vacation departure as UTC timestamp | Standard + developer; none; yes | Retained; zero or invalid field clears it. Requires time_id and a valid time source. |
-| `vacation_return` <!-- entity: vacation_return --> | Vacation return as UTC timestamp | Standard + developer; none; yes | Retained independently of departure; zero or invalid field clears it. Requires time_id and a valid time source. |
+| `pac_clock` <!-- entity: pac_clock --> | PAC local clock as UTC ISO8601 timestamp | Standard + developer; Diagnostic; yes | P21; requires time_id and a valid time source/timezone; invalid or nonexistent local samples are ignored; the last valid timestamp is held. Read-only. |
+| `vacation_departure` <!-- entity: vacation_departure --> | Vacation departure as UTC timestamp | Standard + developer; none; yes | Retained; an explicit zero clears it, invalid samples are ignored. Requires time_id and a valid time source. |
+| `vacation_return` <!-- entity: vacation_return --> | Vacation return as UTC timestamp | Standard + developer; none; yes | Retained independently of departure; an explicit zero clears it, invalid samples are ignored. Requires time_id and a valid time source. |
 | `vacation_departure_draft` <!-- entity: vacation_departure_draft --> | Prepared departure datetime | Standard + developer; Configuration; yes | Local draft only; Program vacation sends both dates. |
 | `vacation_return_draft` <!-- entity: vacation_return_draft --> | Prepared return datetime | Standard + developer; Configuration; yes | Local draft only; Program vacation sends both dates. |
 | `program_vacation` <!-- entity: program_vacation --> | Program both prepared dates atomically | Standard + developer; Configuration; yes | Captures both drafts; may wait ≤90 s. Fresh write-ready P21, valid future period and timezone rechecked at dispatch; matching post-delivery readback; no replay. |
@@ -232,8 +231,8 @@ U16LE is a neutral unsigned view, not proof of a physical field boundary or
 signedness. Values 0, 65535 and probe-marker bit patterns are preserved unchanged;
 no temperature scaling or sentinel filtering applies to these sensors.
 
-Raw candidates retain their last valid observations under the same numeric
-sensor policy as semantic measurements. They are not persistent configuration.
+Raw candidates retain their last valid observations under the same native
+entity policy as semantic measurements. They are not persistent configuration.
 These sensors never initiate an acquisition or write.
 Existing semantic sensors retain their mappings and IDs. The older P21 Unknown
 keys use the same report-qualified convention as the new candidates; their raw
@@ -422,7 +421,7 @@ the HA Energy dashboard.
 | `resistance_request` <!-- entity: tflow.resistance_request --> | Resistance request indicator | Boolean; diagnostic | Main |
 | `hp_request` <!-- entity: tflow.hp_request --> | PAC request indicator | Boolean; diagnostic | Main |
 | `resistance_active` <!-- entity: tflow.resistance_active --> | Supposed resistance logical feedback | Boolean; diagnostic | Main |
-| `hp_active` <!-- entity: tflow.hp_active --> | PAC activity; unrecognized codes unavailable | Boolean; diagnostic | Main |
+| `hp_active` <!-- entity: tflow.hp_active --> | PAC activity; unrecognized samples ignored | Boolean; diagnostic | Main |
 | `software` <!-- entity: tflow.software --> | Raw software version as two hexadecimal characters | Text; diagnostic | Main |
 
 ### T.Flow diagnostics

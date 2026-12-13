@@ -77,7 +77,7 @@ int main() {
   mode.control("Vacation");delivered(t);report(t,52.5,4);
   assert(vacation.state==31 && result.state.find("Duration not confirmed")!=std::string::npos);
   // Unknown codes remain raw telemetry, with no invented select value.
-  report(t,52.5,5);assert(!mode.has_state());
+  report(t,52.5,5);assert(mode.has_state() && mode.index()==3);
   mode.control("garbage");assert(!fake_deferred);
   report(t,52.5,2);report(t,52.5,1);assert(mode.has_state() && mode.index()==0); // Natural Boost -> Auto.
   assert(t.request_temperature(60));delivered(t);report(t,56);
@@ -97,40 +97,40 @@ int main() {
   assert(target.state==56 && result.state.find("failed")!=std::string::npos && !fake_deferred);
   // Counter loss before deferred execution must reject TX even before loop().
   assert(t.request_temperature(60));driver->xfer_cb(0,1,1,0);sent=tx_count();arm();assert(tx_count()==sent);
-  t.loop();assert(!target.has_state());report(t);assert(target.state==56);
+  t.loop();assert(target.has_state() && target.state==56);report(t);assert(target.state==56);
   // Loss before the callback runs removes the deferred command entirely.
   assert(t.request_temperature(60));unsigned stops=fake_uninstalls;driver->xfer_cb(0,1,1,0);t.loop();
-  assert(fake_uninstalls==stops+1 && !fake_deferred && !target.has_state());
+  assert(fake_uninstalls==stops+1 && !fake_deferred && target.has_state() && target.state==56);
   assert(!t.request_temperature(60));mount();t.loop();report(t);assert(target.state==56);
   // Armed IN cannot survive a transport loss and be delivered by a later host poll.
   assert(t.request_temperature(60));arm();stops=fake_uninstalls;driver->reset(0);t.loop();
-  assert(!target.has_state());mount();t.loop();report(t);assert(!fake_deferred);
+  assert(target.has_state() && target.state==56);mount();t.loop();report(t);assert(!fake_deferred);
   // A reset clears the armed endpoint itself; no stale request is submitted again.
   assert(tx_count()>=sent);assert(fake_uninstalls>=stops);
   // An armed request on suspend needs a controller stop, not merely a state clear.
   assert(t.request_temperature(60));arm();stops=fake_uninstalls;fake_suspended=true;t.loop();
-  assert(fake_uninstalls==stops+1 && !target.has_state());fake_suspended=false;mount();t.loop();report(t);
+  assert(fake_uninstalls==stops+1 && target.has_state() && target.state==56);fake_suspended=false;mount();t.loop();report(t);
   // Deferred delivery timeout removes the callback; a later mount cannot replay it.
-  assert(t.request_temperature(60));fake_time+=30000000;t.loop();assert(!fake_deferred && !target.has_state());
+  assert(t.request_temperature(60));fake_time+=30000000;t.loop();assert(!fake_deferred && target.has_state() && target.state==56);
   mount();t.loop();report(t);sent=tx_count();assert(!fake_deferred);
   // Final queue overflow cancels an armed command even with no successor event.
   assert(t.request_temperature(60));arm();stops=fake_uninstalls;
   for(unsigned i=0;i<33;i++)packet(nullptr,0);
-  t.loop();assert(fake_uninstalls==stops+1 && !target.has_state() && observed.has_state() && observed.state==56);
+  t.loop();assert(fake_uninstalls==stops+1 && target.has_state() && target.state==56 && observed.has_state() && observed.state==56);
   mount();t.loop();report(t);sent=tx_count();
   // A standalone continuity gap also cancels a deferred command.
   assert(t.request_temperature(60));packet(nullptr,0);
   auto &raw=queue_storage[0]->values.front();usb::Event altered;std::memcpy(&altered,raw.data(),sizeof(altered));
   altered.continuity+=1;std::memcpy(raw.data(),&altered,sizeof(altered));t.loop();
-  assert(!fake_deferred && !target.has_state());mount();t.loop();report(t);
+  assert(!fake_deferred && target.has_state() && target.state==56);mount();t.loop();report(t);
   // Freshness expiry also cancels without requiring another RX event.
-  assert(t.request_temperature(60));fake_time+=60001000;t.loop();assert(!target.has_state() && !fake_deferred);
+  assert(t.request_temperature(60));fake_time+=60001000;t.loop();assert(target.has_state() && target.state==56 && !fake_deferred);
   mount();t.loop();report(t);assert(tx_count()==sent);
   // The transport itself bounds delayed callbacks even while the component is not looping.
   assert(t.request_temperature(60));fake_time+=30000000;arm();assert(tx_count()==sent);t.loop();
   // A request near the freshness boundary expires in the deferred callback itself.
   report(t);fake_time+=59999000;assert(t.request_temperature(60));fake_time+=2000;
-  sent=tx_count();arm();assert(tx_count()==sent);t.loop();assert(!target.has_state());
+  sent=tx_count();arm();assert(tx_count()==sent);t.loop();assert(target.has_state() && target.state==56);
   for(auto model:{tflow::Model::HYGRO_PLUS,tflow::Model::NANO}) {
     report(t);t.set_model(model);
     for(float value:{45.0f,49.5f,65.5f})assert(!t.request_temperature(value));
@@ -142,8 +142,18 @@ int main() {
   // Confirmation timing is unsigned and works across the millisecond rollover.
   fake_time=int64_t(UINT32_MAX-1000)*1000;report(t,50);assert(t.request_temperature(52.5));delivered(t);
   fake_time+=10000000;report(t,52.5);assert(result.state=="Confirmed by telemetry.");
+  // Invalid current fields cannot confirm from held observations or strand optimism.
+  report(t,56,1);assert(t.request_temperature(60));delivered(t);
+  report(t,107.5f,0); // Raw FF temperature and unknown mode.
+  assert(target.state==60 && mode.index()==0 && result.state.find("Confirmed")==std::string::npos);
+  fake_time+=60001000;t.loop();
+  assert(target.has_state() && target.state==56 && !t.request_temperature(60) && !fake_deferred);
+  report(t,56,1);assert(t.request_mode(2));delivered(t);report(t,56,0);
+  assert(mode.index()==1 && result.state.find("Confirmed")==std::string::npos);
+  fake_time+=60001000;t.loop();assert(mode.has_state() && mode.index()==0 && !t.request_mode(2));
+  report(t,52.5f,1);
   assert(fake_nvs_durable==nvs_before && esphome::fake_preferences==preferences_before);
   assert(t.request_temperature(60));arm();const auto installs=fake_installs;
-  t.on_shutdown();assert(!fake_deferred && !target.has_state() && fake_installs==installs);
+  t.on_shutdown();assert(!fake_deferred && target.has_state() && target.state==52.5f && fake_installs==installs);
   std::cout<<"PASS T.Flow commands: native entities, optimistic transactions, post-delivery confirmation, durations, unknowns, timeouts, losses, cancellation, no replay/NVS\n";
 }

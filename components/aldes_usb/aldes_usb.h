@@ -43,7 +43,6 @@ class ZoneClimate : public climate::Climate {
 class ModeSelect : public select::Select {
  public:
   void set_parent(AldesUSB *parent, bool ecs) { parent_ = parent; ecs_ = ecs; }
-  void invalidate();
   void observed(size_t index) { if (!has_state() || active_index_ != index) publish_state(index); }
  protected:
   void control(const std::string &value) override;
@@ -173,7 +172,6 @@ class AldesUSB : public Component {
   // Nine volatile intentions: six zones, Air, DHW, and vacation. Frames are
   // constructed only for submission; no submitted setting is ever replayed.
   static constexpr uint32_t SETTING_WAIT_MS = 90000;
-  static constexpr uint32_t ENERGY_DISPLAY_MS = 60000;
   struct PendingSetting {
     protocol::CommandKind kind{protocol::CommandKind::SETPOINT};
     bool active{false}, zone_mode{false};
@@ -188,7 +186,6 @@ class AldesUSB : public Component {
   static size_t setting_slot_(protocol::CommandKind kind, uint8_t zone);
   bool has_pending_settings_() const;
   bool settings_wait_allowed_(uint32_t now) const;
-  bool retain_energy_controls_(uint32_t now) const;
   void cancel_pending_settings_(const char *reason, int slot = -1);
   void observe_pending_settings_();
   const char *build_setting_(const PendingSetting &setting, protocol::Command &command, bool planned = false) const;
@@ -227,7 +224,7 @@ class AldesUSB : public Component {
     uint32_t publication{0}; // Stop an older projection after a nested publication.
     void observe(const protocol::Report21 &report);
     void begin(const protocol::Command &command);
-    void apply(protocol::Report21 &display, bool available, bool pending) const;
+    void apply(protocol::Report21 &display, bool pending) const;
   } control_display_{};
   struct Zone {
     bool enabled{false};
@@ -258,7 +255,6 @@ class AldesUSB : public Component {
   RecoverySwitch *recovery_switch_{nullptr};
   bool developer_mode_{false}, automatic_recovery_{false}, raw_logging_{false};
   bool published_available_{false}, persistence_ok_{false}, shutting_down_{false};
-  bool published_retained_controls_{false};
   bool published_writable_{false};
   bool ages_published_{false};
   uint32_t last_age_publish_{0};

@@ -4,9 +4,6 @@
 #include "tflow.h"
 #include "usb_diagnostics.h"
 #include "esphome/core/log.h"
-#ifdef USE_CONTROLLER_REGISTRY
-#include "esphome/core/controller_registry.h"
-#endif
 #include "esp_timer.h"
 #include <cmath>
 #include <algorithm>
@@ -15,34 +12,13 @@
 namespace esphome::aldes_usb {
 static const char *const TAG = "aldes_usb";
 static uint32_t now_ms() { return uint32_t(esp_timer_get_time() / 1000); }
-void TFlowTextSensor::invalidate() {
-  if (!has_state()) return;
-  state.clear(); set_has_state(false); callback_.call(state);
-#if defined(USE_CONTROLLER_REGISTRY) && defined(USE_TEXT_SENSOR)
-  ControllerRegistry::notify_text_sensor_update(this);
-#endif
-}
 void TFlowNumber::control(float value) {
   if (kind_ == 0) parent_->request_temperature(value);
   else parent_->request_days(kind_, value);
 }
-void TFlowNumber::invalidate() {
-  if (!has_state()) return;
-  state = NAN; set_has_state(false); state_callback_.call(NAN);
-#if defined(USE_CONTROLLER_REGISTRY) && defined(USE_NUMBER)
-  ControllerRegistry::notify_number_update(this);
-#endif
-}
 void TFlowModeSelect::control(const std::string &value) {
   const auto index = index_of(value);
   parent_->request_mode(index.has_value() ? uint8_t(*index + 1) : 0);
-}
-void TFlowModeSelect::invalidate() {
-  if (!has_state()) return;
-  set_has_state(false); state_callback_.call(active_index_);
-#if defined(USE_CONTROLLER_REGISTRY) && defined(USE_SELECT)
-  ControllerRegistry::notify_select_update(this);
-#endif
 }
 void TFlowUSB::command_result_(const char *result) {
   if (last_command_ != nullptr) last_command_->publish_state(result);
@@ -95,13 +71,11 @@ bool TFlowUSB::request_(const tflow::Command &command, Pending kind, float value
   return true;
 }
 void TFlowUSB::sync_controls_() {
-  if (setpoint_ != nullptr && pending_ != Pending::TEMPERATURE) {
-    if (!valid_ || std::isnan(observed_temperature_)) setpoint_->invalidate();
-    else if (!setpoint_->has_state() || setpoint_->state != observed_temperature_) setpoint_->publish_state(observed_temperature_);
+  if (setpoint_ != nullptr && pending_ != Pending::TEMPERATURE && std::isfinite(observed_temperature_)) {
+    if (!setpoint_->has_state() || setpoint_->state != observed_temperature_) setpoint_->publish_state(observed_temperature_);
   }
-  if (mode_ != nullptr && pending_ != Pending::MODE) {
-    if (!valid_ || observed_mode_ < 1 || observed_mode_ > 4) mode_->invalidate();
-    else mode_->observed(size_t(observed_mode_ - 1));
+  if (mode_ != nullptr && pending_ != Pending::MODE && observed_mode_ >= 1 && observed_mode_ <= 4) {
+    mode_->observed(size_t(observed_mode_ - 1));
   }
 }
 void TFlowUSB::finish_command_(const char *result) {
@@ -153,8 +127,6 @@ void TFlowUSB::invalidate_() {
   valid_ = false; staged_ = false;
   finish_command_("Cancelled. Transport or telemetry lost; no retry.");
   sync_controls_();
-  for (auto *s : flags_) if (s != nullptr) s->invalidate_state();
-  if (software_ != nullptr) software_->invalidate();
   if (available_ != nullptr && (!available_->has_state() || available_->state)) available_->publish_state(false);
 }
 void TFlowUSB::lose_rx_() {
@@ -224,13 +196,15 @@ void TFlowUSB::loop() {
 }
 void TFlowUSB::publish_report_() {
   valid_ = true; report_seen_ = true; rx_fault_ = false; last_report_at_ = staged_at_;
-  observed_temperature_ = float(staged_report_.value(tflow::Field::SETPOINT));
-  observed_mode_ = staged_report_.bytes[6] & 7;
+  const float temperature = float(staged_report_.value(tflow::Field::SETPOINT));
+  const uint8_t mode = staged_report_.bytes[6] & 7;
+  if (std::isfinite(temperature)) observed_temperature_ = temperature;
+  if (mode >= 1 && mode <= 4) observed_mode_ = mode;
   if (pending_ != Pending::NONE && delivered_ &&
       int32_t(staged_sequence_ - delivered_sequence_) > 0 &&
       staged_at_ - delivered_at_ < 30000 && now_ms() - delivered_at_ < 30000 &&
-      ((pending_ == Pending::TEMPERATURE && observed_temperature_ == requested_) ||
-       (pending_ == Pending::MODE && observed_mode_ == requested_))) {
+      ((pending_ == Pending::TEMPERATURE && temperature == requested_) ||
+       (pending_ == Pending::MODE && mode == requested_))) {
     const bool mode = pending_ == Pending::MODE;
     const bool duration = mode && requested_ >= 3;
     finish_command_(duration ? "Confirmed provisionally by mode telemetry. Duration not confirmed." :
@@ -245,8 +219,7 @@ void TFlowUSB::publish_report_() {
   for (size_t i = 0; i < flags_.size(); i++) {
     auto *s = flags_[i]; if (s == nullptr) continue;
     bool value;
-    if (!staged_report_.flag(tflow::Flag(i), value)) s->invalidate_state();
-    else if (!s->has_state() || s->state != value) s->publish_state(value);
+    if (staged_report_.flag(tflow::Flag(i), value) && (!s->has_state() || s->state != value)) s->publish_state(value);
   }
   if (software_ != nullptr) {
     char software[3]; std::snprintf(software, sizeof(software), "%02X", unsigned(staged_report_.bytes[4]));

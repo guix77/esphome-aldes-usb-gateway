@@ -20,12 +20,10 @@ ns = cg.esphome_ns.namespace("aldes_usb")
 AldesUSB = ns.class_("AldesUSB", cg.Component)
 DiscoveryUSB = ns.class_("DiscoveryUSB", cg.Component)
 InspirAIRUSB = ns.class_("InspirAIRUSB", cg.Component)
-InspirAIRTextSensor = ns.class_("InspirAIRTextSensor", text_sensor.TextSensor)
 TFlowUSB = ns.class_("TFlowUSB", cg.Component)
 TFlowNumber = ns.class_("TFlowNumber", number.Number)
 TFlowModeSelect = ns.class_("TFlowModeSelect", select.Select)
 TFLOW_MODELS = ns.namespace("tflow").enum("Model", is_class=True)
-TFlowTextSensor = ns.class_("TFlowTextSensor", text_sensor.TextSensor)
 ZoneClimate = ns.class_("ZoneClimate", climate.Climate)
 ModeSelect = ns.class_("ModeSelect", select.Select)
 VacationClearButton = ns.class_("VacationClearButton", button.Button)
@@ -369,7 +367,7 @@ TFLOW_SCHEMA = cv.All(cv.Schema({
     cv.Optional("vacation_days"): number.number_schema(TFlowNumber, unit_of_measurement="d", entity_category="config"),
     **{cv.Optional(k): tflow_sensor_schema(v) for k, v in TFLOW_SENSORS.items()},
     **{cv.Optional(k): binary_sensor.binary_sensor_schema(entity_category="diagnostic") for k in TFLOW_FLAGS},
-    cv.Optional("software"): text_sensor.text_sensor_schema(TFlowTextSensor, entity_category="diagnostic"),
+    cv.Optional("software"): text_sensor.text_sensor_schema(text_sensor.TextSensor, entity_category="diagnostic"),
     cv.Optional("diagnostics", default={}): cv.Schema({
         **{cv.Optional(k): sensor.sensor_schema(accuracy_decimals=1 if k == "report_age" else 0,
               **({"unit_of_measurement": "s"} if k == "report_age" else {}), entity_category="diagnostic")
@@ -390,7 +388,7 @@ INSPIRAIR_SCHEMA = cv.All(cv.Schema({
     cv.Required("profile"): cv.one_of("INSPIRAIR", upper=True),
     cv.Required("model"): cv.one_of("TOP", upper=True),
     cv.Optional("slave_address", default=2): cv.int_range(min=1, max=247),
-    **{cv.Optional(k): (text_sensor.text_sensor_schema(InspirAIRTextSensor, entity_category="diagnostic")
+    **{cv.Optional(k): (text_sensor.text_sensor_schema(text_sensor.TextSensor, entity_category="diagnostic")
        if k in ("product_sap", "board_sap") else sensor.sensor_schema(sensor.Sensor,
        **({"unit_of_measurement":"°C", "accuracy_decimals":2, "device_class":"temperature", "state_class":"measurement"}
           if k in ("inlet_temperature", "extract_air_temperature") else {"accuracy_decimals":0})))
