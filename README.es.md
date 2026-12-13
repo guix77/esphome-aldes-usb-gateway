@@ -16,6 +16,8 @@ Necesita una **[ESP32-S3 DevKitC-1 con módulo WROOM-1 N16R8](https://www.amazon
 - **Otros equipos Aldes:** exploración pasiva con [Discovery](docs/discovery.md#install-discovery).
 
 Consulte el [registro de compatibilidad de hardware](research/validation/validation.md).
+El propietario ha confirmado la recepción de tramas en AIR con la identidad USB ESPHome actual;
+los demás modelos siguen pendientes de validación con esta identidad. Véase la [validación USB](research/validation/validation.md#esphome-usb-identity--13-december-2026).
 
 ## Instalación
 

@@ -25,7 +25,93 @@ removed. Timestamped SETUP, descriptor, CDC and EP0 traces remain available.
 > have no meaning as active transfers in this build. Later AIR results are in
 > [validation](../../validation/validation.md); this is not a new request to repeat the trial.
 
-# USB enumeration investigation — November 2026
+# USB enumeration investigations
+
+## Native CDC receive experiment — 13 December 2026
+
+[`usb-cdc-acm-experimental.yaml`](usb-cdc-acm-experimental.yaml) is a standalone
+ESPHome **2026.11.0** experiment using the built-in `tinyusb` and `usb_cdc_acm`
+components. It uses the reference ESP32-S3 board, 16 MB flash, octal 80 MHz PSRAM
+and native USB pins, without loading `aldes_usb` or any project package. Its
+original AldesConnect identity is `0483:5740`, manufacturer `STMicroelectronics`,
+product `STM32 Virtual ComPort` and serial `00000000001A`, with language `0409`
+and `bcdDevice` `0200`. It requests Slave/IRQ mode with DMA disabled.
+
+Inspection of the installed ESPHome 2026.11.0 schemas and sources confirmed that
+the native components support VID/PID and string overrides, RX debug with a
+dummy receiver, and SDK overrides for DMA mode and `bcdDevice`. The schema
+validated. The native stack retains device class `EF/02/01`, an IAD, standard
+configuration/endpoint descriptors and initial 115200/8N1 line coding. It has no
+YAML option to clone the custom device/configuration descriptors or initial
+all-zero LINE_CODING. The matching identity therefore does not make the two
+transports equivalent. See upstream [TinyUSB](https://esphome.io/components/tinyusb/)
+and [USB CDC-ACM](https://esphome.io/components/usb_cdc_acm/) documentation;
+the installed version's sources take precedence over newer documentation.
+
+The dummy receiver drains RX and logs hex chunks after 64 bytes or 20 ms idle,
+without decoding or application writes (ACK, Pong, settings or recovery).
+The native stack still handles USB control requests and allocates TX machinery.
+Chunk boundaries and timestamps do not preserve USB packet boundaries or bus
+timing. Check for `USB RX ... buffer full` errors. With no VBUS monitor, unplugging
+may only suspend USB without firing `on_unmount`.
+
+The experiment was installed and its encrypted API responded on the reference
+AIR gateway. No positive native-CDC frame-reception result was supplied in this
+conversation. The positive frame report below concerns the normal custom
+transport; it must not be attributed to this native CDC experiment. No bus-level
+capture was supplied, so no cause for native CDC reception behavior is established.
+
+ESPHome expects `secrets.yaml` next to the top-level YAML; it does not search
+ancestor directories. Create an ignored local symlink to the checkout's existing
+secrets once, then validate from the repository root without compiling or uploading:
+
+```sh
+ln -s ../../../secrets.yaml research/topics/usb-enumeration/secrets.yaml
+docker compose run --rm esphome config research/topics/usb-enumeration/usb-cdc-acm-experimental.yaml
+```
+
+The link supplies `wifi_ssid`, `wifi_password` and `api_encryption_key` without
+copying credentials into research files; never commit secrets or the local link.
+Logs use the encrypted network API; UART and
+USB logging are disabled. Native ESPHome OTA uses the same key for later updates;
+the already-installed firmware must support the method and credentials used for
+the first upload. The build directory is `/config/build/usb-cdc-acm-experimental`
+in the repository's Compose environment. Follow the
+[installation and power procedure](../../../docs/installation.md) for hardware tests.
+
+## USB identity and OTA on T.One AIR — 13 December 2026
+
+The maintainer confirmed Aldes frame reception on the reference three-zone
+T.One AIR after replacing only the normal firmware's USB identity with
+`303A:4001`, manufacturer/product `ESPHome`, and a lowercase, separator-free MAC
+serial number. The custom CDC descriptor structure, endpoints, initial all-zero
+LINE_CODING, disabled DMA and Aldes protocol were retained. This did not use
+ESPHome's native CDC class driver. The first trial fixed the serial to that
+board's MAC; the shared implementation now derives the same value automatically
+from each ESP32's MAC, independently of profile or model.
+
+The maintainer also confirms that USB identity changes by OTA worked on this
+T.One AIR without restarting the PAC. The gateway itself restarts after OTA;
+the PAC remained powered and frame reception resumed. This qualifies the tested
+identity changes on this installation, not every possible PID, host cache state
+or cold-start sequence.
+
+Provenance: direct maintainer feedback in the development conversation on
+13 December 2026, including "j'ai les trames" for reception and the subsequent
+confirmation of identity changes by OTA without a PAC restart. No raw frame or
+USB bus capture accompanied these reports. They are owner-reported hardware
+evidence, not independent byte-level analysis, command validation or endurance
+tests. They do not establish that an identity change alone resolved earlier
+enumeration problems. AquaAIR, all T.Flow variants, InspirAIR and other equipment
+remain to be qualified with the new identity; their earlier hardware results
+used the previous identity. Current behavior is defined in
+[USB transport and ownership](../../../docs/architecture.md#usb-transport-and-ownership).
+
+## Historical investigation — November 2026
+
+The identity descriptions and captures below are historical. The shared transport
+now uses ESPHome's USB identity; see [current behavior](../../../docs/architecture.md#usb-transport-and-ownership)
+and the [AIR reception report and qualification limits](../../validation/validation.md#esphome-usb-identity--13-december-2026).
 
 Share observations and ideas in the [USB connection discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/3).
 

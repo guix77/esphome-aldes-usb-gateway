@@ -3,8 +3,9 @@
 Share exploration results in the [Discovery discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/5).
 
 Discovery helps contributors collect USB traffic from Aldes equipment for which
-the project has no qualified T.One mapping or dedicated reader. It emulates the
-existing Connect Box USB device personality and records what the equipment sends.
+the project has no qualified T.One mapping or dedicated reader. It uses the
+[shared USB transport and ESPHome identity](architecture.md#usb-transport-and-ownership)
+and records what the equipment sends.
 It does not provide equipment controls, identify the model automatically or
 establish compatibility with InspirAIR or another Aldes family. For T.Flow, see its
 [specific profile](tflow.md).

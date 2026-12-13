@@ -55,7 +55,7 @@ void DiscoveryUSB::publish_() {
   if (status_ && (!status_->has_state() || status_->state != status)) status_->publish_state(status);
 }
 void DiscoveryUSB::dump_config() {
-  ESP_LOGCONFIG(TAG, "Aldes USB Discovery: Connect Box device personality, native GPIO19/20");
+  ESP_LOGCONFIG(TAG, "Aldes USB Discovery: ESPHome 303A:4001, native GPIO19/20");
   ESP_LOGCONFIG(TAG, "  Application TX: prohibited; USB/IRQ/EP0 tracing: enabled");
 }
 void DiscoveryUSB::on_shutdown() {

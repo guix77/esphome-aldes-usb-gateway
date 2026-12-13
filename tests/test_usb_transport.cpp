@@ -179,7 +179,24 @@ int main(int argc, char **) {
  // Live configuration must not replace an already-installed IRQ handler.
  usb::set_detailed_tracing(!detailed);
  assert(std::memcmp(fake_config.descriptor.device,usb::DEVICE_DESCRIPTOR,18)==0);
- assert(fake_config.descriptor.string_count==4 && std::strcmp(fake_config.descriptor.string[3],"00000000001A")==0);
+ const uint8_t expected_device[]={
+   0x12,0x01,0x00,0x02,0x02,0x02,0x00,0x40,0x3A,0x30,0x01,0x40,0x00,0x02,0x01,0x02,0x03,0x01};
+ assert(std::memcmp(fake_config.descriptor.device,expected_device,sizeof(expected_device))==0);
+ assert(fake_config.descriptor.string_count==4);
+ assert(std::strcmp(fake_config.descriptor.string[1],"ESPHome")==0);
+ assert(std::strcmp(fake_config.descriptor.string[2],"ESPHome")==0);
+ assert(std::strcmp(fake_config.descriptor.string[3],"001122aabbcc")==0);
+ const uint8_t expected_config[]={
+   0x09,0x02,0x43,0x00,0x02,0x01,0x00,0xC0,0x32,
+   0x09,0x04,0x00,0x00,0x01,0x02,0x02,0x01,0x00,
+   0x05,0x24,0x00,0x10,0x01,0x05,0x24,0x01,0x00,0x01,
+   0x04,0x24,0x02,0x02,0x05,0x24,0x06,0x00,0x01,
+   0x07,0x05,0x82,0x03,0x08,0x00,0x10,
+   0x09,0x04,0x01,0x00,0x02,0x0A,0x00,0x00,0x00,
+   0x07,0x05,0x01,0x02,0x40,0x00,0x00,
+   0x07,0x05,0x81,0x02,0x40,0x00,0x00};
+ assert(std::memcmp(fake_config.descriptor.full_speed_config,expected_config,sizeof(expected_config))==0);
+ const char *serial=fake_config.descriptor.string[3];
  assert(fake_config.descriptor.full_speed_config[7]==0xC0 && !fake_config.phy.self_powered);
  test_enumeration();if(detailed)test_ep0();else test_no_ep0_observer();
  open_interfaces();assert(fake_transfers.back().ep==1 && fake_transfers.back().size==64);
@@ -237,6 +254,7 @@ int main(int argc, char **) {
  // Full uninstall destroys pending deferred work and pending buffers; restart never resubmits.
  assert(usb::submit(data,8));assert(usb::stop() && fake_uninstalls==1);assert(!usb::running() && fake_deferred==nullptr);
  const auto stop_count=fake_transfers.size();assert(usb::start());assert(fake_transfers.size()==stop_count);
+ assert(fake_config.descriptor.string[3]==serial && std::strcmp(serial,"001122aabbcc")==0);
  assert(!fake_deferred);fake_suspended=true;assert(!usb::mounted());fake_suspended=false;assert(usb::mounted());
  drain_traces();usb::service_diagnostics();usb::Trace stopped_trace;assert(!usb::pop_trace(stopped_trace));
  usb::stop();

@@ -6,6 +6,7 @@
 #include "usb_descriptors.h"
 // Profile guards must also work when ESPHome disables precompiled headers.
 #include "esphome/core/defines.h"
+#include "esphome/core/helpers.h"
 #ifdef USE_ALDES_USB_INSPIRAIR
 #include "inspirair_protocol.h"
 #endif
@@ -292,7 +293,9 @@ bool start(bool require_fresh_mount) {
   require_new_mount.store(require_fresh_mount); attached_since_start.store(0);
   xQueueReset(events); tx_phase.store(0); bus_generation.fetch_add(1);
   static const char lang[] = {0x09, 0x04};
-  static const char *strings[] = {lang, MANUFACTURER, PRODUCT, SERIAL};
+  static char serial[MAC_ADDRESS_BUFFER_SIZE];
+  get_mac_address_into_buffer(serial);
+  static const char *strings[] = {lang, MANUFACTURER, PRODUCT, serial};
   tinyusb_config_t config = TINYUSB_DEFAULT_CONFIG();
   config.port = TINYUSB_PORT_FULL_SPEED_0;
   // Descriptor says self-powered to match the original; physically the board

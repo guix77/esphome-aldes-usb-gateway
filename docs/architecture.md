@@ -7,7 +7,7 @@ start with the [protocol research guide](../research/reports/README.md).
 
 ## System boundaries
 
-The PAC is the USB host. An ESP32-S3 acts as the Connect Box USB device, decodes
+The PAC is the USB host. An ESP32-S3 acts as a USB device, decodes
 the PAC's messages and exposes observations and controls through ESPHome's native
 API. Home Assistant is an API client; it is not in the USB data path. USB startup,
 reception and command handling do not depend on a Home Assistant connection or log
@@ -57,9 +57,19 @@ for building and testing.
 ## USB transport and ownership
 
 The component uses ESP-IDF's `esp_tinyusb` and a custom application class driver.
-The USB descriptors and CDC behavior reproduce the expected device personality;
-the generic ESPHome USB components do not provide all required identity and class
-behavior. TinyUSB owns standard control handling, PHY and task lifecycle; the
+All profiles and models use ESPHome's standard USB identity: VID/PID `303A:4001`,
+manufacturer and product `ESPHome`, and the ESP32 MAC address as a 12-character
+lowercase hexadecimal serial number without separators. This changes only the
+identity fields: the custom CDC descriptor layout, endpoints, `bcdDevice` (`0200`),
+initial all-zero LINE_CODING, profile-specific CDC handling and Slave/IRQ mode
+(DMA disabled) remain in use. The generic ESPHome CDC components are not loaded.
+Reception with this identity has been confirmed by the owner on one T.One AIR;
+AquaAIR, T.Flow, InspirAIR and other equipment remain to be qualified with it.
+On that AIR installation, USB identity changes by OTA also resumed reception
+without restarting the PAC; this does not qualify cold-start behavior.
+See the [identity validation record](../research/validation/validation.md#esphome-usb-identity--13-december-2026).
+
+TinyUSB owns standard control handling, PHY and task lifecycle; the
 project supplies its class callbacks and application transport. It does not fork
 the ESPHome or TinyUSB stack. The driver opens the control and data interfaces
 separately so both are associated with the class driver. The implementation and

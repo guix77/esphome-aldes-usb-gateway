@@ -16,6 +16,8 @@ You need an **[ESP32-S3 DevKitC-1 with a WROOM-1 N16R8 module](https://www.amazo
 - **Other Aldes equipment:** passive exploration with [Discovery](docs/discovery.md#install-discovery).
 
 See the [hardware compatibility record](research/validation/validation.md).
+The current ESPHome USB identity has owner-confirmed frame reception on AIR;
+other models remain to be qualified with it. See [USB identity validation](research/validation/validation.md#esphome-usb-identity--13-december-2026).
 
 ## Installation
 

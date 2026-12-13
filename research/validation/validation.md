@@ -11,6 +11,15 @@ The first positive community T.Flow hardware feedback (10 December 2026, local
 CDC fix) and its limits are retained in the
 [T.Flow evidence record](../topics/tflow/README.md#first-community-hardware-feedback--10-december-2026).
 
+## ESPHome USB identity — 13 December 2026
+
+The maintainer confirms reception on the reference T.One AIR with ESPHome USB
+identity, including after USB identity changes by OTA without restarting the PAC.
+The [USB enumeration record](../topics/usb-enumeration/README.md#usb-identity-and-ota-on-tone-air--13-december-2026)
+contains the experiment, provenance and qualification limits. Other models remain
+to be qualified with the new identity; earlier hardware results below used the
+previous identity.
+
 ## Standalone tests
 
 `./scripts/test.sh` passed with Apple Clang 17, C++17, `-Wall -Wextra -Werror`,

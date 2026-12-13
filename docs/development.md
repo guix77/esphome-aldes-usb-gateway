@@ -276,6 +276,13 @@ application transmission. Do not combine it with T.One or developer packages.
 Raw logs and payloads can contain private information even after network log lines
 are removed. Follow the [capture and contribution guidance](../research/reports/README.md#reproduce-and-contribute-evidence).
 
+### USB enumeration experiments
+
+The [USB enumeration research](../research/topics/usb-enumeration/README.md)
+contains the standalone native CDC experiment, reproduction instructions and
+owner-reported results for USB identity changes by OTA. These experiments are
+separate from the distributed firmware and packages.
+
 ## Release checks
 
 On the reviewed final checkout, run the applicable checks above, including the

@@ -515,7 +515,7 @@ void AldesUSB::on_shutdown() {
   if (control_display_.active || control_display_.refresh) publish_(now_ms());
 }
 void AldesUSB::dump_config() {
-  ESP_LOGCONFIG(TAG, "Aldes USB: ConnectBox 0483:5740, native GPIO19/20, ESP-IDF");
+  ESP_LOGCONFIG(TAG, "Aldes USB: ESPHome 303A:4001, native GPIO19/20, ESP-IDF");
   ESP_LOGCONFIG(TAG, "  Developer: %s; bounded recovery: %s", YESNO(developer_mode_), YESNO(automatic_recovery_));
   ESP_LOGCONFIG(TAG, "  Zone temperatures use the PAC report unless an external sensor is configured");
   ESP_LOGCONFIG(TAG, "  Detailed USB/raw tracing: %s", YESNO(detailed_logging_()));

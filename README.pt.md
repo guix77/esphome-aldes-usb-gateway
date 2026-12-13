@@ -16,6 +16,8 @@
 - **Outros equipamentos Aldes:** exploração passiva com [Discovery](docs/discovery.md#install-discovery).
 
 Consulte o [registo de compatibilidade de hardware](research/validation/validation.md).
+O proprietário confirmou a receção de tramas em AIR com a identidade USB ESPHome atual;
+os restantes modelos continuam por validar com esta identidade. Veja a [validação USB](research/validation/validation.md#esphome-usb-identity--13-december-2026).
 
 ## Instalação
 

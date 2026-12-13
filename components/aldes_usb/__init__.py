@@ -1,4 +1,4 @@
-"""Aldes ConnectBox USB device clone for ESP32-S3 (ESP-IDF only)."""
+"""Aldes USB gateway with ESPHome USB identity for ESP32-S3 (ESP-IDF only)."""
 import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome import final_validate as fv, pins
