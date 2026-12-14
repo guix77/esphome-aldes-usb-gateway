@@ -585,6 +585,27 @@ For reproducibility, retain model and firmware information, sanitized complete
 RX/TX bytes, event timestamps and IHM observations, change one condition at a
 time, and record whether each result is a raw capture or an owner report.
 
+### Future experimental approach
+
+A temporary local research firmware could let an AI agent (Codex) explore report
+transitions semi-autonomously. This approach is under consideration, **not decided
+or implemented**. Its priority would be a neutral, reproducible P24 → P21
+transition that could replace the K1 modification/restoration mechanism.
+
+The proposed instrument would provide:
+
+- Navigation commands configurable at runtime through text input, a button and
+  an API action usable by Codex, without recompilation or fixed ACK presets.
+- Control over command sequences and timing, with RX/TX logs allowing the agent
+  to adapt subsequent experiments to observed responses.
+- Temporary suspension of automatic navigation and recovery, with explicit
+  limits on permitted command families, frequency, trial counts and stop conditions.
+
+The main benefit would be automated exploration of sequences and timings beyond
+the manual trials already recorded. The agent would consult the experiment
+history to avoid repetitions without new discriminating evidence. Its scope
+would remain local research only.
+
 
 The following observations preserve the original owner-reported navigation record. References to implementation behavior describe that checkpoint; consult the current architecture and developer guides for the current behavior.
 
