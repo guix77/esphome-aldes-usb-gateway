@@ -39,6 +39,13 @@ No P25/P27/P28 occurs in the three supplied logs; the earlier limited captures
 of those pages retain their existing limits. These are source-derived summaries,
 not new independent energy acquisitions or publicly replayable extraction.
 
+The [14 December 2026 AquaAIR capture from arreus](https://github.com/guix77/esphome-aldes-usb-gateway/issues/10#issuecomment-7714526964)
+provides a complete P25–P28 sequence. Maintainer-verified observations include
+P28 B5 identical to P25 B1 (1-based blocks), as on the reference AIR;
+P25/P26 costs corresponding to 0.230 EUR/kWh; and P27 again containing energy
+blocks without associated costs. The source is available for a future HST/USB
+comparison; these observations do not establish historical periods or ordering.
+
 ## Established observations and limits
 
 Each frame begins its payload at byte 5. Treating the payload as 24-byte blocks
