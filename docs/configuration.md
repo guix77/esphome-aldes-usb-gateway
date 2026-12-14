@@ -196,6 +196,21 @@ and raw logging are rejected without developer mode. AquaAIR developer acquisiti
 remains experimental. See the
 [entity catalogue](entities.md) for the available entity keys and defaults.
 
+## Migration from the custom USB driver
+
+When upgrading from v0.5.2 to the native CDC implementation, remove these retired
+keys from any personal YAML overrides: `rx_packets`, `usb_errors`,
+`queue_overflows`, `trace_drops` and `bus_resets`. They were under
+`aldes_usb.diagnostics` for T.One, T.Flow and InspirAIR, and directly under
+`aldes_usb` for Discovery. Updated project packages already omit them; no change
+is needed if your personal YAML does not declare them. Update affected Home
+Assistant dashboards and automations as well.
+
+These custom-driver counters have no equivalent in native CDC. The `rx_bytes`
+counter in Discovery, T.Flow and InspirAIR counts consumed bytes, not USB packets.
+Keep all project packages and any explicit `component_source` override on the
+same revision so the matching transport package is included.
+
 ## USB and timezone constraints
 
 The supplied packages target the ESP32-S3 reference board with ESP-IDF and

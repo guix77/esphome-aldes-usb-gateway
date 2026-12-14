@@ -1,6 +1,5 @@
 # Experimental read-only candidate; USB role and compatibility are unverified.
 substitutions:
-  aldes_component_id: inspirair_gateway
   device_name: aldes-inspirair
   slave_address: '2'
 packages:

@@ -1,6 +1,5 @@
 # Experimental T.Flow. Explicit native commands; no automatic TX.
 substitutions:
-  aldes_component_id: tflow_gateway
   device_name: aldes-tflow
   model: HYGRO_PLUS
   integrated_vmc: 'true'

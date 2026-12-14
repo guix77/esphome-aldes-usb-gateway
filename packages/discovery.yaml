@@ -1,5 +1,3 @@
-substitutions:
-  aldes_component_id: usb_discovery
 packages:
   base: !include base.yaml
   usb: !include usb.yaml

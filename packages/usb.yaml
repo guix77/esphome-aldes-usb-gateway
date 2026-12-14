@@ -1,10 +1,5 @@
 # Native USB device transport for the reference ESP32-S3 board.
 # Protocol consumers can instead reference a hardware UART, without this package.
-esphome:
-  on_loop:
-    then:
-      - lambda: |-
-          id(${aldes_component_id}).set_link_available(id(aldes_native_usb).is_mounted() && !tud_suspended());
 esp32:
   framework:
     sdkconfig_options:
@@ -22,5 +17,3 @@ usb_cdc_acm:
 aldes_usb:
   uart_id: aldes_uart
   tinyusb_id: aldes_native_usb
-substitutions:
-  aldes_component_id: gateway

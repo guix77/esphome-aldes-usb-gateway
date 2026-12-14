@@ -4,7 +4,7 @@ import esphome.config_validation as cv
 from esphome import final_validate as fv, pins
 from esphome.components import esp32, uart, tinyusb, climate, select, number, sensor, binary_sensor, text_sensor, button, switch, time, datetime
 from esphome.const import CONF_ID
-from esphome.core import CORE, CoroPriority, coroutine_with_priority
+from esphome.core import CORE, CoroPriority, Lambda, coroutine_with_priority
 
 DEPENDENCIES = ["esp32"]
 def AUTO_LOAD(config):
@@ -21,6 +21,11 @@ AldesUSB = ns.class_("AldesUSB", cg.Component, uart.UARTDevice)
 DiscoveryUSB = ns.class_("DiscoveryUSB", cg.Component, uart.UARTDevice)
 InspirAIRUSB = ns.class_("InspirAIRUSB", cg.Component, uart.UARTDevice)
 TFlowUSB = ns.class_("TFlowUSB", cg.Component, uart.UARTDevice)
+NativeUSBLink = cg.global_ns.namespace("aldes_usb_config").class_("LinkMonitor", cg.Component)
+TRANSPORT_SCHEMA = uart.UART_DEVICE_SCHEMA.extend({
+    cv.Optional("tinyusb_id"): cv.use_id(tinyusb.TinyUSB),
+    cv.Optional("usb_link_id"): cv.declare_id(NativeUSBLink),
+})
 TFlowNumber = ns.class_("TFlowNumber", number.Number)
 TFlowModeSelect = ns.class_("TFlowModeSelect", select.Select)
 TFLOW_MODELS = ns.namespace("tflow").enum("Model", is_class=True)
@@ -289,7 +294,7 @@ TONE_SCHEMA = cv.All(default_diagnostics, cv.Schema({
         **{cv.Optional(k): diagnostic_disabled(text_sensor.text_sensor_schema(entity_category="diagnostic")) for k in DIAGNOSTIC_TEXT},
         **{cv.Optional(k): (diagnostic_disabled(binary_sensor.binary_sensor_schema(entity_category="diagnostic")) if k in USER_DIAGNOSTIC_BINARY else binary_sensor.binary_sensor_schema(entity_category="diagnostic")) for k in DIAGNOSTIC_BINARY},
     }),
-}).extend(cv.COMPONENT_SCHEMA).extend(uart.UART_DEVICE_SCHEMA).extend({cv.Optional("tinyusb_id"): cv.use_id(tinyusb.TinyUSB)}), cv.only_on_esp32, cv.only_with_framework("esp-idf"),
+}).extend(cv.COMPONENT_SCHEMA).extend(TRANSPORT_SCHEMA), cv.only_on_esp32, cv.only_with_framework("esp-idf"),
     validate_zones)
 
 
@@ -301,7 +306,7 @@ DISCOVERY_SCHEMA = cv.All(cv.Schema({
     cv.Optional("usb_mounted"): binary_sensor.binary_sensor_schema(entity_category="diagnostic"),
     **{cv.Optional(k): sensor.sensor_schema(accuracy_decimals=0, entity_category="diagnostic")
        for k in DISCOVERY_SENSORS},
-}).extend(cv.COMPONENT_SCHEMA).extend(uart.UART_DEVICE_SCHEMA).extend({cv.Optional("tinyusb_id"): cv.use_id(tinyusb.TinyUSB)}), cv.only_on_esp32, cv.only_with_framework("esp-idf"))
+}).extend(cv.COMPONENT_SCHEMA).extend(TRANSPORT_SCHEMA), cv.only_on_esp32, cv.only_with_framework("esp-idf"))
 
 # Order matches tflow::Field; units and classifications only where supported.
 TFLOW_SENSORS = {
@@ -371,7 +376,7 @@ TFLOW_SCHEMA = cv.All(cv.Schema({
         **{cv.Optional(k): binary_sensor.binary_sensor_schema(entity_category="diagnostic")
            for k in ("usb_mounted", "data_available")},
     }),
-}).extend(cv.COMPONENT_SCHEMA).extend(uart.UART_DEVICE_SCHEMA).extend({cv.Optional("tinyusb_id"): cv.use_id(tinyusb.TinyUSB)}), validate_tflow, cv.only_on_esp32, cv.only_with_framework("esp-idf"))
+}).extend(cv.COMPONENT_SCHEMA).extend(TRANSPORT_SCHEMA), validate_tflow, cv.only_on_esp32, cv.only_with_framework("esp-idf"))
 
 # Slots match inspirair::REGISTERS; identity remains two words in wire order.
 INSPIRAIR_FIELDS = ("operating_level", "product_sap", "board_sap", "software_version",
@@ -392,7 +397,7 @@ INSPIRAIR_SCHEMA = cv.All(cv.Schema({
         cv.Optional("status"): text_sensor.text_sensor_schema(entity_category="diagnostic"),
         **{cv.Optional(k): binary_sensor.binary_sensor_schema(entity_category="diagnostic") for k in ("usb_mounted", "data_available")},
     }),
-}).extend(cv.COMPONENT_SCHEMA).extend(uart.UART_DEVICE_SCHEMA).extend({cv.Optional("tinyusb_id"): cv.use_id(tinyusb.TinyUSB)}), cv.only_on_esp32, cv.only_with_framework("esp-idf"))
+}).extend(cv.COMPONENT_SCHEMA).extend(TRANSPORT_SCHEMA), cv.only_on_esp32, cv.only_with_framework("esp-idf"))
 
 async def inspirair_to_code(config):
     cg.add_define("USE_ALDES_USB_INSPIRAIR")
@@ -455,7 +460,10 @@ async def tflow_to_code(config):
 def CONFIG_SCHEMA(config):
     profile = cv.one_of("TONE", "DISCOVERY", "TFLOW", "INSPIRAIR", upper=True)(config.get("profile", "TONE"))
     config = dict(config, profile=profile)
-    return {"DISCOVERY": DISCOVERY_SCHEMA, "TFLOW": TFLOW_SCHEMA, "INSPIRAIR": INSPIRAIR_SCHEMA, "TONE": TONE_SCHEMA}[profile](config)
+    config = {"DISCOVERY": DISCOVERY_SCHEMA, "TFLOW": TFLOW_SCHEMA, "INSPIRAIR": INSPIRAIR_SCHEMA, "TONE": TONE_SCHEMA}[profile](config)
+    if "tinyusb_id" in config:
+        config.setdefault("usb_link_id", cv.declare_id(NativeUSBLink)(None))
+    return config
 
 async def discovery_to_code(config):
     cg.add_define("USE_ALDES_USB_DISCOVERY")
@@ -624,3 +632,8 @@ async def register_transport(var, config):
         usb = await cg.get_variable(config["tinyusb_id"])
         cg.add_global(cg.RawStatement('#include "esphome/components/aldes_usb/native_usb.h"'))
         cg.add(cg.RawExpression(f"aldes_usb_config::configure({usb})"))
+        update = await cg.process_lambda(
+            Lambda(f"id({config[CONF_ID]}).set_link_available(available);"),
+            [(cg.bool_, "available")], return_type=cg.void)
+        link = cg.new_Pvariable(config["usb_link_id"], usb, update)
+        await cg.register_component(link, {})
