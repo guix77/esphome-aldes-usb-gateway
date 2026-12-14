@@ -27,6 +27,7 @@ struct Gateway : AldesUSB {
   uint8_t journal() const {return return_journal_.phase;}
   bool halted() const {return tx_halted_;}
   uint8_t acquisition() const {return acquisition_phase_;}
+  bool seen(uint8_t page) const {return report_seen_[page==0x26?4:page==0x20?0:1];}
   void limits(const std::array<float,4> &v) {observe_limits_(v);}
   void seed_return(uint16_t original,uint16_t temporary,uint8_t phase=1) {
     return_journal_.original=original;return_journal_.temporary=temporary;return_journal_.phase=phase;return_journal_.mode=1;assert(save_return_());
@@ -203,12 +204,12 @@ static void immediate_navigation_acks() {
     assert(f.port.writes.size()==5);
     f.rx(frame(),at);assert(f.port.writes.size()==5);
   }
-  // Energy return ACK waits for the entire 175-byte report, including decode/publication.
+  // Energy return ACK waits for the entire 175-byte report, with publication deferred until after ACK.
   reset_storage();{
     esphome::sensor::Sensor decoded;Fixture f;f.g.set_secondary_sensor(12,&decoded);
     f.stable();f.g.set_energy_poll_interval(3600000);time_at(41100);f.g.loop();
     assert(f.port.writes.size()==1 && f.port.writes.back()[4]==0x45);
-    f.port.write_hook=[&]{assert(decoded.has_state());};
+    f.port.write_hook=[&]{assert(f.g.seen(0x26) && !decoded.has_state());};
     time_at(41200);f.port.receive(energy_current_capture,sizeof(energy_current_capture)-1);f.g.loop();
     assert(f.port.writes.size()==1 && !decoded.has_state());
     time_at(41300);f.port.receive(energy_current_capture+sizeof(energy_current_capture)-1,1);f.g.loop();
@@ -238,16 +239,98 @@ static void immediate_navigation_acks() {
     time_at(5100);assert(f.g.request_ack(0x4A));
   }
 }
+struct WatchedSensor : esphome::sensor::Sensor {
+  void watch(std::function<void(float)> callback) {callback_.add(std::move(callback));}
+};
+static void ack_before_presentation() {
+  for(bool raw:{false,true}) {
+    reset_storage();{
+      WatchedSensor energy;Fixture f(false,true,raw);f.g.set_secondary_sensor(12,&energy);
+      f.stable();f.g.set_energy_poll_interval(3600000);time_at(41100);f.g.loop();
+      assert(f.port.writes.size()==1);
+      energy.watch([&](float){assert(f.port.writes.size()==2);fake_time+=50000;});
+      std::function<void()> slow_log;
+      slow_log=[&]{assert(f.port.writes.size()==2);fake_time+=50000;fake_log_hook=slow_log;};
+      fake_log_hook=slow_log;
+      f.port.write_hook=[&]{assert(f.g.seen(0x26) && !energy.has_state() && fake_time==41200000);};
+      Frame report{};report.size=sizeof(energy_current_capture);std::copy_n(energy_current_capture,report.size,report.bytes.begin());
+      f.rx(report,41200);assert(energy.has_state());fake_log_hook=nullptr;
+    }
+  }
+  // Every received page is retained for presentation, although only the latest
+  // fully processed page can authorize the next automatic ACK.
+  reset_storage();{
+    WatchedSensor top,energy;Fixture f(true,true,true);
+    f.g.set_secondary_sensor(0,&top);f.g.set_secondary_sensor(12,&energy);
+    f.port.write_hook=[&]{assert(f.g.seen(0x20) && f.g.seen(0x26) && !top.has_state() && !energy.has_state());};
+    time_at(100);f.port.receive(capture_20,sizeof(capture_20));f.port.receive(energy_current_capture,sizeof(energy_current_capture));f.g.loop();
+    assert(f.port.writes.size()==1 && f.port.writes.back()[4]==0x46 && top.has_state() && energy.has_state());
+    assert(top.state==float(le16(capture_20+5)));
+  }
+  reset_storage();{
+    Fixture f(true,true,true);fake_log_hook=[&]{assert(f.port.writes.size()==1);};
+    f.rx(navigation_report(0x20),100);fake_log_hook=nullptr;
+    assert(f.port.writes.size()==1);
+  }
+  reset_storage();{
+    Fixture f;f.rx(navigation_report(0x20),100);
+    fake_log_hook=[&]{assert(f.port.writes.size()==1);};
+    assert(f.g.request_ack(0x20));fake_log_hook=nullptr;
+  }
+  // Later bytes in the same drain can invalidate or supersede an earlier report.
+  for(bool corrupt:{false,true}) {
+    reset_storage();{
+      Fixture f(true,true,true);f.rx(navigation_report(0x20),100);
+      auto next=navigation_report(0x25),tail=navigation_report(0x26);
+      if(corrupt) tail.bytes[tail.size-1]^=1;
+      time_at(200);f.port.receive(next.bytes.data(),next.size);
+      f.port.receive(tail.bytes.data(),corrupt?tail.size:10);f.g.loop();
+      assert(f.port.writes.size()==1); // Fault/partial guards precede ACK admission.
+      if(corrupt) f.rx(navigation_report(0x26),201);
+      else {time_at(201);f.port.receive(tail.bytes.data()+10,tail.size-10);f.g.loop();}
+      assert(f.port.writes.size()==2 && f.port.writes.back()[4]==0x46);
+    }
+  }
+  // Recovery taking Session ownership must not retain an old optimistic target.
+  reset_storage();{
+    Fixture f(true,true,true);f.stable();f.g.request_setpoint(0,24);
+    time_at(40200);f.g.loop();assert(f.g.session().status==CommandStatus::AWAITING_READBACK);
+    auto confirmed=frame(0x21,2400);auto boot=navigation_report(0x20);
+    time_at(40300);f.port.receive(confirmed.bytes.data(),confirmed.size);f.port.receive(boot.bytes.data(),boot.size);
+    fake_log_hook=[&]{assert(f.port.writes.size()==2);};
+    f.g.loop();fake_log_hook=nullptr;
+    assert(f.port.writes.size()==2 && f.port.writes.back()[4]==0x40 && f.zone.target_temperature==24);
+  }
+  // More than one presentation batch preserves raw observations without
+  // relaxing the RX guard or issuing multiple navigation commands.
+  reset_storage();{
+    WatchedSensor top;unsigned publications=0;Fixture f(true,true,true);f.g.set_secondary_sensor(0,&top);
+    top.watch([&](float){publications++;});time_at(100);
+    for(unsigned i=0;i<70;i++) {
+      auto r=navigation_report(0x20);r.bytes[5]=i;seal(r.bytes.data(),r.size);f.port.receive(r.bytes.data(),r.size);
+    }
+    f.g.loop();assert(publications==70 && top.state==69 && f.port.writes.size()==1);
+  }
+}
 static void complete_poll_tx(Fixture &f,uint32_t at) {time_at(at);f.g.loop();}
 #include "component_entities.h"
+static void commit_after_navigation() {assert(commit_port->writes.size()==3 && commit_port->writes.back()[4]==0x42);}
 static void immediate_technical_navigation() {
   reset_storage();{
     Fixture f;f.stable();assert(f.g.request_acquisition(0x23));
     assert(f.port.writes.size()==1 && f.port.writes.back()[4]==0x41);
     f.rx(frame(0x20),40200);assert(f.port.writes.size()==2 && f.port.writes.back()[4]==0x40);
-    f.rx(report22(),40300);assert(f.port.writes.size()==3 && f.port.writes.back()[4]==0x42);
+    commit_port=&f.port;fake_nvs_commit_hook=commit_after_navigation;const auto commits=fake_nvs_commits;
+    fake_log_hook=[&]{assert(f.port.writes.size()==3);};
+    Frame limits{};limits.size=sizeof(capture_22);std::copy_n(capture_22,limits.size,limits.bytes.begin());
+    f.rx(limits,40300);assert(f.port.writes.size()==3 && f.port.writes.back()[4]==0x42);
+    assert(fake_nvs_commits>commits);fake_nvs_commit_hook=nullptr;fake_log_hook=nullptr;
     Frame schedules{};schedules.size=sizeof(capture_23);std::copy_n(capture_23,schedules.size,schedules.bytes.begin());
-    f.rx(schedules,40400);assert(f.port.writes.size()==4 && f.port.writes.back()[4]==0x43);
+    ObservedTextSensor program;f.g.set_program_schedule(0,&program);
+    f.port.write_hook=[&]{assert(!program.has_state());};
+    fake_log_hook=[&]{assert(f.port.writes.size()==4);};
+    f.rx(schedules,40400);assert(f.port.writes.size()==4 && f.port.writes.back()[4]==0x43 && program.has_state());
+    f.port.write_hook=nullptr;fake_log_hook=nullptr;
     f.rx(frame(),40500);assert(f.g.acquisition()==0 && f.port.writes.size()==4);
     for(auto &write:f.port.writes)assert(write.size()==8); // No setting or K1 variation.
   }
@@ -258,4 +341,4 @@ static void immediate_technical_navigation() {
     f.rx(frame(0x20),40205);assert(f.port.writes.size()==6 && f.g.acquisition()==0);
   }
 }
-int main(){immediate_technical_navigation();immediate_navigation_acks();captured_timeout_recovery();commands_and_queue();native_failures();stream_and_retention();recovery_and_acquisition();journal_and_revalidation();captured_queue_replay();test_report21_entities();test_ecs_level();test_zone_temperature_steps();test_no_fan_modes();test_raw_report_sensors();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_unknown_83();test_unknown_86();test_unknown_words();test_heating_setback();test_installation_id();std::cout<<"PASS T.One UART commands, queue, readback, failure/no replay, retention, recovery and K1 journal\n";}
+int main(){ack_before_presentation();immediate_technical_navigation();immediate_navigation_acks();captured_timeout_recovery();commands_and_queue();native_failures();stream_and_retention();recovery_and_acquisition();journal_and_revalidation();captured_queue_replay();test_report21_entities();test_ecs_level();test_zone_temperature_steps();test_no_fan_modes();test_raw_report_sensors();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_unknown_83();test_unknown_86();test_unknown_words();test_heating_setback();test_installation_id();std::cout<<"PASS T.One UART commands, queue, readback, failure/no replay, retention, recovery and K1 journal\n";}

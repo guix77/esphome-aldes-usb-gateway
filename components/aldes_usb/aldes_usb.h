@@ -15,6 +15,7 @@
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "esphome/components/button/button.h"
 #include "esphome/components/switch/switch.h"
+#include <vector>
 
 namespace esphome::aldes_usb {
 class AldesUSB;
@@ -204,6 +205,25 @@ class AldesUSB : public Component, public uart::UARTDevice {
   void recovery_message_();
   bool writes_available_(uint32_t now) const;
   void on_frame_(const protocol::Frame &frame);
+  // Presentation only; protocol state is updated synchronously during RX.
+  struct FramePresentation {
+    protocol::Frame frame;
+    uint32_t at, reports;
+    const char *rejection{nullptr};
+    uint8_t ack_page{0}, recovery_page{0};
+    uint32_t ack_at{0};
+    bool suppress_technical{false};
+    bool settings_confirmed{false};
+  };
+  std::vector<FramePresentation> frame_presentations_;
+  bool defer_presentation_{false}, limits_pending_{false}, vacation_presentation_pending_{false};
+  std::string deferred_message_;
+  const char *deferred_recovery_reason_{nullptr};
+  void queue_frame_presentation_(FramePresentation event);
+  void present_frames_();
+  void present_frame_(const FramePresentation &event);
+  void finish_presentation_();
+  void persist_limits_();
   static void rejected_callback_(void *context, const uint8_t *data, size_t size, const char *reason);
   static void frame_callback_(void *context, const protocol::Frame &frame);
   void publish_(uint32_t now);

@@ -239,8 +239,19 @@ each ACK retains its 90-second delivery and 180-second observation deadlines.
 Navigation ACKs have no imposed minimum interval: the next eligible ACK can be
 requested in the loop that finishes receiving, validating and decoding the report,
 after RX processing and local TX drainage. Partial/unread RX and transaction
-exclusions still block submission. Hardware validation covers the energy route
-on one T.One AIR; other paths/models and the receive-window duration remain
+exclusions still block submission. RX validation, decoding, safety state and
+acquisition ownership are processed before ACK admission. Routine report
+publications, formatting and raw dumps follow admission; ACK transmission logs
+follow the actual UART request. Received frames are retained in a bounded
+presentation batch (64 events), preserving each observation and raw trace.
+If the batch fills under excessive input, it is published synchronously before
+RX continues; safety guards remain active and latency is no longer minimized.
+Temperature-limit cache persistence is deferred; K1 transaction journals are not.
+Recovery runs before terminal UI publication, with the old settings projection
+resolved in RAM and queued-setting priority retained. Loop cadence is unchanged.
+Hardware validation of this scheduling covers the energy route on one T.One AIR,
+with and without RAW logging. Other paths/models,
+long-term reliability and the receive-window duration remain
 unqualified. See the [timing evidence](../research/topics/report-transitions/README.md#navigation-ack-timing-experiment).
 Waiting for stable 0x21 is bounded to six minutes; an energy excursion to three
 minutes. These bounds do not guarantee a PAC response.

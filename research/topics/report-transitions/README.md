@@ -345,6 +345,35 @@ and embedded elapsed counters are application logs, not physical USB timing;
 full RX bytes were not supplied for independent checksum verification. This
 validates the energy route on this AIR, not every navigation path or model.
 
+**Optimized critical-path hardware comparison, reference T.One AIR, feedback
+received 14 December 2026:** the maintainer reports the following energy-acquisition
+results. An immediate acquisition completes without waiting another roughly
+20-second communication cycle.
+
+| Configuration | Immediate before optimization | Immediate after optimization | Complete navigation after optimization |
+|---|---|---|---|
+| RAW enabled | 1/3 | 3/3 | 65–92 ms |
+| RAW disabled | 2/3 | 3/3 | 50–52 ms |
+| Total | 3/6 | 6/6 | All six immediate |
+
+After optimization, all twelve ACKs in the six energy acquisitions had a reported
+`rx_to_request` of **1 ms**, and no report interruption was observed. This validates
+the optimized energy-navigation path on this AIR in these trials, with and without
+RAW. The result supports moving routine publications and logging after ACK
+submission. The total duration still varies with RAW despite the same reported
+RX-to-request delay; that measurement alone does not isolate the remaining costs.
+
+These are maintainer-supplied aggregate observations; no per-trial raw logs,
+timestamps or exact flashed revision accompanied this comparison. The earlier
+68 ms excerpt above predates this optimization and is not its raw evidence.
+`rx_to_request` measures buffered-byte consumption to UART request at millisecond
+resolution, not physical USB receipt/delivery or the PAC window duration. Six
+successful trials do not establish reliability across installations, endurance,
+or other navigation routes/models. Current
+[ACK scheduling](../../../docs/architecture.md#acquisition-and-return-to-normal-operation)
+retains the existing loop cadence; a cadence change is deferred unless subsequent
+hardware results justify a separate experiment.
+
 ## The `0x26` energy excursion
 
 **Capture:** starting on `0x21`, ACK `0x25` was followed by `0x26`; ACK `0x26`

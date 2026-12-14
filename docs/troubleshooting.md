@@ -178,6 +178,12 @@ complete before starting an update.
 
 ## Recovery diagnostic
 
+Navigation ACK logs are emitted after the UART request. `requested_at` is the
+monotonic request time and `rx_to_request` measures time from buffered-byte
+consumption, not physical USB receipt. Report logs/dumps can appear later because
+presentation follows ACK admission; `consumed_at` retains the observation time.
+UART submission does not prove bus delivery or that the PAC's receive window was open.
+
 The standard firmware exposes **Recovery diagnostic** without developer mode.
 It identifies the latest ACK request, local buffer progress, first subsequent
 report, wait reason and retries in the current ten-minute budget.

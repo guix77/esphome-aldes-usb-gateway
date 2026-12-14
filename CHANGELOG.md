@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Prioritize eligible T.One navigation ACKs after complete RX processing and before routine report publications/raw dumps; emit ACK logs after UART submission with request/consumption timing. Preserve transaction guards, K1 journals, queued-setting priority and loop cadence. On one T.One AIR, immediate energy acquisitions improved from 3/6 to 6/6, with and without RAW logging, and no report interruptions.
 - Expose the native ESPHome Restart button with its default Configuration category across all public profiles through the shared base package.
 - Record maintainer-reported successful OTA, automatic energy acquisition and return to `0x21` despite an interrupted report on one T.One AIR with native CDC DMA. The revised automatic-recovery retry budget was not exercised in this trial.
 - Count automatic recovery retries only when revisiting a page already acknowledged before normal `0x21` stabilization. Normal navigation is free; retain the 30-second per-page cooldown and allow ten retries per ten-minute window, with new pages still eligible at the limit. Transport guards and acquisition budgets are unchanged; revised accounting awaits hardware qualification.

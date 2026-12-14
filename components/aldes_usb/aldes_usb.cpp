@@ -27,6 +27,7 @@ static uint32_t now_ms() { return uint32_t(esp_timer_get_time() / 1000); }
 static bool same_float(float a, float b) { return a == b || (std::isnan(a) && std::isnan(b)); }
 void AldesUSB::user_message(const std::string &message) {
   startup_message_ = false;
+  if (defer_presentation_) { deferred_message_=message; return; }
   if (last_message_ != nullptr && (!last_message_->has_state() || last_message_->state != message))
     last_message_->publish_state(message);
 }
@@ -53,8 +54,15 @@ void AldesUSB::update_transaction_message_(CommandStatus previous) {
   if (session_.status == CommandStatus::UNCONFIRMED || session_.status == CommandStatus::DELIVERY_UNKNOWN)
     cancel_pending_settings_("Cancelled. Previous delivery or application is uncertain; check settings.");
   if(!session_.pending() && (session_.command().kind==CommandKind::VACATION_SET || session_.command().kind==CommandKind::VACATION_CLEAR)) {
-    if(vacation_departure_draft_) {vacation_departure_draft_->discard();vacation_departure_draft_->observed(session_.report.departure);}
-    if(vacation_return_draft_) {vacation_return_draft_->discard();vacation_return_draft_->observed(session_.report.return_date);}
+    if(defer_presentation_) {
+      vacation_presentation_pending_=true;
+      if(vacation_departure_draft_) vacation_departure_draft_->discard();
+      if(vacation_return_draft_) vacation_return_draft_->discard();
+    }
+    else {
+      if(vacation_departure_draft_) {vacation_departure_draft_->discard();vacation_departure_draft_->observed(session_.report.departure);}
+      if(vacation_return_draft_) {vacation_return_draft_->discard();vacation_return_draft_->observed(session_.report.return_date);}
+    }
   }
   if(session_.status==CommandStatus::CONFIRMED && session_.command().kind==CommandKind::VACATION_SET) {
     const auto &b=session_.command().baseline;
@@ -237,6 +245,11 @@ bool AldesUSB::load_limits_() {
 void AldesUSB::observe_limits_(const std::array<float,4> &values) {
   if(!valid_limits_(values)) {ESP_LOGW(TAG,"Invalid report 0x22 temperature limits ignored");return;}
   setpoint_limits_=values;limits_seen_=true;limits_source_="report_22";
+  if(defer_presentation_) {limits_pending_=true;return;}
+  persist_limits_();
+}
+void AldesUSB::persist_limits_() {
+  const auto &values=setpoint_limits_;
   if((saved_limits_valid_ && saved_limits_==values) || !persistence_ok_) return;
   LimitsCache cache;
   cache.aqua=model_aqua_;cache.values=values;
@@ -550,14 +563,17 @@ bool AldesUSB::request_ack(uint8_t page, AckOrigin origin) {
   if(controlled && acquisition_phase_==TECHNICAL && requested_page_) acquisition_response_seen_=false;
   if (!controlled) manual_hold_=true;
   manual_tx_pending_=true; manual_tx_at_=now;
-  if (developer_mode_) {
-    ESP_LOGD(TAG,"%s 0x%02X submitted from report 0x%02X",
-             page==0x4A?"Pong":"ACK",page==0x4A?0x13:page,session_.active_page);
-  }
-  log_frame_("Control TX",command,command_size);
   if (!request_tx_(command,command_size)) {
     manual_tx_pending_=false; ack_active_=false; ESP_LOGE(TAG,"ACK submission failed; no retry"); return false;
   }
+  // UART request time, not the timestamp of a preparatory log or USB delivery.
+  ack_at_=ack_last_=manual_tx_at_=tx_requested_at_;
+  if (developer_mode_) {
+    ESP_LOGD(TAG,"%s 0x%02X submitted from report 0x%02X; requested_at=%lu ms rx_to_request=%lu ms",
+             page==0x4A?"Pong":"ACK",page==0x4A?0x13:page,session_.active_page,
+             (unsigned long)tx_requested_at_,(unsigned long)(tx_requested_at_-last_valid_at_));
+  }
+  log_frame_("Control TX",command,command_size);
   return true;
 }
 void AldesUSB::log_frame_(const char *label, const uint8_t *data, size_t size) {
@@ -572,8 +588,10 @@ void AldesUSB::log_frame_(const char *label, const uint8_t *data, size_t size) {
 void AldesUSB::rejected_callback_(void *context, const uint8_t *data, size_t size, const char *reason) {
   auto *self=static_cast<AldesUSB *>(context);
   if (!self->detailed_logging_()) return;
-  ESP_LOGD(TAG,"Rejected RX: %s; captured=%u",reason,unsigned(size));
-  self->log_frame_("Rejected RX",data,size);
+  FramePresentation event{};event.frame.size=size;
+  std::copy_n(data,size,event.frame.bytes.begin());event.rejection=reason;
+  event.at=self->framer_.last_byte_at();
+  self->queue_frame_presentation_(event);
 }
 void AldesUSB::frame_callback_(void *context, const Frame &frame) {
   auto *self = static_cast<AldesUSB *>(context);
@@ -582,7 +600,6 @@ void AldesUSB::frame_callback_(void *context, const Frame &frame) {
 }
 void AldesUSB::observe_raw_sensors_(const Frame &frame) {
   // Only called after the model's existing decoder has accepted this layout.
-  if(frame.opcode()==0x24 && (stop_monitoring_ || return_journal_.phase)) return;
   for(auto &raw : raw_sensors_) {
     if(!raw.sensor || raw.page!=frame.opcode()) continue;
     const auto value=raw.width==1 ? frame.bytes[raw.offset] : le16(frame.bytes.data()+raw.offset);
@@ -592,45 +609,18 @@ void AldesUSB::observe_raw_sensors_(const Frame &frame) {
 void AldesUSB::on_frame_(const Frame &frame) {
   protocol::Secondary secondary;
   if(protocol::decode_secondary(frame,model_aqua_,secondary)) {
-    observe_raw_sensors_(frame);
-    if (secondary.page == 0x22)
-      publish_changed(installation_id_, std::to_string(le32(frame.bytes.data() + 5)));
     const uint8_t pages[]={0x20,0x22,0x23,0x24,0x26};
     for(unsigned i=0;i<5;i++) if(frame.opcode()==pages[i]) {report_seen_[i]=true;report_seen_at_[i]=frame_at_;}
     if(acquisition_phase_==TECHNICAL && frame.opcode()==0x24 && !technical24_seen_) {technical24_seen_=true;technical24_at_=frame_at_;}
     if(acquisition_phase_==TECHNICAL && requested_page_==0x24 && frame.opcode()==0x24 && !stop_monitoring_) acquisition_phase_=MONITORING;
     if(requested_page_==frame.opcode()) {requested_seen_=true;user_message(requested_page_==0x24?"Technical monitoring active. Use Report: Switch to normal monitoring (0x21) to exit.":"Requested report received. Returning to normal operation.");}
     if(secondary.page==0x22) {std::array<float,4> limits;for(unsigned i=0;i<4;i++)limits[i]=float(secondary.values[i]);observe_limits_(limits);}
-    const unsigned base=secondary.page==0x20?0:secondary.page==0x22?2:secondary.page==0x24?6:12;
-    for(unsigned i=0;i<secondary.count;i++) {
-      if(secondary.page==0x22 && i<4) {
-        std::array<float,4> limits;for(unsigned j=0;j<4;j++) limits[j]=float(secondary.values[j]);
-        if(!valid_limits_(limits)) continue;
-      }
-      if(secondary.page==0x24 && (stop_monitoring_ || return_journal_.phase)) continue;
-      unsigned index = base+i;
-      if(secondary.page==0x22 && i>=4) index=i<6?20+i-4:31+i-6;
-      if(secondary.page==0x24) {
-        if(model_aqua_) {
-          // Decoder values to shared and AquaAIR-specific entity slots.
-          static constexpr unsigned indices[]={6,7,8,25,26,11,27,28,23,24,29,30,22,82,83,84,85};
-          index=indices[i];
-        }
-        else if(i==secondary.count-1) index=22; // Shared indoor fan.
-        else if(!model_aqua_ && (i==1 || i==2)) index=26+i;
-        else if(!model_aqua_ && i>=3) index=23+i-3; // Shared probe entities.
-      }
-      const double value=secondary.values[i];
-      if((secondary.page!=0x24 || value!=-40) && std::isfinite(value)) publish_changed(secondary_sensors_[index],float(value));
-    }
   }
   protocol::Schedule23 schedule;
   const bool schedule_valid=protocol::decode23(frame,schedule);
   if(schedule_valid) {report_seen_[2]=true;report_seen_at_[2]=frame_at_;if(requested_page_==0x23) {requested_seen_=true;user_message("Requested report received. Returning to normal operation.");}}
-  if(schedule_valid) for(unsigned program=0;program<4;program++) {
-    if (program_schedules_[program] != nullptr)
-      publish_changed(program_schedules_[program], format_schedule(schedule.days[program], program >= 2));
-  }
+  FramePresentation presentation{frame,frame_at_,0};
+  presentation.suppress_technical=stop_monitoring_ || return_journal_.phase;
   Report21 checked{};
   if (frame.opcode() == 0x21 && !decode21(frame, checked))
     rejected_callback_(this, frame.bytes.data(), frame.size, "invalid report 0x21 length or signature");
@@ -641,10 +631,11 @@ void AldesUSB::on_frame_(const Frame &frame) {
   if (ack_active_ && ack_drained_ && last_valid_) {
     if(acquisition_phase_==TECHNICAL && requested_page_) acquisition_response_seen_=true;
     ack_rx_page_=frame.opcode(); ack_active_=false;
-    ESP_LOGD(TAG,"ACK 0x%02X observed report 0x%02X after %lu ms",ack_page_,ack_rx_page_,(unsigned long)(frame_at_-ack_at_));
+    presentation.ack_page=ack_page_;
+    presentation.ack_at=ack_at_;
   }
   if (recovery_observation_pending_ && last_valid_) {
-    ESP_LOGI(TAG, "Recovery ACK 0x%02X: observed report 0x%02X after TX request", recovery_observed_page_, frame.opcode());
+    presentation.recovery_page=recovery_observed_page_;
     recovery_next_report_=frame.opcode();
     recovery_observation_pending_=false;
     publish_recovery_diagnostic_("report observed");
@@ -655,7 +646,6 @@ void AldesUSB::on_frame_(const Frame &frame) {
       checked.setpoints[0]!=return_journal_.temporary || checked.air!=return_journal_.mode))
     return_stable_valid_=false;
   session_.observe(frame, frame_at_);
-  if(session_.report_sequence!=before_sequence) observe_raw_sensors_(frame);
   if (session_.report_sequence != before_sequence) observe_pending_settings_();
   if (frame.opcode() == 0x21 && !last_valid_) {
     recovering_message_ = true; user_message("Connection problem. Waiting for recovery checks.");
@@ -684,7 +674,7 @@ void AldesUSB::on_frame_(const Frame &frame) {
     }
   }
 
-  if(before_status!=session_.status && session_.status==protocol::CommandStatus::CONFIRMED) ESP_LOGI(TAG,"Settings confirmed by new matching report 0x21 (TX drain alone was not sufficient)");
+  presentation.settings_confirmed=before_status!=session_.status && session_.status==protocol::CommandStatus::CONFIRMED;
 
   if(return_watch_active_) {
     if(frame_at_-return_watch_started_>60000U) return_watch_active_=false;
@@ -698,12 +688,87 @@ void AldesUSB::on_frame_(const Frame &frame) {
   if (manual_hold_ && !ack_active_ && !manual_tx_pending_ && session_.ready(frame_at_))
     manual_hold_ = false;
 
-  if (developer_mode_) {
-    ESP_LOGD(TAG, "RX page=0x%02X length=%u valid; reports21=%lu", frame.opcode(), frame.size,
-             static_cast<unsigned long>(session_.report_sequence));
+  presentation.reports=session_.report_sequence;
+  queue_frame_presentation_(presentation);
+}
+void AldesUSB::queue_frame_presentation_(FramePresentation event) {
+  // Bounded presentation batch. Under excessive input, fall back to the old
+  // synchronous publication behavior, preserving every trace and observation.
+  if(frame_presentations_.size()==64) present_frames_();
+  frame_presentations_.push_back(std::move(event));
+}
+void AldesUSB::present_frames_() {
+  for(size_t i=0;i<frame_presentations_.size();i++) {
+    const auto event=frame_presentations_[i];
+    present_frame_(event);
   }
+  frame_presentations_.clear();
+}
+void AldesUSB::present_frame_(const FramePresentation &event) {
+  const auto &frame=event.frame;
+  if(event.rejection) {
+    ESP_LOGD(TAG,"Rejected RX: %s; captured=%u; consumed_at=%lu ms",event.rejection,unsigned(frame.size),(unsigned long)event.at);
+    log_frame_("Rejected RX",frame.bytes.data(),frame.size);return;
+  }
+  protocol::Secondary secondary;
+  if(protocol::decode_secondary(frame,model_aqua_,secondary)) {
+    if(secondary.page!=0x24 || !event.suppress_technical) observe_raw_sensors_(frame);
+    if(secondary.page==0x22) publish_changed(installation_id_,std::to_string(le32(frame.bytes.data()+5)));
+    const unsigned base=secondary.page==0x20?0:secondary.page==0x22?2:secondary.page==0x24?6:12;
+    for(unsigned i=0;i<secondary.count;i++) {
+      if(secondary.page==0x22 && i<4) {
+        std::array<float,4> limits;for(unsigned j=0;j<4;j++) limits[j]=float(secondary.values[j]);
+        if(!valid_limits_(limits)) continue;
+      }
+      if(secondary.page==0x24 && event.suppress_technical) continue;
+      unsigned index = base+i;
+      if(secondary.page==0x22 && i>=4) index=i<6?20+i-4:31+i-6;
+      if(secondary.page==0x24) {
+        if(model_aqua_) {
+          // Decoder values to shared and AquaAIR-specific entity slots.
+          static constexpr unsigned indices[]={6,7,8,25,26,11,27,28,23,24,29,30,22,82,83,84,85};
+          index=indices[i];
+        }
+        else if(i==secondary.count-1) index=22; // Shared indoor fan.
+        else if(!model_aqua_ && (i==1 || i==2)) index=26+i;
+        else if(!model_aqua_ && i>=3) index=23+i-3; // Shared probe entities.
+      }
+      const double value=secondary.values[i];
+      if((secondary.page!=0x24 || value!=-40) && std::isfinite(value)) publish_changed(secondary_sensors_[index],float(value));
+    }
+  }
+  protocol::Schedule23 schedule;
+  const bool schedule_valid=protocol::decode23(frame,schedule);
+  if(schedule_valid) for(unsigned program=0;program<4;program++) {
+    if (program_schedules_[program] != nullptr)
+      publish_changed(program_schedules_[program], format_schedule(schedule.days[program], program >= 2));
+  }
+
+  Report21 checked;
+  if(decode21(frame,checked)) observe_raw_sensors_(frame);
+  if(event.settings_confirmed) ESP_LOGI(TAG,"Settings confirmed by new matching report 0x21 (TX drain alone was not sufficient)");
+  if(event.ack_page) ESP_LOGD(TAG,"ACK 0x%02X observed report 0x%02X after %lu ms; consumed_at=%lu ms",event.ack_page,frame.opcode(),(unsigned long)(event.at-event.ack_at),(unsigned long)event.at);
+  if(event.recovery_page) ESP_LOGI(TAG,"Recovery ACK 0x%02X: observed report 0x%02X after TX request",event.recovery_page,frame.opcode());
+  if(developer_mode_) ESP_LOGD(TAG,"RX page=0x%02X length=%u valid; reports21=%lu; consumed_at=%lu ms",frame.opcode(),frame.size,(unsigned long)event.reports,(unsigned long)event.at);
   log_frame_("RAW RX",frame.bytes.data(),frame.size);
 }
+void AldesUSB::finish_presentation_() {
+  defer_presentation_=false;
+  if(!deferred_message_.empty()) {
+    const auto message=std::move(deferred_message_);deferred_message_.clear();user_message(message);
+  }
+  if(deferred_recovery_reason_) {
+    const char *reason=deferred_recovery_reason_;deferred_recovery_reason_=nullptr;publish_recovery_diagnostic_(reason);
+  }
+  present_frames_();
+  if(limits_pending_) {limits_pending_=false;persist_limits_();}
+  if(vacation_presentation_pending_) {
+    vacation_presentation_pending_=false;
+    if(vacation_departure_draft_) vacation_departure_draft_->observed(session_.report.departure);
+    if(vacation_return_draft_) vacation_return_draft_->observed(session_.report.return_date);
+  }
+}
+
 bool AldesUSB::request_tx_(const uint8_t *data, size_t size) {
   // Single writer, no unread/partial report, and no replay after submission.
   if (!link_available_ || tx_halted_ || tx_pending_ || unread_() || !size) return false;
@@ -747,6 +812,7 @@ void AldesUSB::service_tx_(uint32_t now) {
 }
 void AldesUSB::loop() {
   if (shutting_down_) return;
+  defer_presentation_=true;
   uint32_t now = now_ms();
   const auto status_at_start = session_.status;
   if (link_changed_) {
@@ -808,19 +874,21 @@ void AldesUSB::loop() {
   if (ack_active_ && now-ack_at_ >= 180000) { ack_active_=false; ESP_LOGW(TAG,"ACK timed out without complete result; no retry"); }
   if (session_.tx_timed_out(now)) { ESP_LOGW(TAG,"TX halt reason: pending TX drain deadline"); cancel_transport_(now); }
 
-  service_acquisition_(now);
-
-  // Publish the terminal readback/rollback before recovery can replace command().
+  // Finish the old projection in RAM before a successor or recovery takes TX.
+  // Publish its observed rollback/readback later, even if recovery owns Session.
   if (control_display_.active && !session_.pending()) {
     if (session_.available(now) && session_.report.air <= 8 && control_display_.kind == CommandKind::SETPOINT &&
         control_display_.zone < zones_.size() && zones_[control_display_.zone].climate != nullptr)
       zones_[control_display_.zone].climate->remember(session_.report.setpoints[control_display_.zone]);
-    publish_(now); last_publish_ = now;
+    control_display_.refresh |= uint8_t(1U << setting_slot_(control_display_.kind,control_display_.zone));
+    control_display_.active=false;
   }
 
-  service_pending_settings_(now_ms());
+  service_acquisition_(now);
 
+  service_pending_settings_(now_ms());
   service_recovery_(now_ms());
+  finish_presentation_();
   now = now_ms();  // Logging may have blocked since RX processing.
   if (control_display_.refresh || now - last_publish_ >= 1000 || session_.available(now) != published_available_) { publish_(now); last_publish_ = now; }
   if (now - last_diagnostics_ >= 1000 || writes_available_(now) != published_writable_) {
@@ -834,6 +902,7 @@ void AldesUSB::interrupt_recovery_diagnostic_() {
   recovery_observation_pending_=false;
 }
 void AldesUSB::publish_recovery_diagnostic_(const char *reason) {
+  if(defer_presentation_) {deferred_recovery_reason_=reason;return;}
   if (diagnostic_text_[3] == nullptr) return;
   if (std::strcmp(reason,"waiting_report21") == 0 && session_.available(now_ms()))
     reason=session_.recovery_stabilizing()?"stabilizing normal operation":"normal operation";
@@ -865,7 +934,7 @@ const char *AldesUSB::recovery_status_(uint32_t now) const {
 void AldesUSB::service_recovery_(uint32_t now) {
   const char *reason = recovery_status_(now);
   if (std::strcmp(reason, recovery_wait_reason_) != 0) {
-    if (automatic_recovery_ && session_.active_page != 0x21)
+    if (automatic_recovery_ && session_.active_page != 0x21 && std::strcmp(reason,"recovery_ready")!=0)
       ESP_LOGI(TAG, "Recovery: %s (report 0x%02X, retries %u/10 in 10 min)", reason, session_.active_page, session_.recovery_retries);
     if (recovering_message_ && std::strcmp(reason, "recovery_rate_limited") == 0) {
       recovery_paused_message_ = true;
@@ -873,12 +942,10 @@ void AldesUSB::service_recovery_(uint32_t now) {
     }
     recovery_wait_reason_ = reason;
   }
-  publish_recovery_diagnostic_(reason);
-  if (std::strcmp(reason, "recovery_ready") != 0) return;
+  if (std::strcmp(reason, "recovery_ready") != 0) {publish_recovery_diagnostic_(reason);return;}
   Command recovery;
   if (!session_.next_recovery(recovery, now)) return;
-  ESP_LOGD(TAG, "Recovery ACK 0x%02X prepared", unsigned(recovery.value));
-  // Logging can block or enqueue new stream bytes. Preparation spends nothing.
+  // Repeat admission immediately before submission; preparation spends nothing.
   now = now_ms();
   if (std::strcmp(recovery_status_(now), "recovery_ready") != 0 ||
       !session_.recovery_evidence_current(uint8_t(recovery.value), now)) {
@@ -899,7 +966,7 @@ void AldesUSB::service_recovery_(uint32_t now) {
   recovery_diagnostic_page_=uint8_t(recovery.value); recovery_next_report_=0;
   recovery_delivery_="TX requested"; recovery_observation_interrupted_=false;
   publish_recovery_diagnostic_("awaiting TX drain");
-  ESP_LOGI(TAG, "Recovery ACK 0x%02X requested through UART, retries %u/10 in 10 min", unsigned(recovery.value), session_.recovery_retries);
+  ESP_LOGI(TAG, "Recovery ACK 0x%02X requested through UART, retries %u/10 in 10 min; requested_at=%lu ms rx_to_request=%lu ms", unsigned(recovery.value), session_.recovery_retries,(unsigned long)tx_requested_at_,(unsigned long)(tx_requested_at_-last_valid_at_));
   if (!recovery_announced_ || recovery_paused_message_) {
     recovery_announced_=true; recovery_paused_message_=false; recovering_message_=true;
     user_message("Connection recovering. Waiting for normal operation.");
