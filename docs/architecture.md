@@ -21,7 +21,7 @@ The component has four mutually exclusive build-time profiles:
 | `TONE` | `AldesUSB` | T.One AIR/AquaAIR session, decoding, entities, commands, acquisition and bounded recovery. Model selection is explicit. |
 | `DISCOVERY` | `DiscoveryUSB` | Raw transport observation and diagnostics for exploring other equipment. It does not instantiate the T.One session or application controls. |
 | `INSPIRAIR` | `InspirAIRUSB` | Experimental, bounded read-only FC03 polling; no T.One session or application controls. |
-| `TFLOW` | `TFlowUSB` | Experimental T.Flow capture/decoding, readings and explicit native commands; no T.One session or automatic TX. Limited community hardware feedback; see [T.Flow limits](tflow.md). |
+| `TFLOW` | `TFlowUSB` | Experimental T.Flow capture/decoding, readings and explicit native commands; no T.One session or automatic TX. See [T.Flow limits](tflow.md). |
 
 All profiles share the USB transport and device descriptors. Discovery does not
 provide automatic model detection or establish compatibility with another device.
@@ -78,17 +78,10 @@ mount/suspend availability to the configured consumer instance. A hardware UART
 omits this package and `tinyusb_id`; protocol freshness then determines
 communication availability.
 
-Native CDC DMA hardware evidence currently concerns one T.One AIR: reception,
-page navigation, energy acquisition, one cold start, Off → Heating comfort, a K1
-setpoint write, nominal journaled K1 restoration and OTA. The revised recovery
-retry allowance, remaining commands, repeated cold starts and endurance still
-need qualification. See the [integrated AIR feedback and evidence limits](../research/topics/usb-enumeration/README.md#integrated-native-cdc-air-feedback--14-december-2026).
-AquaAIR and T.Flow have no hardware qualification of this new transport; their
-earlier feedback used the custom driver. InspirAIR has no hardware validation.
-
-Hardware UART composition is experimental and has compilation coverage only,
-including TOUG AquaAIR. Integration requirements and hardware limitations are
-specified in [configuration](configuration.md#usb-and-timezone-constraints).
+For hardware compatibility and evidence limits, see the
+[validation record](../research/validation/validation.md).
+Hardware UART composition is experimental and untested on equipment; see the
+[integration requirements](configuration.md#usb-and-timezone-constraints).
 
 The ESPHome loop consumes bounded batches of stream bytes and runs parsers,
 controllers and entity publication. Read boundaries have no USB or protocol
@@ -247,10 +240,8 @@ RX continues; safety guards remain active and latency is no longer minimized.
 Temperature-limit cache persistence is deferred; K1 transaction journals are not.
 Recovery runs before terminal UI publication, with the old settings projection
 resolved in RAM and queued-setting priority retained. Loop cadence is unchanged.
-Hardware validation of this scheduling covers the energy route on one T.One AIR,
-with and without RAW logging. Other paths/models,
-long-term reliability and the receive-window duration remain
-unqualified. See the [timing evidence](../research/topics/report-transitions/README.md#navigation-ack-timing-experiment).
+See the [navigation timing evidence](../research/topics/report-transitions/README.md#navigation-ack-timing-experiment)
+for observations and limitations.
 Waiting for stable 0x21 is bounded to six minutes; an energy excursion to three
 minutes. These bounds do not guarantee a PAC response.
 
@@ -280,14 +271,9 @@ change, or a receive/USB fault resets this observation window; a reboot starts
 a new window. Normal RX fragmentation and temporary transport occupancy do not
 reset stability of the last fresh matching observations. Restoration and journal
 completion still wait for transport readiness with no unread or partial RX.
-The [native CDC AIR trial](../research/topics/report-transitions/README.md#native-cdc-air-k1-stability-correction--14-december-2026)
-validates this separation of observed stability and emission readiness on one AIR.
-The [AIR hardware run](../research/validation/validation.md#air-k1-restoration--7-december-2026)
-validates the nominal delayed restoration on one AIR installation. The
-[AquaAIR validation record](../research/validation/validation.md#aquaair-v040-validation-sample--78-december-2026)
-includes nominal readbacks and the maintainer's confirmation of the v0.4.0 fixes.
-Restoration is
-conditional on fresh observations still matching the temporary target and mode;
+See the [K1 stability evidence](../research/topics/report-transitions/README.md#native-cdc-air-k1-stability-correction--14-december-2026)
+and [restoration records](../research/validation/validation.md#air-k1-restoration--7-december-2026).
+Restoration is conditional on fresh observations still matching the temporary target and mode;
 a different observed target is preserved. An uncertain
 already-submitted restoration is not blindly replayed, including after reboot.
 The protocol has no conditional write, so an external change during transmission
@@ -381,9 +367,8 @@ navigation through five distinct pages consumes none. The window renews
 automatically without requiring `0x21`. Stabilization resets episode membership,
 but does not replenish retry debt; neither page changes nor transport/RX faults
 reset the episode or debt. Window renewal does not reset episode membership or
-the per-page cooldown. These are client policies, not measured PAC constants;
-the revised accounting still awaits hardware qualification. There is no permanent
-lock or episode deadline. After a fault, cooldown or allowance renewal,
+the per-page cooldown. These are client policies, not measured PAC constants.
+There is no permanent lock or episode deadline. After a fault, cooldown or allowance renewal,
 a newly received valid report is required; old commands are never replayed.
 Unsupported pages suspend automatic navigation only while they are active. A
 suspended acquisition remains stopped, but no longer inhibits recovery once its
@@ -413,11 +398,9 @@ remain independent. A return-journal error still disables transmissions.
 plain language. It does not publish per-ACK progress or retry counters. Technical
 status and concise logs distinguish waiting reasons, pre-submission cancellation,
 TX requests, local drainage, subsequent observations and rearming.
-Community feedback confirms resolution of the reported recovery lockups in
-v0.4.2; see the [validation scope](../research/validation/validation.md#automatic-recovery-lockups-resolved--v042).
-Complete startup-sequence and fault-scenario coverage remain separate from that
-confirmation. The manual navigation evidence is in
-[research](../research/topics/report-transitions/README.md#manual-startup-navigation-on-30-november-2026).
+Recovery observations and limitations are recorded in the
+[validation record](../research/validation/validation.md#automatic-recovery-lockups-resolved--v042)
+and [manual navigation research](../research/topics/report-transitions/README.md#manual-startup-navigation-on-30-november-2026).
 
 The Web firmware's HTTP update entity is provided by ESPHome's updater, outside
 the Aldes command arbiter. It does **not** check for an active command,

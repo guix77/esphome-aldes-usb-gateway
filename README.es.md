@@ -15,16 +15,12 @@ Necesita una **[ESP32-S3 DevKitC-1 con módulo WROOM-1 N16R8](https://www.amazon
 - **InspirAIR Top:** perfil experimental de solo lectura, compatibilidad USB sin verificar; instalación con ESPHome. Consulte la [guía de InspirAIR](docs/inspirair.md).
 - **Otros equipos Aldes:** exploración pasiva con [Discovery](docs/discovery.md#install-discovery).
 
-Consulte el [registro de compatibilidad de hardware](research/validation/validation.md).
-La v0.6.0 sustituye el controlador USB propio por el CDC nativo de ESPHome. En un
-T.One AIR, las pruebas de hardware del mantenedor cubren recepción, navegación,
-energía, controles básicos, restauración de K1 y OTA. Los demás perfiles requieren
-validación con este transporte; los resultados anteriores de T.Flow corresponden
-al controlador anterior. Véanse el [alcance y los límites](docs/architecture.md#usb-transport-and-ownership).
+Los paquetes de referencia utilizan el CDC nativo de ESPHome. AquaAIR y T.Flow
+requieren validación en equipos con este transporte. Consulte el
+[registro de compatibilidad de hardware](research/validation/validation.md).
 
-Las integraciones UART de hardware son experimentales: compilación validada,
-incluso con TOUG AquaAIR, pero sin pruebas en equipos. Véase la
-[configuración USB/UART](docs/configuration.md#usb-and-timezone-constraints).
+Las integraciones UART de hardware son experimentales y no se han probado en equipos.
+Véase la [configuración USB/UART](docs/configuration.md#usb-and-timezone-constraints).
 
 ## Instalación
 

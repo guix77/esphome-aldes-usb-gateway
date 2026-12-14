@@ -219,11 +219,9 @@ host, another USB function or a USB console. Use the separate COM/USB-UART port
 for initial flashing. The optional `tinyusb_id` is for the supported single-CDC
 configuration; it is not required for a hardware UART.
 
-Hardware UART composition is **experimental**. A complete TOUG AquaAIR Ethernet
-configuration, including both Modbus interfaces and the solar-router functions,
-has been compiled with ESPHome 2026.11.0 using the existing U0, with
-`debug.dummy_receiver: false` and without TinyUSB. Operation of this component
-over a hardware UART or MCP2221/PAC path has not been validated on equipment.
+Hardware UART composition is **experimental**. Operation over a hardware UART
+or MCP2221/PAC path is untested on equipment. See the
+[transport evidence and limits](../research/topics/usb-enumeration/README.md).
 
 For a custom board or an integration such as TOUG, use the external `aldes_usb`
 component with ESP-IDF and an ordinary UART, without the reference-board packages:

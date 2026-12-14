@@ -265,14 +265,10 @@ payloads; follow the [contribution guidance](../research/reports/README.md#repro
 
 ### USB enumeration experiments
 
-The [USB enumeration research](../research/topics/usb-enumeration/README.md)
-contains the standalone native CDC experiments, reproduction instructions and
-results for USB identity changes by OTA, acquisition and K1 writing with DMA on
-one T.One AIR, including failed trials and evidence limits. These standalone experiments
-are separate from the distributed firmware and packages. Later integrated AIR
-trials are recorded separately in the [integrated feedback](../research/topics/usb-enumeration/README.md#integrated-native-cdc-air-feedback--14-december-2026);
-neither set of results qualifies other models. Hardware UART composition remains
-experimental and has compilation coverage only; see [configuration](configuration.md#usb-and-timezone-constraints).
+For reproduction procedures, observations and evidence limits, see the
+[USB enumeration research](../research/topics/usb-enumeration/README.md).
+For current transport requirements and limitations, see
+[configuration](configuration.md#usb-and-timezone-constraints).
 
 ## Release checks
 

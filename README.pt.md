@@ -15,16 +15,12 @@
 - **InspirAIR Top:** perfil experimental apenas de leitura, compatibilidade USB por verificar; instalação com ESPHome. Consulte o [guia InspirAIR](docs/inspirair.md).
 - **Outros equipamentos Aldes:** exploração passiva com [Discovery](docs/discovery.md#install-discovery).
 
-Consulte o [registo de compatibilidade de hardware](research/validation/validation.md).
-A v0.6.0 substitui o controlador USB próprio pelo CDC nativo do ESPHome. Num
-T.One AIR, os testes de hardware do responsável cobrem receção, navegação,
-energia, comandos básicos, reposição de K1 e OTA. Os restantes perfis precisam
-de validação com este transporte; os resultados anteriores do T.Flow dizem respeito
-ao controlador anterior. Veja o [âmbito e os limites](docs/architecture.md#usb-transport-and-ownership).
+Os pacotes de referência utilizam o CDC nativo do ESPHome. AquaAIR e T.Flow
+precisam de validação em equipamento com este transporte. Consulte o
+[registo de compatibilidade de hardware](research/validation/validation.md).
 
-As integrações UART de hardware são experimentais: compilação validada,
-incluindo TOUG AquaAIR, mas sem testes em equipamento. Veja a
-[configuração USB/UART](docs/configuration.md#usb-and-timezone-constraints).
+As integrações UART de hardware são experimentais e não foram testadas em equipamento.
+Veja a [configuração USB/UART](docs/configuration.md#usb-and-timezone-constraints).
 
 ## Instalação
 

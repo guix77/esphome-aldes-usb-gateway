@@ -204,16 +204,15 @@ of −40 are ignored; zero fan speed is valid. AIR packages omit DHW entities.
 | `secondary.total_cost` <!-- entity: secondary.total_cost --> | Total cost; EUR / monetary / total | Standard + developer; Normal; yes | Retained; sum of PAC-provided values. |
 
 Compressor target/actual frequencies use P24 bytes 41–42 / 43–44 respectively,
-unsigned little-endian words divided by ten. AIR has independent IHM validation;
-AquaAIR has independent, approximately timed IHM corroboration in the
-[ECS comparison](../research/reports/0x24.md#aquaair-ecs-comparison-10-december-2026).
-The developer probe mappings follow the [six-zone AquaAIR comparisons](../research/reports/0x24.md#six-zone-aquaair-labeled-ihm-comparisons-and-history-export-leads).
+unsigned little-endian words divided by ten. See the
+[frequency mapping evidence](../research/reports/0x24.md#aquaair-ecs-comparison-10-december-2026)
+and [probe mapping evidence](../research/reports/0x24.md#six-zone-aquaair-labeled-ihm-comparisons-and-history-export-leads).
 TH5, TH6, Th3 and ThoR1 share the same entity keys and offsets on AIR and AquaAIR.
 Th4, HP temperature and DHW exchanger pressure are AquaAIR-only. HP temperature
 uses the neutral `Temp_HP` identity; its physical interpretation is unqualified.
 P24 75–76 remains unsigned raw Unknown on both models. No compressor discharge
-identity is assigned to it. Four AquaAIR refrigeration three-way valve angles
-replace raw Unknowns at 29–36; AIR retains those Unknowns. These integer-degree
+identity is assigned to it. P24 bytes 29–36 expose four AquaAIR refrigeration
+three-way valve angles; AIR exposes raw Unknowns at those offsets. These integer-degree
 diagnostics describe refrigeration valves, not room dampers. They use the same
 P24 valid-sample and changed-value publication as the other technical
 measurements, with no control or additional polling.
@@ -238,9 +237,8 @@ no temperature scaling or sentinel filtering applies to these sensors.
 Raw candidates retain their last valid observations under the same native
 entity policy as semantic measurements. They are not persistent configuration.
 These sensors never initiate an acquisition or write.
-Existing semantic sensors retain their mappings and IDs. The older P21 Unknown
-keys use the same report-qualified convention as the new candidates; their raw
-interpretations and availability are unchanged.
+P21 Unknown keys use the same report-qualified naming convention as the other
+raw candidates.
 Interpretations and evidence belong in the [report analyses](../research/reports/README.md).
 
 | Key | Report / offsets | Raw view | Models | Lifetime |
@@ -369,8 +367,7 @@ Web and model packages expose the same standard 0x21 controls, 0x26 energy/cost 
 
 These keys apply only to `profile: TFLOW`; the profile remains experimental and
 available through remote ESPHome packages and, for Hygro+ with integrated VMC,
-the Web Installer. Basic controls have community hardware feedback on one B200-FAN;
-see the [user guide](tflow.md),
+the Web Installer. For compatibility and usage limits, see the [user guide](tflow.md),
 [availability/error invariants](architecture.md#tflow-availability-and-errors) and
 [community mapping](../research/topics/tflow/README.md#community-mapping).
 

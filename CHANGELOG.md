@@ -11,8 +11,7 @@
 
 ### Experimental hardware UART
 
-- Allow all four component profiles to use an existing hardware UART without TinyUSB or the reference-board packages. A complete TOUG AquaAIR Ethernet configuration compiles with ESPHome 2026.11.0 using its existing `U0`, with `dummy_receiver` disabled and its Modbus interfaces and solar-router functions preserved.
-- Hardware UART/MCP2221 operation has not been validated on equipment. See [configuration and limits](docs/configuration.md#usb-and-timezone-constraints).
+- Allow all four component profiles to use an existing hardware UART without TinyUSB or the reference-board packages. Qualification is limited to compilation, including a TOUG AquaAIR configuration with its existing `U0`; operation on equipment remains untested. See [configuration and limits](docs/configuration.md#usb-and-timezone-constraints).
 
 ### T.One reliability and developer entities
 
@@ -25,8 +24,7 @@
 
 ### Hardware qualification and distribution
 
-- On one T.One AIR, maintainer hardware feedback covers native CDC reception, navigation, energy acquisition, a cold start, Off → Heating comfort, a K1 setpoint write, nominal journaled K1 restoration and OTA. See the [AIR feedback record](research/topics/usb-enumeration/README.md#integrated-native-cdc-air-feedback--14-december-2026). Other commands, repeated cold starts, endurance and the revised recovery retry allowance remain to be qualified.
-- AquaAIR and T.Flow still need hardware qualification with native CDC; earlier feedback used the previous driver. InspirAIR remains an experimental reader with no hardware validation.
+- Native CDC has limited hardware validation on one T.One AIR; see the [scope and evidence](research/topics/usb-enumeration/README.md#integrated-native-cdc-air-feedback--14-december-2026). AquaAIR and T.Flow still require qualification with this transport; InspirAIR has no hardware validation.
 - Update component/package pins, adoption references, project metadata and installation examples to 0.6.0. Preserve the existing Web models, zone variants and update channels.
 
 ## 0.5.2 — 2026-12-13

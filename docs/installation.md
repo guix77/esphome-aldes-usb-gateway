@@ -73,9 +73,8 @@ up Home Assistant and retain the device's key if moving it to another installati
 If the key is lost while the device still holds it, recovery requires the known key
 or a safe serial reinstallation. See the [power and troubleshooting guide](troubleshooting.md).
 
-Browser flashing, initial provisioning and Web OTA still require hardware
-qualification; the available software checks do not establish that these steps
-have succeeded on a board. See the [validation record](../research/validation/validation.md).
+Browser flashing, initial provisioning and Web OTA require hardware qualification.
+See the [validation record](../research/validation/validation.md) for current limits.
 
 ## Adoption into ESPHome
 
@@ -130,9 +129,8 @@ notes and install the compiled configuration through Device Builder or native OT
 If changing the API key, update the Home Assistant connection accordingly. To
 return to stock firmware, reinstall the chosen Web variant and recheck provisioning.
 
-Adoption YAML has automated configuration checks for all thirteen variants, but
-adoption and native OTA have not yet been qualified on hardware. See the
-[validation record](../research/validation/validation.md).
+Adoption and native OTA require hardware qualification. See the
+[validation record](../research/validation/validation.md) for current limits.
 
 <a id="versioned-esphome-packages"></a>
 ## ESPHome packages installation
@@ -218,8 +216,7 @@ esphome run my-device.yaml --device /dev/YOUR_USB_UART_PORT
 
 After flashing, follow the same connection and Home Assistant checks. The component
 and packages require ESPHome **2026.11.0 or newer**; the project reference builds
-use 2026.11.0. Remote validation requires the `v0.6.0` tag to be published; local checkout
-validation does not establish a successful hardware installation.
+use 2026.11.0. Versioned remote installation requires the `v0.6.0` tag to be published.
 
 ### Package updates
 

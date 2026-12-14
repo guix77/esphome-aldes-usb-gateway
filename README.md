@@ -15,15 +15,11 @@ You need an **[ESP32-S3 DevKitC-1 with a WROOM-1 N16R8 module](https://www.amazo
 - **InspirAIR Top:** experimental read-only profile, USB compatibility unverified; ESPHome installation. See the [InspirAIR guide](docs/inspirair.md).
 - **Other Aldes equipment:** passive exploration with [Discovery](docs/discovery.md#install-discovery).
 
-See the [hardware compatibility record](research/validation/validation.md).
-Version 0.6.0 replaces the custom USB driver with native ESPHome CDC. On one
-T.One AIR, maintainer hardware feedback covers reception, navigation, energy,
-basic controls, K1 restoration and OTA. Other profiles still need qualification
-with this transport; earlier T.Flow feedback concerns the previous driver. See
-the [transport scope and limits](docs/architecture.md#usb-transport-and-ownership).
+The reference packages use native ESPHome CDC. AquaAIR and T.Flow still require
+hardware qualification with this transport. See the
+[hardware compatibility record](research/validation/validation.md).
 
-Hardware UART integrations are experimental: compilation is validated, including
-TOUG AquaAIR, but operation on equipment is untested. See the
+Hardware UART integrations are experimental and untested on equipment. See the
 [USB/UART configuration](docs/configuration.md#usb-and-timezone-constraints).
 
 ## Installation

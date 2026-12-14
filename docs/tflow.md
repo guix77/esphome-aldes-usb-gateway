@@ -1,13 +1,10 @@
 # Experimental T.Flow telemetry and controls
 
 T.Flow Hygro+ with integrated VMC is available in the Web Installer, with Wi-Fi/API
-provisioning, ESPHome adoption and stock OTA updates. Benjamin reports stable USB,
-working Auto, Boost, Comfort and Vacation modes, and setpoint changes from 50 to
-65 °C on his B200-FAN with v0.5.0. This community result covers one installation;
-Nano and Hygro+ without integrated VMC remain experimental ESPHome packages only.
-That feedback used the previous custom USB driver and does not qualify the
-native ESPHome CDC transport introduced in v0.6.0.
-See the [hardware evidence and its limits](../research/topics/tflow/README.md#v050-community-control-feedback).
+provisioning, ESPHome adoption and stock OTA updates. Nano and Hygro+ without
+integrated VMC remain experimental ESPHome packages only. Native ESPHome CDC
+compatibility still requires hardware qualification; see the
+[hardware evidence and limits](../research/topics/tflow/README.md#v050-community-control-feedback).
 
 <a id="install-from-an-experimental-checkout"></a>
 
