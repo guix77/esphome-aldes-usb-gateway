@@ -4,27 +4,30 @@
 
 ### Native ESPHome CDC
 
-- Replace the custom USB driver with native ESPHome CDC in DMA mode, standard ESPHome USB identity and line coding, and control-interface protocol `0x01`. All four profiles consume ESPHome UARTComponent streams.
-- Preserve controls, acquisitions and K1 restoration journals. TX status now describes local buffer drainage; only matching PAC reports confirm a setting. Uncertain pending TX requires an explicit gateway restart; submitted bytes cannot be cancelled or replayed.
-- Add experimental hardware UART composition without TinyUSB or the reference-board packages. A complete TOUG AquaAIR Ethernet configuration with its existing U0, Modbus interfaces and solar-router functions compiles with ESPHome 2026.11.0. Hardware UART/MCP2221 operation has not been validated on equipment; see [configuration and limits](docs/configuration.md#usb-and-timezone-constraints).
-- Preserve customized `aldes_usb.id` values across all four profiles and add the native ESPHome Restart button to the shared base package.
-- Simplify Discovery to byte-stream capture and retire custom-driver packet, EP0/IRQ and USB counters. Historical capture exports remain readable. Remove retired keys from personal YAML overrides as described in the [migration note](docs/configuration.md#migration-from-the-custom-usb-driver).
+- Replace the custom USB driver with native ESPHome CDC across T.One AIR/AquaAIR, T.Flow, InspirAIR and Discovery, using DMA, standard ESPHome USB identity and line coding, and control-interface protocol `0x01`.
+- Preserve controls, acquisitions and persistent K1 restoration. TX status now describes local buffer drainage; only matching PAC reports confirm a setting. Uncertain pending TX requires an explicit gateway restart; submitted bytes cannot be cancelled or replayed. Add a Restart button to the shared base package.
+- Retire custom-driver USB counters and capture diagnostics. Remove retired keys from personal YAML overrides and update affected dashboards as described in the [migration note](docs/configuration.md#migration-from-the-custom-usb-driver).
+- Discovery now captures received byte streams rather than USB packets and events. Historical capture exports remain readable; stream capture does not establish losslessness or equipment compatibility.
 
-### T.One reliability
+### Experimental hardware UART
 
-- Allow existing protocol recovery and manual ACKs of the active supported page while a pending K1 journal waits for normal reports. Keep ordinary settings blocked and preserve journal reconciliation and no-replay guards ([#10](https://github.com/guix77/esphome-aldes-usb-gateway/issues/10)).
+- Allow all four component profiles to use an existing hardware UART without TinyUSB or the reference-board packages. A complete TOUG AquaAIR Ethernet configuration compiles with ESPHome 2026.11.0 using its existing `U0`, with `dummy_receiver` disabled and its Modbus interfaces and solar-router functions preserved.
+- Hardware UART/MCP2221 operation has not been validated on equipment. See [configuration and limits](docs/configuration.md#usb-and-timezone-constraints).
 
-- Submit eligible navigation ACKs after complete RX processing and before routine publications and raw dumps. Remove the minimum navigation ACK interval while preserving the Pong cooldown, transaction guards and acquisition budgets.
-- Recover complete checksum-valid reports behind expired stream fragments without USB-boundary assumptions. Preserve consumption timestamps, bound rejected-frame presentation copies, and invalidate pending ACK transactions on a connection change even after TX has drained.
-- Preserve K1's observed 60-second stability window across normal RX fragmentation and temporary transport occupancy, while retaining restoration emission and durable journal guards.
-- Charge automatic recovery retries only for already-acknowledged pages before normal operation stabilizes. First visits remain eligible at the limit; retain the 30-second per-page cooldown and ten retries per ten-minute window.
-- Restore focused functional coverage for T.One queues, controls, vacation programming, acquisition and persistence, T.Flow confirmation and InspirAIR polling; retain ASan/UBSan and profile-isolation checks.
+### T.One reliability and developer entities
+
+- Unblock automatic protocol recovery and manual ACKs of the active supported page when a persistent K1 journal is waiting for normal reports. Keep ordinary settings blocked, preserve the journal and never replay an already-submitted restoration ([#10](https://github.com/guix77/esphome-aldes-usb-gateway/issues/10)).
+- Send eligible navigation ACKs as soon as complete reports are processed, before routine state publication and raw logging. Preserve transaction guards, acquisition budgets and the Pong cooldown.
+- Recover complete valid reports behind expired stream fragments while retaining their original age; an older report cannot confirm a later setting or ACK.
+- Preserve K1's required 60 seconds of matching fresh observations across normal report fragmentation and temporary transport occupancy before restoration.
+- Count automatic recovery retries only when revisiting an already-acknowledged page. First visits remain eligible at the retry limit; retain the 30-second per-page cooldown and ten retries per ten-minute window.
+- Remove the developer sensor for P22 byte 96 without a replacement.
 
 ### Hardware qualification and distribution
 
-- On one T.One AIR, maintainer hardware feedback covers integrated native CDC reception, navigation, energy acquisition, a cold start, Off → Heating comfort, a K1 setpoint write, nominal journaled K1 restoration and OTA. Scope and evidence are retained in the [AIR feedback record](research/topics/usb-enumeration/README.md#integrated-native-cdc-air-feedback--14-december-2026). Other commands, repeated cold starts, endurance and the revised recovery retry allowance remain to be qualified.
-- AquaAIR and T.Flow still need hardware qualification with the new transport. Earlier AquaAIR and T.Flow feedback used the previous driver; it does not qualify native CDC. InspirAIR remains an experimental reader with no hardware validation.
-- Synchronize component/package pins, adoption references, project metadata and installation examples to 0.6.0. Keep the existing Web models, zone variants and update channels.
+- On one T.One AIR, maintainer hardware feedback covers native CDC reception, navigation, energy acquisition, a cold start, Off → Heating comfort, a K1 setpoint write, nominal journaled K1 restoration and OTA. See the [AIR feedback record](research/topics/usb-enumeration/README.md#integrated-native-cdc-air-feedback--14-december-2026). Other commands, repeated cold starts, endurance and the revised recovery retry allowance remain to be qualified.
+- AquaAIR and T.Flow still need hardware qualification with native CDC; earlier feedback used the previous driver. InspirAIR remains an experimental reader with no hardware validation.
+- Update component/package pins, adoption references, project metadata and installation examples to 0.6.0. Preserve the existing Web models, zone variants and update channels.
 
 ## 0.5.2 — 2026-12-13
 
