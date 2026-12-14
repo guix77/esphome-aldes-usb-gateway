@@ -23,3 +23,11 @@ for malformed in ('CAPTURE seq=1 t_ms=1 generation=1 kind=0 length=64 hex=00',
     except ValueError:pass
     else:raise AssertionError('Truncated capture accepted')
 print('PASS: Discovery export, 64-byte/ZLP/wrap/replay/loss records, network-line exclusion, truncation rejection')
+
+rows=list(module.extract(['STREAM seq=1 t_ms=2 length=3 hex=00FF12']))
+assert rows[0]['type']=='byte_stream' and rows[0]['hex']=='00FF12'
+assert 'generation' not in rows[0] and 'kind' not in rows[0]
+for malformed in ('STREAM seq=1 t_ms=2 length=2 hex=00', 'STREAM seq=1 t_ms=2 length=1 hex=GG'):
+    try: list(module.extract([malformed]))
+    except ValueError: pass
+    else: raise AssertionError('Malformed stream accepted')

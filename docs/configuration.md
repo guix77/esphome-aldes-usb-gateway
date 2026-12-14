@@ -198,25 +198,39 @@ remains experimental. See the
 
 ## USB and timezone constraints
 
-The component requires an ESP32-S3 with ESP-IDF and owns native USB on GPIO19/20.
-It cannot share those pins or the native USB controller with ESPHome's USB host,
-TinyUSB/CDC/keyboard components or a native USB console. Use the board's separate
-USB/UART connector for serial flashing and logging.
+The supplied packages target the ESP32-S3 reference board with ESP-IDF and
+native CDC on GPIO19/20. Do not share that controller or those pins with a USB
+host, another USB function or a USB console. Use the separate COM/USB-UART port
+for initial flashing. The optional `tinyusb_id` is for the supported single-CDC
+configuration; it is not required for a hardware UART.
 
-Distribution variants receive timezone rules from Home Assistant. Model packages
-instead set the Home Assistant time source's timezone explicitly from
-`pac_timezone`. In both cases the timezone must match the PAC's local clock; the
-gateway does not set that clock. See [installation](installation.md#web-installation)
-for the Home Assistant timezone procedure.
+For a custom board or an integration such as TOUG, use the external `aldes_usb`
+component with ESP-IDF and an ordinary UART, without the reference-board packages:
 
-## Vacation period
+```yaml
+uart:
+  id: aldes_serial
+  tx_pin: GPIO1
+  rx_pin: GPIO3
+  baud_rate: 115200
+  data_bits: 8
+  parity: NONE
+  stop_bits: 1
+  rx_buffer_size: 1024
 
-`vacation_departure` and `vacation_return` remain read-only PAC timestamp sensors.
-`vacation_departure_draft` and `vacation_return_draft` are editable datetime entities;
-`program_vacation` is a Configuration button. Both dates are prepared in RAM and
-are sent together only by **Program vacation**. `clear_vacation` remains available.
-Use the configured PAC timezone, valid dates in 1980–2107 with seconds set to zero.
-A new period requires a future departure and a later return. Ambiguous and
-nonexistent DST times are rejected. Only a post-delivery matching report confirms
-the write. Historical sensors retain their original identities and behavior. Drafts are separate entities. AIR hardware readback is
-validated; AquaAIR still needs hardware validation.
+aldes_usb:
+  id: gateway
+  uart_id: aldes_serial
+  profile: TONE
+  model: TONE_AIR
+```
+
+Pin assignments are examples and must match the board. Disable any other reader,
+including a UART debug `dummy_receiver`. This allows software composition with
+the TOUG UART/MCP2221 path; hardware compatibility is not established by this
+example. The component does not configure or emulate an external USB bridge.
+
+Keep the ESPHome timezone aligned with the PAC for timestamps and vacation dates.
+A hardware UART provides no USB mount indication; protocol freshness remains the
+authority for communication and command admission. See the
+[transport contract](architecture.md#usb-transport-and-ownership).

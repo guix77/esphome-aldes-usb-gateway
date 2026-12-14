@@ -40,7 +40,7 @@ gateway and look at its diagnostic entities. Names can differ if customized.
 |---|---|
 | **USB mounted** | Whether the gateway currently sees its native USB connection as mounted. It does not by itself prove that PAC data is being received. |
 | **Data available** | Whether the gateway has recently received a valid report. It does not by itself mean that zone controls are ready. |
-| **Recovery diagnostic** | Automatic recovery summary, enabled by default: latest ACK attempt, USB delivery outcome, first subsequent report and current wait reason. |
+| **Recovery diagnostic** | Automatic recovery summary, enabled by default: latest ACK attempt, TX request/drain outcome, first subsequent report and current wait reason. |
 | **Last message** | The latest connection, command or acquisition message, including refusal reasons when available. It can be replaced by a later event. |
 | **Active report** | The report currently observed by the gateway; `none` means no active report. |
 | **Protocol status** | A technical indication of the current connection or operation state. |
@@ -178,22 +178,19 @@ complete before starting an update.
 
 ## Recovery diagnostic
 
-The standard Web firmware exposes **Recovery diagnostic** without Device Builder
-or developer mode. For example, `ACK 0x26: USB confirmed; next report: 0x26;
-wait: recovery_page_cooldown; attempts: 1/10` means USB delivery completed but the
-first valid report afterward was still `0x26`; automatic recovery is waiting before
-another attempt. USB completion alone does not establish a PAC page change.
-`USB pending` means submission was accepted but delivery is not yet confirmed;
-`USB delivery uncertain` means the outcome is unknown. `cancelled before submission`
-and `not submitted` mean that attempt was not accepted by the transport and did not
-consume the recovery allowance. `next report: none` means no post-delivery report
-has been recorded yet; `interrupted` means receive continuity was lost before one
-could be recorded. Reports arriving before USB completion are not attributed to
-that ACK. `No automatic ACK` covers startup, disabled recovery and deliberate
-manual developer control. This summary covers automatic recovery, not manual ACKs
-or acquisition controls. It changes only when its contents change, has no running
-age counter, and resets on gateway restart. It is not a persistent event log.
-**Last message** remains readable user feedback.
+The standard firmware exposes **Recovery diagnostic** without developer mode.
+It identifies the latest ACK request, local buffer progress, first subsequent
+report, wait reason and attempts in the current budget. `buffers drained; delivery
+unknown` never means physical delivery or a page change. Only received reports
+establish the observed application state. Attempts are charged at `TX requested`;
+pre-submission cancellation does not consume an attempt.
+
+The summary covers automatic recovery, not manual ACKs or acquisition controls,
+and resets on gateway restart. **Last message** provides readable feedback.
+`tx_halted_restart_required` means a pending transmission became uncertain:
+check PAC settings and explicitly restart before sending another command.
+Native bytes already submitted cannot be cancelled by the component and may
+arrive late before restart. There is no automatic USB-stack restart.
 
 ## Information to include when asking for help
 

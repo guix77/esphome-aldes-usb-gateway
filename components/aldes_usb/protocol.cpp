@@ -20,7 +20,7 @@ void seal(uint8_t *p, size_t n) {
   for (size_t i = 0; i + 1 < n; i++) sum += p[i];
   p[n - 1] = uint8_t(0U - sum);
 }
-void Framer::reset() { buffer_.size = 0; candidate_.size = 0; }
+void Framer::reset() { buffer_.size = 0; }
 void Framer::drop_(size_t n) {
   if (n >= buffer_.size) { reset(); return; }
   std::memmove(buffer_.bytes.data(), buffer_.bytes.data() + n, buffer_.size - n);
@@ -41,66 +41,68 @@ void Framer::consume_() {
     if (buffer_.size >= 4 && p[3] != 0xFF) { reject_("invalid frame header", buffer_.size); invalid++; drop_(1); continue; }
     if (buffer_.size < size) return;
     if (valid_frame(p, size)) {
-      Frame frame = buffer_;
-      frame.size = size;
+      Frame frame{}; frame.size = size;
+      std::copy_n(p, size, frame.bytes.begin());
       valid++;
       if (callback_ != nullptr) callback_(context_, frame);
       drop_(size);
     } else {
-      // Packet-boundary candidates are handled in feed_packet before this path.
-      // Never scan a checksum-invalid payload for arbitrary nested headers.
-      reject_(p[size - 2] != 0xFE ? "invalid terminator" : "checksum mismatch", size);
-      if (p[size - 2] == 0xFE) checksum_errors++;
-      invalid++; drop_(size);
+      size_t successor = 0;
+      bool incomplete_successor = false;
+      for (size_t i = 1; i + 4 <= buffer_.size; i++) {
+        const size_t length = p[i + 2];
+        // A nested frame wholly inside a rejected payload is not evidence.
+        // An interrupted frame may instead be followed by a successor that
+        // crosses its declared end. Wait for validation, independent of chunks.
+        if ((p[i] != 0xFA && p[i] != 0xFF) || p[i+1] != 0xFD || p[i+3] != 0xFF ||
+            length < 7 || i + length <= size) continue;
+        if (i + length > buffer_.size) incomplete_successor = true;
+        else if (valid_frame(p + i, length)) { successor = i; break; }
+      }
+      if (successor) {
+        reject_("interrupted report before valid stream frame", successor);
+        truncated++; resynchronized_frames++; drop_(successor);
+      } else if (incomplete_successor) {
+        return;
+      } else {
+        reject_(p[size - 2] != 0xFE ? "invalid terminator" : "checksum mismatch", size);
+        if (p[size - 2] == 0xFE) checksum_errors++;
+        invalid++; drop_(size);
+      }
     }
   }
 }
 void Framer::expire(uint32_t now) {
-  if (buffer_.size && now - last_byte_ > 1500) { reject_("incomplete frame timeout", buffer_.size); truncated++; reset(); }
-}
-void Framer::feed_packet(const uint8_t *p, size_t n, uint32_t now) {
-  expire(now);
-  // A candidate starts only at a USB packet boundary. Hold it until both the
-  // original frame and candidate can be validated; prefer a valid original.
-  if (!replaying_ && buffer_.size && (candidate_.size ||
-      (n >= 4 && (p[0] == 0xFA || p[0] == 0xFF) && p[1] == 0xFD && p[2] >= 7 && p[3] == 0xFF))) {
-    if (candidate_.size + n <= MAX_FRAME) {
-      std::memcpy(candidate_.bytes.data() + candidate_.size, p, n);
-      candidate_.size += n; last_byte_ = now;
-      const size_t original_length = buffer_.bytes[2];
-      const size_t need = original_length - buffer_.size;
-      bool original_valid = false;
-      if (candidate_.size >= need) {
-        Frame original = buffer_;
-        std::memcpy(original.bytes.data() + original.size, candidate_.bytes.data(), need);
-        original_valid = valid_frame(original.bytes.data(), original_length);
+  if (now - last_byte_ <= 1500) return;
+  while (buffer_.size) {
+    // The incomplete outer frame has expired. Only a complete, checksum-valid
+    // successor can now justify resynchronization within its buffered bytes.
+    size_t successor = 0;
+    for (size_t i = 1; i + 7 <= buffer_.size; i++) {
+      const size_t size = buffer_.bytes[i + 2];
+      if (size >= 7 && i + size <= buffer_.size && valid_frame(buffer_.bytes.data() + i, size)) {
+        successor = i; break;
       }
-      const size_t candidate_length = candidate_.bytes[2];
-      if (!original_valid && n == 64 &&
-          (candidate_.size < candidate_length || candidate_.size < need)) return;
-      const bool candidate_valid = candidate_.size >= candidate_length &&
-          valid_frame(candidate_.bytes.data(), candidate_length);
-      Frame saved = candidate_; candidate_.size = 0;
-      if (!original_valid && candidate_valid) {
-        reject_("interrupted report before valid frame at packet boundary", buffer_.size);
-        truncated++; resynchronized_frames++; buffer_.size = 0;
-      }
-      replaying_ = true;
-      for (size_t offset = 0; offset < saved.size; offset += 64)
-        feed_packet(saved.bytes.data() + offset, std::min(size_t(64), size_t(saved.size) - offset), now);
-      replaying_ = false;
-      return;
     }
+    reject_(successor ? "expired fragment before valid stream frame" : "incomplete frame timeout",
+            successor ? successor : buffer_.size);
+    truncated++;
+    if (!successor) { reset(); return; }
+    resynchronized_frames++;
+    drop_(successor);
+    consume_();  // Deliver validated successors; do not renew their byte timestamp.
   }
-  if (n > 64) { if (rejected_ != nullptr) rejected_(context_, p, std::min(n, MAX_FRAME), "oversized USB packet"); invalid++; reset(); return; }
+}
+void Framer::feed(const uint8_t *p, size_t n, uint32_t now) {
+  expire(now);
   for (size_t i = 0; i < n; i++) {
-    if (buffer_.size == MAX_FRAME) { reject_("frame buffer full", buffer_.size); invalid++; reset(); }
+    if (buffer_.size == buffer_.bytes.size()) { reject_("frame buffer full", buffer_.size); invalid++; reset(); }
     buffer_.bytes[buffer_.size++] = p[i];
     last_byte_ = now;
     consume_();
   }
-  if (n < 64 && buffer_.size) { reject_("incomplete frame at USB transfer boundary", buffer_.size); truncated++; reset(); }
 }
+
 bool decode21(const Frame &f, Report21 &out) {
   const auto *p = f.bytes.data();
   if (f.size != 90 || f.opcode() != 0x21 || p[0] != 0xFF || !valid_frame(p, f.size)) return false;
@@ -205,7 +207,7 @@ bool matches(const Command &c, const Report21 &r) {
 const char *command_status_name(CommandStatus s) {
   switch (s) {
     case CommandStatus::IDLE: return "idle";
-    case CommandStatus::USB_PENDING: return "usb_pending";
+    case CommandStatus::TX_PENDING: return "tx_pending";
     case CommandStatus::AWAITING_READBACK: return "awaiting_readback";
     case CommandStatus::CONFIRMED: return "confirmed_by_readback";
     case CommandStatus::UNCONFIRMED: return "unconfirmed_no_retry";
@@ -214,19 +216,14 @@ const char *command_status_name(CommandStatus s) {
   }
   return "unknown";
 }
-void Session::set_mounted(bool mounted) {
-  if (mounted_ != mounted) {
-    if (mounted_ && !mounted) startup_clean_ = false;
+void Session::set_connected(bool connected) {
+  if (connected_ != connected) {
+    if (connected_ && !connected) startup_clean_ = false;
     fast_write_ready_ = restore_write_ready_ = transport_stable_ = false;
     have_report_ = false; report24_valid_ = false; good_reports_ = 0; active_page = 0;
     if (pending()) status = CommandStatus::DELIVERY_UNKNOWN;
   }
-  mounted_ = mounted;
-}
-void Session::initial_bus_reset() {
-  if (!startup_clean_ || report_sequence || pending()) { transport_fault(); return; }
-  have_report_ = report24_valid_ = false; good_reports_ = 0; active_page = 0;
-  fast_write_ready_ = restore_write_ready_ = transport_stable_ = false;
+  connected_ = connected;
 }
 void Session::transport_fault() {
   startup_clean_ = false;
@@ -238,16 +235,16 @@ void Session::application_rx_fault(bool single_checksum) {
   startup_clean_ = false;
   fast_write_ready_ = transport_stable_ = false;
   if (!single_checksum || ++write_checksum_faults_ > 1) restore_write_ready_ = false;
-  // A rejected application frame cannot undo an already confirmed USB delivery.
+  // A rejected application frame cannot undo an successful local TX drain.
   // Preserve the original readback deadline and keep the transaction serialized.
   if (status != CommandStatus::AWAITING_READBACK) { transport_fault(); return; }
   have_report_ = false; report24_valid_ = false; good_reports_ = 0; active_page = 0;
 }
 bool Session::available(uint32_t now) const {
-  return mounted_ && have_report_ && active_page == 0x21 && now - report_at <= FRESH_MS;
+  return connected_ && have_report_ && active_page == 0x21 && now - report_at <= FRESH_MS;
 }
 void Session::observe(const Frame &f, uint32_t now) {
-  if (!mounted_ || !valid_frame(f.bytes.data(), f.size)) return;
+  if (!connected_ || !valid_frame(f.bytes.data(), f.size)) return;
   tick(now);
   active_page = f.opcode(); page_at_ = now; page_sequence_++;
   report24_valid_ = f.opcode() == 0x24 && f.size == 87 && f.bytes[0] == 0xFA;
@@ -267,7 +264,8 @@ void Session::observe(const Frame &f, uint32_t now) {
     if (good_reports_ < 3) good_reports_++;
     if (startup_clean_ || good_reports_ >= 3) { transport_stable_ = true; startup_clean_ = false; }
     // A report received while the IN transfer is pending cannot confirm delivery.
-    if (status == CommandStatus::AWAITING_READBACK && report_sequence > submitted_sequence_ && matches(command_, report)) {
+    if (status == CommandStatus::AWAITING_READBACK && report_sequence > submitted_sequence_ &&
+        now - drained_at_ < READBACK_TIMEOUT_MS && matches(command_, report)) {
       status = CommandStatus::CONFIRMED;
       if (restore_write_ready_ && write_checksum_faults_ <= 1) fast_write_ready_ = transport_stable_ = true;
       restore_write_ready_ = false;
@@ -284,7 +282,11 @@ void Session::tick(uint32_t now) {
   }
   if (now - write_origin_report_at_ > FRESH_MS) restore_write_ready_ = false;
   if (!available(now)) good_reports_ = 0;
-  if (status == CommandStatus::AWAITING_READBACK && now - delivered_at_ >= READBACK_TIMEOUT_MS) {
+  const uint32_t readback_elapsed = now - drained_at_;
+  // An expired stream fragment can reveal a report consumed before TX drained.
+  // Its older timestamp must neither confirm this request nor expire its timer.
+  if (status == CommandStatus::AWAITING_READBACK && readback_elapsed >= READBACK_TIMEOUT_MS &&
+      readback_elapsed < 0x80000000U) {
     status = CommandStatus::UNCONFIRMED;
     fast_write_ready_ = restore_write_ready_ = transport_stable_ = false;
   }
@@ -302,11 +304,11 @@ bool Session::begin(const Command &c, uint32_t now) {
   fast_write_ready_ = false;
   write_checksum_faults_ = 0;
   write_origin_report_at_ = report_at;
-  command_ = c; started_ = now; submitted_sequence_ = report_sequence; status = CommandStatus::USB_PENDING;
+  command_ = c; started_ = now; submitted_sequence_ = report_sequence; status = CommandStatus::TX_PENDING;
   return true;
 }
 bool Session::report24_k1(uint32_t now, uint16_t &value) const {
-  if (!mounted_ || !report24_valid_ || active_page != 0x24 || now - page_at_ > FRESH_MS) return false;
+  if (!connected_ || !report24_valid_ || active_page != 0x24 || now - page_at_ > FRESH_MS) return false;
   value = report24_k1_; return true;
 }
 bool Session::observed_k1(uint16_t &value, uint8_t &source, uint32_t &observed_at) const {
@@ -315,18 +317,18 @@ bool Session::observed_k1(uint16_t &value, uint8_t &source, uint32_t &observed_a
 }
 bool Session::begin_k1_variation(const Command &c, uint32_t now, float minimum, float maximum) {
   tick(now); uint16_t current; uint8_t source; uint32_t observed_at; Command expected;
-  if (!mounted_ || pending() || c.kind != CommandKind::SETPOINT || c.zone != 0 ||
+  if (!connected_ || pending() || c.kind != CommandKind::SETPOINT || c.zone != 0 ||
       !observed_k1(current, source, observed_at) ||
       !(int(c.value) - int(current) == 100 || int(c.value) - int(current) == -100) ||
       !setpoint_command(0, c.value / 100.0f, expected, minimum, maximum) || c.frame.size != expected.frame.size ||
       !std::equal(c.frame.bytes.begin(), c.frame.bytes.begin() + c.frame.size, expected.frame.bytes.begin())) return false;
   fast_write_ready_ = restore_write_ready_ = false; startup_clean_ = false; write_checksum_faults_ = 0;
-  command_ = c; started_ = now; submitted_sequence_ = report_sequence; status = CommandStatus::USB_PENDING;
+  command_ = c; started_ = now; submitted_sequence_ = report_sequence; status = CommandStatus::TX_PENDING;
   return true;
 }
 const char *Session::recovery_status(uint32_t now) const {
   if (!recovery_enabled_) return "recovery_disabled";
-  if (!mounted_) return "usb_not_mounted";
+  if (!connected_) return "link_unavailable";
   if (pending()) return "recovery_transaction_pending";
   switch (active_page) {
     case 0x20: case 0x25: case 0x26: case 0x27: case 0x28: break;
@@ -348,20 +350,20 @@ bool Session::next_recovery(Command &out, uint32_t now) {
   return std::strcmp(recovery_status(now), "recovery_ready") == 0 && recovery_command(active_page, out);
 }
 void Session::recovery_submitted(const Command &command, uint32_t now) {
-  // Called synchronously after usb::submit accepted a freshly prepared ACK.
+  // Called synchronously when the adapter requests a freshly prepared ACK.
   tick(now);
   if (recovery_attempts == 0) recovery_window_ = now;
   recovery_attempts++;
   recovery_sent_ = true; recovery_last_ = now; recovery_sequence_ = page_sequence_;
   const unsigned index = command.value - 0x20;
   recovery_pages_ |= uint16_t(1U << index); recovery_page_at_[index] = now;
-  command_ = command; started_ = now; status = CommandStatus::USB_PENDING;
+  command_ = command; started_ = now; status = CommandStatus::TX_PENDING;
 }
-void Session::delivered(bool success, uint32_t now) {
-  if (status != CommandStatus::USB_PENDING) return;
+void Session::tx_drained(bool success, uint32_t now) {
+  if (status != CommandStatus::TX_PENDING) return;
   if (!success) { fast_write_ready_ = restore_write_ready_ = false; status = CommandStatus::DELIVERY_UNKNOWN; return; }
   if (command_.kind == CommandKind::RECOVERY) { status = CommandStatus::IDLE; return; }
-  status = CommandStatus::AWAITING_READBACK; delivered_at_ = now; submitted_sequence_ = report_sequence;
+  status = CommandStatus::AWAITING_READBACK; drained_at_ = now; submitted_sequence_ = report_sequence;
 }
 bool decode23(const Frame &f, Schedule23 &out) {
   if (f.opcode() != 0x23 || f.size != 119 || !valid_frame(f.bytes.data(), f.size)) return false;

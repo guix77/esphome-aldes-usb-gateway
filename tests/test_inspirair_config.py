@@ -52,7 +52,6 @@ for label, fixture in [('inspirair',data), ('inspirair-remote',reference)] + [(p
     defines=(build / 'src/esphome/core/defines.h').read_text()
     assert ('aldes_usb::InspirAIRUSB();' in generated) == label.startswith('inspirair')
     assert ('#define USE_ALDES_USB_INSPIRAIR\n' in defines) == label.startswith('inspirair')
-    assert ('#define USE_ALDES_USB_INSPIRAIR_TX\n' in defines) == label.startswith('inspirair')
     if label.startswith('inspirair'):
         for forbidden in ('aldes_usb::AldesUSB','aldes_usb::TFlow','ZoneClimate','AckButton','PongButton',
                           'App.register_climate','App.register_number','App.register_select','App.register_button','App.register_switch'):

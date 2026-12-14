@@ -1,0 +1,26 @@
+# Native USB device transport for the reference ESP32-S3 board.
+# Protocol consumers can instead reference a hardware UART, without this package.
+esphome:
+  on_loop:
+    then:
+      - lambda: |-
+          id(${aldes_component_id}).set_link_available(id(aldes_native_usb).is_mounted() && !tud_suspended());
+esp32:
+  framework:
+    sdkconfig_options:
+      CONFIG_TINYUSB_MODE_DMA: "y"
+      CONFIG_TINYUSB_MODE_SLAVE: "n"
+      CONFIG_ESP_CONSOLE_USB_CDC: "n"
+      CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG: "n"
+tinyusb:
+  id: aldes_native_usb
+usb_cdc_acm:
+  rx_buffer_size: 1024
+  tx_buffer_size: 256
+  interfaces:
+    - id: aldes_uart
+aldes_usb:
+  uart_id: aldes_uart
+  tinyusb_id: aldes_native_usb
+substitutions:
+  aldes_component_id: gateway

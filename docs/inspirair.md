@@ -1,6 +1,6 @@
 # Experimental InspirAIR Top (read-only)
 
-This explicit `INSPIRAIR` / `TOP` profile is a candidate reader, with **no hardware validation**. USB role, enumeration, electrical compatibility and Modbus RTU over USB CDC are unverified. The gateway reuses the existing ESP32-S3 USB **device** transport and diagnostics; it does not implement a USB host. If the ventilation unit is also a USB device, this transport cannot communicate with it. There is no automatic profile detection or Web installer distribution.
+This explicit `INSPIRAIR` / `TOP` profile is a candidate reader, with **no hardware validation**. USB role, enumeration, electrical compatibility and Modbus RTU over USB CDC are unverified. The gateway reuses the native ESPHome USB **device** transport through UARTComponent; it does not implement a USB host. If the ventilation unit is also a USB device, this transport cannot communicate with it. There is no automatic profile detection or Web installer distribution.
 
 The public [serial Modbus configuration](https://github.com/avilleret/esphome-aldes/blob/main/inspirair.yaml) supplies semantic reference only: it is not evidence that these registers or this framing work over USB. Automated protocol and transport tests do not establish hardware compatibility.
 
@@ -123,7 +123,7 @@ the ventilation unit disconnected, or use ESPHome OTA on the reachable gateway
 updates use your own compiled configuration; there is no stock InspirAIR update
 channel. Reapply the first-test precautions before resuming a hardware trial.
 
-Only exact FC03 reads of these address/count pairs can pass either the immediate or deferred USB TX guard:
+Only exact FC03 reads of these address/count pairs can pass the application FC03 allowlist:
 
 | Address (hex) | Words | Entity / decoding |
 | --- | --- | --- |
@@ -142,14 +142,22 @@ Identity word significance is unresolved: `ABCD 1234` preserves wire order and d
 
 Polling starts with `0420`, five seconds after setup, then waits at least five seconds between completed transactions. Only one request is outstanding. Response framing accepts fragmented and concatenated RTU frames and checks slave, FC03/exception function, byte count and CRC16. The response word count must match the outstanding read. Unsolicited/pre-delivery data cannot update entities. Each field loses internal freshness individually after 120 seconds; `data_available` means at least one field is fresh, not a complete successful sweep. `report_age` measures the most recent accepted non-exception response. Numeric and identity sensors follow the [native retention policy](architecture.md#availability-and-persistence).
 
-Any CRC-valid Modbus exception skips that register until restart. This includes transient exceptions: the minimal profile makes no automatic retry (retry bound: zero). Delivery and response each have a three-second deadline. A timeout, failed delivery, USB generation change after polling starts, RX loss or continuity gap stops USB and polling, clears internal field freshness and reports `halted_restart_required`. Restart the gateway explicitly to resume. Initial enumeration resets before the first request are allowed.
+Any CRC-valid Modbus exception skips that register until restart, with no automatic
+retry. Local TX drainage and response each have a three-second deadline. A timeout,
+failed/indeterminate drainage, read error or observed link loss after polling starts
+halts polling, clears internal freshness and reports `halted_restart_required`.
+Restart explicitly to resume. Native USB is not stopped or reinstalled.
 
-FC03 responses carry no register address or transaction identifier. A quiet delay alone cannot prove that a late response is gone. Consequently, the gateway never advances to another register after an ambiguous timeout, even if a matching late response arrives. USB stop cancels armed transfers; it does not navigate any device application pages. There are no writes, controls, persistence, T.One acknowledgements or recovery navigation.
+FC03 responses carry no register address or transaction identifier. The adapter
+therefore never advances to another register after an ambiguous timeout; late
+responses are ignored. It sends no writes, controls, T.One ACKs or recovery
+navigation and persists no polling state. Native UART buffering limits are described
+in [architecture](architecture.md#usb-transport-and-ownership).
 
 ## First hardware test
 
 1. Confirm the exact Top model, connector pinout, power arrangement and USB roles from appropriate hardware documentation before connection. Do not assume a mechanically compatible cable establishes electrical compatibility. If both endpoints are devices, stop: USB host support is outside this profile.
-2. Flash your configuration through the board's normal programming connection. Collect DEBUG network logs from boot, including USB traces, with the ventilation unit initially disconnected. Record board type, firmware revision, model and slave address.
+2. Flash your configuration through the board's normal programming connection. Collect DEBUG network logs from boot, including native CDC logs, with the ventilation unit initially disconnected. Record board type, firmware revision, model and slave address.
 3. Connect only after the roles and connection are established. Watch enumeration and `usb_mounted`; a mount alone does not validate Modbus. The first application request at slave 2 must be `02 03 04 20 00 01 84 C3`. Check raw TX/RX logs and the locally displayed operating level before interpreting later fields.
 4. If there is no response within the deadline, preserve the minimal timestamped TX/RX and USB diagnostic excerpt and stop the trial. Do not cycle slave addresses, invent framing or add registers. Restart explicitly only for a deliberate new trial after investigating the connection.
 5. If `0420` succeeds, observe one slow sweep. Compare the level, temperatures and bypass with the unit's own display. Preserve exceptions and raw identity words without guessing their order. The board SAP read at slave 2 is `02 03 00 08 00 02 45 FA`.

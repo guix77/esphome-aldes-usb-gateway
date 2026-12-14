@@ -60,7 +60,7 @@ class Acquisition {
     if (connected != mounted_) {
       if (tx_buffers_pending_) halt_tx_("USB disconnected while TX outcome was unknown");
       buffer_.size = 0;
-      session_.set_mounted(connected);
+      session_.set_connected(connected);
       mounted_ = connected;
     }
     rx_fault_ = false;

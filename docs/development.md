@@ -121,22 +121,17 @@ python3 -B tests/check_release.py
 
 | Check | Scope |
 |---|---|
-| `scripts/test.sh` | Native protocol, command vectors, actual USB transport with tracing on/off, T.One adapter including captured command-queue timeline replay, Discovery passivity/export, and T.Flow protocol/adapter/command checks detailed below. Checks capture/fixture provenance; uses sanitizers and test doubles. |
+| `scripts/test.sh` | Native protocol, command vectors, native UART adapters, T.One commands/queue/readback and K1 journal, Discovery passivity/export, and T.Flow protocol/adapter/command checks detailed below. Checks capture/fixture provenance; uses sanitizers and test doubles. |
 | `scripts/check-config.sh` | Component schema and resolved packages, including both T.One models, developer mode, zones, Discovery restrictions and T.Flow model/VMC combinations, native entity registrations and rejected cross-profile controls. |
 | `tests/compile_configs.py` | Compiles eight checkout-backed ESP32-S3/ESP-IDF configurations: AIR and AquaAIR user/developer, Discovery, T.Flow Hygro+ with VMC user/developer, and T.Flow Nano without VMC developer. Checks generated registration and build defines. All four T.Flow hardware combinations are checked in user/developer mode by the schema/codegen suite without firmware compilation. |
 | `tests/check_release.py` | Checks versions, selected captures and redaction, internal Markdown links and anchors, entity-key coverage, README structure and private-file exclusion. It does not check remote links. |
 
-T.Flow native tests cover both provenance-checked fixtures, structural corruption
-with repaired checksums, all two-part cuts, chunks 1–64, consecutive reports,
-noise, partial timeout/rollover, sentinels, flags, LE counters and sums beyond
-32 bits. Adapter tests use the actual USB transport with HAL doubles: final loss
-without a successor, counter-only rearm loss without a queued event, loss during
-USB installation/logging, old backlog rejection, continuity gaps, reset/generation,
-raw capture, unknown fields, freshness, trace-loss separation, CDC responses and
-unchanged NVS. TX must fail closed without dedicated T.Flow authorization, even
-with a conflicting T.One TX define. Command tests cover supplied vectors, model
-bounds, day drafts, optimism, post-delivery confirmation, unknown modes, timeouts,
-losses and no replay.
+Native tests retain protocol fixtures and golden command vectors, exercise arbitrary
+stream fragmentation, corruption and rollover, and cover UART-adapter commands,
+readback, retention, queue arbitration, K1 journal reconciliation and no replay.
+Discovery tests verify byte capture and absence of application TX. InspirAIR tests
+check the FC03 allowlist, response handling and halt after ambiguity. UART doubles
+do not establish physical USB timing, native loss detection or hardware compatibility.
 
 The schema and build checks stage packages under ignored `build/package-validation`
 and replace the component source with the current checkout. They use fictional
@@ -258,23 +253,15 @@ status](usage.md#check-the-result-of-a-command), and use the
 
 ## Logging and USB observation
 
-For T.One, detailed raw RX/TX, SETUP and IRQ/EP0 traces require both
-`developer_mode: true` and `raw_logging: true`, with DEBUG logging. Raw logging
-without developer mode is rejected. Developer mode without raw logging retains
-developer entities and concise traces. Detailed instrumentation is configured
-before USB starts; it cannot be swapped into a live transport.
+For T.One, raw RX/TX frame logs require `developer_mode: true`,
+`raw_logging: true` and DEBUG logging. Developer entities remain available without
+raw logging. Native CDC owns control handling and ISR/task work; the component has
+no SETUP, EP0 or DWC2 instrumentation. Inspect the native `tinyusb` and
+`usb_cdc_acm` logs for transport errors. UART does not expose every loss as a counter.
 
-Tracing is bounded and register snapshots are read-only. Diagnostic trace loss and
-USB receive loss are separate; inspect their respective counters when reviewing
-logs. USB request counters are observations, not command buttons. Detailed traces
-are not an electrical bus capture. The [USB investigation](../research/topics/usb-enumeration/README.md)
-describes the instrumentation and its evidence limits.
-
-For equipment without a qualified T.One mapping, use the separate
-[Discovery profile](discovery.md): it records raw transport events and prohibits
-application transmission. Do not combine it with T.One or developer packages.
-Raw logs and payloads can contain private information even after network log lines
-are removed. Follow the [capture and contribution guidance](../research/reports/README.md#reproduce-and-contribute-evidence).
+[Discovery](discovery.md) records bounded stream chunks and never writes application
+bytes. T.Flow and InspirAIR use the same capture format. Logs may contain private
+payloads; follow the [contribution guidance](../research/reports/README.md#reproduce-and-contribute-evidence).
 
 ### USB enumeration experiments
 
@@ -283,7 +270,7 @@ contains the standalone native CDC experiments, reproduction instructions and
 results for USB identity changes by OTA, acquisition and K1 writing with DMA on
 one T.One AIR, including failed trials and evidence limits. These experiments
 are separate from the distributed firmware and packages; they do not qualify
-other models or replace the custom USB transport.
+other models or qualify the integrated native CDC component.
 
 ## Release checks
 

@@ -28,6 +28,7 @@ cases = []
 def case(name, expected, change):
     value = copy.deepcopy(base)
     change(value)
+    value["aldes_usb"].setdefault("id", base["aldes_usb"]["id"])
     cases.append((name, expected, value))
 
 case('developer package', True, lambda c: None)
@@ -82,21 +83,25 @@ case('standard rejects periodic technical acquisition',False,lambda c:c.update(a
 case('standard rejects debug diagnostics',False,lambda c:c.update(aldes_usb={'diagnostics':{'rx_packets':{'name':'forbidden'}}}))
 case("zero zone", False, lambda c: c["aldes_usb"]["zones"].append({"zone": 0}))
 case("removed diagnostic mode", False, lambda c: c["aldes_usb"].update(diagnostic_mode=True))
-case("native tinyusb conflict", False, lambda c: c.update(tinyusb={}))
-case("native CDC conflict", False, lambda c: c.update(usb_cdc_acm={}))
+case("native tinyusb coexistence", True, lambda c: None)
+case("native CDC coexistence", True, lambda c: None)
 case("USB host conflict", False, lambda c: c.update(usb_host={}))
 case("CDC console conflict", False, lambda c: c["logger"].update(hardware_uart="USB_CDC"))
 case("JTAG PHY conflict", False, lambda c: c["logger"].update(hardware_uart="USB_SERIAL_JTAG"))
 case("D- pin conflict", False, lambda c: c.update(binary_sensor=[{"platform":"gpio", "name":"Conflicting pin", "pin":19}]))
 case("D+ pin conflict", False, lambda c: c.update(output=[{"platform":"gpio", "id":"conflicting_pin", "pin":20}]))
-case("S2 unsupported", False, lambda c: c["esp32"].update(board="esp32-s2-saola-1", variant="esp32s2"))
+case("reference S2 PSRAM rejected", False, lambda c: c["esp32"].update(board="esp32-s2-saola-1", variant="esp32s2"))
 case("Arduino unsupported", False, lambda c: c["esp32"].update(framework={"type":"arduino"}))
 
 
+checked = 0
 for name, expected, value in cases:
+    if __import__("sys").argv[1:] and name not in __import__("sys").argv[1:]:
+        continue
+    checked += 1
     path = write('schema-case', value)
     result = subprocess.run(['esphome','config',str(path)],capture_output=True,text=True)
     if (result.returncode == 0) != expected:
         raise AssertionError(f'{name}: expected valid={expected}\n{result.stderr}\n{result.stdout}')
     print(f'PASS YAML: {name}',flush=True)
-print(f'PASS: {len(cases)} schema cases')
+print(f'PASS: {checked} schema cases')

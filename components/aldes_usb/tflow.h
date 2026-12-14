@@ -4,7 +4,7 @@
 #ifdef USE_ALDES_USB_TFLOW
 #include "tflow_protocol.h"
 #include <cmath>
-#include "usb_transport.h"
+#include "esphome/components/uart/uart.h"
 #include "esphome/core/component.h"
 #include "esphome/components/sensor/sensor.h"
 #include "esphome/components/number/number.h"
@@ -33,8 +33,9 @@ class TFlowModeSelect : public select::Select {
   TFlowUSB *parent_{nullptr};
 };
 // One reader/controller; no T.One session, preferences, replay or journal.
-class TFlowUSB : public Component {
+class TFlowUSB : public Component, public uart::UARTDevice {
  public:
+  void set_link_available(bool value) { link_available_ = value; }
   void set_model(tflow::Model model) { model_ = model; }
   void set_setpoint(TFlowNumber *s) { setpoint_ = s; }
   void set_comfort_days(TFlowNumber *s) { comfort_days_ = s; }
@@ -48,7 +49,7 @@ class TFlowUSB : public Component {
   void loop() override;
   void dump_config() override;
   void on_shutdown() override;
-  float get_setup_priority() const override { return setup_priority::BUS; }
+  float get_setup_priority() const override { return setup_priority::DATA; }
   void set_sensor(uint8_t i, sensor::Sensor *s) { if (i < sensors_.size()) sensors_[i] = s; }
   void set_flag(uint8_t i, binary_sensor::BinarySensor *s) { if (i < flags_.size()) flags_[i] = s; }
   void set_software(text_sensor::TextSensor *s) { software_ = s; }
@@ -58,6 +59,7 @@ class TFlowUSB : public Component {
   void set_mounted(binary_sensor::BinarySensor *s) { mounted_ = s; }
   void set_available(binary_sensor::BinarySensor *s) { available_ = s; }
  protected:
+  bool link_available_{true};
   enum class Pending : uint8_t { NONE, TEMPERATURE, MODE };
   bool request_(const tflow::Command &command, Pending kind, float value);
   void finish_command_(const char *result);
@@ -71,26 +73,25 @@ class TFlowUSB : public Component {
   Pending pending_{Pending::NONE};
   float requested_{0}, observed_temperature_{NAN};
   uint8_t observed_mode_{0}, comfort_duration_{1}, vacation_duration_{2};
-  uint32_t submitted_at_{0}, delivered_at_{0}, delivered_sequence_{0}, staged_sequence_{0};
-  bool delivered_{false};
+  uint32_t submitted_at_{0}, drained_at_{0}, submitted_sequence_{0}, staged_sequence_{0};
+  bool drained_{false};
   static void decoded_(void *context, const tflow::Report &report, uint32_t at);
   void check_transport_();
-  void lose_rx_();
   void invalidate_();
   void publish_report_();
   void publish_diagnostics_();
   std::array<sensor::Sensor *, size_t(tflow::Field::COUNT)> sensors_{};
   std::array<binary_sensor::BinarySensor *, size_t(tflow::Flag::COUNT)> flags_{};
-  std::array<sensor::Sensor *, 9> counters_{};
+  std::array<sensor::Sensor *, 5> counters_{};
   text_sensor::TextSensor *software_{nullptr};
   text_sensor::TextSensor *status_{nullptr}, *capture_status_{nullptr};
   binary_sensor::BinarySensor *mounted_{nullptr}, *available_{nullptr};
   tflow::Framer framer_;
   tflow::Report staged_report_;
-  usb::Stats health_{};
-  uint32_t generation_{0}, continuity_{0}, capture_sequence_{0};
+  uint32_t report_sequence_{0}, capture_sequence_{0}, rx_bytes_{0};
+  bool tx_pending_{false};
   uint32_t staged_at_{0}, last_report_at_{0}, last_publish_{0};
-  bool continuity_seen_{false}, quarantine_{false}, staged_{false};
+  bool staged_{false}, link_was_available_{true};
   bool report_seen_{false}, valid_{false}, rx_fault_{false}, stopped_{false};
 };
 }  // namespace esphome::aldes_usb

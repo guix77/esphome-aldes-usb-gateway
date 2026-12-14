@@ -18,6 +18,7 @@ Il vous faut une **[ESP32-S3 DevKitC-1 équipée du module WROOM-1 N16R8](https:
 Voir le [dossier de compatibilité matérielle](research/validation/validation.md).
 La réception des trames avec l’identité USB ESPHome actuelle est confirmée sur AIR ;
 les autres modèles restent à qualifier avec cette identité. Voir la [validation USB](research/validation/validation.md#esphome-usb-identity--13-december-2026).
+L’intégration CDC native reste à qualifier sur le matériel ; voir le [périmètre et les limites](docs/architecture.md#usb-transport-and-ownership).
 
 ## Installation
 

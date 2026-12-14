@@ -2,25 +2,25 @@
 import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome import final_validate as fv, pins
-from esphome.components import esp32, climate, select, number, sensor, binary_sensor, text_sensor, button, switch, time, datetime
+from esphome.components import esp32, uart, tinyusb, climate, select, number, sensor, binary_sensor, text_sensor, button, switch, time, datetime
 from esphome.const import CONF_ID
 from esphome.core import CORE, CoroPriority, coroutine_with_priority
 
 DEPENDENCIES = ["esp32"]
 def AUTO_LOAD(config):
-    components = ["climate", "select", "sensor", "binary_sensor", "text_sensor", "button", "switch", "time"]
+    components = ["uart", "climate", "select", "sensor", "binary_sensor", "text_sensor", "button", "switch", "time"]
     if config["profile"] == "TONE":
         components.append("datetime")
     if config["profile"] == "TFLOW":
         components.append("number")
     return components
-CONFLICTS_WITH = ["tinyusb", "usb_cdc_acm", "usb_host", "tinyusb_keyboard"]
+
 MULTI_CONF = False
 ns = cg.esphome_ns.namespace("aldes_usb")
-AldesUSB = ns.class_("AldesUSB", cg.Component)
-DiscoveryUSB = ns.class_("DiscoveryUSB", cg.Component)
-InspirAIRUSB = ns.class_("InspirAIRUSB", cg.Component)
-TFlowUSB = ns.class_("TFlowUSB", cg.Component)
+AldesUSB = ns.class_("AldesUSB", cg.Component, uart.UARTDevice)
+DiscoveryUSB = ns.class_("DiscoveryUSB", cg.Component, uart.UARTDevice)
+InspirAIRUSB = ns.class_("InspirAIRUSB", cg.Component, uart.UARTDevice)
+TFlowUSB = ns.class_("TFlowUSB", cg.Component, uart.UARTDevice)
 TFlowNumber = ns.class_("TFlowNumber", number.Number)
 TFlowModeSelect = ns.class_("TFlowModeSelect", select.Select)
 TFLOW_MODELS = ns.namespace("tflow").enum("Model", is_class=True)
@@ -48,12 +48,7 @@ ZONE_SCHEMA = cv.Schema({
 })
 
 DIAGNOSTIC_SENSORS = {
-    "rx_packets": dict(accuracy_decimals=0),
     "valid_frames": dict(accuracy_decimals=0),
-    "usb_errors": dict(accuracy_decimals=0),
-    "queue_overflows": dict(accuracy_decimals=0),
-    "trace_drops": dict(accuracy_decimals=0),
-    "bus_resets": dict(accuracy_decimals=0),
     "last_report_age": dict(unit_of_measurement="s", accuracy_decimals=1),
     "recognized_interruptions": dict(accuracy_decimals=0),
     "frame_errors": dict(accuracy_decimals=0),
@@ -294,11 +289,11 @@ TONE_SCHEMA = cv.All(default_diagnostics, cv.Schema({
         **{cv.Optional(k): diagnostic_disabled(text_sensor.text_sensor_schema(entity_category="diagnostic")) for k in DIAGNOSTIC_TEXT},
         **{cv.Optional(k): (diagnostic_disabled(binary_sensor.binary_sensor_schema(entity_category="diagnostic")) if k in USER_DIAGNOSTIC_BINARY else binary_sensor.binary_sensor_schema(entity_category="diagnostic")) for k in DIAGNOSTIC_BINARY},
     }),
-}).extend(cv.COMPONENT_SCHEMA), cv.only_on_esp32, cv.only_with_framework("esp-idf"),
-    esp32.only_on_variant(supported=[esp32.VARIANT_ESP32S3]), validate_zones)
+}).extend(cv.COMPONENT_SCHEMA).extend(uart.UART_DEVICE_SCHEMA).extend({cv.Optional("tinyusb_id"): cv.use_id(tinyusb.TinyUSB)}), cv.only_on_esp32, cv.only_with_framework("esp-idf"),
+    validate_zones)
 
 
-DISCOVERY_SENSORS = ("rx_packets", "usb_errors", "queue_overflows", "trace_drops", "bus_resets")
+DISCOVERY_SENSORS = ("rx_bytes",)
 DISCOVERY_SCHEMA = cv.All(cv.Schema({
     cv.GenerateID(): cv.declare_id(DiscoveryUSB),
     cv.Required("profile"): cv.one_of("DISCOVERY", upper=True),
@@ -306,8 +301,7 @@ DISCOVERY_SCHEMA = cv.All(cv.Schema({
     cv.Optional("usb_mounted"): binary_sensor.binary_sensor_schema(entity_category="diagnostic"),
     **{cv.Optional(k): sensor.sensor_schema(accuracy_decimals=0, entity_category="diagnostic")
        for k in DISCOVERY_SENSORS},
-}).extend(cv.COMPONENT_SCHEMA), cv.only_on_esp32, cv.only_with_framework("esp-idf"),
-    esp32.only_on_variant(supported=[esp32.VARIANT_ESP32S3]))
+}).extend(cv.COMPONENT_SCHEMA).extend(uart.UART_DEVICE_SCHEMA).extend({cv.Optional("tinyusb_id"): cv.use_id(tinyusb.TinyUSB)}), cv.only_on_esp32, cv.only_with_framework("esp-idf"))
 
 # Order matches tflow::Field; units and classifications only where supported.
 TFLOW_SENSORS = {
@@ -377,8 +371,7 @@ TFLOW_SCHEMA = cv.All(cv.Schema({
         **{cv.Optional(k): binary_sensor.binary_sensor_schema(entity_category="diagnostic")
            for k in ("usb_mounted", "data_available")},
     }),
-}).extend(cv.COMPONENT_SCHEMA), validate_tflow, cv.only_on_esp32, cv.only_with_framework("esp-idf"),
-    esp32.only_on_variant(supported=[esp32.VARIANT_ESP32S3]))
+}).extend(cv.COMPONENT_SCHEMA).extend(uart.UART_DEVICE_SCHEMA).extend({cv.Optional("tinyusb_id"): cv.use_id(tinyusb.TinyUSB)}), validate_tflow, cv.only_on_esp32, cv.only_with_framework("esp-idf"))
 
 # Slots match inspirair::REGISTERS; identity remains two words in wire order.
 INSPIRAIR_FIELDS = ("operating_level", "product_sap", "board_sap", "software_version",
@@ -399,12 +392,10 @@ INSPIRAIR_SCHEMA = cv.All(cv.Schema({
         cv.Optional("status"): text_sensor.text_sensor_schema(entity_category="diagnostic"),
         **{cv.Optional(k): binary_sensor.binary_sensor_schema(entity_category="diagnostic") for k in ("usb_mounted", "data_available")},
     }),
-}).extend(cv.COMPONENT_SCHEMA), cv.only_on_esp32, cv.only_with_framework("esp-idf"),
-    esp32.only_on_variant(supported=[esp32.VARIANT_ESP32S3]))
+}).extend(cv.COMPONENT_SCHEMA).extend(uart.UART_DEVICE_SCHEMA).extend({cv.Optional("tinyusb_id"): cv.use_id(tinyusb.TinyUSB)}), cv.only_on_esp32, cv.only_with_framework("esp-idf"))
 
 async def inspirair_to_code(config):
     cg.add_define("USE_ALDES_USB_INSPIRAIR")
-    cg.add_define("USE_ALDES_USB_INSPIRAIR_TX")
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
     cg.add(var.set_slave_address(config["slave_address"]))
@@ -423,11 +414,10 @@ async def inspirair_to_code(config):
     for key, setter in (("usb_mounted", "set_mounted"), ("data_available", "set_available")):
         if key in d:
             cg.add(getattr(var, setter)(await binary_sensor.new_binary_sensor(d[key])))
-    configure_usb_stack()
+    await register_transport(var, config)
 
 async def tflow_to_code(config):
     cg.add_define("USE_ALDES_USB_TFLOW")
-    cg.add_define("USE_ALDES_USB_TFLOW_TX")
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
     cg.add(var.set_model(config["model"]))
@@ -460,7 +450,7 @@ async def tflow_to_code(config):
     for key, setter in (("usb_mounted", "set_mounted"), ("data_available", "set_available")):
         if key in d:
             cg.add(getattr(var, setter)(await binary_sensor.new_binary_sensor(d[key])))
-    configure_usb_stack()
+    await register_transport(var, config)
 
 def CONFIG_SCHEMA(config):
     profile = cv.one_of("TONE", "DISCOVERY", "TFLOW", "INSPIRAIR", upper=True)(config.get("profile", "TONE"))
@@ -478,11 +468,22 @@ async def discovery_to_code(config):
         cg.add(var.set_status(await text_sensor.new_text_sensor(config["capture_status"])))
     if "usb_mounted" in config:
         cg.add(var.set_mounted(await binary_sensor.new_binary_sensor(config["usb_mounted"])))
-    configure_usb_stack()
+    await register_transport(var, config)
 
 def final_validate(config):
+    uart.final_validate_device_schema("aldes_usb", require_rx=True,
+                                      require_tx=config["profile"] != "DISCOVERY")(config)
+    full = fv.full_config.get()
+    buses = list(full.get("uart", []))
+    for component in full.get("usb_cdc_acm", {}).get("interfaces", []):
+        buses.append(component)
+    for bus in buses:
+        if bus.get(CONF_ID) == config["uart_id"] and bus.get("debug", {}).get("dummy_receiver", False):
+            raise cv.Invalid("aldes_usb must be the sole stream reader: disable dummy_receiver")
+    if "tinyusb_id" in config and len(full.get("usb_cdc_acm", {}).get("interfaces", [])) != 1:
+        raise cv.Invalid("Aldes native USB configuration requires exactly one CDC interface")
     logger = fv.full_config.get().get("logger", {})
-    if logger.get("hardware_uart") in ("USB_CDC", "USB_SERIAL_JTAG"):
+    if "tinyusb_id" in config and logger.get("hardware_uart") in ("USB_CDC", "USB_SERIAL_JTAG"):
         raise cv.Invalid("aldes_usb owns the native USB PHY: use logger.hardware_uart: UART0 (baud_rate: 0 for network-only logs)")
     if config["profile"] in ("DISCOVERY", "TFLOW", "INSPIRAIR"):
         verbose = {"DEBUG", "VERBOSE", "VERY_VERBOSE"}
@@ -490,9 +491,11 @@ def final_validate(config):
             raise cv.Invalid(f"{config['profile']} requires DEBUG or more verbose logging")
         if logger.get("logs", {}).get("aldes_usb", "DEBUG") not in verbose:
             raise cv.Invalid(f"{config['profile']} requires DEBUG aldes_usb logs")
-    for pin in (19, 20):
-        if pins.PIN_SCHEMA_REGISTRY.get_count("esp32", "esp32", pin):
-            raise cv.Invalid(f"GPIO{pin} is reserved for aldes_usb native USB D-/D+")
+
+    if "tinyusb_id" in config:
+        for pin in (19, 20):
+            if pins.PIN_SCHEMA_REGISTRY.get_count("esp32", "esp32", pin):
+                raise cv.Invalid(f"GPIO{pin} is reserved for native USB D-/D+")
 
 FINAL_VALIDATE_SCHEMA = final_validate
 
@@ -611,20 +614,13 @@ async def to_code(config):
     for index, key in enumerate(DIAGNOSTIC_BINARY):
         if key in d and (config["developer_mode"] or key in USER_DIAGNOSTIC_BINARY):
             cg.add(var.set_diagnostic_binary(index, await binary_sensor.new_binary_sensor(d[key])))
-    configure_usb_stack()
+    await register_transport(var, config)
 
-def configure_usb_stack():
-    esp32.add_idf_component(name="espressif/esp_tinyusb", ref="2.2.1")
-    esp32.add_idf_component(name="espressif/tinyusb", ref="0.21.0~6")
-    for option in ("CDC", "MSC", "HID", "MIDI", "VENDOR", "DFU", "NCM"):
-        esp32.add_idf_sdkconfig_option(f"CONFIG_TINYUSB_{option}_ENABLED", False)
-    esp32.add_idf_sdkconfig_option("CONFIG_ESP_CONSOLE_USB_CDC", False)
-    esp32.add_idf_sdkconfig_option("CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG", False)
-    esp32.add_idf_sdkconfig_option("CONFIG_TINYUSB_MODE_DMA", False)
-    esp32.add_idf_sdkconfig_option("CONFIG_TINYUSB_MODE_SLAVE", True)
-    esp32.add_idf_sdkconfig_option("CONFIG_TINYUSB_SUSPEND_CALLBACK", True)
-    esp32.add_idf_sdkconfig_option("CONFIG_TINYUSB_RESUME_CALLBACK", True)
-    # Espressif owns the descriptor callbacks. Trace actual DCD SETUP events,
-    # then forward them unchanged, rather than overriding those strong symbols.
-    cg.add_build_flag("-Wl,--wrap=dcd_event_handler")
-    cg.add_build_flag("-Wl,--wrap=esp_intr_alloc")
+
+async def register_transport(var, config):
+    await uart.register_uart_device(var, config)
+    if "tinyusb_id" in config:
+        cg.add_define("USE_ALDES_USB_NATIVE_CDC")
+        usb = await cg.get_variable(config["tinyusb_id"])
+        cg.add_global(cg.RawStatement('#include "esphome/components/aldes_usb/native_usb.h"'))
+        cg.add(cg.RawExpression(f"aldes_usb_config::configure({usb})"))

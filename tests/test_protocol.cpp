@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "protocol.h"
+#include "../research/captures/usb/native-cdc-framer-timeout-air-2026-12-14.h"
 #include "secondary.h"
 #include "schedule_format.h"
 #include "fixtures/write_readbacks.h"
 #include "fixtures/secondary_captures.h"
 #include "fixtures/aquaair_ecs_captures.h"
-#include "usb_descriptors.h"
 #include <algorithm>
 #include <cassert>
 #include <cmath>
@@ -31,29 +31,29 @@ static Frame report(uint8_t air = 1, uint16_t k1 = 2200) {
   f.bytes[81] = air; f.bytes[82] = 1; f.bytes[73] = 75; seal(f.bytes.data(), f.size); return f;
 }
 static void ready(Session &s, uint32_t start = 100) {
-  s.set_options(true, true); s.set_mounted(true);
+  s.set_options(true, true); s.set_connected(true);
   for (uint32_t i = 0; i < 3; i++) s.observe(report(), start + i * 20000);
   assert(s.ready(start + 40000));
 }
 static void collect(void *p, const Frame &f) { static_cast<std::vector<Frame> *>(p)->push_back(f); }
 static void feed(Framer &parser, const Frame &f, uint32_t now = 100) {
-  for (size_t i = 0; i < f.size; i += 64) parser.feed_packet(f.bytes.data() + i, std::min(size_t(64), f.size - i), now++);
+  for (size_t i = 0; i < f.size; i += 64) parser.feed(f.bytes.data() + i, std::min(size_t(64), f.size - i), now++);
 }
 
 static void test_framing() {
   std::vector<Frame> frames; Framer p; p.set_callback(collect, &frames);
   auto f = report(); feed(p, f); assert(frames.size() == 1 && frames[0].size == 90);
   // A complete valid Hello at a packet boundary can replace an interrupted report.
-  auto hello = make_frame(0x20, 41); frames.clear(); p.feed_packet(f.bytes.data(),64,200);
-  p.feed_packet(hello.bytes.data(),41,201); assert(frames.size()==1 && frames.back().opcode()==0x20); frames.clear();
+  auto hello = make_frame(0x20, 41); frames.clear(); p.feed(f.bytes.data(),64,200);
+  p.feed(hello.bytes.data(),41,201); assert(frames.size()==1 && frames.back().opcode()==0x20); frames.clear();
   // A damaged Hello must never be promoted.
-  p.reset(); p.feed_packet(f.bytes.data(),64,300); hello.bytes[40] ^= 1;
-  p.feed_packet(hello.bytes.data(),41,301); assert(frames.empty() && p.resynchronized_frames == 1);
+  p.reset(); p.feed(f.bytes.data(),64,300); hello.bytes[40] ^= 1;
+  p.feed(hello.bytes.data(),41,301); assert(frames.empty() && p.resynchronized_frames == 1);
   p.reset(); frames.clear(); feed(p,f); assert(frames.size()==1);
   // Interrupted 112-byte 22 followed by a 119-byte 23 spanning two packets.
   frames.clear(); p.reset(); auto prev=make_frame(0x22,112); auto next=make_frame(0x23,119);
-  p.feed_packet(prev.bytes.data(),64,400); p.feed_packet(next.bytes.data(),64,401);
-  assert(frames.empty()); p.feed_packet(next.bytes.data()+64,55,402);
+  p.feed(prev.bytes.data(),64,400); p.feed(next.bytes.data(),64,401);
+  assert(frames.empty()); p.feed(next.bytes.data()+64,55,402);
   assert(frames.size()==1 && frames[0].opcode()==0x23 && frames[0].size==119);
   // A complete valid original wins even if a valid nested frame begins at a packet boundary.
   frames.clear(); p.reset(); auto outer=make_frame(0x25,175); auto embedded=make_frame(0x20,41);
@@ -69,28 +69,93 @@ static void test_framing() {
   page.bytes[60] ^= 1; feed(p, page); assert(frames.size() == 2);
   assert(frames.back().opcode() == 0x25 && p.invalid > 0);
   frames.clear();
-  p.feed_packet(f.bytes.data(), 20, 1000); p.feed_packet(f.bytes.data() + 20, 20, 1001);
-  assert(frames.empty() && p.truncated >= 1);
+  p.feed(f.bytes.data(), 20, 1000); p.feed(f.bytes.data() + 20, 20, 1001);
+  assert(frames.empty() && p.partial());
   feed(p, f, 1002); assert(frames.size() == 1);
-  frames.clear(); p.feed_packet(f.bytes.data(), 64, 2000); p.reset();
-  p.feed_packet(f.bytes.data() + 64, 26, 2001); assert(frames.empty());
-  p.feed_packet(f.bytes.data(), 64, 3000); p.feed_packet(nullptr, 0, 3001);
-  p.feed_packet(f.bytes.data() + 64, 26, 3002); assert(frames.empty());
-  p.feed_packet(f.bytes.data(), 64, 4000); p.expire(5501);
-  p.feed_packet(f.bytes.data() + 64, 26, 5502); assert(frames.empty());
+  frames.clear(); p.feed(f.bytes.data(), 64, 2000); p.reset();
+  p.feed(f.bytes.data() + 64, 26, 2001); assert(frames.empty());
+  p.feed(f.bytes.data(), 64, 3000); p.feed(nullptr, 0, 3001);
+  p.feed(f.bytes.data() + 64, 26, 3002); assert(frames.size() == 1); frames.clear();
+  p.feed(f.bytes.data(), 64, 4000); p.expire(5501);
+  p.feed(f.bytes.data() + 64, 26, 5502); assert(frames.empty());
   feed(p, make_frame(0x20, 41), 6000); assert(frames.size() == 1 && frames[0].opcode() == 0x20);
   frames.clear(); const uint8_t noise[] = {1, 0xFA, 0xFA, 0xFD, 1, 0xFF};
-  p.feed_packet(noise, sizeof(noise), 7000); feed(p, f, 7001); assert(frames.size() == 1);
+  p.feed(noise, sizeof(noise), 7000); feed(p, f, 7001); assert(frames.size() == 1);
   // Two complete frames in a single short packet.
   uint8_t pair[14]; std::copy(nested.bytes.begin(), nested.bytes.begin()+7, pair); std::memcpy(pair+7,pair,7);
-  frames.clear(); p.feed_packet(pair, 14, 8000); assert(frames.size() == 2);
+  frames.clear(); p.feed(pair, 14, 8000); assert(frames.size() == 2);
   auto max = make_frame(0x29, 255); feed(p, max, 8100); assert(frames.back().size == 255);
+  for (size_t cut = 0; cut <= f.size; cut++) {
+    p.reset(); frames.clear(); p.feed(f.bytes.data(), cut, 9000);
+    p.feed(f.bytes.data()+cut, f.size-cut, 9001);
+    assert(frames.size()==1 && frames[0].size==90);
+  }
+  for (size_t chunk = 1; chunk <= 175; chunk++) {
+    p.reset(); frames.clear();
+    std::vector<uint8_t> stream(f.bytes.begin(),f.bytes.begin()+f.size);
+    stream.insert(stream.end(),page.bytes.begin(),page.bytes.begin()+page.size);
+    for (size_t i=0;i<stream.size();i+=chunk) p.feed(stream.data()+i,std::min(chunk,stream.size()-i),9002);
+    assert(frames.size()==1); // the second frame has the intentionally corrupt checksum
+  }
   std::mt19937 random(0xA1DE5);
   for (unsigned i = 0; i < 50000; i++) {
     uint8_t junk[64]; for (auto &b : junk) b = uint8_t(random());
-    p.feed_packet(junk, random() % 65, 10000 + i); if (i % 100 == 0) p.reset();
+    p.feed(junk, random() % 65, 10000 + i); if (i % 100 == 0) p.reset();
   }
   p.reset(); feed(p, f, 100000); assert(frames.back().opcode() == 0x21);
+}
+// The supplied 154-byte capture must be rescued at expiry, without a new report.
+static void test_captured_native_timeout() {
+  using namespace native_cdc_air_timeout;
+  const size_t size = sizeof(stream), suffix_size = size - prefix_size;
+  assert(size == 154 && suffix_size == 90 && stream[2] == 175);
+  assert(valid_frame(stream + prefix_size, suffix_size));
+  for (size_t cut = 0; cut <= size; cut++) {
+    Framer p; std::vector<Frame> frames; p.set_callback(collect, &frames);
+    p.feed(stream, cut, 100); p.feed(stream + cut, size - cut, 100);
+    assert(frames.empty() && p.partial());
+    p.expire(1600); assert(frames.empty()); // Exact timeout boundary, no premature rescue.
+    p.expire(1601);
+    assert(frames.size() == 1 && frames[0].size == suffix_size);
+    assert(std::equal(stream + prefix_size, stream + size, frames[0].bytes.begin()));
+    assert(p.valid == 1 && p.truncated == 1 && p.resynchronized_frames == 1 && p.invalid == 0 && !p.partial());
+    p.expire(1602); assert(frames.size() == 1); // No duplicate callback.
+  }
+  for (size_t chunk = 1; chunk <= size; chunk++) {
+    Framer p; std::vector<Frame> frames; p.set_callback(collect, &frames);
+    for (size_t i = 0; i < size; i += chunk) p.feed(stream + i, std::min(chunk, size - i), 100);
+    p.expire(1601); assert(frames.size() == 1 && p.resynchronized_frames == 1);
+  }
+  // The candidate offset is not a USB packet size: shorten the observed
+  // interrupted prefix while retaining the complete captured P21 unchanged.
+  for (size_t prefix = 5; prefix < prefix_size; prefix++) {
+    Framer p; std::vector<Frame> frames; p.set_callback(collect, &frames);
+    p.feed(stream, prefix, 100); p.feed(stream + prefix_size, suffix_size, 100);
+    assert(frames.empty()); p.expire(1601);
+    assert(frames.size() == 1 && p.resynchronized_frames == 1);
+  }
+  // A complete valid outer report is never scanned as an expired fragment.
+  auto outer = make_frame(0x26, 175);
+  std::copy(stream + prefix_size, stream + size, outer.bytes.begin() + 30);
+  seal(outer.bytes.data(), outer.size);
+  Framer intact; std::vector<Frame> intact_frames; intact.set_callback(collect, &intact_frames);
+  intact.feed(outer.bytes.data(), outer.size, 100); intact.expire(1601);
+  assert(intact_frames.size() == 1 && intact_frames[0].opcode() == 0x26 && intact.resynchronized_frames == 0);
+  for (bool corrupt : {false, true}) {
+    std::vector<uint8_t> damaged(stream, stream + size);
+    if (corrupt) damaged.back() ^= 1; else damaged.pop_back();
+    Framer p; std::vector<Frame> frames; p.set_callback(collect, &frames);
+    p.feed(damaged.data(), damaged.size(), 100); p.expire(1601);
+    assert(frames.empty() && p.truncated == 1 && p.resynchronized_frames == 0 && !p.partial());
+  }
+  // Expiry can be triggered by the next feed, including across clock rollover.
+  Framer p; std::vector<Frame> frames; p.set_callback(collect, &frames);
+  const uint32_t at = UINT32_MAX - 1000;
+  p.feed(stream, size, at); const auto next = report();
+  p.feed(next.bytes.data(), next.size, at + 1501);
+  assert(frames.size() == 2 && frames[0].bytes[13] == 0 && frames[1].bytes[13] == next.bytes[13]);
+  assert(p.resynchronized_frames == 1 && p.truncated == 1);
+
 }
 static void test_decoding() {
   Report21 r; auto f = report(); assert(decode21(f, r));
@@ -158,20 +223,20 @@ static void test_commands() {
 static void test_readback() {
   Session s; ready(s); Command c; assert(setpoint_command(0,24,c));
   assert(s.begin(c,40200)); assert(!s.begin(c,40201));
-  s.observe(report(1,2400),40300); assert(s.status==CommandStatus::USB_PENDING);
-  s.delivered(true,40400); assert(s.status==CommandStatus::AWAITING_READBACK);
+  s.observe(report(1,2400),40300); assert(s.status==CommandStatus::TX_PENDING);
+  s.tx_drained(true,40400); assert(s.status==CommandStatus::AWAITING_READBACK);
   s.observe(report(1,2200),40500); assert(s.status==CommandStatus::AWAITING_READBACK);
   s.observe(report(1,2400),40600); assert(s.status==CommandStatus::CONFIRMED && !s.pending());
   // Next explicit command may start immediately after actual readback; no arbitrary 45s sleep.
-  assert(s.begin(c,40601)); s.delivered(true,40700); s.tick(100700);
+  assert(s.begin(c,40601)); s.tx_drained(true,40700); s.tick(100700);
   assert(s.status==CommandStatus::UNCONFIRMED && !s.pending());
   s.observe(report(1,2400),100701); assert(s.status==CommandStatus::UNCONFIRMED); // no late false success
   s.tick(100702); assert(!s.begin(c,100702));  // only one fresh report after stale interval
   s.observe(report(),120701);s.observe(report(),140701);assert(s.begin(c,140702));
-  s.set_mounted(false); assert(s.status==CommandStatus::DELIVERY_UNKNOWN && !s.available(140703));
-  s.set_mounted(true); assert(!s.begin(c,140704));
+  s.set_connected(false); assert(s.status==CommandStatus::DELIVERY_UNKNOWN && !s.available(140703));
+  s.set_connected(true); assert(!s.begin(c,140704));
   Session read_only; ready(read_only); read_only.set_options(false,true);assert(!read_only.begin(c,40200));
-  Session expired;ready(expired);assert(expired.begin(c,40200));expired.delivered(true,40300);
+  Session expired;ready(expired);assert(expired.begin(c,40200));expired.tx_drained(true,40300);
   expired.observe(report(1,2400),100301);assert(expired.status==CommandStatus::UNCONFIRMED);
 }
 static void test_fast_write_readiness() {
@@ -180,43 +245,43 @@ static void test_fast_write_readiness() {
   Session s; ready(s);
   for (uint32_t at : {40200U, 41000U, 42000U}) {
     assert(s.write_ready(at) && s.begin(c,at));
-    assert(!s.begin(c,at+1)); s.delivered(true,at+2);
+    assert(!s.begin(c,at+1)); s.tx_drained(true,at+2);
     s.application_rx_fault(true);
     assert(!s.write_ready(at+3) && s.pending());
     s.observe(report(1,2400),at+4);
     assert(s.status==CommandStatus::CONFIRMED && s.write_ready(at+4));
     assert(!s.ready(at+4)); // recovery still requires three reports
   }
-  assert(s.begin(c,42500));s.delivered(true,42600);s.observe(report(1,2400),42601);
+  assert(s.begin(c,42500));s.tx_drained(true,42600);s.observe(report(1,2400),42601);
   assert(s.write_ready(42601) && !s.ready(42601)); // successor without rejection
   s.observe(make_frame(0x24,87),43000);s.observe(report(1,2400),43001);
   assert(s.write_ready(43001)); // stable transport survives normal navigation
   for (int fault : {0,1,2,3,4,5,6}) {
     Session t;ready(t);assert(t.begin(c,40200));
     if(fault==0) {t.application_rx_fault(true);assert(t.status==CommandStatus::DELIVERY_UNKNOWN);continue;}
-    t.delivered(true,40201);t.application_rx_fault(true);
+    t.tx_drained(true,40201);t.application_rx_fault(true);
     if(fault==1)t.application_rx_fault(true); // second checksum
     if(fault==2)t.application_rx_fault(false); // framing/timeout, not checksum
     if(fault==3)t.transport_fault();
-    if(fault==4){t.set_mounted(false);t.set_mounted(true);}
+    if(fault==4){t.set_connected(false);t.set_connected(true);}
     if(fault==5)t.observe(make_frame(0x26,175),40202);
     if(fault==6)t.tick(100202); // original readback deadline
     t.observe(report(1,2400),fault==6?100203:40203);
     assert(!t.write_ready(fault==6?100203:40203));
   }
-  Session mismatch;ready(mismatch);assert(mismatch.begin(c,40200));mismatch.delivered(true,40201);
+  Session mismatch;ready(mismatch);assert(mismatch.begin(c,40200));mismatch.tx_drained(true,40201);
   mismatch.application_rx_fault(true);mismatch.observe(report(),40202);
   assert(mismatch.pending() && !mismatch.write_ready(40202));
   // Readback cannot revive readiness from an expired origin report.
-  Session stale;ready(stale);assert(stale.begin(c,100099));stale.delivered(true,100100);
+  Session stale;ready(stale);assert(stale.begin(c,100099));stale.tx_drained(true,100100);
   stale.application_rx_fault(true);stale.observe(report(1,2400),100102);assert(!stale.write_ready(100102));
   Session wrap;ready(wrap,UINT32_MAX-40100);assert(wrap.begin(c,UINT32_MAX-50));
-  wrap.delivered(true,UINT32_MAX-20);wrap.application_rx_fault(true);wrap.observe(report(1,2400),10);
+  wrap.tx_drained(true,UINT32_MAX-20);wrap.application_rx_fault(true);wrap.observe(report(1,2400),10);
   assert(wrap.write_ready(10));wrap.tick(60011);assert(!wrap.write_ready(60011));
 }
 static void test_navigation_write_readiness() {
   Command c; assert(setpoint_command(0,24,c));
-  Session s; s.set_options(true,true); s.set_mounted(true);
+  Session s; s.set_options(true,true); s.set_connected(true);
   s.observe(report(),100); assert(s.write_ready(100) && !s.ready(100));
   s.observe(report(),20100); assert(s.write_ready(20100) && !s.ready(20100));
   s.observe(report(),40100); assert(s.write_ready(40100));
@@ -234,39 +299,39 @@ static void test_navigation_write_readiness() {
     Session t; ready(t); t.observe(make_frame(0x24,87),40200);
     if (fault==0) t.transport_fault();
     if (fault==1) t.application_rx_fault(true);
-    if (fault==2) {t.set_mounted(false);t.set_mounted(true);}
+    if (fault==2) {t.set_connected(false);t.set_connected(true);}
     if (fault==3) {auto invalid=make_frame(0x21,87);t.observe(invalid,40201);}
     t.observe(report(),40300); assert(!t.write_ready(40300));
     t.observe(report(),40400); assert(!t.write_ready(40400));
     t.observe(report(),40500); assert(t.write_ready(40500));
   }
-  Session unfinished; unfinished.set_options(true,true); unfinished.set_mounted(true);
+  Session unfinished; unfinished.set_options(true,true); unfinished.set_connected(true);
   unfinished.observe(report(),100); unfinished.observe(make_frame(0x24,87),200);
   unfinished.observe(report(),300); assert(unfinished.write_ready(300));
 }
 static void test_initial_enumeration_and_recovery() {
-  Session s;s.set_options(true,true);s.initial_bus_reset();s.set_mounted(true);s.observe(report(),100);
+  Session s;s.set_options(true,true);s.set_connected(true);s.observe(report(),100);
   assert(s.write_ready(100) && !s.ready(100));
-  s.set_mounted(false);s.set_mounted(true);s.observe(report(),200);assert(!s.write_ready(200));
+  s.set_connected(false);s.set_connected(true);s.observe(report(),200);assert(!s.write_ready(200));
   s.observe(report(),300);assert(!s.write_ready(300));s.observe(report(),400);assert(s.write_ready(400));
-  Session fault;fault.set_options(true,true);fault.set_mounted(true);fault.transport_fault();fault.initial_bus_reset();
+  Session fault;fault.set_options(true,true);fault.set_connected(true);fault.transport_fault();
   fault.observe(report(),100);assert(!fault.write_ready(100));fault.observe(report(),200);assert(!fault.write_ready(200));
   fault.observe(report(),300);assert(fault.write_ready(300));
-  Session early;early.set_options(true,true);early.set_mounted(true);early.initial_bus_reset();early.observe(report(),100);assert(early.write_ready(100));
-  early.initial_bus_reset();early.observe(report(),200);assert(!early.write_ready(200));
+  Session early;early.set_options(true,true);early.set_connected(true);early.observe(report(),100);assert(early.write_ready(100));
+  early.transport_fault();early.observe(report(),200);assert(!early.write_ready(200));
 
 }
 static void test_timeouts_wrap() {
   // Full and split reports straddle millis rollover without a false timeout.
   const auto packet=report();Framer parser;
-  parser.feed_packet(packet.bytes.data(),64,UINT32_MAX-1);parser.expire(0);
-  assert(parser.truncated==0);parser.feed_packet(packet.bytes.data()+64,26,1);assert(parser.valid==1);
-  parser.feed_packet(packet.bytes.data(),64,UINT32_MAX-1);parser.expire(1498);assert(parser.truncated==0);
+  parser.feed(packet.bytes.data(),64,UINT32_MAX-1);parser.expire(0);
+  assert(parser.truncated==0);parser.feed(packet.bytes.data()+64,26,1);assert(parser.valid==1);
+  parser.feed(packet.bytes.data(),64,UINT32_MAX-1);parser.expire(1498);assert(parser.truncated==0);
   parser.expire(1499);assert(parser.truncated==1);
 
   Session s; ready(s, UINT32_MAX-50000); Command c; air_command(0,c);
   uint32_t at=UINT32_MAX-9000; assert(s.begin(c,at));
-  assert(!s.usb_timed_out(at+89999)); assert(s.usb_timed_out(at+90000));
+  assert(!s.tx_timed_out(at+89999)); assert(s.tx_timed_out(at+90000));
   s.transport_fault(); assert(s.status==CommandStatus::DELIVERY_UNKNOWN); assert(!s.pending());
   Session other;ready(other); assert(other.available(100100));assert(!other.available(100101));
   other.observe(make_frame(0x4A,7),100102);assert(!other.available(100102));
@@ -278,7 +343,7 @@ static void test_recovery() {
   Command c;
   // Every entry point follows observed pages; preparation alone never owns TX.
   for (uint8_t first : {0x20,0x25,0x26,0x27,0x28}) {
-    Session s;s.set_options(false,true);s.set_mounted(true);bool started=false;
+    Session s;s.set_options(false,true);s.set_connected(true);bool started=false;
     uint32_t at=100;
     for (uint8_t page : {0x20,0x25,0x26,0x27,0x28}) {
       if(page==first) started=true;
@@ -288,23 +353,23 @@ static void test_recovery() {
       const auto count=s.recovery_attempts;
       assert(s.next_recovery(c,at+1) && s.recovery_attempts==count);
       s.recovery_submitted(c,at+1);assert(s.pending() && s.recovery_attempts==count+1);
-      assert(!s.next_recovery(c,at+2));s.delivered(true,at+3);
+      assert(!s.next_recovery(c,at+2));s.tx_drained(true,at+3);
       s.observe(recovery_report(page),at+1000);assert(!s.next_recovery(c,at+1001));
       at+=20000;
     }
     s.observe(report(),at);assert(!s.next_recovery(c,at));
     s.observe(report(),at+20000);s.observe(report(),at+40000);assert(s.ready(at+40000));
   }
-  Session s;s.set_options(false,true);s.set_mounted(true);
-  s.observe(recovery_report(0x20),100);assert(s.next_recovery(c,100));s.recovery_submitted(c,100);s.delivered(true,101);
+  Session s;s.set_options(false,true);s.set_connected(true);
+  s.observe(recovery_report(0x20),100);assert(s.next_recovery(c,100));s.recovery_submitted(c,100);s.tx_drained(true,101);
   s.observe(recovery_report(0x25),99);assert(s.recovery_attempts==1); // queued before submission
   s.observe(recovery_report(0x25),4999);assert(!s.next_recovery(c,5099));assert(s.next_recovery(c,5100));
   // No need to traverse a new page to retry; a new observation is required.
   s.observe(recovery_report(0x20),30099);assert(!s.next_recovery(c,30099));
-  assert(s.next_recovery(c,30100));s.recovery_submitted(c,30100);s.delivered(false,30101);
-  s.transport_fault();s.set_mounted(false);s.set_mounted(true);
+  assert(s.next_recovery(c,30100));s.recovery_submitted(c,30100);s.tx_drained(false,30101);
+  s.transport_fault();s.set_connected(false);s.set_connected(true);
   assert(!s.next_recovery(c,40000));s.observe(recovery_report(0x26),40000);assert(s.next_recovery(c,40000));
-  s.recovery_submitted(c,40000);s.delivered(true,40001);
+  s.recovery_submitted(c,40000);s.tx_drained(true,40001);
   // Unsupported pages do not poison a later allowed observation.
   for(uint8_t page:{0x22,0x23,0x24,0x4A}) {s.observe(make_frame(page,41),50000);assert(!s.next_recovery(c,50000));}
   s.observe(recovery_report(0x20),70000);assert(s.next_recovery(c,70000));
@@ -315,17 +380,17 @@ static void test_recovery() {
   assert(!s.next_recovery(c,701501));
   // Exhaustion rearms by elapsed time alone; errors/page changes do not renew it.
   for(uint32_t origin : {100U,UINT32_MAX-400000U}) {
-    Session cap;cap.set_options(false,true);cap.set_mounted(true);
+    Session cap;cap.set_options(false,true);cap.set_connected(true);
     for(unsigned i=0;i<10;i++) {
       const uint32_t at=origin+i*30000;
-      cap.observe(recovery_report(0x20),at);assert(cap.next_recovery(c,at));cap.recovery_submitted(c,at);cap.delivered(false,at+1);
+      cap.observe(recovery_report(0x20),at);assert(cap.next_recovery(c,at));cap.recovery_submitted(c,at);cap.tx_drained(false,at+1);
     }
     cap.transport_fault();cap.observe(recovery_report(0x25),origin+600000);assert(!cap.next_recovery(c,origin+600000));
     cap.observe(recovery_report(0x20),origin+3599999);assert(!cap.next_recovery(c,origin+3599999));
     cap.tick(origin+3600000);cap.observe(recovery_report(0x20),origin+3600000);
     assert(cap.next_recovery(c,origin+3600000) && cap.recovery_attempts==0);
   }
-  Session passive;passive.set_mounted(true);passive.observe(recovery_report(0x20),10);assert(!passive.next_recovery(c,11));
+  Session passive;passive.set_connected(true);passive.observe(recovery_report(0x20),10);assert(!passive.next_recovery(c,11));
 }
 static void test_schedule_format() {
   using esphome::aldes_usb::format_schedule;
@@ -405,9 +470,12 @@ static void test_captured_energy_acquisition() {
  Secondary value;assert(decode_secondary(f,false,value));assert(value.values[2]==3147 && value.values[3]==3266);
  assert(std::abs(value.values[6]-849.69)<0.001 && std::abs(value.values[7]-881.82)<0.001);
  std::vector<Frame> frames;Framer parser;parser.set_callback(collect,&frames);
- parser.feed_packet(energy_interrupted_0,64,100);feed(parser,f,101);
+ parser.feed(energy_interrupted_0,64,100);feed(parser,f,101);
  assert(frames.size()==1 && frames.back().opcode()==0x26 && parser.resynchronized_frames==1);
- parser.feed_packet(energy_interrupted_1,64,200);auto live=report();feed(parser,live,201);
+ parser.feed(energy_interrupted_1,64,200);auto live=report();feed(parser,live,201);
+ // The outer frame is incomplete: only expiry permits scanning its payload
+ // for a complete validated successor, independent of read boundaries.
+ parser.expire(1704);
  assert(frames.size()==2 && frames.back().opcode()==0x21 && parser.resynchronized_frames==2 && parser.invalid==0);
 }
 static void test_vacation_programming() {
@@ -423,6 +491,7 @@ static void test_vacation_programming() {
  date.second=1;assert(!encode_fat_datetime(date,d));date.second=0;date.year=2108;assert(!encode_fat_datetime(date,d));
 }
 int main(int argc,char **argv) {
+  test_captured_native_timeout();
   test_vacation_programming();
  test_initial_enumeration_and_recovery();
  test_navigation_write_readiness();

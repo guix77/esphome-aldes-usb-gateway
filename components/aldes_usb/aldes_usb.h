@@ -5,7 +5,7 @@
 #include "protocol.h"
 #include "esphome/components/datetime/datetime_entity.h"
 #include "esphome/components/time/real_time_clock.h"
-#include "usb_transport.h"
+#include "esphome/components/uart/uart.h"
 #include "esphome/core/component.h"
 #include "esphome/core/preferences.h"
 #include "esphome/components/climate/climate.h"
@@ -112,13 +112,14 @@ class AcquisitionButton : public button::Button {
   AldesUSB *parent_{nullptr}; uint8_t action_{0};
 };
 
-class AldesUSB : public Component {
+class AldesUSB : public Component, public uart::UARTDevice {
  public:
+  void set_link_available(bool value) { if (value != link_available_) { link_available_ = value; link_changed_ = true; link_epoch_++; } }
   void setup() override;
   void loop() override;
   void dump_config() override;
   void on_shutdown() override;
-  float get_setup_priority() const override { return setup_priority::BUS; }
+  float get_setup_priority() const override { return setup_priority::DATA; }
   void set_developer_mode(bool value) { developer_mode_ = value; }
   void set_last_message(text_sensor::TextSensor *value) { last_message_ = value; }
   void user_message(const std::string &message);
@@ -169,6 +170,11 @@ class AldesUSB : public Component {
   enum class AckOrigin : uint8_t { MANUAL, CONTROLLER };
   bool request_ack(uint8_t page, AckOrigin origin = AckOrigin::MANUAL);
  protected:
+  bool link_available_{true}, link_changed_{false}, tx_pending_{false}, tx_halted_{false};
+  uint32_t tx_requested_at_{0}, rx_bytes_{0}, link_epoch_{0};
+  bool request_tx_(const uint8_t *data, size_t size);
+  bool unread_() const { return parent_->available() != 0 || framer_.partial(); }
+  void service_tx_(uint32_t now);
   // Nine volatile intentions: six zones, Air, DHW, and vacation. Frames are
   // constructed only for submission; no submitted setting is ever replayed.
   static constexpr uint32_t SETTING_WAIT_MS = 90000;
@@ -209,7 +215,6 @@ class AldesUSB : public Component {
   void interrupt_recovery_diagnostic_();
   void cancel_transport_(uint32_t now);
   bool detailed_logging_() const { return developer_mode_ && raw_logging_; }
-  void log_usb_traces_();
   void log_frame_(const char *label, const uint8_t *data, size_t size);
   // Presentation only: never supplied to Session or command validation.
   struct ControlDisplay {
@@ -233,7 +238,7 @@ class AldesUSB : public Component {
     sensor::Sensor *temperature{nullptr};
   };
   std::array<Zone, 6> zones_{};
-  std::array<sensor::Sensor *, 9> diagnostic_sensors_{};
+  std::array<sensor::Sensor *, 4> diagnostic_sensors_{};
   std::array<text_sensor::TextSensor *, 4> diagnostic_text_{};
   std::array<binary_sensor::BinarySensor *, 3> diagnostic_binary_{};
   ModeSelect *air_{nullptr}, *ecs_{nullptr};
@@ -258,21 +263,18 @@ class AldesUSB : public Component {
   bool published_writable_{false};
   bool ages_published_{false};
   uint32_t last_age_publish_{0};
-  uint32_t last_diagnostics_{0}, last_publish_{0}, seen_overflows_{0}, seen_errors_{0};
-  uint32_t transport_generation_{0}, stopped_at_{0}, budget_window_{0};
-  uint8_t usb_restarts_{0};
+  uint32_t last_diagnostics_{0}, last_publish_{0};
   const char *recovery_wait_reason_{"idle"};
   uint8_t recovery_observed_page_{0};
   bool recovery_observation_pending_{false};
   uint8_t recovery_diagnostic_page_{0}, recovery_next_report_{0};
   const char *recovery_delivery_{"none"};
   bool recovery_observation_interrupted_{false};
-  bool restart_waiting_{false};
   bool manual_tx_pending_{false};
   // Deliberate developer ownership: never timed out by automatic recovery.
   bool manual_hold_{false};
   uint32_t manual_tx_at_{0};
-  bool ack_active_{false}, ack_delivered_{false}, ack_used_{false};
+  bool ack_active_{false}, ack_drained_{false}, ack_used_{false};
   uint8_t ack_page_{0}, ack_rx_page_{0};
   uint32_t ack_at_{0}, ack_last_{0}, last_valid_at_{0};
   bool model_aqua_{false};
@@ -304,7 +306,7 @@ class AldesUSB : public Component {
   AcquisitionPhase acquisition_phase_{ACQ_IDLE};
   uint8_t requested_page_{0}; bool requested_seen_{false}, stop_monitoring_{false};
   bool acquisition_response_seen_{false};
-  uint32_t queued_generation_{0};
+  uint32_t queued_link_epoch_{0};
   const char *return_failure_{"none"}; bool return_deferred_{false};
   bool suspension_message_{false};
   bool acquisition_suspended_{false};

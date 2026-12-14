@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Recover complete checksum-valid reports buffered behind an expired stream fragment, without USB-boundary assumptions. Preserve consumption timestamps and avoid spurious frame faults or confirmation of a later TX drain.
+
+- Replace the custom USB driver with native ESPHome CDC in DMA mode, standard ESPHome identity/line coding and control-interface protocol `0x01`. Protocol profiles consume native UARTComponent streams, also allowing hardware UART composition such as TOUG. The maintainer reports reception, navigation and energy acquisition on one AIR; broader hardware qualification remains pending.
+- Keep profile controls, acquisitions and K1 restoration journals; replace USB-completion claims with local TX drainage and report-based confirmation. Uncertain pending TX requires an explicit restart; submitted native bytes cannot be cancelled.
+- Simplify Discovery to byte-stream capture and retire packet/EP0/IRQ diagnostics and custom-driver counters. Historical capture exports remain readable.
+
 ## 0.5.2 — 2026-12-13
 
 - Retain the last valid numeric measurements on T.One, T.Flow and InspirAIR across report changes, freshness expiry and transport loss, using native ESPHome sensor states without additional caches, entities or persistence. Internal freshness, availability diagnostics and command safety remain independent of displayed values.

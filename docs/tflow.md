@@ -101,7 +101,7 @@ Commands require a healthy connection and recent readings. Only one request is
 accepted at a time; wait for its result before submitting another. Controls show
 an accepted request immediately, while the separate observed setpoint and mode
 readings continue to show telemetry. Check **Last command result**: local
-acceptance and USB delivery do not establish that the heater applied the setting.
+buffer drainage does not establish that the heater applied the setting.
 On failure or timeout, controls return to valid observed values or become unknown.
 Commands are never retried automatically, restored at startup or sent to initialize
 a silent heater. For confirmation deadlines and error handling, see
@@ -123,7 +123,7 @@ Raw fields with unqualified meanings should not be treated as physical measureme
 
 Functional readings and controls follow the [native retention policy](architecture.md#availability-and-persistence).
 After 60 seconds without a valid report or when USB loses trust, data availability
-is revoked and pending commands are cancelled. Displayed states remain held;
+is revoked and pending commands are ended; uncertain local TX requires an explicit restart. Displayed states remain held;
 new commands and confirmation require fresh data.
 **USB mounted** alone does not establish reception, and **Data available** does
 not guarantee every optional field is known. See the

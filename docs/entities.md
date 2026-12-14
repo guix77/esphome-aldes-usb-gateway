@@ -24,7 +24,7 @@ commands without fresh trusted protocol data.
 **Retained** means
 last received valid value remains in RAM between reports and PAC disconnection,
 without TTL or flash copy, and starts unknown after ESP32 reboot. **Local** means
-controller/USB state; recalculated about once per second and on events, changed
+controller/stream state; recalculated about once per second and on events, changed
 publications only; age fields at most once per 10 s. These are publication rules,
 not HA Recorder retention; see [availability and persistence](architecture.md#availability-and-persistence).
 
@@ -60,16 +60,16 @@ See [compatibility](../README.md#hardware-and-compatibility) for hardware suppor
 | `vacation_return` <!-- entity: vacation_return --> | Vacation return as UTC timestamp | Standard + developer; none; yes | Retained independently of departure; an explicit zero clears it, invalid samples are ignored. Requires time_id and a valid time source. |
 | `vacation_departure_draft` <!-- entity: vacation_departure_draft --> | Prepared departure datetime | Standard + developer; Configuration; yes | Local draft only; Program vacation sends both dates. |
 | `vacation_return_draft` <!-- entity: vacation_return_draft --> | Prepared return datetime | Standard + developer; Configuration; yes | Local draft only; Program vacation sends both dates. |
-| `program_vacation` <!-- entity: program_vacation --> | Program both prepared dates atomically | Standard + developer; Configuration; yes | Captures both drafts; may wait ≤90 s. Fresh write-ready P21, valid future period and timezone rechecked at dispatch; matching post-delivery readback; no replay. |
-| `clear_vacation` <!-- entity: clear_vacation --> | Clear both vacation dates | Standard + developer; Configuration; yes | May wait ≤90 s; fresh write-ready P21 and idle/healthy persistence required at dispatch; one send, matching post-delivery readback, no replay. |
+| `program_vacation` <!-- entity: program_vacation --> | Program both prepared dates atomically | Standard + developer; Configuration; yes | Captures both drafts; may wait ≤90 s. Fresh write-ready P21, valid future period and timezone rechecked at dispatch; matching readback after local drainage; no replay. |
+| `clear_vacation` <!-- entity: clear_vacation --> | Clear both vacation dates | Standard + developer; Configuration; yes | May wait ≤90 s; fresh write-ready P21 and idle/healthy persistence required at dispatch; one send, matching readback after local drainage, no replay. |
 | `last_message` <!-- entity: last_message --> | Connection, request, refusal and result feedback | Standard + developer; Diagnostic; yes | Retained until the next relevant event; not live telemetry. No NVS. |
 
 Ordinary settings can wait briefly during normal contention and energy acquisition.
-Submission requires mounted current USB generation, healthy persistence,
+Submission requires available current link, healthy persistence,
 fresh active 21, admissible mode/target and no competing operation.
 A clean startup may enable writes on the first report; genuine faults require
 three fresh reports; normal navigation on a stabilized connection needs one.
-USB pending ≤90 s, then readback ≤60 s; no automatic retry. Climate controls expose
+Local TX drainage ≤90 s, then readback ≤60 s; no automatic retry. Climate controls expose
 1 °C target steps in all AIR/AquaAIR profiles, for heating and cooling (see
 [usage](usage.md#zones-and-global-air-mode)). The USB command layer rejects fractional-degree
 requests rather than rounding them, including direct service calls, queued requests
@@ -292,18 +292,13 @@ transport [investigation](../research/topics/usb-enumeration/README.md) for desc
 
 | Key | Exact meaning / source | Mode; category; enabled by default | Update / lifetime |
 |---|---|---|---|
-| `diagnostics.rx_packets` <!-- entity: diagnostics.rx_packets --> | RX packets copied by USB driver | Developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.valid_frames` <!-- entity: diagnostics.valid_frames --> | Complete checksum-valid assembled frames | Developer; Diagnostic; yes | Local; session state or counter. |
-| `diagnostics.usb_errors` <!-- entity: diagnostics.usb_errors --> | USB RX errors plus rearm errors | Developer; Diagnostic; yes | Local; session state or counter. |
-| `diagnostics.queue_overflows` <!-- entity: diagnostics.queue_overflows --> | USB receive-queue losses | Developer; Diagnostic; yes | Local; session state or counter. |
-| `diagnostics.trace_drops` <!-- entity: diagnostics.trace_drops --> | Bounded USB trace queue drops | Developer; Diagnostic; yes | Local; session state or counter. |
-| `diagnostics.bus_resets` <!-- entity: diagnostics.bus_resets --> | Observed USB bus resets | Developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.last_report_age` <!-- entity: diagnostics.last_report_age --> | Age of last valid report of any type (s) | Developer; Diagnostic; yes | Local; session state or counter. |
-| `diagnostics.recognized_interruptions` <!-- entity: diagnostics.recognized_interruptions --> | Incomplete report replaced by complete valid frame at packet boundary | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.recognized_interruptions` <!-- entity: diagnostics.recognized_interruptions --> | Incomplete report replaced by complete valid frame in the byte stream | Developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.frame_errors` <!-- entity: diagnostics.frame_errors --> | Rejected + truncated minus recognized interruptions | Developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.status` <!-- entity: diagnostics.status --> | Current protocol/controller status token | Standard + developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.active_page` <!-- entity: diagnostics.active_page --> | Last active report as 0xNN, or none | Standard + developer; Diagnostic; yes | Local; session state or counter. |
-| `diagnostics.recovery` <!-- entity: diagnostics.recovery --> | Latest automatic ACK outcome, first report after USB delivery and current wait reason | Standard + developer; Diagnostic; yes | Event-driven summary; RAM-only, no full history. See [troubleshooting](troubleshooting.md#recovery-diagnostic). |
+| `diagnostics.recovery` <!-- entity: diagnostics.recovery --> | Latest automatic ACK outcome, first report after local TX drain and current wait reason | Standard + developer; Diagnostic; yes | Event-driven summary; RAM-only, no full history. See [troubleshooting](troubleshooting.md#recovery-diagnostic). |
 | `diagnostics.last_command` <!-- entity: diagnostics.last_command --> | Current/last session transaction status, not Last message | Standard + developer; Diagnostic; no in standard; yes in developer | Local; session state or counter. |
 | `diagnostics.usb_mounted` <!-- entity: diagnostics.usb_mounted --> | Current mounted USB bus state | Standard + developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.data_available` <!-- entity: diagnostics.data_available --> | Any current valid report; 100 s on 20, 60 s elsewhere | Standard + developer; Diagnostic; yes | Local; session state or counter. |
@@ -323,15 +318,15 @@ research primitives, not guaranteed navigation or automatically undone operation
 
 | Key | Operation | Mode; category; enabled by default | Preconditions / outcome |
 |---|---|---|---|
-| `ack_20` <!-- entity: ack_20 --> | One 8-byte ACK control: opcode 0x40, report byte 0x20 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
-| `ack_21` <!-- entity: ack_21 --> | One 8-byte ACK control: opcode 0x41, report byte 0x21 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
-| `ack_22` <!-- entity: ack_22 --> | One 8-byte ACK control: opcode 0x42, report byte 0x22 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
-| `ack_23` <!-- entity: ack_23 --> | One 8-byte ACK control: opcode 0x43, report byte 0x23 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
-| `ack_24` <!-- entity: ack_24 --> | One 8-byte ACK control: opcode 0x44, report byte 0x24 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
-| `ack_25` <!-- entity: ack_25 --> | One 8-byte ACK control: opcode 0x45, report byte 0x25 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
-| `ack_26` <!-- entity: ack_26 --> | One 8-byte ACK control: opcode 0x46, report byte 0x26 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
-| `ack_27` <!-- entity: ack_27 --> | One 8-byte ACK control: opcode 0x47, report byte 0x27 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
-| `ack_28` <!-- entity: ack_28 --> | One 8-byte ACK control: opcode 0x48, report byte 0x28 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s delivery /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_20` <!-- entity: ack_20 --> | One 8-byte ACK control: opcode 0x40, report byte 0x20 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_21` <!-- entity: ack_21 --> | One 8-byte ACK control: opcode 0x41, report byte 0x21 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_22` <!-- entity: ack_22 --> | One 8-byte ACK control: opcode 0x42, report byte 0x22 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_23` <!-- entity: ack_23 --> | One 8-byte ACK control: opcode 0x43, report byte 0x23 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_24` <!-- entity: ack_24 --> | One 8-byte ACK control: opcode 0x44, report byte 0x24 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_25` <!-- entity: ack_25 --> | One 8-byte ACK control: opcode 0x45, report byte 0x25 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_26` <!-- entity: ack_26 --> | One 8-byte ACK control: opcode 0x46, report byte 0x26 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_27` <!-- entity: ack_27 --> | One 8-byte ACK control: opcode 0x47, report byte 0x27 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_28` <!-- entity: ack_28 --> | One 8-byte ACK control: opcode 0x48, report byte 0x28 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
 | `pong_13` <!-- entity: pong_13 --> | One 7-byte Pong opcode 0x13 | Developer; Diagnostic; yes | Exact valid Ping 0x4A first, busy/freshness/spacing guards. Not a reliable return from 24; no speculative automatic Pong. |
 
 Manual ACK/Pong spacing is five seconds. Their manual hold has no automatic
@@ -345,19 +340,14 @@ also require `raw_logging` and DEBUG level. See [developer tools](development.md
 The `DISCOVERY` profile has its own strict schema and independent adapter.
 These root keys are optional Diagnostic entities, enabled by default when declared;
 the Discovery package declares all of them. They are native HA status/counters,
-not equipment telemetry. Counters publish on change about once per second and on
-capture loss; no PAC report or developer mode is required. No values are restored
+not equipment telemetry. Counters publish on change about once per second; no PAC report or developer mode is required. No values are restored
 from NVS. A disconnected API independently makes them unavailable in HA.
 
 | Key | Source / meaning / metadata | Availability and limits |
 |---|---|---|
-| `capture_status` <!-- entity: discovery.capture_status --> | Local text: waiting_for_host, capturing, capture_loss, stopped | Startup, loss and periodic refresh; capture_loss includes USB RX/trace queue loss/errors, not every logger/collector failure |
+| `capture_status` <!-- entity: discovery.capture_status --> | `waiting_for_link`, `capturing_stream`, `stopped` | Capture state does not certify absence of native/logger loss. |
+| `rx_bytes` <!-- entity: discovery.rx_bytes --> | Consumed byte count since boot | No USB packet or loss-count meaning. |
 | `usb_mounted` <!-- entity: discovery.usb_mounted --> | Driver mounted state; binary | Current USB lifecycle, false after shutdown; not proof of application data |
-| `rx_packets` <!-- entity: discovery.rx_packets --> | USB driver: Successful bulk OUT packets, including ZLP; integer, no unit/device/statistical class | Session counter; Diagnostic, enabled; reset on firmware reboot, no lifetime-history claim |
-| `usb_errors` <!-- entity: discovery.usb_errors --> | USB driver: Receive plus rearm errors; integer, no unit/device/statistical class | Session counter; Diagnostic, enabled; reset on firmware reboot, no lifetime-history claim |
-| `queue_overflows` <!-- entity: discovery.queue_overflows --> | USB driver: Dropped transport events; integer, no unit/device/statistical class | Session counter; Diagnostic, enabled; reset on firmware reboot, no lifetime-history claim |
-| `trace_drops` <!-- entity: discovery.trace_drops --> | USB driver: Dropped instrumentation events; integer, no unit/device/statistical class | Session counter; Diagnostic, enabled; reset on firmware reboot, no lifetime-history claim |
-| `bus_resets` <!-- entity: discovery.bus_resets --> | USB driver: Observed USB resets; integer, no unit/device/statistical class | Session counter; Diagnostic, enabled; reset on firmware reboot, no lifetime-history claim |
 
 Raw payloads and boot replay are logs, not HA entities; see the [Discovery guide](discovery.md). The eight candidate report 21 words are exposed raw only in developer mode; report 24 bytes 55–56 have no entities. Their hypotheses remain in the report byte maps.
 
@@ -433,17 +423,13 @@ fresh-report availability are separate.
 
 | Key | Function |
 |---|---|
-| `rx_packets` <!-- entity: tflow.diagnostics.rx_packets --> | Same USB transport counter as Discovery |
-| `usb_errors` <!-- entity: tflow.diagnostics.usb_errors --> | Same USB transport counter as Discovery |
-| `queue_overflows` <!-- entity: tflow.diagnostics.queue_overflows --> | Same USB transport counter as Discovery |
-| `trace_drops` <!-- entity: tflow.diagnostics.trace_drops --> | Same USB transport counter as Discovery |
-| `bus_resets` <!-- entity: tflow.diagnostics.bus_resets --> | Same USB transport counter as Discovery |
+| `rx_bytes` <!-- entity: tflow.diagnostics.rx_bytes --> | Consumed byte count since boot; optional |
 | `valid_frames` <!-- entity: tflow.diagnostics.valid_frames --> | Structurally valid reconstructions; publication may be withheld after a fault |
 | `invalid_frames` <!-- entity: tflow.diagnostics.invalid_frames --> | Rejected structural/checksum candidates |
 | `truncated_frames` <!-- entity: tflow.diagnostics.truncated_frames --> | Abandoned partial reconstructions |
 | `report_age` <!-- entity: tflow.diagnostics.report_age --> | Age of last accepted report in seconds, even after invalidation; unknown until first report |
-| `last_command` <!-- entity: tflow.diagnostics.last_command --> | Distinguishes local acceptance, USB delivery, telemetry confirmation and failure; durations never confirmed by mode alone |
+| `last_command` <!-- entity: tflow.diagnostics.last_command --> | Distinguishes local request, telemetry confirmation and failure; durations never confirmed by mode alone |
 | `status` <!-- entity: tflow.diagnostics.status --> | `waiting_for_host`, `waiting_for_report`, `receiving`, `rx_loss`, `stale` or `stopped` |
-| `capture_status` <!-- entity: tflow.diagnostics.capture_status --> | `capture_loss` persists after RX or trace loss until restart; separate from current reception |
+| `capture_status` <!-- entity: tflow.diagnostics.capture_status --> | `capturing_stream`, `waiting_for_link` or `stopped`; does not certify losslessness |
 | `usb_mounted` <!-- entity: tflow.diagnostics.usb_mounted --> | Current USB mounted and not suspended |
 | `data_available` <!-- entity: tflow.diagnostics.data_available --> | Fresh valid report; individual fields may be unknown |

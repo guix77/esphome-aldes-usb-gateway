@@ -43,6 +43,7 @@ class Framer {
   void feed(const uint8_t *data, size_t size, uint32_t at);
   void expire(uint32_t now);
   void reset();
+  bool partial() const { return size_ != 0; }
   uint32_t valid{0}, invalid{0}, truncated{0};
  protected:
   void drop_();

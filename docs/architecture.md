@@ -14,12 +14,13 @@ reception and command handling do not depend on a Home Assistant connection or l
 subscriber. The reference board uses ESP-IDF and owns native USB on GPIO19/20;
 serial flashing uses the separate USB/UART connection.
 
-The component has three mutually exclusive build-time profiles:
+The component has four mutually exclusive build-time profiles:
 
 | Profile | Adapter | Responsibility |
 |---|---|---|
 | `TONE` | `AldesUSB` | T.One AIR/AquaAIR session, decoding, entities, commands, acquisition and bounded recovery. Model selection is explicit. |
 | `DISCOVERY` | `DiscoveryUSB` | Raw transport observation and diagnostics for exploring other equipment. It does not instantiate the T.One session or application controls. |
+| `INSPIRAIR` | `InspirAIRUSB` | Experimental, bounded read-only FC03 polling; no T.One session or application controls. |
 | `TFLOW` | `TFlowUSB` | Experimental T.Flow capture/decoding, readings and explicit native commands; no T.One session or automatic TX. Limited community hardware feedback; see [T.Flow limits](tflow.md). |
 
 All profiles share the USB transport and device descriptors. Discovery does not
@@ -29,7 +30,7 @@ See [Discovery](discovery.md) for capture and export behavior.
 ```text
 PAC USB host
     ↕ native USB
-TinyUSB class driver and bounded event queues       shared transport
+Native CDC or hardware UARTComponent              ESPHome transport
     ↕
 T.One session/controller OR Discovery adapter OR T.Flow reader (build-time selection)
     ↕                                   ↕
@@ -43,10 +44,10 @@ Key implementation files:
 | File | Role |
 |---|---|
 | `components/aldes_usb/__init__.py` | ESPHome schemas, validation, entity registration, build flags and USB dependencies. |
-| `usb_descriptors.h`, `usb_transport.cpp` | USB identity, class driver, transport, event and trace queues. |
+| `native_usb.h`, `packages/usb.yaml` | Native CDC configuration and optional USB link-state binding. |
 | `protocol.h`, `protocol.cpp`, `secondary.h`, `schedule_format.h` | T.One framing, decoding, command construction and session state. |
 | `aldes_usb.h`, `aldes_usb.cpp` | ESPHome adapter, entity publication, acquisition, persistence and recovery. |
-| `discovery.h`, `discovery.cpp`, `usb_diagnostics.cpp` | Discovery adapter and shared USB diagnostics. |
+| `discovery.h`, `discovery.cpp`, `stream_capture.h` | Byte-stream capture and export logging. |
 | `tflow_protocol.h/.cpp`, `tflow.h/.cpp` | Experimental T.Flow framing, decoding, command encoding, transactions and native entities. |
 | `packages/`, `firmware/` | Reusable configurations and published model/zone variants. |
 
@@ -56,54 +57,51 @@ for building and testing.
 
 ## USB transport and ownership
 
-The component uses ESP-IDF's `esp_tinyusb` and a custom application class driver.
-All profiles and models use ESPHome's standard USB identity: VID/PID `303A:4001`,
-manufacturer and product `ESPHome`, and the ESP32 MAC address as a 12-character
-lowercase hexadecimal serial number without separators. The custom CDC descriptor
-layout, endpoints, `bcdDevice` (`0200`) and Slave/IRQ mode (DMA disabled) remain
-in use. The generic ESPHome CDC components are not loaded.
-Reception with this identity has been confirmed by the owner on one T.One AIR;
-AquaAIR, T.Flow, InspirAIR and other equipment remain to be qualified with it.
-On that AIR installation, USB identity changes by OTA also resumed reception
-without restarting the PAC; this does not qualify cold-start behavior.
-See the [identity validation record](../research/validation/validation.md#esphome-usb-identity--13-december-2026).
+All four adapters are native ESPHome `uart::UARTDevice` consumers. Their
+`uart_id` references an existing `UARTComponent`, either CDC-ACM or a hardware
+UART. The protocol implementations do not install drivers or access endpoints.
+Only one consumer may read the selected stream; disable any UART dummy receiver.
 
-All profiles start with TinyUSB's standard LINE_CODING, `00 C2 01 00 00 00 08`
-(115200 baud, one stop bit, no parity, eight data bits). A class
-`SET_LINE_CODING` request with `wLength == 7` updates the retained seven bytes
-only at `CONTROL_STAGE_ACK`; subsequent `GET_LINE_CODING` replies return them.
-SETUP and DATA do not update the reply. USB reset/reinstallation does not reset
-this RAM value; an ESP32 reboot restores the initial value. No YAML option or
-nonvolatile storage is involved. Standard control replies do not authorize
-application commands. See the [LINE_CODING evidence and limits](../research/topics/usb-enumeration/README.md#line-coding-standardization--13-december-2026).
+The reference-board packages use ESPHome `tinyusb` and `usb_cdc_acm`, one CDC
+interface, RX/TX buffers 1024/256 and DWC2 DMA mode. USB identity and line coding
+are ESPHome defaults: `303A:4001`, manufacturer/product `ESPHome`, MAC serial and
+initial 115200/8N1. TinyUSB owns CDC control handling, buffers, tasks and lifecycle.
+The project neither modifies ESPHome nor patches TinyUSB.
 
-TinyUSB owns standard control handling, PHY and task lifecycle; the
-project supplies its class callbacks and application transport. It does not fork
-the ESPHome or TinyUSB stack. The driver opens the control and data interfaces
-separately so both are associated with the class driver. The implementation and
-the [USB investigation](../research/topics/usb-enumeration/README.md) provide the
-descriptor details and evidence.
+An optional `tinyusb_id` supplies the native configuration descriptor through
+ESPHome's public setter before driver installation. The small `native_usb.h`
+helper verifies the supported single-CDC descriptor and changes only the control
+interface's `bInterfaceProtocol` from `00` to `01`. Other fields remain native.
+Unexpected descriptor layouts fail explicitly instead of silently reusing offsets.
+`packages/usb.yaml` also reports mount/suspend availability to the selected
+consumer. A hardware UART omits this package and `tinyusb_id`; protocol freshness
+then determines communication availability.
 
-The TinyUSB callback copies received packets and transport events into a bounded
-32-entry queue and rearms reception. It does not run the application parser,
-ESPHome callbacks, network logging or persistent storage. The ESPHome loop drains
-events, processes frames, advances the controller and publishes entities. USB IN
-submission is deferred to the USB task; only one transfer owns its staging buffer.
-USB tracing uses a separate bounded queue, so losing diagnostic traces does not
-itself invalidate received PAC data.
+The native CDC experiment confirmed reception and K1 readbacks on one T.One AIR
+with protocol `01`, DMA and AldesConnect identity. Standard ESPHome identity was
+validated separately with the old custom driver. The maintainer now reports
+reception, navigation and energy acquisition with the integrated native component
+on one AIR. Cold startup, settings/K1 return, endurance, failure recovery and other
+models remain to be qualified; see the [integrated feedback and scope](../research/topics/usb-enumeration/README.md#integrated-native-cdc-air-feedback--14-december-2026).
 
-Events carry a receive timestamp and USB generation. A reset changes the generation:
-old events and deferred sends cannot authorize new-session actions. Queue loss,
-receive errors, invalid frames and disconnects invalidate the relevant session
-evidence. A suspended device is treated as unmounted. Timers use the same monotonic
-millisecond clock as receive events and use rollover-safe unsigned differences.
+The ESPHome loop consumes bounded batches of stream bytes and runs parsers,
+controllers and entity publication. Read boundaries have no USB or protocol
+meaning. Timestamps record consumption, not physical receipt. The UART interface
+does not expose all native RX/TX drops, bus resets or queue generations; no fake
+transport counters or continuity guarantees are synthesized. Mount callbacks and
+periodic suspension checks can also miss a reset completed between loop passes.
 
-For Discovery, application transmission is disabled at both transport submission
-and deferred submission. `USE_ALDES_USB_DISCOVERY` overrides the T.One transmission
-define. Standard USB enumeration and class-control responses still occur; Discovery
-is an emulated device, not a passive electrical tap. It preserves packet boundaries
-and observed old-generation events in capture output and does not load T.One
-recovery or restoration journals.
+`write_array()` is a request with no acceptance result. `flush()` success reports
+local buffer progress, not physical USB receipt or application success. Its failure
+or assumed-success result cannot establish delivery. One request remains serialized
+while buffers drain and application readback is awaited. Native bytes already
+submitted cannot be withdrawn through UART. On uncertain pending TX, active
+profiles stop further transmissions until an explicit gateway restart; they do
+not reset/reinstall the native USB stack or replay commands. A late application
+of the already-submitted request remains possible before restart.
+
+Discovery only logs consumed bytes. It has no application TX, USB event queue,
+packet reconstruction, EP0/IRQ instrumentation or protocol state machine.
 
 ## Framing, reports and session state
 
@@ -111,12 +109,18 @@ T.One session behavior is described below. T.Flow uses a separate framer and
 adapter; see [T.Flow transport](#tflow-transport),
 [transactions](#tflow-transactions) and [availability](#tflow-availability-and-errors).
 
-The T.One framer assembles USB packets into bounded application frames. It checks
-signature, declared length, terminator and additive checksum before decoding. A
-short packet or zero-length packet ends a USB transfer: an incomplete frame is
-discarded at that boundary. Incomplete frames also expire after 1.5 seconds. The
-framer handles a new valid frame at a packet boundary without treating arbitrary
-header-like bytes inside an invalid payload as a separate observation.
+The T.One framer reconstructs bounded application frames from a byte stream.
+It checks signature, declared length, terminator and additive checksum, handles
+fragmented and concatenated reads, and expires incomplete data after 1.5 seconds.
+A valid outer frame takes precedence over header-like bytes in its payload.
+A validated successor crossing a rejected frame's declared end can recover an
+interruption. At expiry, the framer scans the expired buffer for complete,
+checksum-valid successors, discards only their preceding fragments and delivers
+them without waiting for another report. A recovered prefix counts as a recognized
+interruption rather than a frame error. Missing or corrupt successors do not qualify.
+Recovered reports retain the last buffered-byte consumption timestamp; expiry
+must not refresh their age or make them confirm a later local TX drain.
+Short reads and zero-byte reads never terminate an application frame.
 
 `Session` holds real observations, the active report, write readiness and the
 current transaction. Report `0x21` supplies the ordinary zone and mode state;
@@ -152,7 +156,7 @@ Waiting settings take priority over starting a new periodic acquisition. An
 engaged energy cycle keeps its existing return sequence; waiting never changes
 navigation, recovery budgets or K1 handling. USB loss/reset, receive discontinuity,
 stale context, recovery needs and uncertain ordinary results cancel unsent work.
-The single known checksum race after confirmed USB delivery may retain waiting
+The single known checksum race after local TX drainage may retain waiting
 intentions only while the original transaction can restore aptitude by readback.
 Neither intentions nor their deadlines survive reboot.
 
@@ -178,10 +182,10 @@ paths retain dispatch revalidation against observations and effective limits.
 There is still only one active transaction, including its application
 confirmation wait:
 
-1. **USB pending:** the command is admitted and awaits USB completion, with a
-   90-second delivery deadline.
-2. **Awaiting readback:** USB completion is not application confirmation. A newer
-   matching `0x21` after delivery is required, with a 60-second readback deadline.
+1. **TX pending:** the command is admitted and awaits local buffer drainage, with a
+   90-second drain deadline.
+2. **Awaiting readback:** Buffer drainage is not delivery or application confirmation. A newer
+   matching `0x21` after drainage is required, with a 60-second readback deadline.
 3. **Confirmed or uncertain:** a matching report confirms the setting; timeout,
    transport failure or disconnect can leave it unconfirmed or delivery unknown.
    No ordinary setting is automatically resent.
@@ -332,12 +336,11 @@ credentials are managed by ESPHome separately from the Aldes controller data.
 Automatic application recovery follows fresh received reports `0x20`, `0x25`,
 `0x26`, `0x27` and `0x28`; it never sends a blind sequence, acknowledges another
 page or changes a setpoint. Evidence must be at most 1.5 seconds old at submission.
-An accepted USB submission consumes one attempt: preparation, stale-evidence
-cancellation and immediate transport refusal do not. USB acceptance, USB delivery
-and the next observed report are separate events; delivery does not prove that the
-PAC changed page.
+A TX request consumes one attempt: preparation, stale-evidence
+cancellation and immediate transport refusal do not. TX request, buffer drainage and the next observed report are separate events;
+only subsequent observations establish a page change.
 
-Recovery and USB restart limits are RAM-only. The obsolete NVS `budget` key is
+Application recovery limits are RAM-only. The obsolete NVS `budget` key is
 neither read nor changed; it cannot inhibit recovery after an OTA update.
 Recovery limits enforce five seconds between submissions, thirty seconds
 before retrying a particular page, and ten submissions per one-hour window starting
@@ -355,17 +358,16 @@ of this hold: experimenting on `0x26`, for example, never authorizes an automati
 ACK `0x26`. Controlled acquisitions use their own transaction ownership rather than
 this manual hold. Recovery cannot compete with an active acquisition or K1 journal.
 
-After an uncertain transfer, the component stops the USB stack rather than clearing
-only a software busy flag. An automatic restart can follow after thirty seconds,
-limited to three per hour in RAM with automatic renewal; it never replays an
-uncertain setting. Failed stack installation or shutdown marks the component failed.
-Write admission, readback requirements and durable K1 restoration remain independent
-of the recovery allowance. A genuine return-journal error still disables transmissions.
+After uncertain pending TX, further transmissions stop until explicit gateway
+restart. There is no automatic USB stack restart budget. Native bytes cannot be
+cancelled through UART; see [transport limits](#usb-transport-and-ownership).
+Application recovery budgets, write/readback checks and durable K1 restoration
+remain independent. A return-journal error still disables transmissions.
 
 **Last message** presents significant connection events and automatic pauses in
 plain language. It does not publish per-ACK progress or retry counters. Technical
 status and concise logs distinguish waiting reasons, pre-submission cancellation,
-accepted submissions, USB delivery, subsequent observations and rearming.
+TX requests, local drainage, subsequent observations and rearming.
 Community feedback confirms resolution of the reported recovery lockups in
 v0.4.2; see the [validation scope](../research/validation/validation.md#automatic-recovery-lockups-resolved--v042).
 Complete startup-sequence and fault-scenario coverage remain separate from that
@@ -381,8 +383,8 @@ operations.
 
 ## Verification boundaries
 
-Native tests exercise protocol/session behavior, the USB driver and the ESPHome
-adapter with test doubles. Schema, package and firmware build checks cover the
+Native tests exercise protocol/session behavior and the ESPHome adapters with
+UART test doubles. Schema, package and firmware build checks cover the
 configuration boundaries; see [development checks](development.md#checks-without-device-access).
 These tests establish behavior within their simulated or build scope, not physical
 USB timing, power behavior or compatibility on every PAC. Hardware observations
@@ -391,70 +393,36 @@ and their limits are recorded in [compatibility](../README.md#hardware-and-compa
 
 ## T.Flow transport
 
-`TFlowUSB` and `tflow_protocol` are independent of T.One sessions and NVS journals.
-The heater is the USB host; this gateway emulates a device, not an electrical tap.
-T.Flow shares descriptors and capture helpers with Discovery without changing its
-capture contract. Unknown payloads, ZLPs and old-generation events are logged
-before decoding filters. `CAPTURE`/`CAPTURE_LOSS` use the shared exporter, which
-preserves boot-log replay duplicates; see [capture export](discovery.md#collect-and-export-a-capture).
+`TFlowUSB` and `tflow_protocol` are independent of T.One sessions and journals.
+The reference USB package uses the shared native CDC configuration. T.Flow logs
+raw consumed bytes through the same stream capture helper as Discovery. Neither
+profile preserves USB packets, ZLPs or low-level lifecycle traces.
 
-T.Flow uses the [shared CDC line-coding behavior](#usb-transport-and-ownership).
-The [community CDC evidence](../research/topics/tflow/README.md#first-community-hardware-feedback--10-december-2026)
-describes the initial local fix; later [v0.5.0 feedback](../research/topics/tflow/README.md#v050-community-control-feedback)
-reports stable USB and basic controls on one Hygro+ B200-FAN.
-
-`USE_ALDES_USB_TFLOW_TX`, generated only for T.Flow, authorizes native commands in
-both immediate and deferred submission paths. A T.One TX define alone cannot
-authorize T.Flow; Discovery takes precedence over either define and blocks
-application TX. Standard USB enumeration and CDC responses remain enabled and
-do not authorize commands. T.Flow sends no startup command, automatic restoration,
-periodic TX, report request, application ACK/Pong or debug command.
+T.Flow sends only explicit commands: no startup request, automatic restoration,
+periodic application TX, report request or T.One ACK/Pong.
 
 ## T.Flow transactions
 
-Admission requires a mounted, idle, healthy transport, no undrained USB events
-and a valid report at most 60 seconds old. One active transaction is allowed;
-additional requests are rejected rather than queued. Accepted Number/Select
-requests publish optimistically, independently of observed telemetry. Reports
-received before delivery or still showing the previous value do not undo optimism.
+Admission requires an available link, no pending local TX or unread/partial
+stream, a valid report at most 60 seconds old, and no active transaction.
+Additional requests are rejected rather than queued. Accepted Number/Select
+requests publish optimistically, independently of observed telemetry.
 
-A 30-second delivery deadline bounds deferred/armed requests. A separate
-30-second confirmation deadline starts **after USB delivery**. Only a complete
-post-delivery report matching the requested field can confirm it. Mode readback
-never confirms a duration; unknown mode codes leave the Select unknown rather
-than inventing a mapping. The [command research](../research/topics/tflow/README.md#native-command-provenance)
-contains encodings and the provisional readback mapping.
+Local drainage has a 30-second deadline. A separate 30-second readback deadline
+starts after successful local drainage. A newer matching report can confirm the
+requested field; drainage alone never confirms delivery. Mode readback never
+confirms a duration. Unknown mode codes do not invent a select value.
 
-Failure or timeout ends the transaction and resynchronizes controls to valid
-observations, or makes them unknown if transport trust is lost. No command is
-resent. Deferred TX rejects changed generation, RX/rearm/overflow/reset counters
-or an expired lifetime. If cancellation still owns a USB transfer, the controller
-is stopped and enumeration restarted, requiring a new mount so a later host poll
-cannot deliver the abandoned request. No application recovery or restoration
-command is sent. Neither commands nor duration drafts are persisted in NVS.
+Failure, expiry or observed link loss ends the transaction and resynchronizes
+controls to observations. An uncertain undrained request halts further TX until
+explicit gateway restart, without withdrawing native bytes or replaying commands.
+Neither commands nor duration drafts are persisted.
 
 ## T.Flow availability and errors
 
-All readings start unknown. A complete valid report establishes internal data
-availability for 60 seconds from its USB receive timestamp; identical reports
-refresh freshness.
-After expiry, disconnect/suspend, reset/generation change, RX/rearm error or queue
-overflow, internal data availability is revoked and pending commands are cancelled.
-Functional entity states follow the native retention policy above. No telemetry
-is restored from flash or HA history.
-
-Transport counters are checked on every loop even with no incoming event, during
-queue draining and before/after publication. A pre-enqueue continuity number also
-identifies gaps. On receive loss, reconstruction is abandoned and the queued
-backlog logged without decoding until drained. A newly completed report is
-required; a queued pre-loss report cannot republish old measurements. No USB
-recovery or application request is sent for receive loss.
-
-Trace loss affects capture diagnostics without invalidating correctly received
-measurements. Corrupt or unknown application data is logged without publication;
-the last valid report ages normally. Partial reconstruction expires after
-1.5 seconds between fragments. Short USB packets and ZLPs are not application
-delimiters. Accepted framing and field-specific unknown-value rules are documented
-in the [protocol research](../research/topics/tflow/README.md#format-and-fixtures).
-Diagnostic states and counter meanings are listed in the
-[entity catalogue](entities.md#tflow-diagnostics).
+A complete valid report establishes internal data availability for 60 seconds
+from stream consumption. Functional native entity states retain their last valid
+values after expiry or link loss. Corrupt/unknown data is logged without publishing
+an invented observation; valid telemetry ages normally. Partial reconstruction
+expires after 1.5 seconds. Native USB drops and resets are not all observable
+through UART; the transport limitations above apply.

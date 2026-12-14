@@ -1,5 +1,15 @@
 # T.One USB captures
 
+## Integrated native CDC AIR timeout excerpt — 14 December 2026
+
+[`usb/native-cdc-framer-timeout-air-2026-12-14.h`](usb/native-cdc-framer-timeout-air-2026-12-14.h)
+retains the maintainer-supplied 154-byte rejected stream (partial `0x26`, complete
+valid `0x21`) and selected printed event times. Its comments document provenance,
+concatenation, original-stream digest, clock anonymization and checksum adjustment.
+The native framer and adapter tests include this byte source directly; no duplicate
+fixture is retained. The [integrated feedback](../topics/usb-enumeration/README.md#integrated-native-cdc-air-feedback--14-december-2026)
+records the positive reception/navigation/energy trial and its qualification limits.
+
 ## AIR CDC line coding — 13 December 2026
 
 [`usb/line-coding-air-2026-12-13.txt`](usb/line-coding-air-2026-12-13.txt)

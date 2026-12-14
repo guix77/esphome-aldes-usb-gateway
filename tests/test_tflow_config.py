@@ -99,7 +99,6 @@ if __name__ == '__main__':
         # Check each actual sensor slot, including all eight optional raw diagnostics.
         for index, key in enumerate(r['TFLOW_SENSORS']):
             assert bool(re.search(rf'tflow_gateway->set_sensor\({index},', generated)) == (key in expected_sensors), key
-        assert '#define USE_ALDES_USB_TFLOW_TX' in defines
         assert '#define USE_ALDES_USB_TFLOW' in defines and '#define USE_ALDES_USB_APPLICATION_TX' not in defines
         assert '#define USE_ALDES_USB_DISCOVERY' not in defines
         print('PASS generated T.Flow registrations:', label)

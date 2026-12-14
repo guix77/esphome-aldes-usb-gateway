@@ -162,7 +162,7 @@ if __name__ == '__main__':
                         assert not entity['disabled_by_default']
                 normal_enabled = {"usb_mounted", "data_available", "active_page", "status"}
                 operational = normal_enabled | {"writes_available", "last_command",
-                    "usb_errors", "queue_overflows", "frame_errors", "bus_resets"}
+                    "frame_errors"}
                 assert not a['last_message']['disabled_by_default']
                 for key in operational:
                     if key in normal_enabled or key in {"writes_available", "last_command"} or developer:
@@ -187,7 +187,7 @@ if __name__ == '__main__':
         a = result['aldes_usb']
         normal_enabled = {"usb_mounted", "data_available", "active_page", "status"}
         operational = normal_enabled | {"writes_available", "last_command",
-            "usb_errors", "queue_overflows", "frame_errors", "bus_resets"}
+            "frame_errors"}
         assert not a['last_message']['disabled_by_default']
         for key in operational:
             if key in normal_enabled or key in {"writes_available", "last_command"} or developer:

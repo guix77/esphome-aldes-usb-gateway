@@ -48,18 +48,8 @@ aldes_usb:
       name: Active report
     last_command:
       name: Last command result
-    rx_packets:
-      name: USB RX packets
     valid_frames:
       name: Valid frames
-    usb_errors:
-      name: USB errors
-    queue_overflows:
-      name: USB queue overflows
-    trace_drops:
-      name: Dropped USB diagnostic traces
-    bus_resets:
-      name: USB bus resets
   unknown_21_25_26:
     name: Unknown 0x21 25-26
   unknown_21_27_28:

@@ -18,6 +18,7 @@ Servono una **[ESP32-S3 DevKitC-1 con modulo WROOM-1 N16R8](https://www.amazon.f
 Consulta il [registro di compatibilità hardware](research/validation/validation.md).
 Il proprietario ha confermato la ricezione delle trame su AIR con l’attuale identità USB ESPHome;
 gli altri modelli restano da qualificare con questa identità. Vedi la [validazione USB](research/validation/validation.md#esphome-usb-identity--13-december-2026).
+L’integrazione CDC nativa deve ancora essere verificata sull’hardware; vedere [ambito e limiti](docs/architecture.md#usb-transport-and-ownership).
 
 ## Installazione
 

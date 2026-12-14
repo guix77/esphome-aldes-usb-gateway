@@ -1,9 +1,11 @@
 # Experimental read-only candidate; USB role and compatibility are unverified.
 substitutions:
+  aldes_component_id: inspirair_gateway
   device_name: aldes-inspirair
   slave_address: '2'
 packages:
   base: !include base.yaml
+  usb: !include usb.yaml
 esphome:
   friendly_name: Aldes InspirAIR Top Experimental
 logger:
@@ -39,16 +41,6 @@ aldes_usb:
       name: USB mounted
     data_available:
       name: Data available
-    rx_packets:
-      name: USB RX packets
-    usb_errors:
-      name: USB errors
-    queue_overflows:
-      name: USB queue overflows
-    trace_drops:
-      name: Dropped USB diagnostic traces
-    bus_resets:
-      name: USB bus resets
     valid_frames:
       name: Valid Modbus frames
     invalid_frames:

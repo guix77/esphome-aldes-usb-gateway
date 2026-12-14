@@ -1,66 +1,27 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 #include "discovery.h"
-#include "usb_transport.h"
-#include "usb_diagnostics.h"
-#include "esphome/core/log.h"
-#include "esp_timer.h"
-
+#include "stream_capture.h"
+#include "esphome/core/hal.h"
+#include <algorithm>
 namespace esphome::aldes_usb {
-static const char *const TAG = "aldes_usb";
-static uint32_t now_ms() { return uint32_t(esp_timer_get_time() / 1000); }
-void DiscoveryUSB::setup() {
-#if defined(USE_ALDES_USB_APPLICATION_TX) && !defined(USE_ALDES_USB_DISCOVERY)
-  ESP_LOGE(TAG, "Discovery refused: firmware permits application TX");
-  mark_failed(); return;
-#endif
-  usb::set_detailed_tracing(true);
-  if (!usb::start()) { ESP_LOGE(TAG, "Discovery USB installation failed"); mark_failed(); return; }
-  ESP_LOGI(TAG, "Discovery started: application TX prohibited; raw USB payload capture, no T.One processing");
-  publish_();
-}
+void DiscoveryUSB::setup() { publish_(); }
 void DiscoveryUSB::loop() {
   if (stopped_) return;
-  usb::service_diagnostics();
-  log_usb_traces();
-  // Preserve every queued packet, including old generations, malformed application
-  // bytes, short packets and ZLPs. No protocol-dependent filtering or queue flush.
-  usb::Event event;
-  // Bound main-loop work even if an unknown host continuously fills the queue.
-  for (size_t count = 0; count < 32 && usb::pop(event); count++)
-    log_capture_event(event, ++sequence_);
-  const auto stats = usb::stats();
-  if (dropped_ != stats.overflows || trace_dropped_ != stats.trace_drops ||
-      errors_ != stats.rx_errors + stats.rearm_errors) {
-    dropped_ = stats.overflows; trace_dropped_ = stats.trace_drops;
-    errors_ = stats.rx_errors + stats.rearm_errors;
-    ESP_LOGW(TAG, "CAPTURE_LOSS t_ms=%lu rx_dropped=%lu trace_dropped=%lu errors=%lu",
-             (unsigned long)now_ms(), (unsigned long)dropped_,
-             (unsigned long)trace_dropped_, (unsigned long)errors_);
-    publish_();
+  for (size_t read = 0; read < 4096 && available(); ) {
+    uint8_t bytes[64]; const size_t n = std::min(sizeof(bytes), available());
+    if (!read_array(bytes, n)) break;
+    read += n; rx_bytes_ += n; log_stream(bytes, n, millis(), sequence_);
   }
-  if (now_ms() - last_publish_ >= 1000) { publish_(); last_publish_ = now_ms(); }
+  if (millis() - last_publish_ >= 1000) { publish_(); last_publish_ = millis(); }
 }
 void DiscoveryUSB::publish_() {
-  const auto s = usb::stats();
-  const uint32_t values[] = {s.rx_packets, s.rx_errors+s.rearm_errors, s.overflows, s.trace_drops,
-    s.bus_resets};
-  for (size_t i = 0; i < counters_.size(); i++)
-    if (counters_[i] && (!counters_[i]->has_state() || counters_[i]->state != float(values[i])))
-      counters_[i]->publish_state(float(values[i]));
-  const bool mounted = !stopped_ && usb::mounted();
-  if (mounted_ && (!mounted_->has_state() || mounted_->state != mounted)) mounted_->publish_state(mounted);
-  const std::string status = stopped_ ? "stopped" :
-      (s.overflows || s.trace_drops || s.rx_errors || s.rearm_errors) ? "capture_loss" :
-      mounted ? "capturing" : "waiting_for_host";
+  if (counters_[0] && (!counters_[0]->has_state() || counters_[0]->state != float(rx_bytes_)))
+    counters_[0]->publish_state(float(rx_bytes_));
+  const bool active = !stopped_ && link_available_;
+  if (mounted_ && (!mounted_->has_state() || mounted_->state != active)) mounted_->publish_state(active);
+  const std::string status = stopped_ ? "stopped" : active ? "capturing_stream" : "waiting_for_link";
   if (status_ && (!status_->has_state() || status_->state != status)) status_->publish_state(status);
 }
-void DiscoveryUSB::dump_config() {
-  ESP_LOGCONFIG(TAG, "Aldes USB Discovery: ESPHome 303A:4001, native GPIO19/20");
-  ESP_LOGCONFIG(TAG, "  Application TX: prohibited; USB/IRQ/EP0 tracing: enabled");
-}
-void DiscoveryUSB::on_shutdown() {
-  stopped_ = true;
-  if (!usb::stop()) { ESP_LOGE(TAG, "Discovery USB shutdown failed"); mark_failed(); }
-  publish_();
-}
+void DiscoveryUSB::dump_config() { ESP_LOGCONFIG("aldes_usb", "Discovery: byte stream capture, no application TX"); }
+void DiscoveryUSB::on_shutdown() { stopped_ = true; publish_(); }
 }

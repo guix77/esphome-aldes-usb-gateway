@@ -1,5 +1,6 @@
 # Experimental T.Flow. Explicit native commands; no automatic TX.
 substitutions:
+  aldes_component_id: tflow_gateway
   device_name: aldes-tflow
   model: HYGRO_PLUS
   integrated_vmc: 'true'
@@ -16,6 +17,7 @@ substitutions:
       name: Filter wear experimental
 packages:
   base: !include base.yaml
+  usb: !include usb.yaml
   ventilation:
     aldes_usb: ${tflow_vmc_entities if (integrated_vmc | string | lower) == 'true' else {}}
 esphome:
@@ -100,13 +102,3 @@ aldes_usb:
       name: Rejected T.Flow candidates
     truncated_frames:
       name: Abandoned T.Flow fragments
-    rx_packets:
-      name: USB RX packets
-    usb_errors:
-      name: USB errors
-    queue_overflows:
-      name: USB queue overflows
-    trace_drops:
-      name: Dropped USB diagnostic traces
-    bus_resets:
-      name: USB bus resets

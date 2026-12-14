@@ -11,13 +11,15 @@ import sys
 ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]')
 PACKET = re.compile(r'^CAPTURE seq=(\d+) t_ms=(\d+) generation=(\d+) kind=(\d+) length=(\d+) hex=([0-9A-Fa-f]*)$')
 
+STREAM = re.compile(r"^STREAM seq=(\d+) t_ms=(\d+) length=(\d+) hex=([0-9A-Fa-f]*)$")
+
 def extract(lines):
     for number, line in enumerate(lines, 1):
         line = ANSI.sub('', line).strip()
         tag = re.search(r'\[aldes_usb(?::\d+)?\]:?\s*(.*)', line)
         if tag:
             message = tag[1]
-        elif line.startswith(('CAPTURE ', 'CAPTURE_LOSS ')):
+        elif line.startswith(('STREAM ', 'CAPTURE ', 'CAPTURE_LOSS ')):
             message = line
         elif 'Replaying boot logs (' in line:
             yield {'type': 'boot_replay', 'source_line': number, 'text': line[line.index('Replaying boot logs ('):]}
@@ -25,7 +27,17 @@ def extract(lines):
         else:
             continue
         record = {'source_line': number, 'replayed': bool(re.search(r'@\d+ms \[', line))}
-        if message.startswith('CAPTURE '):
+        if message.startswith('STREAM '):
+            match = STREAM.fullmatch(message)
+            if not match:
+                raise ValueError(f'line {number}: truncated or malformed stream record')
+            seq, at, length = map(int, match.groups()[:3])
+            data = bytes.fromhex(match[4])
+            if length != len(data) or length > 32:
+                raise ValueError(f'line {number}: stream length mismatch')
+            record.update(type='byte_stream', sequence=seq, t_ms=at,
+                          length=length, hex=data.hex().upper())
+        elif message.startswith('CAPTURE '):
             match = PACKET.fullmatch(message)
             if not match:
                 raise ValueError(f'line {number}: truncated or malformed capture record')

@@ -3,14 +3,15 @@
 #include "esphome/core/defines.h"
 #ifdef USE_ALDES_USB_INSPIRAIR
 #include "inspirair_protocol.h"
-#include "usb_transport.h"
+#include "esphome/components/uart/uart.h"
 #include "esphome/core/component.h"
 #include "esphome/components/sensor/sensor.h"
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "esphome/components/binary_sensor/binary_sensor.h"
 namespace esphome::aldes_usb {
-class InspirAIRUSB : public Component {
+class InspirAIRUSB : public Component, public uart::UARTDevice {
  public:
+  void set_link_available(bool value) { link_available_ = value; }
   void set_slave_address(uint8_t slave) { slave_ = slave; }
   void set_sensor(uint8_t slot, sensor::Sensor *s) { if (slot < sensors_.size()) sensors_[slot] = s; }
   void set_identity(uint8_t slot, text_sensor::TextSensor *s) { if (slot < 2) identities_[slot] = s; }
@@ -22,8 +23,9 @@ class InspirAIRUSB : public Component {
   void loop() override;
   void dump_config() override;
   void on_shutdown() override;
-  float get_setup_priority() const override { return setup_priority::BUS; }
+  float get_setup_priority() const override { return setup_priority::DATA; }
  protected:
+  bool link_available_{true};
   static void decoded_(void *context, const inspirair::Response &response, uint32_t at);
   void halt_();
   bool healthy_();
@@ -32,16 +34,15 @@ class InspirAIRUSB : public Component {
   inspirair::Response staged_response_;
   std::array<sensor::Sensor *, 8> sensors_{};
   std::array<text_sensor::TextSensor *, 2> identities_{};
-  std::array<sensor::Sensor *, 9> counters_{};
+  std::array<sensor::Sensor *, 5> counters_{};
   std::array<uint32_t, 8> received_{};
   std::array<bool, 8> seen_{}, rejected_{};
   text_sensor::TextSensor *status_{nullptr};
   binary_sensor::BinarySensor *mounted_{nullptr}, *available_{nullptr};
-  usb::Stats health_{};
-  uint32_t generation_{0}, continuity_{0}, sequence_{0}, submitted_{0}, delivered_at_{0}, next_at_{0}, staged_at_{0};
+  uint32_t rx_bytes_{0}, sequence_{0}, submitted_{0}, drained_at_{0}, next_at_{0}, staged_at_{0};
   uint32_t last_report_{0}, last_diag_{0};
   uint8_t slave_{2}, slot_{0};
-  bool started_poll_{false}, pending_{false}, delivered_{false}, staged_{false}, halted_{false}, continuity_seen_{false}, report_seen_{false};
+  bool started_poll_{false}, pending_{false}, drained_{false}, staged_{false}, halted_{false}, report_seen_{false};
 };
 }  // namespace esphome::aldes_usb
 #endif

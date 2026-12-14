@@ -1,7 +1,6 @@
 """Compile checkout-backed package configurations; never upload."""
 import json
 import subprocess
-import shlex
 from package_configs import ROOT, OUTPUT, prepare, config, write, source_hashes, tflow_configs
 
 prepare()
@@ -52,31 +51,15 @@ for label, model, developer, data in cases:
     if tone:
         assert '#define ESPHOME_ENTITY_DATETIME_COUNT 2' in defines
     assert ('#define USE_ALDES_USB_DISCOVERY' in defines) == (model == 'discovery')
-    assert ('#define USE_ALDES_USB_TFLOW_TX' in defines) == (model == 'tflow')
     assert ('#define USE_ALDES_USB_TFLOW' in defines) == (model == 'tflow')
     assert ('#define USE_ALDES_USB_APPLICATION_TX' in defines) == (model not in ('discovery', 'tflow'))
-    # Validate the actual driver's macro environment without ESPHome's PCH.
-    # A successful linked build alone can hide a missing defines.h include.
-    database = json.loads((ROOT / 'build/compile-validation/build/compile_commands.json').read_text())
-    if not tone:
-        assert not any('/components/datetime/' in row['file'] for row in database)
-    entry = next(row for row in database if row['file'].endswith('/aldes_usb/usb_transport.cpp'))
-    arguments = iter(shlex.split(entry['command']))
-    command = []
-    for argument in arguments:
-        if argument in ('-include', '-o'):
-            next(arguments)
-        elif argument != '-c':
-            command.append(argument)
-    preprocessed = subprocess.run(command + ['-E', '-dM'], cwd=entry['directory'], capture_output=True, text=True)
-    assert preprocessed.returncode == 0, preprocessed.stderr
-    for macro, expected in (
-        ('USE_ALDES_USB_DISCOVERY', model == 'discovery'),
-        ('USE_ALDES_USB_TFLOW', model == 'tflow'),
-        ('USE_ALDES_USB_TFLOW_TX', model == 'tflow'),
-        ('USE_ALDES_USB_APPLICATION_TX', model not in ('discovery', 'tflow')),
-    ):
-        assert (f'#define {macro}' in preprocessed.stdout) == expected, macro
+    sdkconfig = (ROOT / 'build/compile-validation/build/config/sdkconfig.h').read_text()
+    assert '#define CONFIG_TINYUSB_MODE_DMA 1' in sdkconfig
+    assert '#define CONFIG_TINYUSB_CDC_COUNT 1' in sdkconfig
+    assert '#define CONFIG_TINYUSB_MODE_SLAVE 1' not in sdkconfig
+    assert 'set_uart_parent(' in generated and 'aldes_usb_config::configure(' in generated
+    assert '#define USE_ALDES_USB_NATIVE_CDC' in defines and '#define ESPHOME_MAX_USB_CDC_INSTANCES 1' in defines
+    assert not (ROOT / 'build/compile-validation/src/esphome/components/aldes_usb/usb_transport.cpp').exists()
     for retired in ('NavigationTestButton', 'Page22Button', 'Page23Button', 'RewriteSetpointButton', 'ExperimentalK6Button'):
         assert retired not in generated
     assert source_hashes() == initial_hashes

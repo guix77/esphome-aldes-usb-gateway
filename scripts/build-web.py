@@ -9,6 +9,11 @@ import subprocess
 import sys
 import yaml
 
+class ResolvedConfigLoader(yaml.SafeLoader):
+    """ESPHome's validated output includes tagged lambda source."""
+
+ResolvedConfigLoader.add_constructor('!lambda', lambda loader, node: loader.construct_scalar(node))
+
 ROOT = Path(__file__).resolve().parents[1]
 URL = 'https://guix77.github.io/esphome-aldes-usb-gateway'
 VERSION = (ROOT / 'VERSION').read_text().strip()
@@ -84,7 +89,7 @@ def build(variant, output, validate_only):
     if result.returncode:
         print('\n'.join(log.read_text().splitlines()[-90:])); raise SystemExit(result.returncode)
     if validate_only:
-        data = yaml.safe_load(result.stdout)
+        data = yaml.load(result.stdout, Loader=ResolvedConfigLoader)
         assert data['esp32']['framework']['advanced']['flash_chip'] == 'generic'
         assert data['substitutions']['variant'] == variant
         assert data['esphome']['name'] == variant and data['esphome']['name_add_mac_suffix'] is True
@@ -117,7 +122,6 @@ def build(variant, output, validate_only):
     tflow = variant == 'aldes-tflow-hygro-fan'
     if tflow:
         assert 'TFlowUSB' in generated and 'set_model(aldes_usb::tflow::Model::HYGRO_PLUS)' in generated
-        assert '#define USE_ALDES_USB_TFLOW_TX' in defines
         assert 'set_min_value(50)' in generated and 'set_max_value(65)' in generated
     else:
         assert 'set_developer_mode(false)' in generated

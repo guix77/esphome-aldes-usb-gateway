@@ -147,9 +147,9 @@ gateway's device page for human-readable feedback: it identifies the request and
 can explain a refusal or report a connection or acquisition event. It shows the
 latest relevant message, which can later be replaced by another event.
 
-Only a target or mode submitted for USB delivery gets the provisional display;
+Only a target or mode requested through the stream gets the provisional display;
 a merely waiting request does not change it. The submitted target may appear in HA while the
-gateway waits for delivery and confirmation. This display is provisional:
+gateway waits for buffer drainage and report confirmation. This display is provisional:
 
 - **Request accepted** or **Sent** means the operation is in progress.
 - **Queued** means waiting for a compatible state; **Expired** or **Cancelled**
@@ -165,7 +165,7 @@ For a more detailed view of the current or most recent transaction, consult
 **Last command result**. It is a diagnostic entity disabled by default in the
 standard configuration; enable it on the device's entity page if needed. The
 developer package enables it by default, subject to existing Home Assistant entity
-settings. Its status codes include `usb_pending` (waiting for delivery),
+settings. Its status codes include `tx_pending` (waiting for local buffer drainage),
 `awaiting_readback` (delivered, waiting for confirmation),
 `confirmed_by_readback`, `rejected`, `unconfirmed_no_retry` and
 `delivery_unknown_no_retry`. These are transaction states, not explanations of

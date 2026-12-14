@@ -1,5 +1,6 @@
 packages:
   base: !include base.yaml
+  usb: !include usb.yaml
 time:
 - platform: homeassistant
   id: pac_time

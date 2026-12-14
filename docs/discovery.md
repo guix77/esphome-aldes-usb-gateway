@@ -20,9 +20,8 @@ that expects an application handshake may remain silent.
 ## What Discovery does and does not send
 
 The Discovery profile does **not** send T.One application commands, ACKs, Pong,
-settings or acquisition requests. This prohibition is enforced by the USB
-transport, including after a USB restart. Discovery does not load or clear T.One
-recovery and restoration journals.
+settings or acquisition requests. Its adapter only reads and logs UART bytes.
+It does not load or clear T.One journals or run a protocol controller.
 
 It does answer standard USB enumeration and CDC control requests: the equipment
 is the USB host and Discovery is an emulated USB device. It is not an electrical
@@ -73,7 +72,7 @@ development and uses local sources.
    establishes compatibility or that it applies unchanged to other products.
 
 Home Assistant is optional for collecting logs. If added there, the profile
-provides native USB status and counters; it does not create PAC controls.
+provides stream capture status and a consumed-byte counter; it does not create PAC controls.
 
 ## Collect and export a capture
 
@@ -146,49 +145,34 @@ and explain any transformations. Never publish your secrets file or unreviewed l
 
 ## Check the capture
 
-If the profile is added to Home Assistant, its device page includes:
-
-| Entity | Meaning |
-|---|---|
-| **USB mounted** | Whether the emulated device is currently mounted by the host. |
-| **USB capture status** | `waiting_for_host`, `capturing`, `capture_loss` or `stopped`. |
-| **USB RX packets** | Successfully received bulk OUT packets, including zero-length packets. |
-| **USB errors**, **USB queue overflows**, **Dropped USB diagnostic traces** | Reported receive/rearm errors, event queue losses and trace losses. |
-| USB bus resets | Bus-reset events observed by the USB driver. |
-
-`capturing` indicates a mounted connection without reported transport loss; it
-does not guarantee complete logs or prove that application payloads were received.
-If no packets arrive, check mount state, cable, ports and power, then record what
-was observed. An unknown device may not enumerate or may require a handshake.
-Do not send guessed T.One commands to force traffic; Discovery has no application
-transmission path.
-
-Check for `CAPTURE_LOSS`, counter increases, logger buffer drops and gaps or
-disconnects in the collector. The 16 kB boot-log buffer is bounded and replayed
-after a log client connects; replay can repeat records and capturing into that
-buffer stops at its first replay. The 32-entry receive queue and separate 64-entry
-trace queue are also bounded. Loss counters do not cover every possible logger or
-collector loss. No packet archive is periodically written to device flash.
+`USB mounted` reports the reference package's mount/not-suspended state, not valid
+Aldes communication. `USB capture status` is `waiting_for_link`, `capturing_stream`
+or `stopped`. `Captured RX bytes` counts consumed bytes since boot. A hardware UART
+has no USB mount signal. Inspect native CDC and logger errors separately: the UART
+API does not expose every drop and capture status does not certify losslessness.
 
 ## Record format and limits
 
-`CAPTURE` records contain a sequence number, `t_ms` in milliseconds since boot,
-USB generation, event kind, length and exact hexadecimal bytes. Kinds are 0 for
-a received packet, 1 for reset, 2 for TX completion, 3 for TX failure and 4 for
-RX error. Packet boundaries, short packets, zero-length packets and queued
-old-generation observations are preserved. Discovery does not apply T.One frame
-validation or interpret the payload.
+Each DEBUG record has this form:
 
-The JSONL extractor keeps these fields and adds source-line and replay indicators;
-it also exports USB trace, loss and boot-replay summaries. Replayed records can be
-duplicates and are not automatically deduplicated. `t_ms` wraps after about 49.7
-days and resets on reboot; it is not UTC, and the log display time may be later
-than reception. Preserve sequence, generation and context when comparing records.
+```text
+STREAM seq=1 t_ms=1234 length=3 hex=00FF12
+```
 
-Capture covers successful bulk OUT transfers delivered to the driver and selected
-control/lifecycle diagnostics. It does not capture every host poll, electrical
-ACK/NAK, USB-level CRC error or every control-transfer payload. Absence from the
-log is not proof that no electrical activity occurred. For the technical
-implementation and tests, see [architecture](architecture.md) and
-[development](development.md); for observations and evidence limits, see
-[research](../research/README.md).
+Sequence numbers are local to the consumer and timestamps are consumption times
+in milliseconds since boot. Each record contains up to 32 exact bytes. Blocks
+are logging chunks, not USB packets or Aldes frames. No packet boundaries, ZLPs,
+EP0/IRQ traces or USB generation numbers are recorded. Discovery retains no
+mechanism from the historical USB driver and never sends application bytes.
+
+T.Flow and InspirAIR additionally log `TX_REQUEST` bytes as local requests, not
+proof of delivery; the stream exporter only exports received bytes.
+
+The exporter emits `byte_stream` JSONL records with sequence, timestamp, length,
+hex and replay metadata. It also reads historical `CAPTURE` records without
+changing their older USB-event meaning. Malformed/truncated records fail export;
+boot replay duplicates remain explicit. No data is stored periodically in flash.
+
+A capture can still be incomplete because of native buffering, logger or collector
+loss. Preserve relevant errors and timing, inspect payload privacy before sharing,
+and do not interpret an absent stream record as proof that no USB request occurred.

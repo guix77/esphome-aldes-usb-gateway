@@ -12,8 +12,9 @@ override to `01`; it does not establish compatibility of the untouched native
 
 This closes the present feasibility experiment, not production qualification.
 Other models, endurance, disconnect/backpressure recovery and other commands
-remain unqualified. **No native CDC integration into `aldes_usb` is made**;
-its custom transport and DMA-disabled configuration remain unchanged.
+remain unqualified. At the experiment commit `934b014`, **no native CDC integration into `aldes_usb`
+was made**. Current integration and limitations are documented in
+[architecture](../../../docs/architecture.md#usb-transport-and-ownership).
 
 | Trial | Result / evidence |
 |---|---|
@@ -41,6 +42,23 @@ the API helper and host-only tests below are retained for reproducibility.
 No failed/obsolete helper copies, installed dependency edits or experimental
 files at the repository root are needed. Build artifacts, caches and the local
 secrets link stay ignored by the repository's existing `.gitignore`.
+
+## Integrated native CDC AIR feedback — 14 December 2026
+
+The maintainer reports the first positive integrated `feature/native-cdc` trial
+on a T.One AIR: reception, navigation and energy acquisition worked. The branch
+configures standard ESPHome identity/line coding, control protocol `01` and DMA;
+no firmware hash or new descriptor/bus capture was supplied. This is hardware
+feedback on that installation, not qualification of settings/K1 return, cold
+starts, endurance, disconnect/backpressure recovery or other profiles/models.
+
+The [selected 154-byte stream and log timings](../../captures/usb/native-cdc-framer-timeout-air-2026-12-14.h)
+retain an interrupted `0x26` prefix followed by a complete checksum-valid `0x21`.
+The original framer discarded both at 08:55:13.923 and communication recovered
+from subsequent reports. The excerpt records provenance and clock/checksum
+anonymization. It is also the single byte source for the native regression tests.
+Expiry recovery is a software correction; its hardware validation remains pending.
+Current framing behavior is specified in [architecture](../../../docs/architecture.md#framing-reports-and-session-state).
 
 ## Custom-driver historical context
 

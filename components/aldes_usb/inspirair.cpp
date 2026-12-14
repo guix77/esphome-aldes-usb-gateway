@@ -2,77 +2,61 @@
 #include "esphome/core/defines.h"
 #ifdef USE_ALDES_USB_INSPIRAIR
 #include "inspirair.h"
-#include "usb_diagnostics.h"
+#include "stream_capture.h"
 #include "esphome/core/log.h"
 #include "esp_timer.h"
 #include <cmath>
+#include <algorithm>
 #include <cstdio>
 namespace esphome::aldes_usb {
 static const char *const TAG = "aldes_usb";
 static uint32_t now_ms() { return uint32_t(esp_timer_get_time() / 1000); }
 void InspirAIRUSB::halt_() {
-  halted_ = true; pending_ = delivered_ = staged_ = false; parser_.reset();
-  // Cancel an armed transfer in hardware. No restart or automatic retry.
-  if (!usb::stop()) mark_failed();
+  halted_ = true; pending_ = drained_ = staged_ = false; parser_.reset();
+  // Stop polling. Late responses are ignored; native bytes cannot be cancelled.
   seen_.fill(false);
 }
 bool InspirAIRUSB::healthy_() {
   if (halted_) return false;
-  const auto s = usb::stats();
-  const bool loss = s.overflows != health_.overflows || s.rx_errors != health_.rx_errors ||
-      s.rearm_errors != health_.rearm_errors;
-  const bool reset = s.bus_resets != health_.bus_resets || usb::generation() != generation_;
-  if (reset && !started_poll_) {
-    health_ = s; generation_ = usb::generation(); parser_.reset(); continuity_seen_ = false;
-  }
-  if (loss || (reset && started_poll_) || (started_poll_ && !usb::mounted())) { halt_(); return false; }
+  if (started_poll_ && !link_available_) { halt_(); return false; }
   return true;
 }
 void InspirAIRUSB::setup() {
   parser_.configure(slave_, decoded_, this);
-  usb::set_inspirair_slave(slave_); usb::set_detailed_tracing(true);
-  health_ = usb::stats();
-  if (!usb::start()) { halted_ = true; mark_failed(); return; }
-  generation_ = usb::generation(); next_at_ = now_ms() + inspirair::POLL_MS;
+  next_at_ = now_ms() + inspirair::POLL_MS;
   diagnostics_();
 }
 void InspirAIRUSB::decoded_(void *context, const inspirair::Response &response, uint32_t at) {
   auto *self = static_cast<InspirAIRUSB *>(context);
-  if (!self->pending_ || !self->delivered_ || self->staged_ ||
-      at - self->delivered_at_ >= inspirair::RESPONSE_MS) return;
+  if (!self->pending_ || !self->drained_ || self->staged_ ||
+      at - self->drained_at_ >= inspirair::RESPONSE_MS) return;
   if (!response.exception && response.words != inspirair::REGISTERS[self->slot_].words) return;
   self->staged_response_ = response; self->staged_at_ = at; self->staged_ = true;
 }
 void InspirAIRUSB::loop() {
   if (!healthy_()) { diagnostics_(); return; }
-  usb::service_diagnostics(); log_usb_traces();
   auto now = now_ms();
-  // Check deadlines BEFORE draining: a queued late completion cannot revive a request.
-  if (pending_ && now - (delivered_ ? delivered_at_ : submitted_) >=
-      (delivered_ ? inspirair::RESPONSE_MS : inspirair::DELIVERY_MS)) halt_();
-  usb::Event event;
-  for (size_t count = 0; !halted_ && count < 32 && usb::pop(event); count++) {
-    log_capture_event(event, ++sequence_);
-    if (!healthy_()) break;
-    if (!started_poll_ && event.generation != generation_) continue;
-    if ((continuity_seen_ && event.continuity != continuity_ + 1U) || event.generation != generation_ ||
-        event.kind == usb::EventKind::RX_ERROR || (event.kind == usb::EventKind::RESET && started_poll_)) {
-      halt_(); break;
-    }
-    continuity_seen_ = true; continuity_ = event.continuity;
-    if (pending_ && event.kind == usb::EventKind::TX_FAILED) { halt_(); break; }
-    if (pending_ && !delivered_ && event.kind == usb::EventKind::TX_DONE) {
-      if (event.at - submitted_ >= inspirair::DELIVERY_MS) { halt_(); break; }
-      delivered_ = true; delivered_at_ = event.at; parser_.reset();
-    }
-    if (pending_ && delivered_ && event.kind == usb::EventKind::PACKET)
-      parser_.feed(event.data, event.size, event.at);
+  if (pending_ && now - (drained_ ? drained_at_ : submitted_) >=
+      (drained_ ? inspirair::RESPONSE_MS : inspirair::DELIVERY_MS)) halt_();
+  if (pending_ && !drained_ && !halted_) {
+    const auto result = flush();
+    if (now_ms() - submitted_ >= inspirair::DELIVERY_MS) halt_();
+    else if (result == uart::UARTFlushResult::UART_FLUSH_RESULT_SUCCESS) {
+      drained_ = true; drained_at_ = now_ms(); parser_.reset();
+    } else if (result != uart::UARTFlushResult::UART_FLUSH_RESULT_TIMEOUT) halt_();
+  }
+  for (size_t read = 0; !halted_ && read < 4096 && available(); ) {
+    uint8_t bytes[64]; const size_t n = std::min(sizeof(bytes), available());
+    if (!read_array(bytes, n)) { halt_(); break; }
+    read += n; rx_bytes_ += n; log_stream(bytes, n, now_ms(), sequence_);
+    if (pending_ && drained_) parser_.feed(bytes, n, now_ms());
   }
   if (!healthy_()) { diagnostics_(); return; }
-  // Drain the entire backlog and recheck health before publishing or changing registers.
-  if (!usb::pending_events() && staged_) {
+  now = now_ms();  // flush/read/logging can advance time beyond the loop snapshot.
+  // Drain the entire backlog before publishing or changing registers.
+  if (!available() && staged_) {
     const auto response = staged_response_;
-    pending_ = delivered_ = staged_ = false; parser_.reset();
+    pending_ = drained_ = staged_ = false; parser_.reset();
     if (response.exception) {
       rejected_[slot_] = true; seen_[slot_] = false;
       ESP_LOGW(TAG, "InspirAIR register %04X rejected: exception %u; skipping until restart",
@@ -92,29 +76,30 @@ void InspirAIRUSB::loop() {
   }
   for (size_t i = 0; i < seen_.size(); i++)
     if (seen_[i] && now - received_[i] > inspirair::FRESH_MS) seen_[i] = false;
-  if (!pending_ && usb::mounted() && usb::idle() && !usb::pending_events() && int32_t(now - next_at_) >= 0) {
+  if (!pending_ && link_available_ && !available() && int32_t(now - next_at_) >= 0) {
     size_t skipped = 0;
     while (skipped < rejected_.size() && rejected_[slot_]) { slot_ = (slot_+1) % rejected_.size(); skipped++; }
     if (skipped < rejected_.size()) {
       const auto request = inspirair::request(slave_, slot_);
-      if (usb::submit(request.data(), request.size(), inspirair::DELIVERY_MS)) {
-        started_poll_ = pending_ = true; submitted_ = now; parser_.reset();
-      } else next_at_ = now + inspirair::POLL_MS;
+      if (inspirair::allowed_request(request.data(), request.size(), slave_)) {
+        started_poll_ = pending_ = true; submitted_ = now_ms(); parser_.reset();
+        write_array(request.data(), request.size());
+        log_stream(request.data(), request.size(), now_ms(), sequence_, true);
+      }
     }
   }
   healthy_(); diagnostics_();
 }
 void InspirAIRUSB::diagnostics_() {
-  const auto s = usb::stats(); const auto now = now_ms();
-  const uint32_t values[] = {s.rx_packets, s.rx_errors+s.rearm_errors, s.overflows, s.trace_drops,
-      s.bus_resets, parser_.valid, parser_.invalid, parser_.truncated};
-  for (size_t i = 0; i < 8; i++)
+  const auto now = now_ms();
+  const uint32_t values[] = {rx_bytes_, parser_.valid, parser_.invalid, parser_.truncated};
+  for (size_t i = 0; i < 4; i++)
     if (counters_[i] && (!counters_[i]->has_state() || counters_[i]->state != float(values[i]))) counters_[i]->publish_state(values[i]);
-  if (counters_[8] && (!counters_[8]->has_state() || now - last_diag_ >= 1000)) {
-    counters_[8]->publish_state(report_seen_ ? (now-last_report_)/1000.0f : NAN); last_diag_ = now;
+  if (counters_[4] && (!counters_[4]->has_state() || now - last_diag_ >= 1000)) {
+    counters_[4]->publish_state(report_seen_ ? (now-last_report_)/1000.0f : NAN); last_diag_ = now;
   }
   bool available = false; for (bool seen : seen_) available |= seen;
-  const bool mounted = !halted_ && usb::mounted();
+  const bool mounted = !halted_ && link_available_;
   if (mounted_ && (!mounted_->has_state() || mounted_->state != mounted)) mounted_->publish_state(mounted);
   if (available_ && (!available_->has_state() || available_->state != available)) available_->publish_state(available);
   const std::string status = halted_ ? "halted_restart_required" : !mounted ? "waiting_for_host" :

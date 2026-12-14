@@ -22,17 +22,18 @@ uint32_t le32(const uint8_t *p);
 bool valid_frame(const uint8_t *p, size_t n);
 void seal(uint8_t *p, size_t n);
 
-// Accepts both public RX signatures (FA FD and local FF FD). A short USB
-// packet ends a transfer; incomplete frames must never span that boundary.
+// Bounded byte-stream framing; read boundaries have no protocol meaning.
 class Framer {
  public:
   using Callback = void (*)(void *, const Frame &);
   void set_callback(Callback callback, void *context) { callback_ = callback; context_ = context; }
   using RejectedCallback = void (*)(void *, const uint8_t *, size_t, const char *);
   void set_rejected_callback(RejectedCallback callback) { rejected_ = callback; }
-  void feed_packet(const uint8_t *p, size_t n, uint32_t now);
+  void feed(const uint8_t *p, size_t n, uint32_t now);
   uint32_t resynchronized_frames{0};
   void reset();
+  bool partial() const { return buffer_.size != 0; }
+  uint32_t last_byte_at() const { return last_byte_; }
   void expire(uint32_t now);
   uint32_t valid{0}, invalid{0}, truncated{0}, checksum_errors{0};
  private:
@@ -40,9 +41,7 @@ class Framer {
   RejectedCallback rejected_{nullptr};
   void consume_();
   void drop_(size_t n);
-  Frame buffer_{};
-  Frame candidate_{};
-  bool replaying_{false};
+  struct { std::array<uint8_t, 2 * MAX_FRAME> bytes{}; size_t size{0}; } buffer_;
   uint32_t last_byte_{0};
   Callback callback_{nullptr};
   void *context_{nullptr};
@@ -81,7 +80,7 @@ bool encode_fat_datetime(const FatDateTime &date, uint32_t &out);
 bool recovery_command(uint8_t page, Command &out);
 bool matches(const Command &command, const Report21 &report);
 
-enum class CommandStatus : uint8_t { IDLE, USB_PENDING, AWAITING_READBACK, CONFIRMED, UNCONFIRMED, DELIVERY_UNKNOWN, REJECTED };
+enum class CommandStatus : uint8_t { IDLE, TX_PENDING, AWAITING_READBACK, CONFIRMED, UNCONFIRMED, DELIVERY_UNKNOWN, REJECTED };
 const char *command_status_name(CommandStatus status);
 
 // Pure state machine: no timers, logging, transport, or persistence side effects.
@@ -89,8 +88,7 @@ const char *command_status_name(CommandStatus status);
 class Session {
  public:
   void set_options(bool writes, bool recovery) { writes_enabled_ = writes; recovery_enabled_ = recovery; }
-  void set_mounted(bool mounted);
-  void initial_bus_reset();
+  void set_connected(bool connected);
   void transport_fault();
   void application_rx_fault(bool single_checksum = false);
   void revoke_write_aptitude() { fast_write_ready_ = restore_write_ready_ = transport_stable_ = false; good_reports_ = 0; }
@@ -117,12 +115,12 @@ class Session {
   const char *recovery_status(uint32_t now) const;
   void recovery_submitted(const Command &command, uint32_t now);
   bool recovery_evidence_current(uint8_t page, uint32_t now) const {
-    return mounted_ && active_page == page && now - page_at_ <= 1500;
+    return connected_ && active_page == page && now - page_at_ <= 1500;
   }
-  void delivered(bool success, uint32_t now);
+  void tx_drained(bool success, uint32_t now);
   void reject() { if (!pending()) status = CommandStatus::REJECTED; }
-  bool pending() const { return status == CommandStatus::USB_PENDING || status == CommandStatus::AWAITING_READBACK; }
-  bool usb_timed_out(uint32_t now) const { return status == CommandStatus::USB_PENDING && now - started_ >= TX_TIMEOUT_MS; }
+  bool pending() const { return status == CommandStatus::TX_PENDING || status == CommandStatus::AWAITING_READBACK; }
+  bool tx_timed_out(uint32_t now) const { return status == CommandStatus::TX_PENDING && now - started_ >= TX_TIMEOUT_MS; }
   uint32_t age(uint32_t now) const { return now - report_at; }
 
   Report21 report{};
@@ -132,9 +130,9 @@ class Session {
   CommandStatus status{CommandStatus::IDLE};
   const Command &command() const { return command_; }
  private:
-  bool mounted_{false}, have_report_{false}, writes_enabled_{false}, recovery_enabled_{false};
+  bool connected_{false}, have_report_{false}, writes_enabled_{false}, recovery_enabled_{false};
   uint8_t good_reports_{0};
-  uint32_t started_{0}, delivered_at_{0}, submitted_sequence_{0};
+  uint32_t started_{0}, drained_at_{0}, submitted_sequence_{0};
   uint32_t page_at_{0}, recovery_window_{0}, recovery_last_{0};
   uint32_t page_sequence_{0}, recovery_sequence_{0};
   std::array<uint32_t, 9> recovery_page_at_{};
