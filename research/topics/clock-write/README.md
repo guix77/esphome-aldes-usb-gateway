@@ -27,6 +27,51 @@ comparison is a supplied finding, not replayable from the derived offsets.
 No clock-write experiment is justified by this observation. Clock writing
 remains suspended.
 
+### Separate clock states: evidence and limits
+
+The 207 retained derived offsets span about 12 h 33 min with only 1.567 s
+between minimum and maximum, consistent with a stable offset during that window.
+The later IHM observation is not simultaneous with P21/Stt0; the approximate
+export filename time does not establish exact P21/Stt0 clock equality.
+Divergent IHM and telemetry/journal clock states are therefore a hypothesis,
+not proof of multiple physical RTCs or an assignment to particular controllers.
+Separate software clocks, cached copies or failed synchronization remain possible.
+The [third trial](#third-trial-fat-le32-after-ihm-initialization) also records a
+P21 correction attributed by the owner to manual IHM adjustment: propagation
+from an IHM setting to P21 can occur, so fully isolated clocks are not established.
+
+The following community sources distinguish clock interfaces but do not validate
+USB clock writing. File references are pinned to the reviewed revisions:
+
+| Source | Contribution | Validation limit |
+|---|---|---|
+| [Christophe PR #9](https://github.com/christophe31200/toug-christophe/pull/9), [implementation at a1fb7cf](https://github.com/christophe31200/toug-christophe/blob/a1fb7cff3a58d34127a9c893236c43d3b31184b2/esphome/devices/telecommande_air.yaml) | Adds a PAC-side write to registers `0x0010–0x0011` after the remote-control write, on separate Modbus buses. The stated rationale is that the remote otherwise copies the old PAC time back. | The copying direction is the author's explanation, without a trace. The PR says the code was not compiled; no hardware confirmation was supplied in its comments/reviews at examination. |
+| [Cédric Modbus implementation, 488e5d2](https://github.com/cedricdufis/toug/blob/488e5d24e32f5329720075b1a3053a16d52a21f0/esphome/devices/modbus_air.yaml) | Writes registers `0x0010–0x0011` on the user bus every five minutes; the remote-clock write branch is commented out. | Publishes the requested value immediately and advances the entity locally every ten seconds. That display is not independent PAC acceptance/readback evidence. |
+| [vchatela commit d7836ee](https://github.com/vchatela/toug/commit/d7836eefdc42cb2ecb5c28180f1809d65d7b325e) | Replaces the fixed-offset interpretation of the PAC clock sensor with register decoding and local-time conversion. | A read-side correction only; no clock-write or inter-controller synchronization validation. |
+
+Identical register addresses on separate buses do not establish a shared internal
+variable. These sources motivate investigating the target and propagation of a
+clock setting; they do not resolve the USB command schema.
+
+### Search for a distinct USB write path
+
+The private overnight log contains only navigation controls `41/21`, `42/22`
+and `43/23`, with no settings write. The existing settings captures and community
+constructor provide no successful USB clock write or distinct validated command.
+Direct RS485 register writing is a distinct implemented path, but no equivalent
+USB route is established. An internal Modbus transport remains unproven; the
+[nine-byte investigation](../frame-9/README.md#provenance-and-interpretation)
+already records its ambiguous provenance and three negative AIR trials. A
+dedicated or differently routed USB clock command has no identified opcode or
+validated frame. Another byte order in the same `0x10` template supplies no new
+mechanism or supporting evidence.
+
+The missing discriminator is an existing capture of a successful native clock
+setting/synchronization, with simultaneous IHM/P21 and controller-register
+observations; a successful ConnectBox synchronization trace could identify a
+distinct USB command. **No sufficiently supported fourth USB method was found;
+research and hardware trials remain suspended.**
+
 ## Third trial: FAT LE32 after IHM initialization
 
 On 3 December 2026 the owner retried the manual action after initializing the
