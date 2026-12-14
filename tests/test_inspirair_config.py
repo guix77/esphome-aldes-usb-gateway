@@ -2,7 +2,7 @@
 import copy
 import subprocess
 import yaml
-from package_configs import ROOT, Loader, prepare, write, validate, config
+from package_configs import ROOT, Loader, prepare, write, validate, config, check_restart_button
 
 prepare()
 data = yaml.load((ROOT / 'inspirair.yaml').read_text(), Loader=Loader)
@@ -11,7 +11,8 @@ resolved = validate('inspirair-top', data)
 assert resolved['aldes_usb']['profile'] == 'INSPIRAIR'
 assert resolved['aldes_usb']['model'] == 'TOP'
 assert resolved['aldes_usb']['slave_address'] == 2
-assert not any(resolved.get(k) for k in ('climate','number','select','button','switch','time','datetime'))
+assert not any(resolved.get(k) for k in ('climate','number','select','switch','time','datetime'))
+check_restart_button(resolved)
 for key,value in {
     'model':'SIDE', 'slave_address':0, 'target_temperature':{'name':'bad'},
     'operating_mode':{'name':'bad'}, 'zones':[{'zone':1}], 'ack_21':{'name':'bad'},
@@ -54,8 +55,9 @@ for label, fixture in [('inspirair',data), ('inspirair-remote',reference)] + [(p
     assert ('#define USE_ALDES_USB_INSPIRAIR\n' in defines) == label.startswith('inspirair')
     if label.startswith('inspirair'):
         for forbidden in ('aldes_usb::AldesUSB','aldes_usb::TFlow','ZoneClimate','AckButton','PongButton',
-                          'App.register_climate','App.register_number','App.register_select','App.register_button','App.register_switch'):
+                          'App.register_climate','App.register_number','App.register_select','App.register_switch'):
             assert forbidden not in generated,forbidden
+        check_restart_button(resolved, generated)
         for forbidden in ('USE_ALDES_USB_APPLICATION_TX','USE_ALDES_USB_TFLOW','USE_ALDES_USB_DISCOVERY'):
             assert forbidden not in defines
         assert 'set_slave_address(2)' in generated

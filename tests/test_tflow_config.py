@@ -3,7 +3,7 @@ import ast
 import copy
 import re
 import subprocess
-from package_configs import ROOT, prepare, config, write, validate, tflow_configs, tflow_reference
+from package_configs import ROOT, prepare, config, write, validate, tflow_configs, tflow_reference, check_restart_button
 
 def registries():
     nodes = ast.parse((ROOT / 'components/aldes_usb/__init__.py').read_text()).body
@@ -20,7 +20,8 @@ if __name__ == '__main__':
     data = config('tflow')
     resolved = validate('tflow-hygro-plus-fan-user', data)
     assert resolved['aldes_usb']['profile'] == 'TFLOW'
-    assert not any(resolved.get(key) for key in ('time', 'button', 'switch', 'climate'))
+    assert not any(resolved.get(key) for key in ('time', 'switch', 'climate'))
+    check_restart_button(resolved)
     assert resolved['aldes_usb']['model'] == 'HYGRO_PLUS'
     assert resolved['aldes_usb']['integrated_vmc'] is True
     assert {'target_temperature', 'operating_mode', 'comfort_days', 'vacation_days'} <= resolved['aldes_usb'].keys()
@@ -90,8 +91,9 @@ if __name__ == '__main__':
         defines = (build / 'src/esphome/core/defines.h').read_text()
         assert 'aldes_usb::TFlowUSB();' in generated
         for forbidden in ('aldes_usb::AldesUSB', 'ZoneClimate', 'AckButton', 'PongButton', 'AcquisitionButton',
-                          'App.register_button', 'App.register_switch', 'App.register_climate'):
+                          'App.register_switch', 'App.register_climate'):
             assert forbidden not in generated, forbidden
+        check_restart_button(resolved_variant, generated)
         assert 'aldes_usb::TFlowNumber();' in generated
         assert 'aldes_usb::TFlowModeSelect();' in generated
         assert 'set_step(0.5f)' in generated

@@ -88,6 +88,15 @@ def validate(label, data, expected=True):
     print(f'PASS package: {label}', flush=True)
     return yaml.load(result.stdout, Loader=Loader) if expected else None
 
+def check_restart_button(resolved, generated=None):
+    restart, = resolved['button']
+    assert restart['platform'] == 'restart' and restart['name'] == 'Restart'
+    assert restart['entity_category'] == 'config' and restart['device_class'] == 'restart'
+    if generated is not None:
+        registration, = [line for line in generated.splitlines() if 'App.register_button(' in line]
+        assert 'ESPHOME_PSTR("Restart")' in registration
+        assert 'category:config' in registration and 'dc:restart' in registration
+
 def check_heating_setback(a, developer=False):
     setback = a['heating_setback']
     assert setback['name'] == 'Active heating setback' and setback['unit_of_measurement'] == '°C'

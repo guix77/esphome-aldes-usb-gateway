@@ -8,6 +8,7 @@
 #include "fixtures/secondary_captures.h"
 #include "fixtures/aquaair_ecs_captures.h"
 #include "fixtures/queue_captures.h"
+#include <algorithm>
 #include <cassert>
 #include <iostream>
 using namespace esphome::aldes_usb;
