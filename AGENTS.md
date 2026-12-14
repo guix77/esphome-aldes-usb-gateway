@@ -6,6 +6,7 @@
 - Keep investigations, tests and firmware builds proportionate to the change. Reuse existing evidence and avoid repeating checks without a reason. Follow the relevant safety invariants and validation requirements documented in the project.
 - Prefer targeted local tests for the changed behavior and leave exhaustive checks to CI. Do not routinely repeat costly builds or validations already covered by CI, especially building all twelve Web firmware variants and validating their assembled artifacts. Run such checks locally only when a specific technical need justifies them, and explain that need before proceeding.
 - Distinguish observed facts, community reports, hypotheses, automated test results and hardware validation. A successful build or automated test does not establish hardware compatibility.
+- When a commit fixes a GitHub issue, include `Fixes #<number>` in that commit's message. For partial fixes, use `Refs #<number>` instead. A reference in the changelog or a later commit does not replace the reference in the corrective commit itself.
 
 ## Information ownership
 
