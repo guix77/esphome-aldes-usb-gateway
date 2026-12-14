@@ -494,6 +494,24 @@ these newer AIR/AquaAIR returns and the overnight energy examples. It distinguis
 RX-log, raw-dump and delivery-message timestamps; see its
 [scope and redaction policy](../../captures/README.md#selected-airaquaair-field-evidence-67-december-2026).
 
+### Immediate Pong on a subsequent Ping — negative AIR feedback, 14 December 2026
+
+The maintainer reports a supervised native-CDC AIR trial: after ACK24 and
+resynchronization on the first Ping, one Pong was submitted on a subsequent
+Ping at printed time **13:03:00**, with `rx_to_request=0 ms`. Ping reports then
+continued every approximately ten seconds throughout the 180-second observation;
+neither `0x24` nor `0x21` returned. These are owner-reported hardware results,
+not an independently replayable capture: no raw excerpt, monotonic timestamp,
+exact flashed revision or USB-delivery evidence accompanied this final report.
+The zero-millisecond figure concerns consumption-to-request latency at millisecond
+resolution, not physical delivery or PAC acceptance.
+
+This negative result closes the immediate single-Pong-on-a-repeated-Ping route
+on this AIR under the tested conditions. It does not establish that the PAC
+received or ignored the Pong. The temporary trial controller, cooldown exception,
+observation exclusions and dedicated tests were removed; ordinary guarded manual
+ACK/Pong controls remain. No further timing-only variant is proposed.
+
 ## Interrupted and hybrid frames
 
 **Recognized interruption:** captured energy navigation contains an incomplete
@@ -526,9 +544,16 @@ fixtures](../../captures/writes-2026-11-27.md#direct-byte-comparison-of-individu
   controls affect the later ACK26 outcome? Retain the original selected TX/RX and
   USB-completion excerpts and identify the tested firmware revision before treating
   the reported timings as independently reproducible capture evidence.
+- Can a mismatched ACK prepare a deferred transition while `0x26` remains
+  active? The ordered 9 December series ended on `0x28` after ACK26, unlike
+  the usual 21-origin route, but did not isolate any intermediate ACK. No
+  observation specifically connects ACK21 with changing the return context;
+  selecting it for a neutral-return trial is unsupported. Neither a neutral
+  return nor a return-context overwrite is established.
 - What triggers spontaneous departure from `0x24`, and when, if ever, is a
-  neutral, reliable return available? Repeat controlled no-change, same-value,
-  effective-change, Ping/Pong and independent-interface trials.
+  neutral, reliable return available? The same-value, effective-change, passive,
+  nine-byte and immediate-Pong trials above should not be repeated without new
+  discriminating protocol evidence.
 - Are the observed partial/hybrid frames produced by firmware buffer updates,
   USB transfer boundaries, or another mechanism? Compare timestamped raw USB
   bus captures with complete application logs and independent readbacks.
