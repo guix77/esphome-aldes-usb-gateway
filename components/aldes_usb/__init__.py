@@ -140,7 +140,6 @@ P22_FIELDS = (
     ('installation_type', '', None),
     ('machine_type', '', None),
     ('configured_outlet_count', '', None),
-    ('cooling_enable', '', None),
 )
 P22_KEYS = {key for key, _, _ in P22_FIELDS}
 SECONDARY_SENSORS = {
@@ -157,10 +156,10 @@ SECONDARY_SENSORS = {
  "dhw_top_temperature": (7,"°C","temperature","measurement"), "dhw_bottom_temperature": (8,"°C","temperature","measurement"),
  "dhw_liquid_line_th4_temperature": (29,"°C","temperature","measurement"),
  "hp_temperature": (11,"°C","temperature","measurement"), "dhw_exchanger_pressure": (30,"bar","pressure","measurement"),
- "valve_12_target_angle": (82,"°",None,"measurement"),
- "valve_14_target_angle": (83,"°",None,"measurement"),
- "valve_12_actual_angle": (84,"°",None,"measurement"),
- "valve_14_actual_angle": (85,"°",None,"measurement"),
+ "valve_12_target_angle": (81,"°",None,"measurement"),
+ "valve_14_target_angle": (82,"°",None,"measurement"),
+ "valve_12_actual_angle": (83,"°",None,"measurement"),
+ "valve_14_actual_angle": (84,"°",None,"measurement"),
  **{f"{post}_energy": (12+i,"kWh","energy","total_increasing") for i,post in enumerate(("dhw","cooling","heating","total"))},
  **{f"{post}_cost": (16+i,"EUR","monetary","total") for i,post in enumerate(("dhw","cooling","heating","total"))},
 }

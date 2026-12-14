@@ -49,7 +49,7 @@ for model in ('tone-air', 'tone-aquaair'):
             assert (name in entries)==dev
         for name in ('HP temperature','DHW liquid line Th4 temperature','DHW exchanger pressure'):
             assert (name in entries)==(dev and model=='tone-aquaair')
-        for valve, role, slot in (('1/2','target',82),('1/4','target',83),('1/2','actual',84),('1/4','actual',85)):
+        for valve, role, slot in (('1/2','target',81),('1/4','target',82),('1/2','actual',83),('1/4','actual',84)):
             name=f'Three-way valve {valve} {role} angle'
             assert (name in entries)==(dev and model=='tone-aquaair')
             if name in entries:
@@ -60,7 +60,7 @@ for model in ('tone-air', 'tone-aquaair'):
         for off in (29,31,33,35):
             assert (f'Unknown 0x24 {off}-{off+1}' in entries)==(dev and model=='tone-air')
         assert not {'Gas temperature','Outside exchanger temperature','Compressor outlet temperature'} & entries.keys()
-        for name in ('Nominal outlet air speed','Intermediate airflow','Diff high','Configured outlet count','Cooling enable'):
+        for name in ('Nominal outlet air speed','Intermediate airflow','Diff high','Configured outlet count'):
             assert (name in entries)==dev
         for stem in ('Outlet open area','Outlet closed area','Outlet size'):
             for slot in range(1,11):

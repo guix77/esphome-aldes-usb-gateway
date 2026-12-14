@@ -730,7 +730,7 @@ void AldesUSB::present_frame_(const FramePresentation &event) {
       if(secondary.page==0x24) {
         if(model_aqua_) {
           // Decoder values to shared and AquaAIR-specific entity slots.
-          static constexpr unsigned indices[]={6,7,8,25,26,11,27,28,23,24,29,30,22,82,83,84,85};
+          static constexpr unsigned indices[]={6,7,8,25,26,11,27,28,23,24,29,30,22,81,82,83,84};
           index=indices[i];
         }
         else if(i==secondary.count-1) index=22; // Shared indoor fan.

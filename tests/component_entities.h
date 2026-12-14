@@ -208,7 +208,7 @@ static void test_aquaair_valves_and_pressure() {
   reset_storage(); {esphome::sensor::Sensor valves[4],raw[4],pressure,raw_pressure;
    Fixture f;f.g.set_model_aqua(aqua);
    for(unsigned i=0;i<4;i++) {
-    f.g.set_secondary_sensor(82+i,&valves[i]);
+    f.g.set_secondary_sensor(81+i,&valves[i]);
     if(!aqua)f.g.set_raw_sensor(i,0x24,29+2*i,2,&raw[i]);
    }
    f.g.set_secondary_sensor(30,&pressure);

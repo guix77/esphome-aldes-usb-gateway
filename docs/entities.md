@@ -177,7 +177,6 @@ of −40 are ignored; zero fan speed is valid. AIR packages omit DHW entities.
 | `secondary.installation_type` <!-- entity: secondary.installation_type --> | Installation type; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
 | `secondary.machine_type` <!-- entity: secondary.machine_type --> | Machine type; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
 | `secondary.configured_outlet_count` <!-- entity: secondary.configured_outlet_count --> | Configured outlet count; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
-| `secondary.cooling_enable` <!-- entity: secondary.cooling_enable --> | Cooling enable; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
 | `secondary.outside_temperature` <!-- entity: secondary.outside_temperature --> | Outside temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; model availability as configured. |
 | `secondary.indoor_fan_speed` <!-- entity: secondary.indoor_fan_speed --> | Indoor fan speed; rpm / — / measurement | Developer; Diagnostic; yes | P24; model availability as configured. |
 | `secondary.air_coil_th5_temperature` <!-- entity: secondary.air_coil_th5_temperature --> | Air coil TH5 temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24 51–52; S16LE /100; AIR + AquaAIR. |

@@ -76,7 +76,7 @@ for key in ('unknown_21_25_26','unknown_21_27_28','unknown_21_29_30','unknown_21
     def forbidden(c, key=key):
         c['aldes_usb']={'developer_mode':False,key:{'name':'forbidden'}}
     case('standard rejects '+key,False,forbidden)
-for key in ('top_version','heating_minimum','peak_energy_tariff','program_a_schedule','outside_temperature','valve_12_target_angle','nominal_outlet_air_speed','outlet_open_area_10','cooling_enable'):
+for key in ('top_version','heating_minimum','peak_energy_tariff','program_a_schedule','outside_temperature','valve_12_target_angle','nominal_outlet_air_speed','outlet_open_area_10'):
     case('standard rejects secondary '+key,False,lambda c,key=key:c.update(aldes_usb={'secondary':{key:{'name':'forbidden'}}}))
 case('standard rejects raw traces',False,lambda c:c.update(aldes_usb={'raw_logging':True}))
 case('standard rejects periodic technical acquisition',False,lambda c:c.update(aldes_usb={'secondary_polling':{'enabled':True}}))

@@ -310,7 +310,7 @@ class AldesUSB : public Component, public uart::UARTDevice {
   void observe_limits_(const std::array<float,4> &values);
   static bool valid_limits_(const std::array<float,4> &values);
   bool limits_seen_{false};
-  std::array<sensor::Sensor *, 86> secondary_sensors_{};
+  std::array<sensor::Sensor *, 85> secondary_sensors_{};
   struct RawSensor {
     sensor::Sensor *sensor{nullptr};
     uint8_t page{0}, offset{0}, width{0};
