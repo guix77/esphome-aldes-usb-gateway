@@ -630,13 +630,15 @@ void AldesUSB::on_frame_(const Frame &frame) {
   ping_valid_ = frame.size == sizeof(ping) && std::memcmp(frame.bytes.data(),ping,sizeof(ping)) == 0;
   last_valid_ = frame.opcode() != 0x21 || decode21(frame, checked);
   if (last_valid_) last_valid_at_ = frame_at_;
-  if (ack_active_ && ack_drained_ && last_valid_) {
+  // Expiry can rescue a report whose bytes were consumed before the local TX drain.
+  // Compare in unsigned time so reports at the drain timestamp and clock wrap work.
+  if (ack_active_ && ack_drained_ && last_valid_ && uint32_t(frame_at_-ack_drained_at_) < 0x80000000U) {
     if(acquisition_phase_==TECHNICAL && requested_page_) acquisition_response_seen_=true;
     ack_rx_page_=frame.opcode(); ack_active_=false;
     presentation.ack_page=ack_page_;
     presentation.ack_at=ack_at_;
   }
-  if (recovery_observation_pending_ && last_valid_) {
+  if (recovery_observation_pending_ && last_valid_ && uint32_t(frame_at_-recovery_drained_at_) < 0x80000000U) {
     presentation.recovery_page=recovery_observed_page_;
     recovery_next_report_=frame.opcode();
     recovery_observation_pending_=false;
@@ -799,11 +801,12 @@ void AldesUSB::service_tx_(uint32_t now) {
   now = now_ms();
   if (manual_tx_pending_) {
     manual_tx_pending_ = false;
-    if (ack_active_) ack_drained_ = true;
+    if (ack_active_) { ack_drained_ = true; ack_drained_at_ = now; }
   } else {
     const auto previous = session_.status;
     if (previous == CommandStatus::TX_PENDING && session_.command().kind == CommandKind::RECOVERY) {
       recovery_observed_page_ = uint8_t(session_.command().value); recovery_observation_pending_ = true;
+      recovery_drained_at_ = now;
       recovery_delivery_ = "buffers drained; delivery unknown";
       publish_recovery_diagnostic_("awaiting report");
     }
@@ -1365,7 +1368,7 @@ void AldesUSB::publish_diagnostics_(uint32_t now) {
   const bool data = (link_available_ && !tx_halted_) && last_valid_ && now-last_valid_at_<=(session_.active_page==0x20 ? 100000U : protocol::FRESH_MS);
   const bool writable = writes_available_(now);
   published_writable_ = writable;
-  const bool flags[] = {(link_available_ && !tx_halted_), data, writable};
+  const bool flags[] = {link_available_, data, writable};
   for (size_t i = 0; i < diagnostic_binary_.size(); i++) if (diagnostic_binary_[i] != nullptr) publish_changed(diagnostic_binary_[i], flags[i]);
   const char *status = !persistence_ok_ ? "persistence_error_tx_disabled" :
       tx_halted_ ? "tx_halted_restart_required" :

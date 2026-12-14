@@ -121,7 +121,7 @@ void TFlowUSB::check_transport_() {
   if (!link_available_) { framer_.reset(); invalidate_(); }
 }
 void TFlowUSB::loop() {
-  if (stopped_) return;
+  if (stopped_) { publish_diagnostics_(); return; }
   check_transport_(); check_command_();
   if (stopped_) { publish_diagnostics_(); return; }
   if (tx_pending_) {
@@ -188,7 +188,7 @@ void TFlowUSB::publish_diagnostics_() {
     counters_[4]->publish_state(report_seen_ ? (now - last_report_at_) / 1000.0f : NAN);
     last_publish_ = now;
   }
-  const bool mounted = !stopped_ && link_available_;
+  const bool mounted = link_available_;
   if (mounted_ && (!mounted_->has_state() || mounted_->state != mounted)) mounted_->publish_state(mounted);
   if (available_ && (!available_->has_state() || available_->state != valid_)) available_->publish_state(valid_);
   const std::string status = stopped_ ? "stopped" : !mounted ? "waiting_for_host" :

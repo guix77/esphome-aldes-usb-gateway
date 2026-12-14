@@ -99,7 +99,7 @@ void InspirAIRUSB::diagnostics_() {
     counters_[4]->publish_state(report_seen_ ? (now-last_report_)/1000.0f : NAN); last_diag_ = now;
   }
   bool available = false; for (bool seen : seen_) available |= seen;
-  const bool mounted = !halted_ && link_available_;
+  const bool mounted = link_available_;
   if (mounted_ && (!mounted_->has_state() || mounted_->state != mounted)) mounted_->publish_state(mounted);
   if (available_ && (!available_->has_state() || available_->state != available)) available_->publish_state(available);
   const std::string status = halted_ ? "halted_restart_required" : !mounted ? "waiting_for_host" :

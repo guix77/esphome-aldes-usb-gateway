@@ -63,7 +63,22 @@ static void vacation_mode_and_draft() {
   report(p,g,56,2);assert(mode.index()==1);report(p,g,56,1);assert(mode.index()==0);
   mode.control("garbage");assert(p.writes.size()==1);g.on_shutdown();
 }
+static void mounted_after_tx_failure() {
+  for(auto failure:{Result::UART_FLUSH_RESULT_TIMEOUT,Result::UART_FLUSH_RESULT_FAILED}) {
+    FakeUART p;TFlowUSB g;esphome::binary_sensor::BinarySensor mounted,available;
+    esphome::text_sensor::TextSensor status;
+    fake_time=0;g.set_uart_parent(&p);g.set_mounted(&mounted);g.set_available(&available);g.set_status(&status);g.setup();
+    report(p,g);assert(mounted.state && available.state);
+    assert(g.request_temperature(60));p.result=failure;
+    if(failure==Result::UART_FLUSH_RESULT_TIMEOUT) fake_time+=30000000;
+    g.loop();assert(mounted.state && !available.state && status.state=="stopped");
+    g.set_link_available(false);g.loop();assert(!mounted.state);
+    g.set_link_available(true);g.loop();assert(mounted.state && !available.state && status.state=="stopped");
+    assert(!g.request_temperature(60) && p.writes.size()==1);g.on_shutdown();
+  }
+}
 int main() {
+  mounted_after_tx_failure();
   confirmation_deadline_and_unknowns();unknown_fields_cannot_confirm_held_values();vacation_mode_and_draft();
   FakeUART p;TFlowUSB g;Number target,comfort;esphome::sensor::Sensor observed;esphome::text_sensor::TextSensor result;
   g.set_uart_parent(&p);target.set_parent(&g);comfort.set_parent(&g);comfort.set_kind(1);

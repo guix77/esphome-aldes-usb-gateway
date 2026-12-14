@@ -62,13 +62,14 @@ struct Gateway : AldesUSB {
 struct Fixture {
   FakeUART port;Gateway g;Zone zone;
   esphome::text_sensor::TextSensor status,last,message;
-  esphome::sensor::Sensor measured;esphome::binary_sensor::BinarySensor available;
+  esphome::sensor::Sensor measured;esphome::binary_sensor::BinarySensor mounted,available,writable;
   Fixture(bool recovery=false,bool developer=true,bool raw=false) {
     time_at(0);fake_logs.clear();fake_log_hook=nullptr;fake_nvs_commit_hook=nullptr;
     fake_nvs_open_ok=fake_nvs_commit_ok=true;
     g.set_uart_parent(&port);g.enable_zone(0);g.set_zone_climate(0,&zone);zone.set_parent(&g,0);zone.set_fake_id(101);
     g.set_zone_report_temperature(0,&measured);g.set_developer_mode(developer);g.set_raw_logging(raw);g.set_automatic_recovery(recovery);
     g.set_diagnostic_text(0,&status);g.set_diagnostic_text(2,&last);g.set_last_message(&message);g.set_diagnostic_binary(1,&available);
+    g.set_diagnostic_binary(0,&mounted);g.set_diagnostic_binary(2,&writable);
     g.setup();assert(!g.failed && port.writes.empty());
   }
   ~Fixture(){g.on_shutdown();}
@@ -105,8 +106,12 @@ static void native_failures() {
     f.g.request_setpoint(0,24);f.g.request_setpoint(0,23);
     time_at(result==Result::UART_FLUSH_RESULT_TIMEOUT?130100:40200);f.g.loop();
     assert(f.g.halted() && f.g.waiting()==0 && f.port.writes.size()==1);
-    f.port.result=Result::UART_FLUSH_RESULT_SUCCESS;f.rx(frame(0x21,2400),131000);
+    fake_time+=1000000;f.g.loop(); // Allow the diagnostic publication interval.
+    assert(f.mounted.state && !f.available.state && !f.writable.state && f.status.state=="tx_halted_restart_required");
+    f.port.result=Result::UART_FLUSH_RESULT_SUCCESS;f.rx(frame(0x21,2400),132000);
     f.g.request_setpoint(0,23);assert(f.port.writes.size()==1); // No late retry or implicit restart.
+    f.g.set_link_available(false);time_at(133000);f.g.loop();assert(!f.mounted.state);
+    f.g.set_link_available(true);time_at(134000);f.g.loop();assert(f.mounted.state && !f.available.state && !f.writable.state);
   }
   reset_storage();{Fixture f;f.stable();f.g.request_setpoint(0,24);
     time_at(130099);f.port.flush_hook=[] { fake_time+=1000; };f.g.loop();assert(f.g.halted());}
@@ -250,6 +255,31 @@ static void captured_timeout_recovery() {
   f.port.result=Result::UART_FLUSH_RESULT_SUCCESS;time_at(51501);f.g.loop();
   assert(f.g.session().report_at==50000 && f.g.session().status==CommandStatus::AWAITING_READBACK);
   f.rx(frame(0x21,0),52000);assert(f.g.session().status==CommandStatus::CONFIRMED);
+}
+static void old_report_after_tx_drain() {
+  using namespace native_cdc_air_timeout;
+  for(bool automatic:{false,true}) for(uint32_t start:{41100U,UINT32_MAX-1000U}) {
+    reset_storage();Fixture f(automatic);f.stable();
+    esphome::text_sensor::TextSensor recovery;f.g.set_diagnostic_text(3,&recovery);
+    Frame energy{};energy.size=sizeof(energy_current_capture);
+    std::copy_n(energy_current_capture,energy.size,energy.bytes.begin());
+    f.rx(energy,start);
+    if(!automatic) assert(f.g.request_ack(0x26));
+    assert(f.port.writes.size()==1 && f.g.tx_pending());
+    f.port.result=Result::UART_FLUSH_RESULT_TIMEOUT;
+    time_at(start+100U);f.port.receive(stream,sizeof(stream));f.g.loop();
+    assert(f.g.session().active_page==0x26);
+    f.port.result=Result::UART_FLUSH_RESULT_SUCCESS;time_at(start+1601U);f.g.loop();
+    // Expiry rescues a valid P21, but its bytes were consumed before TX drained.
+    assert(f.g.session().active_page==0x21 && f.g.session().report_at==start+100U && f.available.state);
+    if(automatic) assert(recovery.state.find("next report: none")!=std::string::npos);
+    else assert(f.g.ack_active() && f.g.ack_drained());
+    // A genuinely subsequent report can complete the observation in the same ms.
+    f.rx(frame(),start+1601U);
+    if(automatic) assert(recovery.state.find("next report: 0x21")!=std::string::npos);
+    else assert(!f.g.ack_active());
+    assert(f.port.writes.size()==1 && !f.g.halted());
+  }
 }
 static Frame navigation_report(uint8_t page) {
   auto r=frame(page);r.size=page==0x20?41:page==0x27?151:page==0x28?127:175;
@@ -725,4 +755,4 @@ static void monitoring_and_manual_ownership() {
   }
 }
 
-int main(){optimistic_modes_and_publication();explicit_activation_and_memory();persistent_limits();acquisition_lifecycle();monitoring_and_manual_ownership();energy_waiting_settings();waiting_deadlines_and_conflicts();vacation_transactions();k1_return_safety();ack_connection_changes();rejected_capture_bounds();fragmented_k1_restoration();ack_before_presentation();immediate_technical_navigation();immediate_navigation_acks();captured_timeout_recovery();commands_and_queue();native_failures();stream_and_retention();recovery_and_acquisition();journal_and_revalidation();captured_queue_replay();test_report21_entities();test_ecs_level();test_zone_temperature_steps();test_no_fan_modes();test_raw_report_sensors();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_unknown_83();test_unknown_86();test_unknown_words();test_heating_setback();test_installation_id();std::cout<<"PASS T.One UART commands, queue, readback, failure/no replay, retention, recovery and K1 journal\n";}
+int main(){optimistic_modes_and_publication();explicit_activation_and_memory();persistent_limits();acquisition_lifecycle();monitoring_and_manual_ownership();energy_waiting_settings();waiting_deadlines_and_conflicts();vacation_transactions();k1_return_safety();ack_connection_changes();rejected_capture_bounds();fragmented_k1_restoration();ack_before_presentation();immediate_technical_navigation();immediate_navigation_acks();captured_timeout_recovery();old_report_after_tx_drain();commands_and_queue();native_failures();stream_and_retention();recovery_and_acquisition();journal_and_revalidation();captured_queue_replay();test_report21_entities();test_ecs_level();test_zone_temperature_steps();test_no_fan_modes();test_raw_report_sensors();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_unknown_83();test_unknown_86();test_unknown_words();test_heating_setback();test_installation_id();std::cout<<"PASS T.One UART commands, queue, readback, failure/no replay, retention, recovery and K1 journal\n";}

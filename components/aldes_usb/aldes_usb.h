@@ -287,6 +287,7 @@ class AldesUSB : public Component, public uart::UARTDevice {
   const char *recovery_wait_reason_{"idle"};
   uint8_t recovery_observed_page_{0};
   bool recovery_observation_pending_{false};
+  uint32_t recovery_drained_at_{0};
   uint8_t recovery_diagnostic_page_{0}, recovery_next_report_{0};
   const char *recovery_delivery_{"none"};
   bool recovery_observation_interrupted_{false};
@@ -296,7 +297,7 @@ class AldesUSB : public Component, public uart::UARTDevice {
   uint32_t manual_tx_at_{0};
   bool ack_active_{false}, ack_drained_{false}, ack_used_{false};
   uint8_t ack_page_{0}, ack_rx_page_{0};
-  uint32_t ack_at_{0}, ack_last_{0}, last_valid_at_{0};
+  uint32_t ack_at_{0}, ack_drained_at_{0}, ack_last_{0}, last_valid_at_{0};
   bool model_aqua_{false};
   std::array<float,4> setpoint_limits_{{16,24,22,31}}, fallback_limits_{{16,24,22,31}};
   bool fallback_limits_set_{false};
