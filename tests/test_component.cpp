@@ -20,10 +20,20 @@ static Frame frame(uint8_t page=0x21,uint16_t target=2200) {
   if(page==0x21) {for(size_t z=0;z<6;z++){f.bytes[13+2*z]=target&255;f.bytes[14+2*z]=target>>8;}f.bytes[81]=1;f.bytes[82]=1;f.bytes[73]=75;}
   seal(f.bytes.data(),f.size);return f;
 }
-struct Zone : ZoneClimate { using ZoneClimate::control; using ZoneClimate::traits; };
+struct Zone : ZoneClimate {
+  using ZoneClimate::control; using ZoneClimate::traits;
+  void watch(std::function<void(esphome::climate::Climate &)> callback) {state_callback_.add(std::move(callback));}
+};
+struct Mode : ModeSelect {
+  using ModeSelect::control;
+  size_t index() const {assert(has_state());return active_index_;}
+  void watch(std::function<void(size_t)> callback) {state_callback_.add(std::move(callback));}
+};
 struct Gateway : AldesUSB {
   const Session &session() const { return session_; }
   size_t waiting() const {size_t n=0;for(auto &s:pending_settings_)n+=s.active;return n;}
+  bool waiting(size_t slot) const {return pending_settings_[slot].active;}
+  bool reload_limits() {return load_limits_();}
   uint8_t journal() const {return return_journal_.phase;}
   bool halted() const {return tx_halted_;}
   bool ack_active() const {return ack_active_;}
@@ -417,4 +427,301 @@ static void fragmented_k1_restoration() {
     f.rx(frame(0x21,1600),150000);assert(f.port.writes.size()==2);
   }
 }
-int main(){ack_connection_changes();rejected_capture_bounds();fragmented_k1_restoration();ack_before_presentation();immediate_technical_navigation();immediate_navigation_acks();captured_timeout_recovery();commands_and_queue();native_failures();stream_and_retention();recovery_and_acquisition();journal_and_revalidation();captured_queue_replay();test_report21_entities();test_ecs_level();test_zone_temperature_steps();test_no_fan_modes();test_raw_report_sensors();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_unknown_83();test_unknown_86();test_unknown_words();test_heating_setback();test_installation_id();std::cout<<"PASS T.One UART commands, queue, readback, failure/no replay, retention, recovery and K1 journal\n";}
+
+static Frame energy_report() {
+  Frame f{};f.size=sizeof(energy_current_capture);
+  std::copy_n(energy_current_capture,f.size,f.bytes.begin());return f;
+}
+static void target(Frame &f,uint8_t zone,uint16_t value) {
+  f.bytes[13+2*zone]=value&255;f.bytes[14+2*zone]=value>>8;seal(f.bytes.data(),f.size);
+}
+static void byte(Frame &f,size_t offset,uint8_t value) {f.bytes[offset]=value;seal(f.bytes.data(),f.size);}
+static void date(Frame &f,size_t offset,uint32_t value) {
+  for(size_t i=0;i<4;i++)f.bytes[offset+i]=uint8_t(value>>(8*i));seal(f.bytes.data(),f.size);
+}
+static void finish_setting(Fixture &f,const Frame &readback,uint32_t at) {
+  assert(f.g.session().status==CommandStatus::TX_PENDING);
+  time_at(at);f.g.loop();assert(f.g.session().status==CommandStatus::AWAITING_READBACK);
+  f.rx(readback,at+1);
+}
+static void start_energy(Fixture &f) {
+  f.g.set_energy_poll_interval(3600000);time_at(41100);f.g.loop();
+  assert(f.port.writes.size()==1 && f.port.writes.back()[4]==0x45);
+}
+static void energy_waiting_settings() {
+  reset_storage();Mode air,water;Fixture f;f.g.set_model_aqua(true);
+  air.set_parent(&f.g,false);water.set_parent(&f.g,true);
+  f.g.set_air_mode(&air);f.g.set_ecs_mode(&water);f.g.enable_zone(1);f.stable();start_energy(f);
+  f.g.request_mode(false,5);f.g.request_setpoint(0,25);f.g.request_setpoint(1,23);f.g.request_mode(true,2);
+  assert(f.g.waiting()==4 && air.index()==5 && water.index()==2);
+  f.rx(energy_report(),41200);assert(f.port.writes.size()==2 && f.g.waiting()==4);
+  assert(f.zone.target_temperature==25 && f.zone.remembered()==2200);
+  time_at(41300);f.g.loop();assert(f.port.writes.size()==2); // No setting before normal report.
+  auto state=frame();f.rx(state,41400);
+  assert(f.g.session().command().kind==CommandKind::AIR && f.port.writes.size()==3);
+  byte(state,81,5);finish_setting(f,state,41500);
+  assert(f.g.session().command().zone==0 && f.g.session().command().value==2500);
+  target(state,0,2500);finish_setting(f,state,41600);
+  assert(f.g.session().command().zone==1 && f.g.session().command().value==2300);
+  target(state,1,2300);finish_setting(f,state,41700);
+  assert(f.g.session().command().kind==CommandKind::ECS);
+  byte(state,82,2);finish_setting(f,state,41800);
+  assert(f.g.waiting()==0 && f.g.session().status==CommandStatus::CONFIRMED && f.port.writes.size()==6);
+
+  reset_storage();Fixture stale;stale.stable();start_energy(stale);stale.g.request_setpoint(0,23);
+  stale.rx(energy_report(),41200);time_at(41300);stale.g.loop();
+  for(uint32_t at:{60000U,80000U,100101U})stale.rx(energy_report(),at);
+  assert(stale.g.waiting()==0 && stale.zone.target_temperature==22);
+  stale.rx(frame(),100200);assert(stale.port.writes.size()==2); // Expired source cannot revive an intention.
+}
+static void waiting_deadlines_and_conflicts() {
+  for(uint32_t start:{40100U,UINT32_MAX-30000U}) {
+    reset_storage();Fixture f;
+    for(uint32_t dt:{40000U,20000U,0U})f.rx(frame(),start-dt);
+    f.g.request_setpoint(0,24);time_at(start+1);f.g.request_setpoint(0,23);
+    f.port.result=Result::UART_FLUSH_RESULT_TIMEOUT;
+    f.rx(frame(),start+20000);f.rx(frame(),start+40000);
+    f.port.result=Result::UART_FLUSH_RESULT_SUCCESS;time_at(start+50000);f.g.loop();
+    f.rx(frame(),start+60000);f.rx(frame(),start+80000);
+    time_at(start+90000);f.g.loop();assert(f.g.waiting()==1);
+    time_at(start+90001);f.g.loop();assert(f.g.waiting()==0);
+    assert(f.message.state.find("Expired")!=std::string::npos && f.port.writes.size()==1);
+    f.rx(frame(0x21,2400),start+90002);assert(f.port.writes.size()==1);
+  }
+  // Changes are observed individually, even when a later frame restores the baseline.
+  for(unsigned change=0;change<4;change++) {
+    reset_storage();Fixture f;f.g.enable_zone(1);f.stable();
+    f.g.request_setpoint(0,24);f.g.request_setpoint(1,23);
+    auto changed=frame();
+    if(change<2)target(changed,1,2250);
+    else if(change==2)byte(changed,81,5);
+    else target(changed,0,2250); // Unrelated zone must not cancel K2.
+    time_at(40200);f.port.receive(changed.bytes.data(),changed.size);
+    if(change==1) {auto baseline=frame();f.port.receive(baseline.bytes.data(),baseline.size);}
+    f.g.loop();assert(f.g.waiting(1)==(change==3));
+  }
+  reset_storage();Fixture limits;limits.g.enable_zone(1);limits.stable();
+  limits.g.request_setpoint(0,24);limits.g.request_setpoint(1,24);limits.g.limits({16,23,22,31});
+  finish_setting(limits,frame(0x21,2400),40200);
+  assert(limits.g.waiting()==0 && limits.port.writes.size()==1);
+  assert(!limits.g.session().pending());
+}
+struct Date : VacationDateTime {using VacationDateTime::control;};
+static void vacation_transactions() {
+  setenv("TZ","UTC0",1);tzset();
+  // Program/clear replace each other while waiting; only the last atomic intent is sent.
+  for(unsigned ending=0;ending<4;ending++) {
+    reset_storage();Date departure,ret;esphome::time::RealTimeClock clock;
+    ObservedTextSensor actual_departure,actual_return;Fixture f;
+    departure.set_parent(&f.g);ret.set_parent(&f.g);
+    f.g.set_vacation_departure_draft(&departure);f.g.set_vacation_return_draft(&ret);f.g.set_time_source(&clock);
+    f.g.set_vacation_departure(&actual_departure);f.g.set_vacation_return(&actual_return);
+    auto state=frame();date(state,77,fat(2026,12,2,12,0,0));
+    if(ending>=2) {date(state,5,fat(2026,12,10,10,0,0));date(state,9,fat(2026,12,11,10,0,0));}
+    f.rx(state,100);f.rx(state,20100);f.rx(state,40100);
+    if(ending) {start_energy(f);f.rx(energy_report(),41200);}
+    const auto writes=f.port.writes.size();
+    departure.control({2026,12,26,10,0,37});f.g.request_vacation_program();
+    assert(f.port.writes.size()==writes); // One date is insufficient.
+    ret.control({2026,12,29,10,0,59});
+    assert(departure.second==0 && ret.second==0 && f.port.writes.size()==writes);
+    assert(actual_departure.has_state()==(ending>=2) && actual_return.has_state()==(ending>=2));
+    f.g.request_vacation_program();
+    if(ending) {
+      assert(f.g.waiting(8));
+      if(ending>=2)f.g.request_vacation_clear();
+      if(ending==3)f.g.request_vacation_program();
+      assert(f.g.waiting()==1);
+      if(ending==1)date(state,77,fat(2026,12,27,12,0,0));
+      f.rx(state,41300);
+      if(ending==1) {
+        assert(f.g.waiting()==0 && f.port.writes.size()==writes);
+        assert(f.message.state.find("future departure")!=std::string::npos);continue;
+      }
+    }
+    assert(f.g.session().command().kind==(ending==2?CommandKind::VACATION_CLEAR:CommandKind::VACATION_SET));
+    const auto &tx=f.port.writes.back();assert(tx.size()==88 && tx[13]==0xFF && tx[81]==0xFF);
+    if(ending==2)for(size_t i=5;i<13;i++)assert(tx[i]==0);
+    std::copy(tx.begin()+5,tx.begin()+13,state.bytes.begin()+5);seal(state.bytes.data(),state.size);
+    f.port.result=Result::UART_FLUSH_RESULT_TIMEOUT;f.rx(state,41400);
+    assert(f.g.session().status==CommandStatus::TX_PENDING); // Early matching dates cannot confirm.
+    f.port.result=Result::UART_FLUSH_RESULT_SUCCESS;time_at(41500);f.g.loop();
+    auto wrong=state;wrong.bytes[5]^=2;seal(wrong.bytes.data(),wrong.size);f.rx(wrong,41600);
+    assert(f.g.session().status==CommandStatus::AWAITING_READBACK);
+    f.rx(state,41700);assert(f.g.session().status==CommandStatus::CONFIRMED);
+    time_at(43000);f.g.loop();
+    assert(actual_departure.has_state()==(ending!=2) && actual_return.has_state()==(ending!=2) && f.g.waiting()==0);
+  }
+}
+static void k1_return_safety() {
+  // Use fresh P24 K1 rather than the departure P21 value, and persist before writing.
+  for(unsigned ending=0;ending<3;ending++) {
+    reset_storage();Fixture f;f.stable();assert(f.g.request_acquisition(0x20));
+    f.rx(report24(2300),40200);
+    if(ending==0)fake_nvs_commit_ok=false;
+    time_at(60200);f.g.loop();
+    if(ending==0) {
+      assert(f.port.writes.size()==1);fake_nvs_commit_ok=true;
+      f.rx(frame(0x21,2300),60300);assert(f.port.writes.size()==1);continue;
+    }
+    assert(f.port.writes.size()==2 && f.g.journal()==1 && fake_nvs_durable.count("return"));
+    assert(f.g.session().command().value==2200); // Temporary; original was the fresh 23 C.
+    finish_setting(f,frame(0x21,2200),60300);
+    if(ending==1) {
+      f.rx(frame(0x21,2400),80000);f.rx(frame(0x21,2400),140000);
+      assert(f.port.writes.size()==2 && f.g.journal()==0); // Preserve manual intervention.
+    } else {
+      f.rx(frame(0x21,2200),80301);
+      auto bad=frame();bad.bytes[89]^=1;f.rx(bad,90000);
+      for(uint32_t at:{100000U,120000U,140000U,159999U})f.rx(frame(0x21,2200),at);
+      assert(f.port.writes.size()==2);f.rx(frame(0x21,2200),160000);
+      assert(f.port.writes.size()==3 && f.g.session().command().value==2300);
+      finish_setting(f,frame(0x21,2300),160100);assert(f.g.journal()==0);
+    }
+  }
+  reset_storage();{Fixture f;f.g.seed_return(2200,2150);}
+  {Fixture f;f.stable(2150);f.rx(frame(0x21,2150),60100);
+    assert(f.port.writes.size()==1 && f.g.session().command().value==2200);
+    finish_setting(f,frame(),60200);assert(f.g.journal()==0);}
+  reset_storage();fake_nvs_durable["return"]={255,255,255};
+  {Fixture f(true);f.rx(navigation_report(0x20),100);f.rx(frame(),200);f.g.request_setpoint(0,23);
+    assert(f.port.writes.empty() && f.status.state=="persistence_error_tx_disabled");}
+}
+
+
+static void optimistic_modes_and_publication() {
+  for(bool ecs:{false,true}) for(bool fail:{false,true}) {
+    reset_storage();Mode select;Fixture f;f.g.set_model_aqua(true);select.set_parent(&f.g,ecs);
+    if(ecs)f.g.set_ecs_mode(&select);else f.g.set_air_mode(&select);
+    f.stable();const uint8_t requested=ecs?2:5;f.g.request_mode(ecs,requested);
+    assert(select.index()==requested && f.g.session().report.air==1 && f.g.session().report.ecs==1);
+    auto state=frame();byte(state,ecs?82:81,0);f.rx(state,40200);
+    assert(select.index()==requested); // New actual data does not erase the active intention.
+    if(fail) {
+      f.g.set_link_available(false);time_at(40300);f.g.loop();
+      assert(select.index()==0 && !f.g.session().pending());
+      if(!ecs)assert(f.zone.mode==esphome::climate::CLIMATE_MODE_OFF);
+    } else {
+      byte(state,ecs?82:81,requested);f.rx(state,40300);
+      assert(f.g.session().status==CommandStatus::CONFIRMED && select.index()==requested);
+      f.rx(frame(),42000);assert(select.index()==1);
+    }
+  }
+  reset_storage();{
+    std::vector<float> displayed;
+    Fixture f;f.stable();f.g.request_setpoint(0,24);f.g.request_setpoint(0,23);
+    f.zone.watch([&](esphome::climate::Climate &zone){displayed.push_back(zone.target_temperature);});
+    finish_setting(f,frame(0x21,2400),40200);
+    assert(displayed.empty() && f.zone.target_temperature==23 && f.zone.remembered()==2400);
+    auto real=frame(0x21,2250);f.rx(real,41000);assert(f.zone.target_temperature==23);
+    time_at(101000);f.g.loop();
+    assert(f.g.session().status==CommandStatus::UNCONFIRMED && f.zone.target_temperature==22.5f);
+    assert(f.zone.remembered()==2250 && f.port.writes.size()==2);
+  }
+  reset_storage();{
+    bool replaced=false;std::vector<size_t> displayed;
+    Mode air;Fixture f;air.set_parent(&f.g,false);f.g.set_air_mode(&air);f.stable();
+    air.watch([&](size_t value){displayed.push_back(value);});
+    f.zone.watch([&](esphome::climate::Climate &){if(!replaced){replaced=true;f.g.request_mode(false,6);}});
+    f.g.request_mode(false,5);
+    assert(replaced && air.index()==6 && displayed==std::vector<size_t>{6});
+    auto state=frame();byte(state,81,5);finish_setting(f,state,40200);
+    assert(air.index()==6 && f.g.session().command().value==6);
+    byte(state,81,6);finish_setting(f,state,40300);
+    assert(air.index()==6 && f.port.writes.size()==2);
+  }
+}
+static void explicit_activation_and_memory() {
+  using namespace esphome::climate;
+  for(uint8_t air:{1,5}) {
+    reset_storage();Fixture f;auto state=frame(0x21,0);byte(state,81,air);
+    f.rx(state,100);f.rx(state,20100);f.rx(state,40100);
+    ClimateCall call;call.mode=air==1?CLIMATE_MODE_COOL:CLIMATE_MODE_HEAT;call.target=23;
+    f.zone.control(call);assert(f.port.writes.empty()); // Global Air determines compatible zone modes.
+    call.mode=air==1?CLIMATE_MODE_HEAT:CLIMATE_MODE_COOL;call.target.reset();
+    f.zone.control(call);assert(f.port.writes.empty() && f.zone.remembered()==0);
+    call.target=23;f.zone.control(call);
+    assert(f.zone.target_temperature==23 && f.zone.remembered()==0 && esphome::fake_preferences.empty());
+    target(state,0,2300);finish_setting(f,state,40200);assert(f.zone.remembered()==2300);
+    Zone reload,other;reload.set_fake_id(101);other.set_fake_id(102);reload.init_memory();other.init_memory();
+    assert(reload.remembered()==2300 && other.remembered()==0);
+    other.remember(1900);esphome::fake_preference_save_ok=false;reload.remember(2400);
+    esphome::fake_preference_save_ok=true;
+    Zone retry;retry.set_fake_id(101);retry.init_memory();assert(retry.remembered()==2300);
+    reload.remember(2400);Zone saved,other_saved;saved.set_fake_id(101);other_saved.set_fake_id(102);
+    saved.init_memory();other_saved.init_memory();assert(saved.remembered()==2400 && other_saved.remembered()==1900);
+  }
+}
+static void persistent_limits() {
+  reset_storage();Frame limits{};limits.size=sizeof(capture_22);std::copy_n(capture_22,limits.size,limits.bytes.begin());
+  {Fixture f;f.g.set_fallback_limits(17,23,23,30);assert(f.g.reload_limits());
+    assert(f.g.temperature_limits()[0]==17);f.rx(limits,100);
+    assert(f.g.temperature_limits()[0]==16 && fake_nvs_durable.count("limits"));
+    const auto commits=fake_nvs_commits;f.rx(limits,200);assert(fake_nvs_commits==commits);
+    auto invalid=limits;byte(invalid,9,255);byte(invalid,10,255);f.rx(invalid,300);
+    assert(f.g.temperature_limits()[0]==16 && fake_nvs_commits==commits);
+  }
+  {Fixture f;assert(f.g.temperature_limits()[0]==16);
+    f.g.set_fallback_limits(18,23,23,30);assert(f.g.reload_limits());assert(f.g.temperature_limits()[0]==16);
+    const auto commits=fake_nvs_commits;f.rx(limits,100);assert(fake_nvs_commits==commits);
+    f.g.set_model_aqua(true);assert(f.g.reload_limits());assert(f.g.temperature_limits()[0]==18);
+  }
+  reset_storage();fake_nvs_durable["limits"]={1,2,3};
+  {Fixture f;f.g.set_fallback_limits(18,23,23,30);assert(f.g.reload_limits());assert(f.g.temperature_limits()[0]==18);}
+  reset_storage();{
+    Fixture f;fake_nvs_commit_ok=false;f.rx(limits,100);
+    assert(f.g.temperature_limits()[0]==16 && !fake_nvs_durable.count("limits"));
+    fake_nvs_commit_ok=true;f.rx(limits,200);assert(fake_nvs_durable.count("limits"));
+    f.rx(frame(),300);f.g.request_setpoint(0,25);assert(f.port.writes.empty());
+    f.g.request_setpoint(0,24);assert(f.port.writes.size()==1);
+  }
+}
+static void acquisition_lifecycle() {
+  reset_storage();{
+    Fixture f;f.rx(frame(),100);assert(f.g.request_acquisition(0x23));assert(f.port.writes.empty());
+    f.rx(frame(),20100);assert(f.port.writes.empty());f.rx(frame(),40100);assert(f.port.writes.size()==1);
+    f.rx(frame(0x20),40200);f.rx(frame(),40300);assert(f.g.acquisition()!=0);
+    f.rx(frame(),60300);assert(f.port.writes.size()==2);
+    f.rx(frame(),80300);assert(f.port.writes.size()==3 && f.port.writes.back()[4]==0x41);
+    Frame schedules{};schedules.size=sizeof(capture_23);std::copy_n(capture_23,schedules.size,schedules.bytes.begin());
+    f.rx(schedules,80400);f.rx(frame(),80500);
+    assert(f.g.acquisition()==0 && f.message.state.find("Acquisition complete")!=std::string::npos);
+  }
+  for(bool valid:{false,true}) {
+    reset_storage();Fixture f;f.rx(frame(),100);assert(f.g.request_acquisition(0x23));
+    f.g.request_setpoint(0,valid?23:50);
+    assert((f.g.acquisition()==0)==valid && f.port.writes.size()==(valid?1U:0U));
+    if(valid)assert(f.port.writes.back()[4]==0x10);
+    else {f.g.request_acquisition(0x21);f.rx(frame(),20100);f.rx(frame(),40100);assert(f.port.writes.empty());}
+  }
+  reset_storage();{
+    Fixture f;f.stable();assert(f.g.request_acquisition(0x23));f.rx(frame(0x20),40200);
+    time_at(40300);f.g.loop();const auto sent=f.port.writes.size();
+    time_at(400100);f.g.loop();assert(f.g.acquisition()==0 && f.port.writes.size()==sent);
+    f.rx(frame(),400200);assert(f.port.writes.size()==sent);
+  }
+}
+static void monitoring_and_manual_ownership() {
+  reset_storage();{
+    Fixture f;f.stable();assert(f.g.request_acquisition(0x24));f.rx(report24(1600),40200);
+    for(uint32_t at=60200;at<=1240200;at+=20000)f.rx(report24(1600),at);
+    assert(f.port.writes.size()==1 && f.g.journal()==0 && f.g.acquisition()!=0);
+    assert(f.g.request_acquisition(0x21));time_at(1240201);f.g.loop();
+    assert(f.port.writes.size()==2 && f.g.session().command().value==1700);
+    finish_setting(f,frame(0x21,1700),1240300);
+    f.rx(frame(0x21,1700),1260301);f.rx(frame(0x21,1700),1280301);
+    assert(f.port.writes.size()==2);f.rx(frame(0x21,1700),1300301);
+    assert(f.port.writes.size()==3 && f.g.session().command().value==1600);
+    finish_setting(f,frame(0x21,1600),1300400);assert(f.g.journal()==0 && f.g.acquisition()==0);
+  }
+  reset_storage();{
+    Fixture f(true);f.stable();assert(f.g.request_ack(0x25));
+    for(uint32_t at=40200;at<3800000;at+=20000)f.rx(navigation_report(0x26),at);
+    assert(f.port.writes.size()==1 && f.g.session().recovery_retries==0 && f.status.state=="manual_control");
+    f.rx(frame(),3800000);f.rx(frame(),3820000);assert(f.port.writes.size()==1);
+    f.rx(frame(),3840000);f.rx(navigation_report(0x20),3860000);
+    assert(f.port.writes.size()==2 && f.port.writes.back()[4]==0x40);
+  }
+}
+
+int main(){optimistic_modes_and_publication();explicit_activation_and_memory();persistent_limits();acquisition_lifecycle();monitoring_and_manual_ownership();energy_waiting_settings();waiting_deadlines_and_conflicts();vacation_transactions();k1_return_safety();ack_connection_changes();rejected_capture_bounds();fragmented_k1_restoration();ack_before_presentation();immediate_technical_navigation();immediate_navigation_acks();captured_timeout_recovery();commands_and_queue();native_failures();stream_and_retention();recovery_and_acquisition();journal_and_revalidation();captured_queue_replay();test_report21_entities();test_ecs_level();test_zone_temperature_steps();test_no_fan_modes();test_raw_report_sensors();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_unknown_83();test_unknown_86();test_unknown_words();test_heating_setback();test_installation_id();std::cout<<"PASS T.One UART commands, queue, readback, failure/no replay, retention, recovery and K1 journal\n";}
