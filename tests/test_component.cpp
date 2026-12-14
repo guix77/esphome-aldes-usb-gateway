@@ -26,6 +26,18 @@ struct Gateway : AldesUSB {
   size_t waiting() const {size_t n=0;for(auto &s:pending_settings_)n+=s.active;return n;}
   uint8_t journal() const {return return_journal_.phase;}
   bool halted() const {return tx_halted_;}
+  bool ack_active() const {return ack_active_;}
+  bool ack_drained() const {return ack_drained_;}
+  bool tx_pending() const {return tx_pending_;}
+  void check_rejected(const uint8_t *data,size_t size) {
+    const auto count=frame_presentations_.size();
+    rejected_callback_(this,data,size,"test rejection");
+    assert(frame_presentations_.size()==count+1);
+    const auto &event=frame_presentations_.back();
+    assert(event.frame.size==std::min(size,event.frame.bytes.size()));
+    assert(std::equal(event.frame.bytes.begin(),event.frame.bytes.begin()+event.frame.size,data));
+    present_frames_(); // Exercise logging with the stored length as well.
+  }
   uint8_t acquisition() const {return acquisition_phase_;}
   bool vary_k1(uint16_t target) {return submit_return_(target,false,uint32_t(fake_time/1000));}
   bool k1_stable() const {return return_stable_valid_;}
@@ -91,6 +103,42 @@ static void native_failures() {
   reset_storage();{Fixture f;f.stable();f.port.drop_write=true;f.g.request_setpoint(0,24);
     f.rx(frame(),40200);assert(f.g.session().status==CommandStatus::AWAITING_READBACK);
     time_at(100201);f.g.loop();assert(f.g.session().status==CommandStatus::UNCONFIRMED && f.zone.target_temperature==22);}
+}
+static void ack_connection_changes() {
+  for(bool drained:{false,true}) for(bool reconnect_before_loop:{false,true}) {
+    reset_storage();Fixture f;
+    f.rx(frame(),100);assert(f.g.request_ack(0x21));
+    if(drained) {time_at(101);f.g.loop();}
+    assert(f.g.ack_active() && f.g.ack_drained()==drained && f.g.tx_pending()!=drained);
+    assert(!f.g.session().pending()); // ACK state is owned by the adapter.
+    f.g.set_link_available(false);
+    if(reconnect_before_loop) f.g.set_link_available(true);
+    time_at(102);f.g.loop();
+    assert(!f.g.ack_active() && f.g.halted());
+    f.g.set_link_available(true);
+    fake_logs.clear();f.rx(frame(),103);
+    for(const auto &line:fake_logs) assert(line.find("observed report")==std::string::npos);
+    assert(!f.g.request_ack(0x21) && f.port.writes.size()==1); // No completion or replay on a new link.
+  }
+}
+static void rejected_capture_bounds() {
+  reset_storage();Fixture f(false,true,true);
+  std::array<uint8_t,2*MAX_FRAME> bytes{};
+  for(size_t i=0;i<bytes.size();i++) bytes[i]=uint8_t(i);
+  for(size_t size:{size_t(0),size_t(17),MAX_FRAME,MAX_FRAME+1,bytes.size()})
+    f.g.check_rejected(bytes.data(),size);
+
+  // An invalid outer frame waits for an incomplete successor crossing its end.
+  // Expiry then rejects more bytes than a presentation Frame can hold.
+  bytes.fill(0);
+  for(size_t offset:{size_t(0),size_t(250)}) {
+    bytes[offset]=0xFA;bytes[offset+1]=0xFD;bytes[offset+2]=255;bytes[offset+3]=0xFF;
+  }
+  time_at(100);f.port.receive(bytes.data(),300);f.g.loop();
+  fake_logs.clear();time_at(1601);f.g.loop();
+  bool rejected=false;
+  for(const auto &line:fake_logs) if(line.find("incomplete frame timeout; captured=255;")!=std::string::npos) rejected=true;
+  assert(rejected);
 }
 static void stream_and_retention() {
   reset_storage();Fixture f;auto state=frame();state.bytes[53]=2;state.bytes[54]=8;seal(state.bytes.data(),state.size);
@@ -369,4 +417,4 @@ static void fragmented_k1_restoration() {
     f.rx(frame(0x21,1600),150000);assert(f.port.writes.size()==2);
   }
 }
-int main(){fragmented_k1_restoration();ack_before_presentation();immediate_technical_navigation();immediate_navigation_acks();captured_timeout_recovery();commands_and_queue();native_failures();stream_and_retention();recovery_and_acquisition();journal_and_revalidation();captured_queue_replay();test_report21_entities();test_ecs_level();test_zone_temperature_steps();test_no_fan_modes();test_raw_report_sensors();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_unknown_83();test_unknown_86();test_unknown_words();test_heating_setback();test_installation_id();std::cout<<"PASS T.One UART commands, queue, readback, failure/no replay, retention, recovery and K1 journal\n";}
+int main(){ack_connection_changes();rejected_capture_bounds();fragmented_k1_restoration();ack_before_presentation();immediate_technical_navigation();immediate_navigation_acks();captured_timeout_recovery();commands_and_queue();native_failures();stream_and_retention();recovery_and_acquisition();journal_and_revalidation();captured_queue_replay();test_report21_entities();test_ecs_level();test_zone_temperature_steps();test_no_fan_modes();test_raw_report_sensors();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_unknown_83();test_unknown_86();test_unknown_words();test_heating_setback();test_installation_id();std::cout<<"PASS T.One UART commands, queue, readback, failure/no replay, retention, recovery and K1 journal\n";}

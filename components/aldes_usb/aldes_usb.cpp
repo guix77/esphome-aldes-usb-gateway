@@ -590,8 +590,8 @@ void AldesUSB::log_frame_(const char *label, const uint8_t *data, size_t size) {
 void AldesUSB::rejected_callback_(void *context, const uint8_t *data, size_t size, const char *reason) {
   auto *self=static_cast<AldesUSB *>(context);
   if (!self->detailed_logging_()) return;
-  FramePresentation event{};event.frame.size=size;
-  std::copy_n(data,size,event.frame.bytes.begin());event.rejection=reason;
+  FramePresentation event{};event.frame.size=std::min(size,event.frame.bytes.size());
+  std::copy_n(data,event.frame.size,event.frame.bytes.begin());event.rejection=reason;
   event.at=self->framer_.last_byte_at();
   self->queue_frame_presentation_(event);
 }
@@ -822,7 +822,7 @@ void AldesUSB::loop() {
     cancel_pending_settings_("Cancelled. Connection changed.");
     framer_.reset(); last_valid_ = false; return_stable_valid_ = false;
     interrupt_recovery_diagnostic_(); acquisition_response_seen_ = false;
-    if (tx_pending_ || manual_tx_pending_ || session_.pending()) cancel_transport_(now);
+    if (tx_pending_ || manual_tx_pending_ || ack_active_ || session_.pending()) cancel_transport_(now);
     session_.set_connected(false);
   }
   session_.set_connected(link_available_ && !tx_halted_);
