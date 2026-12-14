@@ -52,6 +52,10 @@ no firmware hash or new descriptor/bus capture was supplied. This is hardware
 feedback on that installation, not qualification of settings/K1 return, cold
 starts, endurance, disconnect/backpressure recovery or other profiles/models.
 
+A subsequent [navigation timing trial](../report-transitions/README.md#navigation-ack-timing-experiment)
+validates the energy route without the minimum ACK interval on this AIR; the
+selected evidence and limits are retained in that record.
+
 The [selected 154-byte stream and log timings](../../captures/usb/native-cdc-framer-timeout-air-2026-12-14.h)
 retain an interrupted `0x26` prefix followed by a complete checksum-valid `0x21`.
 The original framer discarded both at 08:55:13.923 and communication recovered
@@ -363,7 +367,7 @@ shared Session selects ACKs for the current page among `20`, `25`–`28`:
 | `27` | `FD FA 08 FF 47 27 FE 96` |
 | `28` | `FD FA 08 FF 48 28 FE 94` |
 
-The code uses the existing 1.5-second evidence limit, five-second global spacing,
+The helper shares the production Session policy: a 1.5-second evidence limit,
 30-second same-page spacing, ten-attempt hourly allowance and requirement for a
 new report after a request. It rechecks freshness after preparation logging,
 requires a mounted, unsuspended native device and no unread or partial stream
@@ -371,6 +375,9 @@ data before requesting TX. A valid `21` receives no ACK; three fresh valid `21`
 reports satisfy the reused Session's `ready()` condition. Automatic acquisition
 introduces no ACK `21`, Ping/Pong, settings or secondary-acquisition command.
 The two explicit manual K1 experiment buttons below are separate from that policy.
+The original five-second global ACK interval is removed in the current
+[navigation timing experiment](../report-transitions/README.md#navigation-ack-timing-experiment);
+the recorded hardware results below predate that change.
 
 The generic CDC API is a byte stream. The helper reconstructs frames by the
 existing signatures, declared length, terminator and checksum, then validates

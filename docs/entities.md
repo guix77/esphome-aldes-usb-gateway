@@ -305,7 +305,7 @@ transport [investigation](../research/topics/usb-enumeration/README.md) for desc
 | `diagnostics.writes_available` <!-- entity: diagnostics.writes_available --> | Current setting aptitude including limits/session/transport/persistence/serialization | Standard + developer; Diagnostic; no in standard; yes in developer | Local; session state or counter. |
 
 Protocol status can explain automatic recovery waits with `recovery_stale_report`,
-`recovery_cooldown`, `recovery_page_cooldown`, `recovery_rate_limited`,
+`recovery_page_cooldown`, `recovery_rate_limited`,
 `recovery_waiting_report` or `recovery_unsupported_report`. `manual_control`
 identifies deliberate developer ownership. The [recovery rules](architecture.md#recovery-and-update-boundaries)
 define rearming and transaction exclusions.
@@ -318,18 +318,20 @@ research primitives, not guaranteed navigation or automatically undone operation
 
 | Key | Operation | Mode; category; enabled by default | Preconditions / outcome |
 |---|---|---|---|
-| `ack_20` <!-- entity: ack_20 --> | One 8-byte ACK control: opcode 0x40, report byte 0x20 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
-| `ack_21` <!-- entity: ack_21 --> | One 8-byte ACK control: opcode 0x41, report byte 0x21 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
-| `ack_22` <!-- entity: ack_22 --> | One 8-byte ACK control: opcode 0x42, report byte 0x22 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
-| `ack_23` <!-- entity: ack_23 --> | One 8-byte ACK control: opcode 0x43, report byte 0x23 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
-| `ack_24` <!-- entity: ack_24 --> | One 8-byte ACK control: opcode 0x44, report byte 0x24 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
-| `ack_25` <!-- entity: ack_25 --> | One 8-byte ACK control: opcode 0x45, report byte 0x25 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
-| `ack_26` <!-- entity: ack_26 --> | One 8-byte ACK control: opcode 0x46, report byte 0x26 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
-| `ack_27` <!-- entity: ack_27 --> | One 8-byte ACK control: opcode 0x47, report byte 0x27 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
-| `ack_28` <!-- entity: ack_28 --> | One 8-byte ACK control: opcode 0x48, report byte 0x28 | Developer; Diagnostic; yes | Idle USB, fresh admissible communication and spacing. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_20` <!-- entity: ack_20 --> | One 8-byte ACK control: opcode 0x40, report byte 0x20 | Developer; Diagnostic; yes | Idle USB and fresh admissible communication; no fixed ACK interval. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_21` <!-- entity: ack_21 --> | One 8-byte ACK control: opcode 0x41, report byte 0x21 | Developer; Diagnostic; yes | Idle USB and fresh admissible communication; no fixed ACK interval. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_22` <!-- entity: ack_22 --> | One 8-byte ACK control: opcode 0x42, report byte 0x22 | Developer; Diagnostic; yes | Idle USB and fresh admissible communication; no fixed ACK interval. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_23` <!-- entity: ack_23 --> | One 8-byte ACK control: opcode 0x43, report byte 0x23 | Developer; Diagnostic; yes | Idle USB and fresh admissible communication; no fixed ACK interval. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_24` <!-- entity: ack_24 --> | One 8-byte ACK control: opcode 0x44, report byte 0x24 | Developer; Diagnostic; yes | Idle USB and fresh admissible communication; no fixed ACK interval. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_25` <!-- entity: ack_25 --> | One 8-byte ACK control: opcode 0x45, report byte 0x25 | Developer; Diagnostic; yes | Idle USB and fresh admissible communication; no fixed ACK interval. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_26` <!-- entity: ack_26 --> | One 8-byte ACK control: opcode 0x46, report byte 0x26 | Developer; Diagnostic; yes | Idle USB and fresh admissible communication; no fixed ACK interval. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_27` <!-- entity: ack_27 --> | One 8-byte ACK control: opcode 0x47, report byte 0x27 | Developer; Diagnostic; yes | Idle USB and fresh admissible communication; no fixed ACK interval. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
+| `ack_28` <!-- entity: ack_28 --> | One 8-byte ACK control: opcode 0x48, report byte 0x28 | Developer; Diagnostic; yes | Idle USB and fresh admissible communication; no fixed ACK interval. May leave 21. 90 s local drain /180 s observation; first valid observed report is not proof of requested destination. |
 | `pong_13` <!-- entity: pong_13 --> | One 7-byte Pong opcode 0x13 | Developer; Diagnostic; yes | Exact valid Ping 0x4A first, busy/freshness/spacing guards. Not a reliable return from 24; no speculative automatic Pong. |
 
-Manual ACK/Pong spacing is five seconds. Their manual hold has no automatic
+Navigation ACKs have no fixed minimum interval, subject to the existing
+serialization and observation guards. Pong retains its five-second cooldown
+after a manual or controller ACK/Pong submission. Their manual hold has no automatic
 timeout; see [developer tools](development.md#developer-tools). Logging never
 relaxes safety guards.
 Developer mode creates tools; detailed traces

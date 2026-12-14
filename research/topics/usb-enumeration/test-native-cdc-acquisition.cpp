@@ -64,13 +64,12 @@ int main() {
   }
   Acquisition a;Port p;
   receive(a,p,rx_20,0);expect(p,0,ack_20);
-  receive(a,p,rx_25,100);assert(p.tx.size()==1);
-  loop(a,p,5000);assert(p.tx.size()==1);  // The early report is stale by the end of cooldown.
-  receive(a,p,rx_25,5000);expect(p,1,ack_25);
-  receive(a,p,rx_26,10000);expect(p,2,ack_26);
-  receive(a,p,rx_27,15000);expect(p,3,ack_27);
-  receive(a,p,rx_28,20000);expect(p,4,ack_28);
-  receive(a,p,rx_21,25000);receive(a,p,rx_21,45000);receive(a,p,rx_21,65000);
+  receive(a,p,rx_25,100);expect(p,1,ack_25);
+  loop(a,p,101);assert(p.tx.size()==2); // No new report, no blind replay.
+  receive(a,p,rx_26,200);expect(p,2,ack_26);
+  receive(a,p,rx_27,300);expect(p,3,ack_27);
+  receive(a,p,rx_28,400);expect(p,4,ack_28);
+  receive(a,p,rx_21,500);receive(a,p,rx_21,20500);receive(a,p,rx_21,40500);
   assert(p.tx.size()==5 && logged("Acquisition: ready"));
   assert(logged("TX requested (USB delivery unconfirmed)") && logged("TX buffers drained; USB delivery remains unconfirmed"));
   assert(!logged("USB delivery confirmed"));

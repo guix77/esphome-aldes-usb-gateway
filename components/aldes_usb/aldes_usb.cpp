@@ -279,7 +279,7 @@ bool AldesUSB::request_acquisition(uint8_t page) {
     if(!link_available_) return refused("connection changed; waiting for synchronization");
   }
   acquisition_suspended_=false;requested_page_=page;requested_seen_=false;stop_monitoring_=resuming;acquisition_response_seen_=false;
-  if(!resuming && (!session_.ready(now) || (ack_used_ && now-ack_last_<5000))) {
+  if(!resuming && !session_.ready(now)) {
     acquisition_phase_=WAIT_STABLE;acquisition_started_=now;acquisition_controls_=0;queued_link_epoch_=link_epoch_;
     user_message("Acquisition queued. Waiting for report 0x21 to stabilize.");
     return true;
@@ -427,7 +427,7 @@ void AldesUSB::service_acquisition_(uint32_t now) {
       if(!session_.available(now)) {finish_acquisition_(now,true);return;}
       uint16_t target=0;
       if(!return_target_(session_.report.setpoints[0],target)) {finish_acquisition_(now);return;}
-      if(!idle || !session_.ready(now) || (ack_used_ && now-ack_last_<5000)) return;
+      if(!idle || !session_.ready(now)) return;
       if(request_ack(0x21,AckOrigin::CONTROLLER)) {
         acquisition_phase_=TECHNICAL;acquisition_controls_=1;
         user_message("Acquisition started. User commands temporarily unavailable.");
@@ -445,7 +445,7 @@ void AldesUSB::service_acquisition_(uint32_t now) {
       if(now-acquisition_started_>=360000 || acquisition_controls_>=6) {finish_acquisition_(now);return;}
       uint16_t target=0;
       if(!return_target_(session_.report.setpoints[0],target)) {finish_acquisition_(now);return;}
-      if(!session_.ready(now) || now-ack_last_<5000) return;
+      if(!session_.ready(now)) return;
       if(request_ack(0x21,AckOrigin::CONTROLLER)) {
         acquisition_controls_++;acquisition_response_seen_=false;
         user_message("Requested report not received. Retrying after normal operation stabilized.");
@@ -453,7 +453,7 @@ void AldesUSB::service_acquisition_(uint32_t now) {
       return;
     }
     if(acquisition_phase_<=ENERGY_RETURN) {
-      if(session_.active_page==0x26 && now-ack_last_>=5000 && acquisition_phase_==ENERGY_REQUESTED) {
+      if(session_.active_page==0x26 && acquisition_phase_==ENERGY_REQUESTED) {
         if(request_ack(0x26,AckOrigin::CONTROLLER)) acquisition_phase_=ENERGY_RETURN;
       } else if(session_.active_page!=0x26) finish_acquisition_(now,true);
       if(acquisition_phase_ && now-acquisition_started_>=180000) finish_acquisition_(now,true);
@@ -473,7 +473,7 @@ void AldesUSB::service_acquisition_(uint32_t now) {
     }
     if(now-acquisition_started_>=360000 || acquisition_controls_>=6) {finish_acquisition_(now,true);return;}
     // Use evidence from the active report, not the requested destination.
-    if(now-last_valid_at_<1000 || now-last_valid_at_>1500 || now-ack_last_<5000) return;
+    if(now-last_valid_at_>1500) return;
     const uint8_t page=session_.active_page;
     if(page==0x20 || page==0x22 || page==0x23) {
       const unsigned index=page==0x20?0:page==0x22?1:2;
@@ -520,12 +520,13 @@ void AldesUSB::dump_config() {
 bool AldesUSB::request_ack(uint8_t page, AckOrigin origin) {
   const bool controlled=origin==AckOrigin::CONTROLLER;
   const uint32_t now=now_ms();
+  const bool pong_cooldown=page==0x4A && ack_used_ && now-ack_last_<5000;
   const uint32_t freshness=session_.active_page==0x20 ? 100000U : protocol::FRESH_MS;
   if (((acquisition_phase_ || has_pending_settings_()) && !controlled) || ((page<0x20 || page>0x28) && page!=0x4A) ||
       (page==0x4A && (!ping_valid_ || session_.active_page!=0x4A)) || (!developer_mode_ && !controlled) ||
       !persistence_ok_ || shutting_down_ || tx_halted_ || ack_active_ || manual_tx_pending_ || session_.pending() || !last_valid_ || session_.active_page==0 ||
       now-last_valid_at_>freshness || tx_pending_ || unread_() ||
-      !link_available_ || (ack_used_ && now-ack_last_<5000)) {
+      !link_available_ || pong_cooldown) {
     if (page==0x4A && !ping_valid_) ESP_LOGW(TAG,"Pong refused: active frame is not the exact valid Ping");
     ESP_LOGW(TAG,"ACK 0x%02X refused: unavailable, busy or cooldown active",page);
     if (developer_mode_) {
@@ -535,7 +536,7 @@ bool AldesUSB::request_ack(uint8_t page, AckOrigin origin) {
                developer_mode_,persistence_ok_,shutting_down_,tx_halted_,
                ack_active_,manual_tx_pending_,session_.pending(),session_.active_page,
                last_valid_ && now-last_valid_at_<=freshness,!tx_pending_,unread_(),
-               link_available_,ack_used_ && now-ack_last_<5000);
+               link_available_,pong_cooldown);
     }
     return false;
   }

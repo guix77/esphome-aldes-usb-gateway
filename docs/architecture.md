@@ -228,6 +228,12 @@ buttons; every recognized report is also decoded opportunistically. The controll
 follows received reports rather than assuming an ACK selects a destination.
 Navigation is serialized with settings and limited to six controls or six minutes;
 each ACK retains its 90-second delivery and 180-second observation deadlines.
+Navigation ACKs have no imposed minimum interval: the next eligible ACK can be
+requested in the loop that finishes receiving, validating and decoding the report,
+after RX processing and local TX drainage. Partial/unread RX and transaction
+exclusions still block submission. Hardware validation covers the energy route
+on one T.One AIR; other paths/models and the receive-window duration remain
+unqualified. See the [timing evidence](../research/topics/report-transitions/README.md#navigation-ack-timing-experiment).
 Waiting for stable 0x21 is bounded to six minutes; an energy excursion to three
 minutes. These bounds do not guarantee a PAC response.
 
@@ -342,8 +348,8 @@ only subsequent observations establish a page change.
 
 Application recovery limits are RAM-only. The obsolete NVS `budget` key is
 neither read nor changed; it cannot inhibit recovery after an OTA update.
-Recovery limits enforce five seconds between submissions, thirty seconds
-before retrying a particular page, and ten submissions per one-hour window starting
+Recovery limits enforce thirty seconds before retrying a particular page,
+and ten submissions per one-hour window starting
 with its first submission. The allowance renews automatically without requiring
 `0x21`; page changes and transport faults do not replenish it. There is no permanent
 lock or ten-minute episode deadline. After a fault, cooldown or allowance renewal,

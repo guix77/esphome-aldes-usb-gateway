@@ -339,6 +339,24 @@ static void test_timeouts_wrap() {
 static Frame recovery_report(uint8_t page) {
   return make_frame(page, page == 0x20 ? 41 : page == 0x27 ? 151 : page == 0x28 ? 127 : 175);
 }
+static void test_immediate_recovery_navigation() {
+  for (uint32_t origin : {100U, UINT32_MAX-2U}) {
+    Session s;s.set_options(false,true);s.set_connected(true);Command c;
+    uint32_t at=origin;
+    for (uint8_t page : {0x20,0x25,0x26,0x27,0x28}) {
+      s.observe(recovery_report(page),at);
+      assert(s.next_recovery(c,at) && c.value==page);
+      s.recovery_submitted(c,at);
+      assert(!s.next_recovery(c,at)); // Pending TX still excludes another ACK.
+      s.tx_drained(true,at);
+      assert(!s.next_recovery(c,at)); // Neither preparation nor drainage is a new report.
+      at++;
+    }
+    assert(s.recovery_attempts==5);
+    s.observe(recovery_report(0x20),at);assert(!s.next_recovery(c,at)); // Same-page 30 s bound retained.
+    s.observe(report(),at+1);assert(!s.next_recovery(c,at+1));
+  }
+}
 static void test_recovery() {
   Command c;
   // Every entry point follows observed pages; preparation alone never owns TX.
@@ -363,7 +381,7 @@ static void test_recovery() {
   Session s;s.set_options(false,true);s.set_connected(true);
   s.observe(recovery_report(0x20),100);assert(s.next_recovery(c,100));s.recovery_submitted(c,100);s.tx_drained(true,101);
   s.observe(recovery_report(0x25),99);assert(s.recovery_attempts==1); // queued before submission
-  s.observe(recovery_report(0x25),4999);assert(!s.next_recovery(c,5099));assert(s.next_recovery(c,5100));
+  s.observe(recovery_report(0x25),4999);assert(s.next_recovery(c,4999));
   // No need to traverse a new page to retry; a new observation is required.
   s.observe(recovery_report(0x20),30099);assert(!s.next_recovery(c,30099));
   assert(s.next_recovery(c,30100));s.recovery_submitted(c,30100);s.tx_drained(false,30101);
@@ -491,6 +509,7 @@ static void test_vacation_programming() {
  date.second=1;assert(!encode_fat_datetime(date,d));date.second=0;date.year=2108;assert(!encode_fat_datetime(date,d));
 }
 int main(int argc,char **argv) {
+  test_immediate_recovery_navigation();
   test_captured_native_timeout();
   test_vacation_programming();
  test_initial_enumeration_and_recovery();

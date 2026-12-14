@@ -307,10 +307,43 @@ archived implementation](../frame-9/README.md). No runtime button remains.
 | Energy example | ACK `0x25` submission to USB completion took 9.774 s and the first valid `0x26` followed 20 ms later; ACK `0x26` completion was 7.748 s after submission and valid `0x21` followed 16 ms later. These are log timestamps from one capture, not bus-level guarantees. [Capture](../../captures/README.md#0x26--compteurs-cumulés). |
 | Setting readback | Three captured K1/K2/K3 writes produced matching valid `0x21` observations 69, 149 and 139 ms after USB completion. Earlier rejected frames and log ordering matter. [Capture](../../captures/writes-2026-11-27.md#direct-byte-comparison-of-individual-writes). |
 
-The implementation's 90 s USB timeout, 60 s freshness and readback limits,
-5 s ACK spacing, and acquisition budgets are protective **client policies**,
+The implementation's 90 s local TX drain timeout, 60 s freshness and readback
+limits, acquisition budgets and former 5 s ACK spacing are protective **client policies**,
 not measured PAC protocol constants. A write can complete on USB yet remain
 unconfirmed at application level.
+
+### Navigation ACK timing experiment
+
+**Hypothesis:** the PAC may keep an IN reception
+window open just after sending a report. Waiting five seconds before requesting
+the next ACK could miss that window and add another roughly 20-second cycle.
+The trial below supports immediate navigation; it does not measure the window
+duration or establish why the earlier delay cost another cycle.
+
+The experimental implementation removes the global five-second interval for
+navigation ACKs `0x20`–`0x28` in automatic recovery, controlled acquisitions and
+developer controls. It also removes the technical acquisition's one-second
+post-report floor, so an eligible ACK can follow complete validation and decoding
+in the same loop. It retains freshness limits, RX/TX serialization, report-based
+progression, ownership, deadlines and budgets; Pong keeps its existing cooldown.
+The current limits are specified in the
+[architecture](../../../docs/architecture.md#acquisition-and-return-to-normal-operation).
+No ESPHome/TinyUSB change or USB-boundary assumption is involved.
+
+**Hardware validation, reference T.One AIR, 14 December 2026:** the maintainer's
+[selected log](../../captures/usb/native-cdc-immediate-navigation-air-2026-12-14.txt)
+shows `21 → ACK25 → 26 → ACK26 → 21` in **68 ms**, from the initial valid `21`
+at 09:34:12.331 to the returned valid `21` at 09:34:12.399. The two ACK requests
+are 34 ms apart; ACK26 follows the valid `26` diagnostic by 27 ms. The maintainer
+reports approximately 20 seconds previously and no interrupted report in this
+trial. Energy values are published, writes are available and status is `ready`;
+another valid `21` follows about 20 seconds later.
+
+This establishes that this PAC accepts multiple navigation commands within one
+communication cycle. The receive-window duration remains unknown. Printed times
+and embedded elapsed counters are application logs, not physical USB timing;
+full RX bytes were not supplied for independent checksum verification. This
+validates the energy route on this AIR, not every navigation path or model.
 
 ## The `0x26` energy excursion
 

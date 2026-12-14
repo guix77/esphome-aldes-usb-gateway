@@ -338,7 +338,6 @@ const char *Session::recovery_status(uint32_t now) const {
   }
   if (now - page_at_ > 1500) return "recovery_stale_report";
   if (recovery_attempts >= 10 && now - recovery_window_ < 3600000) return "recovery_rate_limited";
-  if (recovery_sent_ && now - recovery_last_ < 5000) return "recovery_cooldown";
   const unsigned index = active_page - 0x20;
   if ((recovery_pages_ & (1U << index)) && now - recovery_page_at_[index] < 30000)
     return "recovery_page_cooldown";
@@ -354,7 +353,7 @@ void Session::recovery_submitted(const Command &command, uint32_t now) {
   tick(now);
   if (recovery_attempts == 0) recovery_window_ = now;
   recovery_attempts++;
-  recovery_sent_ = true; recovery_last_ = now; recovery_sequence_ = page_sequence_;
+  recovery_sent_ = true; recovery_sequence_ = page_sequence_;
   const unsigned index = command.value - 0x20;
   recovery_pages_ |= uint16_t(1U << index); recovery_page_at_[index] = now;
   command_ = command; started_ = now; status = CommandStatus::TX_PENDING;

@@ -1,5 +1,13 @@
 # T.One USB captures
 
+## Native CDC AIR navigation without delay — 14 December 2026
+
+[`usb/native-cdc-immediate-navigation-air-2026-12-14.txt`](usb/native-cdc-immediate-navigation-air-2026-12-14.txt)
+retains the maintainer-supplied energy excursion, both ACK byte sequences, decoded
+energy publications and the following normal report. Provenance and timing limits
+are recorded in the excerpt; the [navigation timing record](../topics/report-transitions/README.md#navigation-ack-timing-experiment)
+interprets the 68 ms cycle and scopes the hardware validation.
+
 ## Integrated native CDC AIR timeout excerpt — 14 December 2026
 
 [`usb/native-cdc-framer-timeout-air-2026-12-14.h`](usb/native-cdc-framer-timeout-air-2026-12-14.h)

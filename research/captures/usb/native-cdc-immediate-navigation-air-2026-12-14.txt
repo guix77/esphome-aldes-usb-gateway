@@ -1,0 +1,25 @@
+# Provenance: maintainer-supplied T.One AIR hardware feedback, 14 December 2026.
+# This is the feedback date; the printed times have no calendar date/timezone.
+# Integrated aldes_usb on feature/native-cdc with navigation ACK delay removed.
+# Exact flashed revision and full configuration were not supplied with this excerpt.
+# Selection: supplied energy excursion and next normal report; no transformations.
+# Times are printed log times, not bus-level timestamps. RX payloads were not
+# supplied; lengths and validity are component diagnostics. Embedded ACK elapsed
+# counters and printed timestamp differences are retained as supplied.
+
+[09:34:12.331] RX page=0x21 length=90 valid; reports21=3
+[09:34:12.335] ACK 0x25 submitted from report 0x21
+[09:34:12.336] Control TX +000: FD FA 08 FF 45 25 FE 9A
+[09:34:12.341] ACK 0x25 observed report 0x26 after 21 ms
+[09:34:12.342] RX page=0x26 length=175 valid; reports21=3
+[09:34:12.369] ACK 0x26 submitted from report 0x26
+[09:34:12.369] Control TX +000: FD FA 08 FF 46 26 FE 98
+[09:34:12.394] ACK 0x26 observed report 0x21 after 24 ms
+[09:34:12.399] RX page=0x21 length=90 valid; reports21=4
+[09:34:12.433] 'Valid frames' >> 5
+[09:34:12.433] 'Writes available' >> ON
+[09:34:12.433] 'Protocol status' >> 'ready'
+[09:34:12.433] 'Cooling energy' >> 119.00 kWh
+[09:34:12.433] 'Heating energy' >> 3212.00 kWh
+[09:34:12.433] 'Total energy' >> 3331.00 kWh
+[09:34:32.404] RX page=0x21 length=90 valid; reports21=5

@@ -133,7 +133,7 @@ class Session {
   bool connected_{false}, have_report_{false}, writes_enabled_{false}, recovery_enabled_{false};
   uint8_t good_reports_{0};
   uint32_t started_{0}, drained_at_{0}, submitted_sequence_{0};
-  uint32_t page_at_{0}, recovery_window_{0}, recovery_last_{0};
+  uint32_t page_at_{0}, recovery_window_{0};
   uint32_t page_sequence_{0}, recovery_sequence_{0};
   std::array<uint32_t, 9> recovery_page_at_{};
   uint16_t recovery_pages_{0};

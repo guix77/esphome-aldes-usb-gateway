@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Remove the minimum interval between navigation ACKs, allowing submission after complete report decoding. Keep Pong cooldown, transaction guards and existing budgets. Hardware feedback on one T.One AIR confirms an uninterrupted energy excursion in 68 ms versus approximately 20 seconds previously; receive-window duration and broader coverage remain unknown.
 - Recover complete checksum-valid reports buffered behind an expired stream fragment, without USB-boundary assumptions. Preserve consumption timestamps and avoid spurious frame faults or confirmation of a later TX drain.
 
 - Replace the custom USB driver with native ESPHome CDC in DMA mode, standard ESPHome identity/line coding and control-interface protocol `0x01`. Protocol profiles consume native UARTComponent streams, also allowing hardware UART composition such as TOUG. The maintainer reports reception, navigation and energy acquisition on one AIR; broader hardware qualification remains pending.

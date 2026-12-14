@@ -188,6 +188,74 @@ static void captured_timeout_recovery() {
   assert(f.g.session().report_at==50000 && f.g.session().status==CommandStatus::AWAITING_READBACK);
   f.rx(frame(0x21,0),52000);assert(f.g.session().status==CommandStatus::CONFIRMED);
 }
+static Frame navigation_report(uint8_t page) {
+  auto r=frame(page);r.size=page==0x20?41:page==0x27?151:page==0x28?127:175;
+  r.bytes[2]=r.size;r.bytes[r.size-2]=0xFE;seal(r.bytes.data(),r.size);return r;
+}
+static void immediate_navigation_acks() {
+  // Startup follows each fully decoded report within one loop, not a 5 s timer.
+  reset_storage();{
+    Fixture f(true);uint32_t at=100;
+    for(uint8_t page:{0x20,0x25,0x26,0x27,0x28}) {
+      f.rx(navigation_report(page),at++);
+      assert(f.port.writes.size()==f.g.session().recovery_attempts && f.port.writes.back()[4]==page+0x20);
+    }
+    assert(f.port.writes.size()==5);
+    f.rx(frame(),at);assert(f.port.writes.size()==5);
+  }
+  // Energy return ACK waits for the entire 175-byte report, including decode/publication.
+  reset_storage();{
+    esphome::sensor::Sensor decoded;Fixture f;f.g.set_secondary_sensor(12,&decoded);
+    f.stable();f.g.set_energy_poll_interval(3600000);time_at(41100);f.g.loop();
+    assert(f.port.writes.size()==1 && f.port.writes.back()[4]==0x45);
+    f.port.write_hook=[&]{assert(decoded.has_state());};
+    time_at(41200);f.port.receive(energy_current_capture,sizeof(energy_current_capture)-1);f.g.loop();
+    assert(f.port.writes.size()==1 && !decoded.has_state());
+    time_at(41300);f.port.receive(energy_current_capture+sizeof(energy_current_capture)-1,1);f.g.loop();
+    assert(f.port.writes.size()==2 && f.port.writes.back()[4]==0x46 && decoded.has_state());
+    time_at(41301);f.g.loop();assert(f.port.writes.size()==2); // No blind replay without a new report.
+    f.rx(frame(),41400);assert(f.port.writes.size()==2 && f.g.acquisition()==0);
+  }
+  // A busy native TX and partial/unread RX still prevent fast navigation.
+  reset_storage();{
+    Fixture f(true);f.rx(navigation_report(0x20),100);f.port.result=Result::UART_FLUSH_RESULT_TIMEOUT;
+    f.rx(navigation_report(0x25),200);assert(f.port.writes.size()==1);
+    f.port.result=Result::UART_FLUSH_RESULT_SUCCESS;time_at(201);f.g.loop();
+    assert(f.port.writes.size()==2 && f.port.writes.back()[4]==0x45);
+  }
+  // Developer navigation ACKs are exempt; Pong keeps its original five-second gate.
+  reset_storage();{
+    Fixture f;f.rx(navigation_report(0x20),100);assert(f.g.request_ack(0x20));
+    f.rx(navigation_report(0x25),200);assert(f.g.request_ack(0x25));
+    assert(f.port.writes.size()==2);
+  }
+  reset_storage();{
+    Fixture f;const uint8_t bytes[]={0xFA,0xFD,7,0xFF,0x4A,0xFE,0xBB};
+    Frame ping{};ping.size=sizeof(bytes);std::copy_n(bytes,sizeof(bytes),ping.bytes.begin());
+    f.rx(ping,100);assert(f.g.request_ack(0x4A));
+    f.rx(ping,200);assert(!f.g.request_ack(0x4A));
+    time_at(5099);assert(!f.g.request_ack(0x4A));
+    time_at(5100);assert(f.g.request_ack(0x4A));
+  }
+}
 static void complete_poll_tx(Fixture &f,uint32_t at) {time_at(at);f.g.loop();}
 #include "component_entities.h"
-int main(){captured_timeout_recovery();commands_and_queue();native_failures();stream_and_retention();recovery_and_acquisition();journal_and_revalidation();captured_queue_replay();test_report21_entities();test_ecs_level();test_zone_temperature_steps();test_no_fan_modes();test_raw_report_sensors();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_unknown_83();test_unknown_86();test_unknown_words();test_heating_setback();test_installation_id();std::cout<<"PASS T.One UART commands, queue, readback, failure/no replay, retention, recovery and K1 journal\n";}
+static void immediate_technical_navigation() {
+  reset_storage();{
+    Fixture f;f.stable();assert(f.g.request_acquisition(0x23));
+    assert(f.port.writes.size()==1 && f.port.writes.back()[4]==0x41);
+    f.rx(frame(0x20),40200);assert(f.port.writes.size()==2 && f.port.writes.back()[4]==0x40);
+    f.rx(report22(),40300);assert(f.port.writes.size()==3 && f.port.writes.back()[4]==0x42);
+    Frame schedules{};schedules.size=sizeof(capture_23);std::copy_n(capture_23,schedules.size,schedules.bytes.begin());
+    f.rx(schedules,40400);assert(f.port.writes.size()==4 && f.port.writes.back()[4]==0x43);
+    f.rx(frame(),40500);assert(f.g.acquisition()==0 && f.port.writes.size()==4);
+    for(auto &write:f.port.writes)assert(write.size()==8); // No setting or K1 variation.
+  }
+  reset_storage();{
+    Fixture f;f.stable();assert(f.g.request_acquisition(0x23));
+    for(uint32_t i=0;i<5;i++)f.rx(frame(0x20),40200+i);
+    assert(f.port.writes.size()==6); // Existing acquisition control budget still applies.
+    f.rx(frame(0x20),40205);assert(f.port.writes.size()==6 && f.g.acquisition()==0);
+  }
+}
+int main(){immediate_technical_navigation();immediate_navigation_acks();captured_timeout_recovery();commands_and_queue();native_failures();stream_and_retention();recovery_and_acquisition();journal_and_revalidation();captured_queue_replay();test_report21_entities();test_ecs_level();test_zone_temperature_steps();test_no_fan_modes();test_raw_report_sensors();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_unknown_83();test_unknown_86();test_unknown_words();test_heating_setback();test_installation_id();std::cout<<"PASS T.One UART commands, queue, readback, failure/no replay, retention, recovery and K1 journal\n";}
