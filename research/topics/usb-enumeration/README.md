@@ -49,8 +49,25 @@ The maintainer reports the first positive integrated `feature/native-cdc` trial
 on a T.One AIR: reception, navigation and energy acquisition worked. The branch
 configures standard ESPHome identity/line coding, control protocol `01` and DMA;
 no firmware hash or new descriptor/bus capture was supplied. This is hardware
-feedback on that installation, not qualification of settings/K1 return, cold
+feedback on that installation, not qualification of K1 return, cold
 starts, endurance, disconnect/backpressure recovery or other profiles/models.
+
+At firmware commit **`6e7251a`**, the maintainer subsequently validated two
+integrated native CDC DMA writes on the same T.One AIR: **Off → Heating comfort**
+and **K1 → 17 °C**. The [retained evidence](../../captures/usb/native-cdc-dma-writes-air-6e7251a.txt)
+shows new matching `0x21` readbacks and `confirmed_by_readback` for both commands;
+the maintainer independently confirmed both through Modbus. The second command
+encountered a rejected 90-byte checksum-invalid report, then a matching valid
+report. Automatic return to `ready`, with no watchdog or restart, is reported.
+This validates these writes and rejection/recovery in this trial; it does not
+qualify K1 excursion/restoration journals, all commands or other models.
+
+The maintainer reports that the rejected and following valid frames differed
+only at offsets 13–14 (`00 00` → `A4 06`, 1700 little-endian), retaining checksum
+`D2`. Full frame bytes and Modbus logs were not supplied. The maintainer reports
+a similar observation during earlier CDC DMA research. This pattern is compatible
+with a PAC TX buffer changing during asynchronous transmission. It remains a hypothesis,
+not an established fault location or reason to accept a bad checksum.
 
 A subsequent [navigation timing trial](../report-transitions/README.md#navigation-ack-timing-experiment)
 validates the energy route without the minimum ACK interval on this AIR; the

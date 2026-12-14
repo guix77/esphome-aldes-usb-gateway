@@ -1,0 +1,22 @@
+# Provenance: maintainer-supplied T.One AIR hardware feedback, received
+# 14 December 2026, firmware commit 6e7251a, integrated native CDC in DMA mode.
+# Printed times have no calendar date/timezone. Log excerpt retained verbatim;
+# no transformations. Full TX/RX frames and Modbus logs were not supplied.
+
+[09:38:48.852] Settings request kind=1 zone=1 value=1: tx_pending
+[09:38:52.394] Settings confirmed by new matching report 0x21
+[09:38:52.411] Last command result: confirmed_by_readback
+
+[09:39:54.843] Settings request kind=0 zone=1 value=1700: tx_pending
+[09:40:12.316] Rejected RX: checksum mismatch; captured=90
+[09:40:12.439] Settings confirmed by new matching report 0x21
+[09:40:12.554] Last command result: confirmed_by_readback
+
+# Accompanying maintainer observations (not raw frame or Modbus captures):
+# - Off -> Heating comfort and K1 -> 17 degrees C were both independently
+#   confirmed through Modbus.
+# - The rejected report and next valid report differed only at zero-based
+#   offsets 13-14: 00 00 -> A4 06; both carried checksum D2.
+#   A similar pattern had already been observed during CDC DMA research.
+# - The invalid frame was rejected, the command confirmed, and status returned
+#   automatically to ready, without watchdog or restart.

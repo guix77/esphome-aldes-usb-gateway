@@ -1,5 +1,13 @@
 # T.One USB captures
 
+## Integrated native CDC DMA AIR writes — commit `6e7251a`
+
+[`usb/native-cdc-dma-writes-air-6e7251a.txt`](usb/native-cdc-dma-writes-air-6e7251a.txt)
+retains the supplied command/readback logs and identifies accompanying Modbus,
+byte-difference and recovery observations as maintainer reports. Full frames and
+Modbus logs were not supplied. Interpretation and qualification limits are in the
+[integrated feedback](../topics/usb-enumeration/README.md#integrated-native-cdc-air-feedback--14-december-2026).
+
 ## Native CDC AIR navigation without delay — 14 December 2026
 
 [`usb/native-cdc-immediate-navigation-air-2026-12-14.txt`](usb/native-cdc-immediate-navigation-air-2026-12-14.txt)

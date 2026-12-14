@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Record hardware validation of integrated native CDC DMA writes on one T.One AIR at `6e7251a`: Off → Heating comfort and K1 → 17 °C confirmed by fresh report readbacks and independent Modbus checks. A checksum-invalid report was rejected before successful confirmation and automatic recovery to ready, without watchdog or restart.
 - Remove the minimum interval between navigation ACKs, allowing submission after complete report decoding. Keep Pong cooldown, transaction guards and existing budgets. Hardware feedback on one T.One AIR confirms an uninterrupted energy excursion in 68 ms versus approximately 20 seconds previously; receive-window duration and broader coverage remain unknown.
 - Recover complete checksum-valid reports buffered behind an expired stream fragment, without USB-boundary assumptions. Preserve consumption timestamps and avoid spurious frame faults or confirmation of a later TX drain.
 

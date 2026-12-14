@@ -81,7 +81,9 @@ The native CDC experiment confirmed reception and K1 readbacks on one T.One AIR
 with protocol `01`, DMA and AldesConnect identity. Standard ESPHome identity was
 validated separately with the old custom driver. The maintainer now reports
 reception, navigation and energy acquisition with the integrated native component
-on one AIR. Cold startup, settings/K1 return, endurance, failure recovery and other
+on one AIR. At commit `6e7251a`, mode Off → Heating comfort and K1 → 17 °C
+also have matching report readbacks and independent maintainer-reported Modbus
+confirmation. Cold startup, remaining commands/K1 return, endurance, failure recovery and other
 models remain to be qualified; see the [integrated feedback and scope](../research/topics/usb-enumeration/README.md#integrated-native-cdc-air-feedback--14-december-2026).
 
 The ESPHome loop consumes bounded batches of stream bytes and runs parsers,
