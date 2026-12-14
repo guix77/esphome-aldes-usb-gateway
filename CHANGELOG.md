@@ -12,6 +12,8 @@
 
 ### T.One reliability
 
+- Allow existing protocol recovery and manual ACKs of the active supported page while a pending K1 journal waits for normal reports. Keep ordinary settings blocked and preserve journal reconciliation and no-replay guards ([#10](https://github.com/guix77/esphome-aldes-usb-gateway/issues/10)).
+
 - Submit eligible navigation ACKs after complete RX processing and before routine publications and raw dumps. Remove the minimum navigation ACK interval while preserving the Pong cooldown, transaction guards and acquisition budgets.
 - Recover complete checksum-valid reports behind expired stream fragments without USB-boundary assumptions. Preserve consumption timestamps, bound rejected-frame presentation copies, and invalidate pending ACK transactions on a connection change even after TX has drained.
 - Preserve K1's observed 60-second stability window across normal RX fragmentation and temporary transport occupancy, while retaining restoration emission and durable journal guards.

@@ -195,6 +195,43 @@ static void journal_and_revalidation() {
     assert(f.port.writes.empty()); // Injected observation was K1=22: preserve it.
   }
 }
+static void journal_protocol_recovery() {
+  for(bool automatic:{false,true}) for(uint8_t phase:{1,2}) {
+    reset_storage();{Fixture f;f.g.seed_return(2200,2300,phase);}
+    Fixture f(automatic);assert(f.g.journal()==phase);
+    uint32_t at=100;
+    for(uint8_t page:{0x20,0x25,0x26,0x27,0x28}) {
+      const auto count=f.port.writes.size();f.rx(frame(page),at);
+      if(!automatic) {
+        assert(!f.g.request_ack(0x21)); // No arbitrary navigation during reconciliation.
+        assert(f.g.request_ack(page));
+      }
+      assert(f.port.writes.size()==count+1 && f.port.writes.back()[4]==page+0x20);
+      assert(!f.g.request_ack(page)); // The outstanding ACK still owns TX.
+      f.g.request_setpoint(0,24);f.g.request_mode(false,2);
+      assert(f.g.waiting()==0 && f.port.writes.size()==count+1 && f.g.journal()==phase);
+      at+=1000;
+    }
+    const auto count=f.port.writes.size();
+    f.rx(frame(0x21,2300),at);
+    assert(!f.g.request_ack(0x21) && f.g.journal()==phase);
+    f.g.request_setpoint(0,24);assert(f.g.waiting()==0);
+    f.rx(frame(0x21,2300),at+20000);f.rx(frame(0x21,2300),at+40000);
+    assert(f.port.writes.size()==count); // Still waiting for 60 s of matching P21.
+    f.rx(frame(0x21,2300),at+60000);
+    if(phase==1) {
+      assert(f.port.writes.size()==count+1 && f.port.writes.back()[13]==(2200&255));
+      assert(f.g.journal()==2);
+    } else assert(f.port.writes.size()==count && f.g.journal()==2); // Never replay a submitted restore.
+    f.rx(frame(0x21,2200),at+61000);assert(f.g.journal()==0);
+  }
+  // Unsupported pages and transport failures retain their exclusions with a journal.
+  reset_storage();{Fixture f;f.g.seed_return(2200,2300);}
+  Fixture f(true);f.rx(frame(0x24),100);assert(f.port.writes.empty() && !f.g.request_ack(0x24));
+  f.rx(frame(0x25),200);assert(f.port.writes.size()==1);
+  f.port.result=Result::UART_FLUSH_RESULT_FAILED;time_at(201);f.g.loop();
+  f.rx(frame(0x26),300);assert(f.g.halted() && f.g.journal()==1 && f.port.writes.size()==1 && !f.g.request_ack(0x26));
+}
 static void captured_queue_replay() {
   using namespace queue_hardware;
   for(const auto &sequence:sequences) {
@@ -755,4 +792,4 @@ static void monitoring_and_manual_ownership() {
   }
 }
 
-int main(){optimistic_modes_and_publication();explicit_activation_and_memory();persistent_limits();acquisition_lifecycle();monitoring_and_manual_ownership();energy_waiting_settings();waiting_deadlines_and_conflicts();vacation_transactions();k1_return_safety();ack_connection_changes();rejected_capture_bounds();fragmented_k1_restoration();ack_before_presentation();immediate_technical_navigation();immediate_navigation_acks();captured_timeout_recovery();old_report_after_tx_drain();commands_and_queue();native_failures();stream_and_retention();recovery_and_acquisition();journal_and_revalidation();captured_queue_replay();test_report21_entities();test_ecs_level();test_zone_temperature_steps();test_no_fan_modes();test_raw_report_sensors();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_unknown_83();test_unknown_86();test_unknown_words();test_heating_setback();test_installation_id();std::cout<<"PASS T.One UART commands, queue, readback, failure/no replay, retention, recovery and K1 journal\n";}
+int main(){optimistic_modes_and_publication();explicit_activation_and_memory();persistent_limits();acquisition_lifecycle();monitoring_and_manual_ownership();energy_waiting_settings();waiting_deadlines_and_conflicts();vacation_transactions();k1_return_safety();ack_connection_changes();rejected_capture_bounds();fragmented_k1_restoration();ack_before_presentation();immediate_technical_navigation();immediate_navigation_acks();captured_timeout_recovery();old_report_after_tx_drain();commands_and_queue();native_failures();stream_and_retention();recovery_and_acquisition();journal_and_revalidation();journal_protocol_recovery();captured_queue_replay();test_report21_entities();test_ecs_level();test_zone_temperature_steps();test_no_fan_modes();test_raw_report_sensors();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_unknown_83();test_unknown_86();test_unknown_words();test_heating_setback();test_installation_id();std::cout<<"PASS T.One UART commands, queue, readback, failure/no replay, retention, recovery and K1 journal\n";}

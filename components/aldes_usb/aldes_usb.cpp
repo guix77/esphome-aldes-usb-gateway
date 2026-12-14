@@ -537,7 +537,8 @@ bool AldesUSB::request_ack(uint8_t page, AckOrigin origin) {
   const uint32_t now=now_ms();
   const bool pong_cooldown=page==0x4A && ack_used_ && now-ack_last_<5000;
   const uint32_t freshness=session_.active_page==0x20 ? 100000U : protocol::FRESH_MS;
-  if (((acquisition_phase_ || has_pending_settings_()) && !controlled) || ((page<0x20 || page>0x28) && page!=0x4A) ||
+  const bool k1_recovery=k1_recovery_allowed_() && page==session_.active_page;
+  if ((((acquisition_phase_ && !k1_recovery) || has_pending_settings_()) && !controlled) || ((page<0x20 || page>0x28) && page!=0x4A) ||
       (page==0x4A && (!ping_valid_ || session_.active_page!=0x4A)) || (!developer_mode_ && !controlled) ||
       !persistence_ok_ || shutting_down_ || tx_halted_ || ack_active_ || manual_tx_pending_ || session_.pending() || !last_valid_ || session_.active_page==0 ||
       now-last_valid_at_>freshness || tx_pending_ || unread_() ||
@@ -924,13 +925,23 @@ void AldesUSB::publish_recovery_diagnostic_(const char *reason) {
   }
   publish_changed(diagnostic_text_[3],std::string(message));
 }
+bool AldesUSB::k1_recovery_allowed_() const {
+  // Reconciliation needs P21 evidence; let existing navigation recover it without
+  // releasing K1 ownership or permitting another settings/return transaction.
+  if (!return_journal_.phase || acquisition_phase_<NUDGE_PENDING) return false;
+  switch (session_.active_page) {
+    case 0x20: case 0x25: case 0x26: case 0x27: case 0x28: return true;
+    default: return false;
+  }
+}
 const char *AldesUSB::recovery_status_(uint32_t now) const {
   if (!persistence_ok_) return "persistence_error_tx_disabled";
   if (shutting_down_) return "gateway_shutting_down";
   if (tx_halted_) return "tx_halted_restart_required";
   if (manual_hold_) return "manual_control";
-  if (return_journal_.phase) return "restoring_setpoint";
-  if (acquisition_phase_ || ack_active_ || manual_tx_pending_) return "protocol_transaction";
+  const bool k1_recovery=k1_recovery_allowed_();
+  if (return_journal_.phase && !k1_recovery) return "restoring_setpoint";
+  if ((acquisition_phase_ && !k1_recovery) || ack_active_ || manual_tx_pending_) return "protocol_transaction";
   if (!(link_available_ && !tx_halted_)) return "link_unavailable";
   if (tx_pending_) return "recovery_transport_busy";
   if (unread_() || !link_available_) return "recovery_rx_pending";

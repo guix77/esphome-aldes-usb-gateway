@@ -204,6 +204,7 @@ class AldesUSB : public Component, public uart::UARTDevice {
   void update_transaction_message_(protocol::CommandStatus previous);
   void recovery_message_();
   bool writes_available_(uint32_t now) const;
+  bool k1_recovery_allowed_() const;
   void on_frame_(const protocol::Frame &frame);
   // Presentation only; protocol state is updated synchronously during RX.
   struct FramePresentation {

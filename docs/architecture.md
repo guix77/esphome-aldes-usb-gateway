@@ -387,13 +387,21 @@ lock or episode deadline. After a fault, cooldown or allowance renewal,
 a newly received valid report is required; old commands are never replayed.
 Unsupported pages suspend automatic navigation only while they are active. A
 suspended acquisition remains stopped, but no longer inhibits recovery once its
-transactions and any K1 restoration have ended.
+transactions have ended. A pending K1 journal permits existing recovery navigation
+on supported non-normal pages so reconciliation can regain fresh `0x21` evidence;
+it continues to block ordinary settings and new acquisitions.
 
 Manual developer ACK/Pong controls retain ownership until three fresh normal
 `0x21` reports release it, or the gateway restarts. There is no automatic timeout
 of this hold: experimenting on `0x26`, for example, never authorizes an automatic
 ACK `0x26`. Controlled acquisitions use their own transaction ownership rather than
-this manual hold. Recovery cannot compete with an active acquisition or K1 journal.
+this manual hold. Recovery cannot compete with an active acquisition, except for
+K1 reconciliation waiting on supported non-normal pages (`0x20`, `0x25`–`0x28`).
+In that state, manual ACKs may acknowledge only the active supported page.
+Automatic recovery retains its enable switch, freshness guards, cooldowns and
+retry budget. Neither path clears the journal, bypasses transaction/transport
+guards, nor relaxes restoration stability or the prohibition on replaying a
+previously submitted restoration.
 
 After uncertain pending TX, further transmissions stop until explicit gateway
 restart. There is no automatic USB stack restart budget. Native bytes cannot be
