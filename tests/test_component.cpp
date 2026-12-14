@@ -27,6 +27,9 @@ struct Gateway : AldesUSB {
   uint8_t journal() const {return return_journal_.phase;}
   bool halted() const {return tx_halted_;}
   uint8_t acquisition() const {return acquisition_phase_;}
+  bool vary_k1(uint16_t target) {return submit_return_(target,false,uint32_t(fake_time/1000));}
+  bool k1_stable() const {return return_stable_valid_;}
+  uint32_t k1_stable_since() const {return return_stable_since_;}
   bool seen(uint8_t page) const {return report_seen_[page==0x26?4:page==0x20?0:1];}
   void limits(const std::array<float,4> &v) {observe_limits_(v);}
   void seed_return(uint16_t original,uint16_t temporary,uint8_t phase=1) {
@@ -341,4 +344,29 @@ static void immediate_technical_navigation() {
     f.rx(frame(0x20),40205);assert(f.port.writes.size()==6 && f.g.acquisition()==0);
   }
 }
-int main(){ack_before_presentation();immediate_technical_navigation();immediate_navigation_acks();captured_timeout_recovery();commands_and_queue();native_failures();stream_and_retention();recovery_and_acquisition();journal_and_revalidation();captured_queue_replay();test_report21_entities();test_ecs_level();test_zone_temperature_steps();test_no_fan_modes();test_raw_report_sensors();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_unknown_83();test_unknown_86();test_unknown_words();test_heating_setback();test_installation_id();std::cout<<"PASS T.One UART commands, queue, readback, failure/no replay, retention, recovery and K1 journal\n";}
+static void fragmented_k1_restoration() {
+  for(size_t split:{1U,64U,89U}) {
+    reset_storage();Fixture f;f.stable(1600);
+    f.rx(report24(1600),40200);time_at(40300);assert(f.g.vary_k1(1700));
+    assert(f.port.writes.size()==1 && f.g.journal()==1);
+    time_at(40400);f.g.loop();
+    f.rx(frame(0x21,1700),50000);assert(f.g.session().status==CommandStatus::CONFIRMED);
+    assert(f.g.k1_stable() && f.g.k1_stable_since()==50000);
+    for(uint32_t at:{70000U,90000U,110000U}) {
+      auto report=frame(0x21,1700);
+      time_at(at-1);f.port.receive(report.bytes.data(),split);f.g.loop();
+      assert(f.g.k1_stable() && f.g.k1_stable_since()==50000 && f.port.writes.size()==1);
+      time_at(at);f.port.receive(report.bytes.data()+split,report.size-split);
+      if(at==110000) f.port.receive(report.bytes.data(),1); // Mature stability, but RX still partial.
+      f.g.loop();
+      assert(f.g.k1_stable() && f.g.k1_stable_since()==50000 && f.port.writes.size()==1);
+      if(at==110000) {
+        time_at(at+1);f.port.receive(report.bytes.data()+1,report.size-1);f.g.loop();
+      }
+    }
+    assert(f.port.writes.size()==2 && f.g.journal()==2 && f.g.session().command().value==1600);
+    f.rx(frame(0x21,1600),130000);assert(f.g.session().status==CommandStatus::CONFIRMED && f.g.journal()==0);
+    f.rx(frame(0x21,1600),150000);assert(f.port.writes.size()==2);
+  }
+}
+int main(){fragmented_k1_restoration();ack_before_presentation();immediate_technical_navigation();immediate_navigation_acks();captured_timeout_recovery();commands_and_queue();native_failures();stream_and_retention();recovery_and_acquisition();journal_and_revalidation();captured_queue_replay();test_report21_entities();test_ecs_level();test_zone_temperature_steps();test_no_fan_modes();test_raw_report_sensors();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_unknown_83();test_unknown_86();test_unknown_words();test_heating_setback();test_installation_id();std::cout<<"PASS T.One UART commands, queue, readback, failure/no replay, retention, recovery and K1 journal\n";}

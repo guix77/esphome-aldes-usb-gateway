@@ -110,6 +110,11 @@ does not validate retry charging, loop detection, exhaustion or renewal of the
 revised recovery allowance. Those behaviors retain automated-test coverage and
 still need hardware qualification.
 
+A subsequent [AIR K1 stability-correction trial](../report-transitions/README.md#native-cdc-air-k1-stability-correction--14-december-2026)
+validates the nominal journaled restoration after technical navigation with native
+CDC DMA on this AIR; the timing comparison and qualification limits are recorded
+there. The earlier write-only trial above did not exercise this return mechanism.
+
 ## Custom-driver historical context
 
 > **Current installation procedure — T.One AIR and AquaAIR:** switch off the

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Keep K1's observed stability window across normal RX fragmentation and temporary transport occupancy. Retain all restoration emission and journal guards. On one T.One AIR, restoration after the `21 → 22 → 24` path was triggered after 60.1 seconds of stability versus 200 seconds before correction, and confirmed within the same communication cycle.
 - Prioritize eligible T.One navigation ACKs after complete RX processing and before routine report publications/raw dumps; emit ACK logs after UART submission with request/consumption timing. Preserve transaction guards, K1 journals, queued-setting priority and loop cadence. On one T.One AIR, immediate energy acquisitions improved from 3/6 to 6/6, with and without RAW logging, and no report interruptions.
 - Expose the native ESPHome Restart button with its default Configuration category across all public profiles through the shared base package.
 - Record maintainer-reported successful OTA, automatic energy acquisition and return to `0x21` despite an interrupted report on one T.One AIR with native CDC DMA. The revised automatic-recovery retry budget was not exercised in this trial.

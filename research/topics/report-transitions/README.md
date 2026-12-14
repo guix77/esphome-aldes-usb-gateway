@@ -374,6 +374,28 @@ or other navigation routes/models. Current
 retains the existing loop cadence; a cadence change is deferred unless subsequent
 hardware results justify a separate experiment.
 
+### Native CDC AIR K1 stability correction — 14 December 2026
+
+The maintainer validates the corrected restoration on the reference T.One AIR
+with integrated native CDC DMA after the `0x21 → 0x22 → 0x24` navigation path.
+Restoration was triggered after **60.1 seconds of observed K1 stability**, versus
+**200 seconds before correction**, and confirmed within the same communication
+cycle. These are maintainer-reported observations; no new raw log excerpt or
+exact flashed revision accompanied the corrected trial.
+
+In the preceding trial, the temporary 16 → 17 °C change was confirmed at 11:21:15,
+restoration requested at 11:24:35 and confirmed at 11:24:55; subsequent `0x21`
+reports retained the original setting. Investigation reproduced repeated
+stability resets when valid reports spanned several loop iterations. Transport
+occupancy was incorrectly treated as loss of observed stability. The correction
+preserves the stability window through normal RX fragmentation while retaining
+the idle-transport gate before restoration or journal completion.
+
+This validates the corrected nominal AIR path in this trial; it does not qualify
+all interruption/fault cases, other installations or the AquaAIR return path
+under native CDC. Emission guards, journal durability and no-replay rules remain
+specified in the [architecture](../../../docs/architecture.md#acquisition-and-return-to-normal-operation).
+
 ## The `0x26` energy excursion
 
 **Capture:** starting on `0x21`, ACK `0x25` was followed by `0x26`; ACK `0x26`

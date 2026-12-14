@@ -386,7 +386,7 @@ void AldesUSB::service_acquisition_(uint32_t now) {
   if(return_journal_.phase && !acquisition_phase_) acquisition_phase_=RECONCILE;
   if(acquisition_phase_>=NUDGE_PENDING) {
     if(session_.pending()) return;
-    if(!idle || !session_.available(now)) {
+    if(!session_.available(now)) {
       return_stable_valid_=false;
       if(now-acquisition_started_>300000) {acquisition_suspended_=true;user_message("K1 restoration unresolved. Waiting for fresh report 0x21; check K1.");}
       return;
@@ -394,6 +394,7 @@ void AldesUSB::service_acquisition_(uint32_t now) {
     const auto current=session_.report.setpoints[0];
     if(current==return_journal_.original || current!=return_journal_.temporary) {
       // Never overwrite a different externally observed target.
+      if(!idle) return;
       return_journal_.phase=0;
       if(!save_return_()) {acquisition_suspended_=true;return;}
       finish_acquisition_(now);return;
@@ -415,7 +416,8 @@ void AldesUSB::service_acquisition_(uint32_t now) {
     }
     if(session_.report_at-return_stable_since_<60000U) return;
     // After a nudge timeout or reboot, fresh observations are required before restoration.
-    if(!session_.write_ready(now)) return;
+    // Transport occupancy delays emission, not stability of valid observations.
+    if(!idle || !session_.write_ready(now)) return;
     if(!submit_return_(return_journal_.original,true,now) && !return_deferred_) {acquisition_suspended_=true;user_message(std::string("Restoration refused: ")+return_failure_);}
     return;
   }

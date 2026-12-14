@@ -279,7 +279,12 @@ the original and temporary targets to a journal. It rechecks evidence after the
 commit. Before restoration, fresh `0x21` observations must show the temporary
 target and original mode over at least 60 seconds. Stale data, a report or mode
 change, or a receive/USB fault resets this observation window; a reboot starts
-a new window. The [AIR hardware run](../research/validation/validation.md#air-k1-restoration--7-december-2026)
+a new window. Normal RX fragmentation and temporary transport occupancy do not
+reset stability of the last fresh matching observations. Restoration and journal
+completion still wait for transport readiness with no unread or partial RX.
+The [native CDC AIR trial](../research/topics/report-transitions/README.md#native-cdc-air-k1-stability-correction--14-december-2026)
+validates this separation of observed stability and emission readiness on one AIR.
+The [AIR hardware run](../research/validation/validation.md#air-k1-restoration--7-december-2026)
 validates the nominal delayed restoration on one AIR installation. The
 [AquaAIR validation record](../research/validation/validation.md#aquaair-v040-validation-sample--78-december-2026)
 includes nominal readbacks and the maintainer's confirmation of the v0.4.0 fixes.
