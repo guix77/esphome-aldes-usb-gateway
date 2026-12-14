@@ -268,16 +268,22 @@ payloads; follow the [contribution guidance](../research/reports/README.md#repro
 The [USB enumeration research](../research/topics/usb-enumeration/README.md)
 contains the standalone native CDC experiments, reproduction instructions and
 results for USB identity changes by OTA, acquisition and K1 writing with DMA on
-one T.One AIR, including failed trials and evidence limits. These experiments
-are separate from the distributed firmware and packages; they do not qualify
-other models or qualify the integrated native CDC component.
+one T.One AIR, including failed trials and evidence limits. These standalone experiments
+are separate from the distributed firmware and packages. Later integrated AIR
+trials are recorded separately in the [integrated feedback](../research/topics/usb-enumeration/README.md#integrated-native-cdc-air-feedback--14-december-2026);
+neither set of results qualifies other models. Hardware UART composition remains
+experimental and has compilation coverage only; see [configuration](configuration.md#usb-and-timezone-constraints).
 
 ## Release checks
 
-On the reviewed final checkout, run the applicable checks above, including the
-eight reference builds and the Web validation checks for a distribution change.
-Review source hashes, release notes, public capture redaction, attribution and
-license material, and avoid staging personal configurations or private logs.
+On the reviewed final checkout, run the applicable checks above. For version,
+documentation and package-reference changes, use the metadata/link checks and
+checkout-backed YAML, Web and adoption validation. Reuse relevant passing native
+and build evidence when implementation is unchanged; leave the full firmware
+matrix and assembled-artifact checks to CI unless a specific technical concern
+requires a local build. Review source hashes, release notes, public capture
+redaction, attribution and license material, and avoid staging personal
+configurations or private logs.
 GitHub Actions must be checked on the actual commit; a local pass does not prove a
 workflow ran remotely.
 

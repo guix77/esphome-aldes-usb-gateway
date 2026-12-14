@@ -1,20 +1,28 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 — 2026-12-14
 
-- Keep K1's observed stability window across normal RX fragmentation and temporary transport occupancy. Retain all restoration emission and journal guards. On one T.One AIR, restoration after the `21 → 22 → 24` path was triggered after 60.1 seconds of stability versus 200 seconds before correction, and confirmed within the same communication cycle.
-- Prioritize eligible T.One navigation ACKs after complete RX processing and before routine report publications/raw dumps; emit ACK logs after UART submission with request/consumption timing. Preserve transaction guards, K1 journals, queued-setting priority and loop cadence. On one T.One AIR, immediate energy acquisitions improved from 3/6 to 6/6, with and without RAW logging, and no report interruptions.
-- Expose the native ESPHome Restart button with its default Configuration category across all public profiles through the shared base package.
-- Record maintainer-reported successful OTA, automatic energy acquisition and return to `0x21` despite an interrupted report on one T.One AIR with native CDC DMA. The revised automatic-recovery retry budget was not exercised in this trial.
-- Count automatic recovery retries only when revisiting a page already acknowledged before normal `0x21` stabilization. Normal navigation is free; retain the 30-second per-page cooldown and allow ten retries per ten-minute window, with new pages still eligible at the limit. Transport guards and acquisition budgets are unchanged; revised accounting awaits hardware qualification.
-- Record one T.One AIR cold start with native CDC DMA at `6e7251a`: TOP/BOTTOM versions and energy counters populated. Startup acquisition preceded logger connection, leaving its exact route and duration unconfirmed; temperature limits/tariffs were not retrieved and costs were not checked.
-- Record hardware validation of integrated native CDC DMA writes on one T.One AIR at `6e7251a`: Off → Heating comfort and K1 → 17 °C confirmed by fresh report readbacks and independent Modbus checks. A checksum-invalid report was rejected before successful confirmation and automatic recovery to ready, without watchdog or restart.
-- Remove the minimum interval between navigation ACKs, allowing submission after complete report decoding. Keep Pong cooldown, transaction guards and existing budgets. Hardware feedback on one T.One AIR confirms an uninterrupted energy excursion in 68 ms versus approximately 20 seconds previously; receive-window duration and broader coverage remain unknown.
-- Recover complete checksum-valid reports buffered behind an expired stream fragment, without USB-boundary assumptions. Preserve consumption timestamps and avoid spurious frame faults or confirmation of a later TX drain.
+### Native ESPHome CDC
 
-- Replace the custom USB driver with native ESPHome CDC in DMA mode, standard ESPHome identity/line coding and control-interface protocol `0x01`. Protocol profiles consume native UARTComponent streams, also allowing hardware UART composition such as TOUG. The maintainer reports reception, navigation and energy acquisition on one AIR; broader hardware qualification remains pending.
-- Keep profile controls, acquisitions and K1 restoration journals; replace USB-completion claims with local TX drainage and report-based confirmation. Uncertain pending TX requires an explicit restart; submitted native bytes cannot be cancelled.
-- Simplify Discovery to byte-stream capture and retire packet/EP0/IRQ diagnostics and custom-driver counters. Historical capture exports remain readable. See the [YAML migration note](docs/configuration.md#migration-from-the-custom-usb-driver) for personal diagnostic overrides.
+- Replace the custom USB driver with native ESPHome CDC in DMA mode, standard ESPHome USB identity and line coding, and control-interface protocol `0x01`. All four profiles consume ESPHome UARTComponent streams.
+- Preserve controls, acquisitions and K1 restoration journals. TX status now describes local buffer drainage; only matching PAC reports confirm a setting. Uncertain pending TX requires an explicit gateway restart; submitted bytes cannot be cancelled or replayed.
+- Add experimental hardware UART composition without TinyUSB or the reference-board packages. A complete TOUG AquaAIR Ethernet configuration with its existing U0, Modbus interfaces and solar-router functions compiles with ESPHome 2026.11.0. Hardware UART/MCP2221 operation has not been validated on equipment; see [configuration and limits](docs/configuration.md#usb-and-timezone-constraints).
+- Preserve customized `aldes_usb.id` values across all four profiles and add the native ESPHome Restart button to the shared base package.
+- Simplify Discovery to byte-stream capture and retire custom-driver packet, EP0/IRQ and USB counters. Historical capture exports remain readable. Remove retired keys from personal YAML overrides as described in the [migration note](docs/configuration.md#migration-from-the-custom-usb-driver).
+
+### T.One reliability
+
+- Submit eligible navigation ACKs after complete RX processing and before routine publications and raw dumps. Remove the minimum navigation ACK interval while preserving the Pong cooldown, transaction guards and acquisition budgets.
+- Recover complete checksum-valid reports behind expired stream fragments without USB-boundary assumptions. Preserve consumption timestamps, bound rejected-frame presentation copies, and invalidate pending ACK transactions on a connection change even after TX has drained.
+- Preserve K1's observed 60-second stability window across normal RX fragmentation and temporary transport occupancy, while retaining restoration emission and durable journal guards.
+- Charge automatic recovery retries only for already-acknowledged pages before normal operation stabilizes. First visits remain eligible at the limit; retain the 30-second per-page cooldown and ten retries per ten-minute window.
+- Restore focused functional coverage for T.One queues, controls, vacation programming, acquisition and persistence, T.Flow confirmation and InspirAIR polling; retain ASan/UBSan and profile-isolation checks.
+
+### Hardware qualification and distribution
+
+- On one T.One AIR, maintainer hardware feedback covers integrated native CDC reception, navigation, energy acquisition, a cold start, Off → Heating comfort, a K1 setpoint write, nominal journaled K1 restoration and OTA. Scope and evidence are retained in the [AIR feedback record](research/topics/usb-enumeration/README.md#integrated-native-cdc-air-feedback--14-december-2026). Other commands, repeated cold starts, endurance and the revised recovery retry allowance remain to be qualified.
+- AquaAIR and T.Flow still need hardware qualification with the new transport. Earlier AquaAIR and T.Flow feedback used the previous driver; it does not qualify native CDC. InspirAIR remains an experimental reader with no hardware validation.
+- Synchronize component/package pins, adoption references, project metadata and installation examples to 0.6.0. Keep the existing Web models, zone variants and update channels.
 
 ## 0.5.2 — 2026-12-13
 

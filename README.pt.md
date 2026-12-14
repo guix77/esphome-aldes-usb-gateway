@@ -16,9 +16,15 @@
 - **Outros equipamentos Aldes:** exploração passiva com [Discovery](docs/discovery.md#install-discovery).
 
 Consulte o [registo de compatibilidade de hardware](research/validation/validation.md).
-O proprietário confirmou a receção de tramas em AIR com a identidade USB ESPHome atual;
-os restantes modelos continuam por validar com esta identidade. Veja a [validação USB](research/validation/validation.md#esphome-usb-identity--13-december-2026).
-A integração CDC nativa ainda aguarda validação no hardware; consulte o [âmbito e os limites](docs/architecture.md#usb-transport-and-ownership).
+A v0.6.0 substitui o controlador USB próprio pelo CDC nativo do ESPHome. Num
+T.One AIR, os testes de hardware do responsável cobrem receção, navegação,
+energia, comandos básicos, reposição de K1 e OTA. Os restantes perfis precisam
+de validação com este transporte; os resultados anteriores do T.Flow dizem respeito
+ao controlador anterior. Veja o [âmbito e os limites](docs/architecture.md#usb-transport-and-ownership).
+
+As integrações UART de hardware são experimentais: compilação validada,
+incluindo TOUG AquaAIR, mas sem testes em equipamento. Veja a
+[configuração USB/UART](docs/configuration.md#usb-and-timezone-constraints).
 
 ## Instalação
 

@@ -72,7 +72,8 @@ export const translations = {
     "tflowOption": "T.Flow Hygro+ (VMC)",
     "versionTflow": "v{version} — T.Flow Hygro+ (VMC)",
     "inspirairFeatures": "Experimental read-only profile through ESPHome. USB compatibility and hardware operation unverified; outside Web distribution.",
-    "tflowConnection": "For T.Flow, the T.One shutdown/wait/reconnect procedure above is not qualified. Follow the T.Flow guide and the heater’s instructions for USB connections and power."
+    "tflowConnection": "For T.Flow, the T.One shutdown/wait/reconnect procedure above is not qualified. Follow the T.Flow guide and the heater’s instructions for USB connections and power.",
+    "transportScope": "The firmware now uses native ESPHome CDC. Hardware feedback with this transport covers one T.One AIR; other profiles, including AquaAIR and T.Flow, still need validation. Earlier T.Flow feedback used the previous driver."
   },
   "fr": {
     "siteTitle": "Passerelle Home Assistant pour appareils Aldes, sous ESPHome",
@@ -147,7 +148,8 @@ export const translations = {
     "tflowOption": "T.Flow Hygro+ (VMC)",
     "versionTflow": "v{version} — T.Flow Hygro+ (VMC)",
     "inspirairFeatures": "Profil expérimental en lecture seule avec ESPHome. Compatibilité USB et fonctionnement matériel non vérifiés ; hors distribution Web.",
-    "tflowConnection": "Pour T.Flow, la procédure T.One d’arrêt, d’attente et de reconnexion ci-dessus n’est pas qualifiée. Suivez le guide T.Flow et la notice du chauffe-eau pour les connexions USB et l’alimentation."
+    "tflowConnection": "Pour T.Flow, la procédure T.One d’arrêt, d’attente et de reconnexion ci-dessus n’est pas qualifiée. Suivez le guide T.Flow et la notice du chauffe-eau pour les connexions USB et l’alimentation.",
+    "transportScope": "Le firmware utilise désormais le CDC natif ESPHome. Les retours matériels avec ce transport concernent un T.One AIR ; les autres profils, dont AquaAIR et T.Flow, restent à valider. Les anciens retours T.Flow utilisaient le pilote précédent."
   },
   "es": {
     "siteTitle": "Pasarela Home Assistant para dispositivos Aldes, con ESPHome",
@@ -222,7 +224,8 @@ export const translations = {
     "tflowOption": "T.Flow Hygro+ (VMC)",
     "versionTflow": "v{version} — T.Flow Hygro+ (VMC)",
     "inspirairFeatures": "Perfil experimental de solo lectura mediante ESPHome. Compatibilidad USB y funcionamiento físico sin verificar; fuera de la distribución Web.",
-    "tflowConnection": "Para T.Flow, el procedimiento T.One de apagado, espera y reconexión anterior no está validado. Siga la guía T.Flow y las instrucciones del calentador para USB y alimentación."
+    "tflowConnection": "Para T.Flow, el procedimiento T.One de apagado, espera y reconexión anterior no está validado. Siga la guía T.Flow y las instrucciones del calentador para USB y alimentación.",
+    "transportScope": "El firmware utiliza ahora el CDC nativo de ESPHome. Las pruebas de hardware con este transporte cubren un T.One AIR; los demás perfiles, incluidos AquaAIR y T.Flow, requieren validación. Los resultados anteriores de T.Flow usaban el controlador anterior."
   },
   "pt": {
     "siteTitle": "Gateway Home Assistant para dispositivos Aldes, com ESPHome",
@@ -297,7 +300,8 @@ export const translations = {
     "tflowOption": "T.Flow Hygro+ (VMC)",
     "versionTflow": "v{version} — T.Flow Hygro+ (VMC)",
     "inspirairFeatures": "Perfil experimental apenas de leitura através do ESPHome. Compatibilidade USB e funcionamento físico por verificar; fora da distribuição Web.",
-    "tflowConnection": "Para T.Flow, o procedimento T.One de desligar, aguardar e voltar a ligar acima não está validado. Siga o guia T.Flow e as instruções do aquecedor para USB e alimentação."
+    "tflowConnection": "Para T.Flow, o procedimento T.One de desligar, aguardar e voltar a ligar acima não está validado. Siga o guia T.Flow e as instruções do aquecedor para USB e alimentação.",
+    "transportScope": "O firmware utiliza agora o CDC nativo do ESPHome. Os testes de hardware com este transporte abrangem um T.One AIR; os restantes perfis, incluindo AquaAIR e T.Flow, precisam de validação. Os resultados anteriores do T.Flow usavam o controlador anterior."
   },
   "it": {
     "siteTitle": "Gateway Home Assistant per dispositivi Aldes, con ESPHome",
@@ -372,6 +376,7 @@ export const translations = {
     "tflowOption": "T.Flow Hygro+ (VMC)",
     "versionTflow": "v{version} — T.Flow Hygro+ (VMC)",
     "inspirairFeatures": "Profilo sperimentale di sola lettura tramite ESPHome. Compatibilità USB e funzionamento hardware non verificati; escluso dalla distribuzione Web.",
-    "tflowConnection": "Per T.Flow, la procedura T.One di spegnimento, attesa e riconnessione descritta sopra non è qualificata. Segui la guida T.Flow e le istruzioni dello scaldacqua per USB e alimentazione."
+    "tflowConnection": "Per T.Flow, la procedura T.One di spegnimento, attesa e riconnessione descritta sopra non è qualificata. Segui la guida T.Flow e le istruzioni dello scaldacqua per USB e alimentazione.",
+    "transportScope": "Il firmware usa ora il CDC nativo ESPHome. I riscontri hardware con questo trasporto riguardano un T.One AIR; gli altri profili, inclusi AquaAIR e T.Flow, richiedono ancora verifiche. I precedenti riscontri T.Flow usavano il driver precedente."
   }
 };

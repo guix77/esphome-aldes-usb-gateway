@@ -73,24 +73,22 @@ ESPHome's public setter before driver installation. The small `native_usb.h`
 helper verifies the supported single-CDC descriptor and changes only the control
 interface's `bInterfaceProtocol` from `00` to `01`. Other fields remain native.
 Unexpected descriptor layouts fail explicitly instead of silently reusing offsets.
-`packages/usb.yaml` also reports mount/suspend availability to the selected
-consumer. A hardware UART omits this package and `tinyusb_id`; protocol freshness
-then determines communication availability.
+`packages/usb.yaml` binds the native transport; a shared link monitor reports
+mount/suspend availability to the configured consumer instance. A hardware UART
+omits this package and `tinyusb_id`; protocol freshness then determines
+communication availability.
 
-The native CDC experiment confirmed reception and K1 readbacks on one T.One AIR
-with protocol `01`, DMA and AldesConnect identity. Standard ESPHome identity was
-validated separately with the old custom driver. The maintainer now reports
-reception, navigation and energy acquisition with the integrated native component
-on one AIR. At commit `6e7251a`, mode Off → Heating comfort and K1 → 17 °C
-also have matching report readbacks and independent maintainer-reported Modbus
-confirmation. A cold start on this AIR is also validated at `6e7251a`, with
-versions and energy counters populated; the exact startup route and duration
-were not captured. Temperature limits/tariffs were not retrieved and costs were
-not checked. OTA and automatic energy acquisition returning to `0x21` despite an
-interrupted report also have maintainer-reported validation on this AIR; the new
-recovery retry budget was not exercised. Repeated cold starts, remaining
-commands/K1 return, endurance, failure recovery and other
-models remain to be qualified; see the [integrated feedback and scope](../research/topics/usb-enumeration/README.md#integrated-native-cdc-air-feedback--14-december-2026).
+Native CDC DMA hardware evidence currently concerns one T.One AIR: reception,
+page navigation, energy acquisition, one cold start, Off → Heating comfort, a K1
+setpoint write, nominal journaled K1 restoration and OTA. The revised recovery
+retry allowance, remaining commands, repeated cold starts and endurance still
+need qualification. See the [integrated AIR feedback and evidence limits](../research/topics/usb-enumeration/README.md#integrated-native-cdc-air-feedback--14-december-2026).
+AquaAIR and T.Flow have no hardware qualification of this new transport; their
+earlier feedback used the custom driver. InspirAIR has no hardware validation.
+
+Hardware UART composition is experimental and has compilation coverage only,
+including TOUG AquaAIR. Integration requirements and hardware limitations are
+specified in [configuration](configuration.md#usb-and-timezone-constraints).
 
 The ESPHome loop consumes bounded batches of stream bytes and runs parsers,
 controllers and entity publication. Read boundaries have no USB or protocol

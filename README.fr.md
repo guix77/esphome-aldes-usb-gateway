@@ -16,9 +16,15 @@ Il vous faut une **[ESP32-S3 DevKitC-1 équipée du module WROOM-1 N16R8](https:
 - **Autres équipements Aldes :** exploration passive avec [Discovery](docs/discovery.md#install-discovery).
 
 Voir le [dossier de compatibilité matérielle](research/validation/validation.md).
-La réception des trames avec l’identité USB ESPHome actuelle est confirmée sur AIR ;
-les autres modèles restent à qualifier avec cette identité. Voir la [validation USB](research/validation/validation.md#esphome-usb-identity--13-december-2026).
-L’intégration CDC native reste à qualifier sur le matériel ; voir le [périmètre et les limites](docs/architecture.md#usb-transport-and-ownership).
+La v0.6.0 remplace le pilote USB spécifique par le CDC natif ESPHome. Sur un
+T.One AIR, les retours matériels du mainteneur couvrent la réception, la navigation,
+l’énergie, des commandes de base, la restauration K1 et l’OTA. Les autres profils
+restent à qualifier avec ce transport ; les anciens retours T.Flow concernent le
+pilote précédent. Voir le [périmètre et les limites](docs/architecture.md#usb-transport-and-ownership).
+
+Les intégrations UART matériel sont expérimentales : compilation validée, notamment
+avec TOUG AquaAIR, mais fonctionnement sur équipement non testé. Voir la
+[configuration USB/UART](docs/configuration.md#usb-and-timezone-constraints).
 
 ## Installation
 

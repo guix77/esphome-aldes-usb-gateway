@@ -5,6 +5,8 @@ provisioning, ESPHome adoption and stock OTA updates. Benjamin reports stable US
 working Auto, Boost, Comfort and Vacation modes, and setpoint changes from 50 to
 65 °C on his B200-FAN with v0.5.0. This community result covers one installation;
 Nano and Hygro+ without integrated VMC remain experimental ESPHome packages only.
+That feedback used the previous custom USB driver and does not qualify the
+native ESPHome CDC transport introduced in v0.6.0.
 See the [hardware evidence and its limits](../research/topics/tflow/README.md#v050-community-control-feedback).
 
 <a id="install-from-an-experimental-checkout"></a>
@@ -30,9 +32,9 @@ Create a personal configuration, for example `tflow-device.yaml`:
 
 ```yaml
 packages:
-  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/tflow.yaml@v0.5.2
+  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/tflow.yaml@v0.6.0
   # Optional: expose the eight additional raw diagnostics.
-  # developer: github://guix77/esphome-aldes-usb-gateway/packages/tflow-developer.yaml@v0.5.2
+  # developer: github://guix77/esphome-aldes-usb-gateway/packages/tflow-developer.yaml@v0.6.0
 substitutions:
   device_name: aldes-tflow
   model: HYGRO_PLUS
@@ -40,7 +42,7 @@ substitutions:
 ```
 
 Use the same published project tag for both packages and the component.
-These references use `v0.5.2`; installation requires that tag to be published.
+These references use `v0.6.0`; installation requires that tag to be published.
 For validation before publication, see [development checks](development.md#release-checks).
 
 Put `wifi_ssid`, `wifi_password` and a unique `api_encryption_key` in private

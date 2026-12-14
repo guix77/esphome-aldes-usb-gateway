@@ -5,7 +5,7 @@ YAML. Start with [installation](installation.md) for a new device or to adopt
 Web firmware. Changes below take effect after validating, compiling and installing
 the configuration; they do not modify the running gateway on their own.
 
-The examples use the `v0.5.2` references and ESPHome 2026.11.0. Use the
+The examples use the `v0.6.0` references and ESPHome 2026.11.0. Use the
 same version for all project packages in a device configuration. For
 the controls and diagnostics exposed by the component, see the current
 [entity catalogue](entities.md). Discovery uses a different, passive profile:
@@ -146,8 +146,8 @@ firmware reference. For example:
 
 ```yaml
 packages:
-  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/tone-air-3.yaml@v0.5.2
-  developer: github://guix77/esphome-aldes-usb-gateway/packages/tone-developer.yaml@v0.5.2
+  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/tone-air-3.yaml@v0.6.0
+  developer: github://guix77/esphome-aldes-usb-gateway/packages/tone-developer.yaml@v0.6.0
 ```
 
 It enables developer mode and DEBUG/raw logging and adds technical entities and
@@ -198,7 +198,7 @@ remains experimental. See the
 
 ## Migration from the custom USB driver
 
-When upgrading from v0.5.2 to the native CDC implementation, remove these retired
+When upgrading from v0.5.2 or earlier to v0.6.0, remove these retired
 keys from any personal YAML overrides: `rx_packets`, `usb_errors`,
 `queue_overflows`, `trace_drops` and `bus_resets`. They were under
 `aldes_usb.diagnostics` for T.One, T.Flow and InspirAIR, and directly under
@@ -218,6 +218,12 @@ native CDC on GPIO19/20. Do not share that controller or those pins with a USB
 host, another USB function or a USB console. Use the separate COM/USB-UART port
 for initial flashing. The optional `tinyusb_id` is for the supported single-CDC
 configuration; it is not required for a hardware UART.
+
+Hardware UART composition is **experimental**. A complete TOUG AquaAIR Ethernet
+configuration, including both Modbus interfaces and the solar-router functions,
+has been compiled with ESPHome 2026.11.0 using the existing U0, with
+`debug.dummy_receiver: false` and without TinyUSB. Operation of this component
+over a hardware UART or MCP2221/PAC path has not been validated on equipment.
 
 For a custom board or an integration such as TOUG, use the external `aldes_usb`
 component with ESP-IDF and an ordinary UART, without the reference-board packages:
@@ -241,9 +247,9 @@ aldes_usb:
 ```
 
 Pin assignments are examples and must match the board. Disable any other reader,
-including a UART debug `dummy_receiver`. This allows software composition with
-the TOUG UART/MCP2221 path; hardware compatibility is not established by this
-example. The component does not configure or emulate an external USB bridge.
+including a UART debug `dummy_receiver`. The component does not configure or
+emulate an external USB bridge. Keep an existing integration’s peripherals and
+UART settings; use `uart_id` to select its stream.
 
 Keep the ESPHome timezone aligned with the PAC for timestamps and vacation dates.
 A hardware UART provides no USB mount indication; protocol freshness remains the
