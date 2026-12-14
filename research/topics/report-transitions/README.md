@@ -455,6 +455,20 @@ setpoint change observed: around 2 min 20 s in one midday sequence and
 13 min 40 s in another. They rule out neither an internal notification nor
 an unobserved event and do not establish a fixed timeout.
 
+**Reported AquaAIR observation, 14 December 2026:** arreus, six zones,
+gateway v0.6.0 and ESPHome 2026.11.3. The supplied analysis of the
+[observation log](https://github.com/user-attachments/files/36349619/observation.0x24.log)
+records navigation `21 → 20 → 22 → 23 → 24` after disabling DHW, then 74
+consecutive P24 reports and a spontaneous return to P21 after 24 min 40 s.
+No TX was logged during observation. Setpoints and modes matched between the
+last P21 before observation and the first after return; room temperatures,
+the reported DHW gauge (100 → 75%), clock and checksum changed. Absence of
+external intervention remains unconfirmed. In the 27 November AIR spontaneous
+return, only K1/K3 temperatures, clock and checksum changed. Both observations
+leave open whether changes in particular fields trigger P21 emission; no trigger
+is identified. These are supplied findings; the AquaAIR log was not downloaded
+or independently reanalysed for this note.
+
 **Reported follow-up, 27 November:** manual acquisition retries, technical
 monitoring and the automatic K1 restoration were subsequently validated on
 the same installation. During one monitoring session from 17:10:02 to the
