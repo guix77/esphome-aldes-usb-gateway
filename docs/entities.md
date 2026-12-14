@@ -4,6 +4,11 @@ Keys below are relative to `aldes_usb`. This catalogue describes current entity
 behavior. Detailed protocol mappings and evidence are in [research](../research/reports/README.md).
 The configuration [reference](configuration.md) covers scalar settings.
 
+All public profile packages also expose the native ESPHome **Restart** button
+with its default Configuration category through the shared base package. It restarts the
+gateway; it does not restart the PAC or only its USB connection. Restarting during
+an operation can leave its result uncertain; see [update boundaries](architecture.md#recovery-and-update-boundaries).
+
 ## How to read this catalogue
 
 For T.One, the same standard entities are used by Web distribution and model packages.

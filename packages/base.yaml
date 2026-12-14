@@ -31,6 +31,9 @@ logger:
   level: INFO
 api:
   reboot_timeout: 0s
+button:
+- platform: restart
+  name: Restart
 substitutions:
   device_name: aldes-gateway
   component_source: github://guix77/esphome-aldes-usb-gateway@v0.5.2

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Expose the native ESPHome Restart button with its default Configuration category across all public profiles through the shared base package.
 - Record maintainer-reported successful OTA, automatic energy acquisition and return to `0x21` despite an interrupted report on one T.One AIR with native CDC DMA. The revised automatic-recovery retry budget was not exercised in this trial.
 - Count automatic recovery retries only when revisiting a page already acknowledged before normal `0x21` stabilization. Normal navigation is free; retain the 30-second per-page cooldown and allow ten retries per ten-minute window, with new pages still eligible at the limit. Transport guards and acquisition budgets are unchanged; revised accounting awaits hardware qualification.
 - Record one T.One AIR cold start with native CDC DMA at `6e7251a`: TOP/BOTTOM versions and energy counters populated. Startup acquisition preceded logger connection, leaving its exact route and duration unconfirmed; temperature limits/tariffs were not retrieved and costs were not checked.
