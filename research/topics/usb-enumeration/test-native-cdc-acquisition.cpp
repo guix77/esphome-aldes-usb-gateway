@@ -103,10 +103,10 @@ int main() {
   receive(late,delayed,rx_20,2000);assert(delayed.tx.size()==1);
 
   Acquisition budget;Port capped;
-  for(unsigned i=0;i<10;i++) receive(budget,capped,rx_20,i*30000);
-  assert(capped.tx.size()==10);receive(budget,capped,rx_20,300000);assert(capped.tx.size()==10);
-  loop(budget,capped,3600000);assert(capped.tx.size()==10);  // Old evidence remains stale.
-  receive(budget,capped,rx_20,3600000);assert(capped.tx.size()==11);
+  for(unsigned i=0;i<=10;i++) receive(budget,capped,rx_20,i*30000);
+  assert(capped.tx.size()==11);receive(budget,capped,rx_20,330000);assert(capped.tx.size()==11);
+  loop(budget,capped,630000);assert(capped.tx.size()==11);  // Old evidence remains stale.
+  receive(budget,capped,rx_20,630001);assert(capped.tx.size()==12);
 
   Acquisition stalled;Port waiting;waiting.result=FlushResult::UART_FLUSH_RESULT_TIMEOUT;
   receive(stalled,waiting,rx_20,0);receive(stalled,waiting,rx_25,5000);assert(waiting.tx.size()==1);

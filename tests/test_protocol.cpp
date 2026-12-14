@@ -352,7 +352,7 @@ static void test_immediate_recovery_navigation() {
       assert(!s.next_recovery(c,at)); // Neither preparation nor drainage is a new report.
       at++;
     }
-    assert(s.recovery_attempts==5);
+    assert(s.recovery_retries==0);
     s.observe(recovery_report(0x20),at);assert(!s.next_recovery(c,at)); // Same-page 30 s bound retained.
     s.observe(report(),at+1);assert(!s.next_recovery(c,at+1));
   }
@@ -368,9 +368,9 @@ static void test_recovery() {
       if(!started) continue;
       s.observe(recovery_report(page),at);
       assert(s.next_recovery(c,at) && c.value==page && !s.pending());
-      const auto count=s.recovery_attempts;
-      assert(s.next_recovery(c,at+1) && s.recovery_attempts==count);
-      s.recovery_submitted(c,at+1);assert(s.pending() && s.recovery_attempts==count+1);
+      const auto count=s.recovery_retries;
+      assert(s.next_recovery(c,at+1) && s.recovery_retries==count);
+      s.recovery_submitted(c,at+1);assert(s.pending() && s.recovery_retries==count);
       assert(!s.next_recovery(c,at+2));s.tx_drained(true,at+3);
       s.observe(recovery_report(page),at+1000);assert(!s.next_recovery(c,at+1001));
       at+=20000;
@@ -380,7 +380,7 @@ static void test_recovery() {
   }
   Session s;s.set_options(false,true);s.set_connected(true);
   s.observe(recovery_report(0x20),100);assert(s.next_recovery(c,100));s.recovery_submitted(c,100);s.tx_drained(true,101);
-  s.observe(recovery_report(0x25),99);assert(s.recovery_attempts==1); // queued before submission
+  s.observe(recovery_report(0x25),99);assert(s.recovery_retries==0); // queued before submission
   s.observe(recovery_report(0x25),4999);assert(s.next_recovery(c,4999));
   // No need to traverse a new page to retry; a new observation is required.
   s.observe(recovery_report(0x20),30099);assert(!s.next_recovery(c,30099));
@@ -396,19 +396,56 @@ static void test_recovery() {
   s.observe(recovery_report(0x20),700000);assert(s.next_recovery(c,700000));
   assert(s.recovery_evidence_current(0x20,701500));assert(!s.recovery_evidence_current(0x20,701501));
   assert(!s.next_recovery(c,701501));
-  // Exhaustion rearms by elapsed time alone; errors/page changes do not renew it.
+  // First visits are free; ten revisits exhaust the ten-minute window.
   for(uint32_t origin : {100U,UINT32_MAX-400000U}) {
     Session cap;cap.set_options(false,true);cap.set_connected(true);
-    for(unsigned i=0;i<10;i++) {
+    for(unsigned i=0;i<=10;i++) {
       const uint32_t at=origin+i*30000;
-      cap.observe(recovery_report(0x20),at);assert(cap.next_recovery(c,at));cap.recovery_submitted(c,at);cap.tx_drained(false,at+1);
+      cap.observe(recovery_report(0x20),at);assert(cap.next_recovery(c,at));
+      cap.recovery_submitted(c,at);cap.tx_drained(true,at+1);
+      assert(cap.recovery_retries==i);
     }
-    cap.transport_fault();cap.observe(recovery_report(0x25),origin+600000);assert(!cap.next_recovery(c,origin+600000));
-    cap.observe(recovery_report(0x20),origin+3599999);assert(!cap.next_recovery(c,origin+3599999));
-    cap.tick(origin+3600000);cap.observe(recovery_report(0x20),origin+3600000);
-    assert(cap.next_recovery(c,origin+3600000) && cap.recovery_attempts==0);
+    cap.tick(origin+29999);assert(cap.recovery_retries==10); // Older queued timestamps cannot renew debt.
+    cap.transport_fault();cap.set_connected(false);cap.set_connected(true);
+    cap.observe(recovery_report(0x20),origin+330000);assert(!cap.next_recovery(c,origin+330000));
+    // A genuinely new page can still escape the exhausted budget.
+    cap.observe(recovery_report(0x25),origin+330001);assert(cap.next_recovery(c,origin+330001));
+    cap.recovery_submitted(c,origin+330001);cap.tx_drained(true,origin+330002);
+    assert(cap.recovery_retries==10);
+    cap.application_rx_fault();
+    cap.observe(recovery_report(0x25),origin+360001);assert(!cap.next_recovery(c,origin+360001));
+    // A transient normal report does not end an episode or clear its debt.
+    cap.observe(report(),origin+380000);
+    cap.observe(recovery_report(0x20),origin+400000);assert(!cap.next_recovery(c,origin+400000));
+    cap.observe(report(),origin+420000);cap.observe(report(),origin+440000);cap.observe(report(),origin+460000);
+    assert(cap.ready(origin+460000) && cap.recovery_retries==10);
+    // Stable normal operation resets visited pages, but not the window debt.
+    cap.observe(recovery_report(0x20),origin+480000);assert(cap.next_recovery(c,origin+480000));
+    cap.recovery_submitted(c,origin+480000);cap.tx_drained(true,origin+480001);
+    cap.observe(recovery_report(0x20),origin+629999);assert(!cap.next_recovery(c,origin+629999));
+    cap.tick(origin+631500);assert(cap.recovery_retries==0);
+    assert(!cap.next_recovery(c,origin+631500)); // Renewal never replays stale evidence.
+    cap.observe(recovery_report(0x20),origin+631501);assert(cap.next_recovery(c,origin+631501));
+    cap.recovery_submitted(c,origin+631501);assert(cap.recovery_retries==1); // Episode survives renewal.
+  }
+  // Alternating pages cannot masquerade as unlimited progress.
+  Session loop;loop.set_options(false,true);loop.set_connected(true);
+  for(unsigned i=0;i<6;i++) {
+    const uint32_t at=100+(i/2)*30000+i%2;
+    loop.observe(recovery_report(i%2?0x25:0x20),at);assert(loop.next_recovery(c,at));
+    loop.recovery_submitted(c,at);loop.tx_drained(true,at);
+    assert(loop.recovery_retries==(i<2?0:i-1));
   }
   Session passive;passive.set_connected(true);passive.observe(recovery_report(0x20),10);assert(!passive.next_recovery(c,11));
+  // Ending an episode does not waive the per-page spacing guard.
+  Session spaced;spaced.set_options(false,true);spaced.set_connected(true);
+  spaced.observe(recovery_report(0x20),100);assert(spaced.next_recovery(c,100));
+  spaced.recovery_submitted(c,100);spaced.tx_drained(true,100);
+  spaced.observe(report(),101);spaced.observe(report(),102);spaced.observe(report(),103);
+  spaced.observe(recovery_report(0x20),104);assert(!spaced.next_recovery(c,104));
+  spaced.observe(recovery_report(0x20),30099);assert(!spaced.next_recovery(c,30099));
+  assert(spaced.next_recovery(c,30100));spaced.recovery_submitted(c,30100);
+  assert(spaced.recovery_retries==0);
 }
 static void test_schedule_format() {
   using esphome::aldes_usb::format_schedule;

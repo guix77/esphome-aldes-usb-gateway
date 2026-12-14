@@ -101,7 +101,7 @@ static void stream_and_retention() {
 }
 static void recovery_and_acquisition() {
   reset_storage();Fixture f(true);f.rx(frame(0x20),100);
-  assert(f.port.writes.size()==1 && f.port.writes[0][4]==0x40 && f.g.session().recovery_attempts==1);
+  assert(f.port.writes.size()==1 && f.port.writes[0][4]==0x40 && f.g.session().recovery_retries==0);
   time_at(200);f.g.loop();f.rx(frame(0x25),20100);assert(f.port.writes.size()==2 && f.port.writes.back()[4]==0x45);
   // Recovery remains based on fresh observations; never a blind page sequence.
   time_at(20200);f.g.loop();const auto count=f.port.writes.size();time_at(30000);f.g.loop();assert(f.port.writes.size()==count);
@@ -198,7 +198,7 @@ static void immediate_navigation_acks() {
     Fixture f(true);uint32_t at=100;
     for(uint8_t page:{0x20,0x25,0x26,0x27,0x28}) {
       f.rx(navigation_report(page),at++);
-      assert(f.port.writes.size()==f.g.session().recovery_attempts && f.port.writes.back()[4]==page+0x20);
+      assert(f.g.session().recovery_retries==0 && f.port.writes.back()[4]==page+0x20);
     }
     assert(f.port.writes.size()==5);
     f.rx(frame(),at);assert(f.port.writes.size()==5);

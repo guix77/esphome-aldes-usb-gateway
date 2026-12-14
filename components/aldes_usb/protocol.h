@@ -126,7 +126,7 @@ class Session {
   Report21 report{};
   uint32_t report_at{0}, report_sequence{0};
   uint8_t active_page{0};
-  uint8_t recovery_attempts{0};
+  uint8_t recovery_retries{0};
   CommandStatus status{CommandStatus::IDLE};
   const Command &command() const { return command_; }
  private:
@@ -136,7 +136,7 @@ class Session {
   uint32_t page_at_{0}, recovery_window_{0};
   uint32_t page_sequence_{0}, recovery_sequence_{0};
   std::array<uint32_t, 9> recovery_page_at_{};
-  uint16_t recovery_pages_{0};
+  uint16_t recovery_pages_{0}, recovery_episode_pages_{0};
   uint16_t report24_k1_{0};
   uint16_t last_k1_{0};
   uint8_t last_k1_source_{0};

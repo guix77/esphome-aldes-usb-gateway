@@ -180,10 +180,12 @@ complete before starting an update.
 
 The standard firmware exposes **Recovery diagnostic** without developer mode.
 It identifies the latest ACK request, local buffer progress, first subsequent
-report, wait reason and attempts in the current budget. `buffers drained; delivery
+report, wait reason and retries in the current ten-minute budget.
+The first automatic ACK of each page in a navigation episode is free; only
+revisits consume retries. See the [recovery rules](architecture.md#recovery-and-update-boundaries). `buffers drained; delivery
 unknown` never means physical delivery or a page change. Only received reports
-establish the observed application state. Attempts are charged at `TX requested`;
-pre-submission cancellation does not consume an attempt.
+establish the observed application state. Retries are charged at `TX requested`;
+pre-submission cancellation does not consume a retry.
 
 The summary covers automatic recovery, not manual ACKs or acquisition controls,
 and resets on gateway restart. **Last message** provides readable feedback.

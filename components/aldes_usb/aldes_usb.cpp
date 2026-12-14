@@ -845,8 +845,8 @@ void AldesUSB::publish_recovery_diagnostic_(const char *reason) {
     if (recovery_observation_interrupted_) std::snprintf(next,sizeof(next),"interrupted");
     else if (recovery_next_report_) std::snprintf(next,sizeof(next),"0x%02X",recovery_next_report_);
     else std::snprintf(next,sizeof(next),"none");
-    std::snprintf(message,sizeof(message),"ACK 0x%02X: %s; next report: %s; wait: %s; attempts: %u/10",
-                  recovery_diagnostic_page_,recovery_delivery_,next,reason,session_.recovery_attempts);
+    std::snprintf(message,sizeof(message),"ACK 0x%02X: %s; next report: %s; wait: %s; retries: %u/10 in 10 min",
+                  recovery_diagnostic_page_,recovery_delivery_,next,reason,session_.recovery_retries);
   }
   publish_changed(diagnostic_text_[3],std::string(message));
 }
@@ -866,7 +866,7 @@ void AldesUSB::service_recovery_(uint32_t now) {
   const char *reason = recovery_status_(now);
   if (std::strcmp(reason, recovery_wait_reason_) != 0) {
     if (automatic_recovery_ && session_.active_page != 0x21)
-      ESP_LOGI(TAG, "Recovery: %s (report 0x%02X, submissions %u/10)", reason, session_.active_page, session_.recovery_attempts);
+      ESP_LOGI(TAG, "Recovery: %s (report 0x%02X, retries %u/10 in 10 min)", reason, session_.active_page, session_.recovery_retries);
     if (recovering_message_ && std::strcmp(reason, "recovery_rate_limited") == 0) {
       recovery_paused_message_ = true;
       user_message("Connection recovery paused. It will retry automatically later.");
@@ -899,7 +899,7 @@ void AldesUSB::service_recovery_(uint32_t now) {
   recovery_diagnostic_page_=uint8_t(recovery.value); recovery_next_report_=0;
   recovery_delivery_="TX requested"; recovery_observation_interrupted_=false;
   publish_recovery_diagnostic_("awaiting TX drain");
-  ESP_LOGI(TAG, "Recovery ACK 0x%02X requested through UART, submission %u/10", unsigned(recovery.value), session_.recovery_attempts);
+  ESP_LOGI(TAG, "Recovery ACK 0x%02X requested through UART, retries %u/10 in 10 min", unsigned(recovery.value), session_.recovery_retries);
   if (!recovery_announced_ || recovery_paused_message_) {
     recovery_announced_=true; recovery_paused_message_=false; recovering_message_=true;
     user_message("Connection recovering. Waiting for normal operation.");

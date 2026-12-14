@@ -92,8 +92,23 @@ retain an interrupted `0x26` prefix followed by a complete checksum-valid `0x21`
 The original framer discarded both at 08:55:13.923 and communication recovered
 from subsequent reports. The excerpt records provenance and clock/checksum
 anonymization. It is also the single byte source for the native regression tests.
-Expiry recovery is a software correction; its hardware validation remains pending.
+The original byte capture predates the expiry-recovery correction; it is not a
+hardware replay of that correction.
 Current framing behavior is specified in [architecture](../../../docs/architecture.md#framing-reports-and-session-state).
+
+**OTA and automatic energy acquisition, feedback received 14 December 2026:**
+the maintainer reports a successful OTA update on this T.One AIR, followed by
+automatic energy acquisition and correct return to `0x21` despite an interrupted
+report. This supplies hardware feedback for OTA and interrupted-report handling
+with the integrated native CDC DMA transport. No new raw log excerpt, frame bytes
+or exact flashed revision was supplied with this feedback, so it does not identify
+the precise framer resynchronization path or replay the earlier 154-byte case.
+
+The new automatic-recovery retry budget was **not exercised** in this trial.
+Energy acquisition has its own controller and budgets; its successful completion
+does not validate retry charging, loop detection, exhaustion or renewal of the
+revised recovery allowance. Those behaviors retain automated-test coverage and
+still need hardware qualification.
 
 ## Custom-driver historical context
 
@@ -399,8 +414,12 @@ shared Session selects ACKs for the current page among `20`, `25`–`28`:
 | `28` | `FD FA 08 FF 48 28 FE 94` |
 
 The helper shares the production Session policy: a 1.5-second evidence limit,
-30-second same-page spacing, ten-attempt hourly allowance and requirement for a
-new report after a request. It rechecks freshness after preparation logging,
+30-second same-page spacing, ten revisits per ten-minute window and requirement for a
+new report after a request. First visits in an episode are free; three normal
+`21` reports end the episode without clearing retry debt. See the
+[current recovery rules](../../../docs/architecture.md#recovery-and-update-boundaries).
+The recorded hardware trials predate this accounting change.
+It rechecks freshness after preparation logging,
 requires a mounted, unsuspended native device and no unread or partial stream
 data before requesting TX. A valid `21` receives no ACK; three fresh valid `21`
 reports satisfy the reused Session's `ready()` condition. Automatic acquisition
@@ -421,8 +440,8 @@ messages still need review, and loss of whole valid frames may be invisible.
 Delivery evidence remains explicitly limited:
 
 - `TX requested (USB delivery unconfirmed)` means `write_array()` was called.
-  Its void return cannot prove transport acceptance. The shared policy's attempt
-  and cooldown are conservatively charged even if native CDC drops the request;
+  Its void return cannot prove transport acceptance. The shared policy's cooldown
+  and, for a revisited page, retry are charged even if native CDC drops the request;
   the policy transaction is marked `DELIVERY_UNKNOWN`, never delivered.
 - `TX buffers drained; USB delivery remains unconfirmed` means native `flush()`
   returned success. The native implementation may have moved or dropped bytes;

@@ -262,6 +262,7 @@ void Session::observe(const Frame &f, uint32_t now) {
     report = decoded; report_at = now; have_report_ = true; report_sequence++;
     last_k1_ = decoded.setpoints[0]; last_k1_source_ = 0x21; last_k1_at_ = now;
     if (good_reports_ < 3) good_reports_++;
+    if (good_reports_ >= 3) recovery_episode_pages_ = 0; // Stable normal operation ends navigation, not retry debt.
     if (startup_clean_ || good_reports_ >= 3) { transport_stable_ = true; startup_clean_ = false; }
     // A report received while the IN transfer is pending cannot confirm delivery.
     if (status == CommandStatus::AWAITING_READBACK && report_sequence > submitted_sequence_ &&
@@ -291,10 +292,10 @@ void Session::tick(uint32_t now) {
     fast_write_ready_ = restore_write_ready_ = transport_stable_ = false;
   }
   // Queued RX can predate an accepted submission. Such an event must not
-  // look like a wrapped one-hour expiry and replenish the allowance.
+  // look like a wrapped retry-window expiry and replenish the allowance.
   const uint32_t recovery_elapsed = now - recovery_window_;
-  if (recovery_attempts && recovery_elapsed >= 3600000 && recovery_elapsed < 0x80000000U)
-    recovery_attempts = 0;
+  if (recovery_retries && recovery_elapsed >= 600000 && recovery_elapsed < 0x80000000U)
+    recovery_retries = 0;
 }
 bool Session::begin(const Command &c, uint32_t now) {
   tick(now);
@@ -337,8 +338,9 @@ const char *Session::recovery_status(uint32_t now) const {
     default: return "recovery_unsupported_report";
   }
   if (now - page_at_ > 1500) return "recovery_stale_report";
-  if (recovery_attempts >= 10 && now - recovery_window_ < 3600000) return "recovery_rate_limited";
   const unsigned index = active_page - 0x20;
+  if ((recovery_episode_pages_ & (1U << index)) && recovery_retries >= 10 &&
+      now - recovery_window_ < 600000) return "recovery_rate_limited";
   if ((recovery_pages_ & (1U << index)) && now - recovery_page_at_[index] < 30000)
     return "recovery_page_cooldown";
   if (recovery_sent_ && page_sequence_ == recovery_sequence_) return "recovery_waiting_report";
@@ -351,10 +353,14 @@ bool Session::next_recovery(Command &out, uint32_t now) {
 void Session::recovery_submitted(const Command &command, uint32_t now) {
   // Called synchronously when the adapter requests a freshly prepared ACK.
   tick(now);
-  if (recovery_attempts == 0) recovery_window_ = now;
-  recovery_attempts++;
-  recovery_sent_ = true; recovery_sequence_ = page_sequence_;
   const unsigned index = command.value - 0x20;
+  // Only revisiting an acknowledged page spends the retry allowance.
+  if (recovery_episode_pages_ & (1U << index)) {
+    if (recovery_retries == 0) recovery_window_ = now;
+    recovery_retries++;
+  }
+  recovery_episode_pages_ |= uint16_t(1U << index);
+  recovery_sent_ = true; recovery_sequence_ = page_sequence_;
   recovery_pages_ |= uint16_t(1U << index); recovery_page_at_[index] = now;
   command_ = command; started_ = now; status = CommandStatus::TX_PENDING;
 }

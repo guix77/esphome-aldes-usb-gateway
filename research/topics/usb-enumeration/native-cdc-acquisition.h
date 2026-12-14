@@ -105,8 +105,8 @@ class Acquisition {
     const char *state = tx_halted_ ? "tx_halted_delivery_unknown" : tx_buffers_pending_ ? "tx_buffers_pending" :
                         session_.ready(now) ? "ready" : session_.recovery_status(now);
     if (std::strcmp(state, last_state_) != 0) {
-      ESP_LOGI(TAG, "Acquisition: %s; report=0x%02X; TX requests=%u/10; USB delivery unconfirmed",
-               state, session_.active_page, session_.recovery_attempts);
+      ESP_LOGI(TAG, "Acquisition: %s; report=0x%02X; retries=%u/10 in 10 min; USB delivery unconfirmed",
+               state, session_.active_page, session_.recovery_retries);
       last_state_ = state;
     }
     if (tx_halted_ || tx_buffers_pending_ || setting_pending_ || rx_fault_ || buffer_.size || port.available() || !mounted()) return;

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Record maintainer-reported successful OTA, automatic energy acquisition and return to `0x21` despite an interrupted report on one T.One AIR with native CDC DMA. The revised automatic-recovery retry budget was not exercised in this trial.
+- Count automatic recovery retries only when revisiting a page already acknowledged before normal `0x21` stabilization. Normal navigation is free; retain the 30-second per-page cooldown and allow ten retries per ten-minute window, with new pages still eligible at the limit. Transport guards and acquisition budgets are unchanged; revised accounting awaits hardware qualification.
 - Record one T.One AIR cold start with native CDC DMA at `6e7251a`: TOP/BOTTOM versions and energy counters populated. Startup acquisition preceded logger connection, leaving its exact route and duration unconfirmed; temperature limits/tariffs were not retrieved and costs were not checked.
 - Record hardware validation of integrated native CDC DMA writes on one T.One AIR at `6e7251a`: Off → Heating comfort and K1 → 17 °C confirmed by fresh report readbacks and independent Modbus checks. A checksum-invalid report was rejected before successful confirmation and automatic recovery to ready, without watchdog or restart.
 - Remove the minimum interval between navigation ACKs, allowing submission after complete report decoding. Keep Pong cooldown, transaction guards and existing budgets. Hardware feedback on one T.One AIR confirms an uninterrupted energy excursion in 68 ms versus approximately 20 seconds previously; receive-window duration and broader coverage remain unknown.

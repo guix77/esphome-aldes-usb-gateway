@@ -86,7 +86,10 @@ also have matching report readbacks and independent maintainer-reported Modbus
 confirmation. A cold start on this AIR is also validated at `6e7251a`, with
 versions and energy counters populated; the exact startup route and duration
 were not captured. Temperature limits/tariffs were not retrieved and costs were
-not checked. Repeated cold starts, remaining commands/K1 return, endurance, failure recovery and other
+not checked. OTA and automatic energy acquisition returning to `0x21` despite an
+interrupted report also have maintainer-reported validation on this AIR; the new
+recovery retry budget was not exercised. Repeated cold starts, remaining
+commands/K1 return, endurance, failure recovery and other
 models remain to be qualified; see the [integrated feedback and scope](../research/topics/usb-enumeration/README.md#integrated-native-cdc-air-feedback--14-december-2026).
 
 The ESPHome loop consumes bounded batches of stream bytes and runs parsers,
@@ -347,17 +350,26 @@ credentials are managed by ESPHome separately from the Aldes controller data.
 Automatic application recovery follows fresh received reports `0x20`, `0x25`,
 `0x26`, `0x27` and `0x28`; it never sends a blind sequence, acknowledges another
 page or changes a setpoint. Evidence must be at most 1.5 seconds old at submission.
-A TX request consumes one attempt: preparation, stale-evidence
-cancellation and immediate transport refusal do not. TX request, buffer drainage and the next observed report are separate events;
+A navigation episode ends after three fresh valid normal `0x21` reports, using
+the existing stabilization rule. The first automatic ACK of each page in an
+episode is free; revisiting an already acknowledged page consumes one retry
+only when TX is requested. Preparation, stale-evidence cancellation and immediate
+transport refusal consume nothing. TX request, buffer drainage and the next observed report are separate events;
 only subsequent observations establish a page change.
 
 Application recovery limits are RAM-only. The obsolete NVS `budget` key is
 neither read nor changed; it cannot inhibit recovery after an OTA update.
-Recovery limits enforce thirty seconds before retrying a particular page,
-and ten submissions per one-hour window starting
-with its first submission. The allowance renews automatically without requiring
-`0x21`; page changes and transport faults do not replenish it. There is no permanent
-lock or ten-minute episode deadline. After a fault, cooldown or allowance renewal,
+Recovery limits enforce thirty seconds between automatic ACKs of a particular
+page and ten retries per ten-minute window starting with its first retry.
+A new page in the episode remains eligible even when retries are exhausted;
+alternating previously acknowledged pages still consumes retries. Normal startup
+navigation through five distinct pages consumes none. The window renews
+automatically without requiring `0x21`. Stabilization resets episode membership,
+but does not replenish retry debt; neither page changes nor transport/RX faults
+reset the episode or debt. Window renewal does not reset episode membership or
+the per-page cooldown. These are client policies, not measured PAC constants;
+the revised accounting still awaits hardware qualification. There is no permanent
+lock or episode deadline. After a fault, cooldown or allowance renewal,
 a newly received valid report is required; old commands are never replayed.
 Unsupported pages suspend automatic navigation only while they are active. A
 suspended acquisition remains stopped, but no longer inhibits recovery once its
