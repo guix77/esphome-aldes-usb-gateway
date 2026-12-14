@@ -49,8 +49,8 @@ The maintainer reports the first positive integrated `feature/native-cdc` trial
 on a T.One AIR: reception, navigation and energy acquisition worked. The branch
 configures standard ESPHome identity/line coding, control protocol `01` and DMA;
 no firmware hash or new descriptor/bus capture was supplied. This is hardware
-feedback on that installation, not qualification of K1 return, cold
-starts, endurance, disconnect/backpressure recovery or other profiles/models.
+feedback on that installation, not qualification of K1 return, endurance,
+disconnect/backpressure recovery or other profiles/models.
 
 At firmware commit **`6e7251a`**, the maintainer subsequently validated two
 integrated native CDC DMA writes on the same T.One AIR: **Off → Heating comfort**
@@ -72,6 +72,20 @@ not an established fault location or reason to accept a bad checksum.
 A subsequent [navigation timing trial](../report-transitions/README.md#navigation-ack-timing-experiment)
 validates the energy route without the minimum ACK interval on this AIR; the
 selected evidence and limits are retained in that record.
+
+**Cold start, 14 December 2026, firmware `6e7251a`:** the maintainer validates
+startup on this T.One AIR with native CDC DMA. The [selected evidence](../../captures/usb/native-cdc-cold-start-air-6e7251a.txt)
+contains valid `0x21` diagnostics (`reports21=2`, then `3`) and total valid-frame
+counts of seven, then eight. Home Assistant retrieved TOP/BOTTOM versions and
+populated energy counters from startup, corroborating reception of `0x20`,
+`0x26` and `0x21`. Temperature limits and energy tariffs were not retrieved;
+energy costs were not checked because their entities were disabled.
+
+The counts are compatible with `20 → 25 → 26 → 27 → 28 → 21`, but do not confirm
+that exact sequence or its duration: acquisition preceded logger connection.
+The 34.828 s connection message measures logger connection, not startup-route
+duration. This validates the reported cold start on this installation, not
+repeatability across power cycles, other models or all startup acquisitions.
 
 The [selected 154-byte stream and log timings](../../captures/usb/native-cdc-framer-timeout-air-2026-12-14.h)
 retain an interrupted `0x26` prefix followed by a complete checksum-valid `0x21`.

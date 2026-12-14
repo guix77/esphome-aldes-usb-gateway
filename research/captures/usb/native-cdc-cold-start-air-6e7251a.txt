@@ -1,0 +1,20 @@
+# Provenance: maintainer-supplied T.One AIR cold-start validation,
+# 14 December 2026, firmware 6e7251a, integrated native CDC DMA.
+# Supplied logger excerpt retained verbatim; no transformations.
+# Acquisition preceded logger connection. Full RX frames, early startup logs,
+# Home Assistant screenshots and electrical power-cycle timing were not supplied.
+
+INFO Successfully connected in 34.828s
+[09:51:56.248] RX page=0x21 length=90 valid; reports21=2
+[09:51:56.972] Valid frames >> 7
+[09:52:15.444] RX page=0x21 length=90 valid; reports21=3
+[09:52:16.210] Valid frames >> 8
+
+# Accompanying maintainer observations in Home Assistant:
+# - TOP and BOTTOM versions retrieved.
+# - Energy counters populated from startup.
+# - Temperature limits and energy tariffs not retrieved.
+# - Energy costs not checked; their entities were disabled.
+# These observations corroborate reception of 0x20, 0x26 and 0x21.
+# Counts are compatible with 20 -> 25 -> 26 -> 27 -> 28 -> 21, but do not
+# establish that exact sequence or its duration before logger connection.

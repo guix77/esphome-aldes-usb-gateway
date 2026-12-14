@@ -82,7 +82,7 @@ for equipment-specific procedures and reporting.
 
 ### T.One AIR and AquaAIR
 
-- Extend integrated native CDC hardware qualification to cold starts, remaining commands,
+- Extend integrated native CDC hardware qualification to repeated cold starts, remaining commands,
   K1 return, disconnect/backpressure and the other profiles. Verify expiry recovery
   on AIR; see [native CDC feedback and scope](research/topics/usb-enumeration/README.md#integrated-native-cdc-air-feedback--14-december-2026).
 

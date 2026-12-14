@@ -1,5 +1,13 @@
 # T.One USB captures
 
+## Integrated native CDC DMA AIR cold start — 14 December 2026
+
+[`usb/native-cdc-cold-start-air-6e7251a.txt`](usb/native-cdc-cold-start-air-6e7251a.txt)
+retains the supplied post-connection logs and accompanying Home Assistant
+observations at firmware `6e7251a`. Startup acquisition preceded the logger;
+the [integrated feedback](../topics/usb-enumeration/README.md#integrated-native-cdc-air-feedback--14-december-2026)
+distinguishes confirmed reception from the unconfirmed startup sequence/duration.
+
 ## Integrated native CDC DMA AIR writes — commit `6e7251a`
 
 [`usb/native-cdc-dma-writes-air-6e7251a.txt`](usb/native-cdc-dma-writes-air-6e7251a.txt)
