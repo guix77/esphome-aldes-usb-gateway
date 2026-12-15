@@ -469,6 +469,23 @@ leave open whether changes in particular fields trigger P21 emission; no trigger
 is identified. These are supplied findings; the AquaAIR log was not downloaded
 or independently reanalysed for this note.
 
+**Reported AquaAIR follow-up, 15 December 2026:** Aarklendoia confirms v0.6.0
+operation on five zones. In trial 1, P24 returned spontaneously to P21 after
+19.919 s with no intervening TX; only clock and checksum differed between the
+P21 reports before and after. In trial 2, return was requested 14.9 s after P24:
+an excursion changed K1, then an interrupted P21 prefix retained the original
+setpoint but contained a new K3 temperature, immediately followed by the P21
+confirming the temporary target. Restoration succeeded. These are the
+maintainer-supplied observations; no raw bytes were supplied for retention or
+independent reanalysis. They establish neither a universal timeout nor the
+cause of the interrupted frame.
+
+Some excursions can therefore be avoided by waiting for the next valid report
+after a requested P24 exit: finish on P21, or use the existing guarded return
+on another P24. The controller now uses that event-driven wait within the
+existing deadline; a prefix alone never authorizes a K1 transaction. See the
+[controller policy](../../../docs/architecture.md#acquisition-and-return-to-normal-operation).
+
 **Reported follow-up, 27 November:** manual acquisition retries, technical
 monitoring and the automatic K1 restoration were subsequently validated on
 the same installation. During one monitoring session from 17:10:02 to the

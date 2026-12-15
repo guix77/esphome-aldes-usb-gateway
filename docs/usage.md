@@ -241,7 +241,9 @@ last valid readings after monitoring ends.
 
 The developer actions can request system information, tariffs and limits, weekly
 schedules or technical monitoring. Monitor **Last message** for progress and use
-**Report: Switch to normal monitoring (0x21)** to end technical monitoring and request a return. A request can be refused,
+**Report: Switch to normal monitoring (0x21)** to end technical monitoring and request a return.
+From P24, the gateway waits for the next valid report: P21 finishes without a
+write; another P24 allows the guarded temporary K1 change and restoration. A request can be refused,
 produce only partial data or temporarily prevent normal commands; a
 return is attempted, not guaranteed by the PAC.
 

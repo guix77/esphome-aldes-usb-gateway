@@ -266,7 +266,12 @@ bool AldesUSB::request_acquisition(uint8_t page) {
   if(page==0x21) {
     if(return_journal_.phase) {user_message("Return transaction in progress. Waiting for confirmation.");return true;}
     if(acquisition_phase_==WAIT_STABLE) {finish_acquisition_(now);user_message("Queued acquisition cancelled. Normal operation active.");return true;}
-    if(acquisition_phase_==TECHNICAL || acquisition_phase_==MONITORING) {acquisition_phase_=TECHNICAL;acquisition_started_=now;stop_monitoring_=true;user_message("Return to normal operation requested.");return true;}
+    if(return_wait_report_) return true;
+    if(acquisition_phase_==TECHNICAL || acquisition_phase_==MONITORING) {
+      acquisition_phase_=TECHNICAL;acquisition_started_=now;stop_monitoring_=true;
+      return_wait_report_=session_.active_page==0x24;
+      user_message("Return to normal operation requested.");return true;
+    }
     if(session_.available(now)) {user_message("Normal operation active.");return true;}
     if(acquisition_phase_) {user_message("Another operation is in progress. Try again.");return false;}
   }
@@ -300,6 +305,7 @@ bool AldesUSB::request_acquisition(uint8_t page) {
   if(!resuming && !request_ack(0x21,AckOrigin::CONTROLLER)) {requested_page_=0;return refused("control request could not be submitted; check connection and retry");}
   acquisition_phase_=TECHNICAL;acquisition_started_=now;acquisition_controls_=resuming?0:1;
   technical24_seen_=resuming;technical24_at_=resuming?now-20000:now;
+  return_wait_report_=resuming;
   user_message(resuming?"Returning to normal operation.":"Acquisition started. User commands temporarily unavailable.");
   return true;
 }
@@ -330,7 +336,7 @@ void AldesUSB::finish_acquisition_(uint32_t now,bool suspended) {
   else if(requested_page_) user_message(requested_seen_ ? "Acquisition complete. Normal operation restored." : "Partial acquisition. Normal operation restored; requested report not received.");
   else if(suspension_message_) user_message("Normal operation restored. Acquisition stopped.");
   if(!suspended) suspension_message_=false;
-  requested_page_=0;stop_monitoring_=false;acquisition_response_seen_=false;
+  requested_page_=0;stop_monitoring_=false;acquisition_response_seen_=false;return_wait_report_=false;
 }
 bool AldesUSB::user_can_interrupt_acquisition_(uint32_t now) const {
   return (acquisition_phase_==WAIT_STABLE || (acquisition_phase_==TECHNICAL && requested_page_ && !requested_seen_)) &&
@@ -449,6 +455,7 @@ void AldesUSB::service_acquisition_(uint32_t now) {
       } else {finish_acquisition_(now,true);}
       return;
     }
+    if(return_wait_report_) return;
     if(!idle) return;
     if(session_.available(now)) {
       // Only retry a manual request after a delivered control produced valid RX.
@@ -611,7 +618,8 @@ void AldesUSB::observe_raw_sensors_(const Frame &frame) {
 }
 void AldesUSB::on_frame_(const Frame &frame) {
   protocol::Secondary secondary;
-  if(protocol::decode_secondary(frame,model_aqua_,secondary)) {
+  const bool secondary_valid=protocol::decode_secondary(frame,model_aqua_,secondary);
+  if(secondary_valid) {
     const uint8_t pages[]={0x20,0x22,0x23,0x24,0x26};
     for(unsigned i=0;i<5;i++) if(frame.opcode()==pages[i]) {report_seen_[i]=true;report_seen_at_[i]=frame_at_;}
     if(acquisition_phase_==TECHNICAL && frame.opcode()==0x24 && !technical24_seen_) {technical24_seen_=true;technical24_at_=frame_at_;}
@@ -631,6 +639,11 @@ void AldesUSB::on_frame_(const Frame &frame) {
   ping_valid_ = frame.size == sizeof(ping) && std::memcmp(frame.bytes.data(),ping,sizeof(ping)) == 0;
   last_valid_ = frame.opcode() != 0x21 || decode21(frame, checked);
   if (last_valid_) last_valid_at_ = frame_at_;
+  // Wait for newly received, decoded report evidence, never a prefix or rejected
+  // frame. Existing navigation/return guards decide what to do with that report.
+  if(return_wait_report_ && (secondary_valid || schedule_valid || (frame.opcode()==0x21 && last_valid_)) &&
+     uint32_t(frame_at_-acquisition_started_) < 0x80000000U)
+    return_wait_report_=false;
   // Expiry can rescue a report whose bytes were consumed before the local TX drain.
   // Compare in unsigned time so reports at the drain timestamp and clock wrap work.
   if (ack_active_ && ack_drained_ && last_valid_ && uint32_t(frame_at_-ack_drained_at_) < 0x80000000U) {

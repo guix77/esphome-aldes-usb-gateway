@@ -769,12 +769,45 @@ static void acquisition_lifecycle() {
     f.rx(frame(),400200);assert(f.port.writes.size()==sent);
   }
 }
+static void event_driven_technical_return() {
+  // Both a monitored acquisition and an independently received P24 can return
+  // spontaneously. Repeated button presses must not skip the next-report wait.
+  for(bool monitored : {false,true}) {
+    reset_storage();Fixture f;f.g.set_model_aqua(true);f.stable();
+    if(monitored) assert(f.g.request_acquisition(0x24));
+    f.rx(report24(2200),40200);
+    const auto sent=f.port.writes.size();
+    time_at(55100);assert(f.g.request_acquisition(0x21));
+    assert(f.g.request_acquisition(0x21));f.g.loop();
+    assert(f.port.writes.size()==sent && f.g.journal()==0);
+    // A bad checksum and an incomplete prefix cannot authorize the excursion.
+    auto bad=report24(2200);bad.bytes[bad.size-1]^=1;f.rx(bad,56000);
+    auto normal=frame();time_at(60118);f.port.receive(normal.bytes.data(),32);f.g.loop();
+    assert(f.port.writes.size()==sent && f.g.journal()==0);
+    time_at(60119);f.port.receive(normal.bytes.data()+32,normal.size-32);f.g.loop();
+    assert(f.port.writes.size()==sent && f.g.journal()==0 && f.g.acquisition()==0);
+  }
+  // No report means no K1 write, even beyond the former 20-second interval.
+  // The existing 90-second deadline and link-loss cancellation remain effective.
+  for(bool disconnect : {false,true}) {
+    reset_storage();Fixture f;f.stable();f.rx(report24(2200),40200);
+    time_at(55100);assert(f.g.request_acquisition(0x21));
+    time_at(80000);f.g.loop();assert(f.port.writes.empty() && f.g.acquisition()!=0);
+    assert(f.g.request_acquisition(0x21)); // Must not extend the original deadline.
+    if(disconnect) f.g.set_link_available(false);
+    time_at(disconnect?80001:145100);f.g.loop();
+    assert(f.port.writes.empty() && f.g.journal()==0 && f.g.acquisition()==0);
+  }
+}
+
 static void monitoring_and_manual_ownership() {
   reset_storage();{
     Fixture f;f.stable();assert(f.g.request_acquisition(0x24));f.rx(report24(1600),40200);
     for(uint32_t at=60200;at<=1240200;at+=20000)f.rx(report24(1600),at);
     assert(f.port.writes.size()==1 && f.g.journal()==0 && f.g.acquisition()!=0);
     assert(f.g.request_acquisition(0x21));time_at(1240201);f.g.loop();
+    assert(f.port.writes.size()==1 && f.g.journal()==0);
+    f.rx(report24(1600),1240250);
     assert(f.port.writes.size()==2 && f.g.session().command().value==1700);
     finish_setting(f,frame(0x21,1700),1240300);
     f.rx(frame(0x21,1700),1260301);f.rx(frame(0x21,1700),1280301);
@@ -792,4 +825,4 @@ static void monitoring_and_manual_ownership() {
   }
 }
 
-int main(){optimistic_modes_and_publication();explicit_activation_and_memory();persistent_limits();acquisition_lifecycle();monitoring_and_manual_ownership();energy_waiting_settings();waiting_deadlines_and_conflicts();vacation_transactions();k1_return_safety();ack_connection_changes();rejected_capture_bounds();fragmented_k1_restoration();ack_before_presentation();immediate_technical_navigation();immediate_navigation_acks();captured_timeout_recovery();old_report_after_tx_drain();commands_and_queue();native_failures();stream_and_retention();recovery_and_acquisition();journal_and_revalidation();journal_protocol_recovery();captured_queue_replay();test_report21_entities();test_ecs_level();test_zone_temperature_steps();test_no_fan_modes();test_raw_report_sensors();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_household_composition();test_unknown_86();test_unknown_words();test_heating_setback();test_installation_id();std::cout<<"PASS T.One UART commands, queue, readback, failure/no replay, retention, recovery and K1 journal\n";}
+int main(){optimistic_modes_and_publication();explicit_activation_and_memory();persistent_limits();event_driven_technical_return();acquisition_lifecycle();monitoring_and_manual_ownership();energy_waiting_settings();waiting_deadlines_and_conflicts();vacation_transactions();k1_return_safety();ack_connection_changes();rejected_capture_bounds();fragmented_k1_restoration();ack_before_presentation();immediate_technical_navigation();immediate_navigation_acks();captured_timeout_recovery();old_report_after_tx_drain();commands_and_queue();native_failures();stream_and_retention();recovery_and_acquisition();journal_and_revalidation();journal_protocol_recovery();captured_queue_replay();test_report21_entities();test_ecs_level();test_zone_temperature_steps();test_no_fan_modes();test_raw_report_sensors();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_household_composition();test_unknown_86();test_unknown_words();test_heating_setback();test_installation_id();std::cout<<"PASS T.One UART commands, queue, readback, failure/no replay, retention, recovery and K1 journal\n";}

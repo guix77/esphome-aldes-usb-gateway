@@ -247,8 +247,12 @@ minutes. These bounds do not guarantee a PAC response.
 
 A requested valid 0x24 starts an indefinite monitoring session. Periodic energy
 and application recovery cannot deliberately leave this session. The normal
-monitoring button starts a bounded return attempt (90 seconds to initiate), followed
-by the existing guarded K1 transaction and journal reconciliation where needed.
+monitoring button starts a bounded return attempt (90 seconds to initiate). From
+P24 it first waits for the next newly received valid report: P21 completes the
+return without writing, while P24 permits the existing guarded K1 transaction
+and journal reconciliation. This is an event-driven wait, not a fixed delay;
+invalid or incomplete frames do not release it. Other decoded reports retain
+the existing navigation handling. Repeated return requests do not restart this wait.
 Transaction safety can leave an unresolved journal requiring fresh evidence or
 manual attention; deadlines never authorize replay or overwriting external changes.
 

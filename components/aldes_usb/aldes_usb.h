@@ -328,6 +328,7 @@ class AldesUSB : public Component, public uart::UARTDevice {
   AcquisitionPhase acquisition_phase_{ACQ_IDLE};
   uint8_t requested_page_{0}; bool requested_seen_{false}, stop_monitoring_{false};
   bool acquisition_response_seen_{false};
+  bool return_wait_report_{false};
   uint32_t queued_link_epoch_{0};
   const char *return_failure_{"none"}; bool return_deferred_{false};
   bool suspension_message_{false};
