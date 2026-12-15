@@ -123,7 +123,17 @@ if __name__ == '__main__':
                 assert a['developer_mode'] == developer
                 check_heating_setback(a, developer)
                 raw = {k: v for k, v in a.items() if k.startswith(('unknown_20_', 'unknown_21_', 'unknown_22_', 'unknown_24_'))}
-                assert len(raw) == ((37 if model == 'tone-air' else 31) if developer else 0)
+                assert len(raw) == ((36 if model == 'tone-air' else 30) if developer else 0)
+                assert 'unknown_21_83' not in a
+                assert ('household_composition' in a) == (model == 'tone-aquaair')
+                if model == 'tone-aquaair':
+                    household = a['household_composition']
+                    assert household['name'] == 'Household composition'
+                    assert household['entity_category'] == 'diagnostic'
+                    assert household['disabled_by_default'] == (not developer)
+                assert ('continuous_technical_monitoring' in a) == developer
+                if developer:
+                    assert a['continuous_technical_monitoring']['restore_mode'] == 'ALWAYS_OFF'
                 for key, entity in raw.items():
                     assert entity['entity_category'] == 'diagnostic' and not entity['disabled_by_default']
                     assert entity['accuracy_decimals'] == 0
