@@ -5,7 +5,7 @@ YAML. Start with [installation](installation.md) for a new device or to adopt
 Web firmware. Changes below take effect after validating, compiling and installing
 the configuration; they do not modify the running gateway on their own.
 
-The examples use the `v0.6.1` references and ESPHome 2026.11.0. Use the
+The examples use the `v0.7.0` references and ESPHome 2026.11.0. Use the
 same version for all project packages in a device configuration. For
 the controls and diagnostics exposed by the component, see the current
 [entity catalogue](entities.md). Discovery uses a different, passive profile:
@@ -66,6 +66,20 @@ before sharing its value.
 
 ## Names and entity options
 
+T.One AIR/AquaAIR, T.Flow and InspirAIR packages expose the physical Aldes
+equipment as a separate ESPHome sub-device with `relation: via`. The main device
+is the gateway: Restart, firmware updates, connectivity and protocol diagnostics
+belong there. Thermostats, modes, temperatures, energy readings and equipment
+technical data belong to `aldes_equipment`. Discovery keeps a single device.
+The gateway keeps its existing node name and friendly name; `equipment_name`
+customizes the separate equipment's display name.
+
+Package entity overrides retain their device assignment. For new equipment
+entities or replacement `configured_zones` entries, add
+`device_id: aldes_equipment` to each entity declaration. Entities without a
+`device_id` belong to the gateway. Equipment diagnostics can still have
+`entity_category: diagnostic`; this category does not select their device.
+
 Add substitutions to your personal or adopted YAML. This example changes the
 network base name and two room names:
 
@@ -105,15 +119,19 @@ substitutions:
   configured_zones:
     - zone: 1
       climate:
+        device_id: aldes_equipment
         name: Living room
       temperature:
+        device_id: aldes_equipment
         name: Living room PAC temperature
     - zone: 3
       climate:
+        device_id: aldes_equipment
         name: Office
       temperature_sensor: office_temperature
     - zone: 6
       temperature:
+        device_id: aldes_equipment
         name: K6 PAC temperature
 
 sensor:
@@ -146,8 +164,8 @@ firmware reference. For example:
 
 ```yaml
 packages:
-  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/tone-air-3.yaml@v0.6.1
-  developer: github://guix77/esphome-aldes-usb-gateway/packages/tone-developer.yaml@v0.6.1
+  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/tone-air-3.yaml@v0.7.0
+  developer: github://guix77/esphome-aldes-usb-gateway/packages/tone-developer.yaml@v0.7.0
 ```
 
 It enables developer mode and DEBUG/raw logging and adds technical entities and

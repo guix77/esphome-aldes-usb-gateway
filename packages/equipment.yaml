@@ -1,0 +1,7 @@
+# Physical Aldes equipment reached through the ESPHome gateway.
+# Gateway firmware, connectivity and protocol diagnostics stay on the main device.
+esphome:
+  devices:
+    - id: aldes_equipment
+      name: ${equipment_name}
+      relation: via

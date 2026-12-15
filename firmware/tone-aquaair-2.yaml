@@ -5,24 +5,29 @@ substitutions:
   zone_count: '2'
   device_name: aldes-tone-aquaair-2
   friendly_name: Aldes T.One AquaAIR
-  release_version: 0.6.1
+  release_version: 0.7.0
 
 packages:
-  firmware: github://guix77/esphome-aldes-usb-gateway/packages/distribution.yaml@v0.6.1
+  firmware: github://guix77/esphome-aldes-usb-gateway/packages/distribution.yaml@v0.7.0
 
 dashboard_import:
-  package_import_url: github://guix77/esphome-aldes-usb-gateway/firmware/tone-aquaair-2.yaml@v0.6.1
+  package_import_url: github://guix77/esphome-aldes-usb-gateway/firmware/tone-aquaair-2.yaml@v0.7.0
   import_full_config: false
 
 aldes_usb:
   household_composition:
+    device_id: aldes_equipment
     name: Household composition
   ecs_mode:
+    device_id: aldes_equipment
     name: DHW mode
   ecs_level:
+    device_id: aldes_equipment
     name: DHW level
   secondary:
     dhw_energy:
+      device_id: aldes_equipment
       name: DHW energy
     dhw_cost:
+      device_id: aldes_equipment
       name: DHW cost

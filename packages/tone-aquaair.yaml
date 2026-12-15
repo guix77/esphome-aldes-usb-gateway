@@ -6,13 +6,18 @@ packages:
 aldes_usb:
   model: ${model}
   household_composition:
+    device_id: aldes_equipment
     name: Household composition
   ecs_mode:
+    device_id: aldes_equipment
     name: DHW mode
   ecs_level:
+    device_id: aldes_equipment
     name: DHW level
   secondary:
     dhw_energy:
+      device_id: aldes_equipment
       name: DHW energy
     dhw_cost:
+      device_id: aldes_equipment
       name: DHW cost

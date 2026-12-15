@@ -92,10 +92,36 @@ def check_restart_button(resolved, generated=None):
     restart, = resolved['button']
     assert restart['platform'] == 'restart' and restart['name'] == 'Restart'
     assert restart['entity_category'] == 'config' and restart['device_class'] == 'restart'
+    assert 'device_id' not in restart
     if generated is not None:
         registration, = [line for line in generated.splitlines() if 'App.register_button(' in line]
         assert 'ESPHOME_PSTR("Restart")' in registration
         assert 'category:config' in registration and 'dc:restart' in registration
+
+def check_equipment_device(resolved):
+    """Check physical equipment ownership, independently of entity category."""
+    if resolved['aldes_usb'].get('profile') == 'DISCOVERY':
+        assert not resolved['esphome']['devices']
+        return
+    device, = resolved['esphome']['devices']
+    assert device['id'] == 'aldes_equipment' and device['relation'] == 'via'
+    assert device['name']
+    gateway_keys = {'diagnostics', 'last_message', 'recovery_switch',
+                    'continuous_technical_monitoring'}
+    def check(value, path=()):
+        if isinstance(value, dict):
+            if 'name' in value:
+                gateway = path[0] in gateway_keys or path[0].startswith(('report_', 'pong_', 'ack_'))
+                assert value.get('device_id') == (None if gateway else 'aldes_equipment'), path
+            else:
+                for key, child in value.items():
+                    check(child, (*path, key))
+        elif isinstance(value, list):
+            for child in value:
+                check(child, path)
+    check(resolved['aldes_usb'])
+    for update in resolved.get('update', []):
+        assert 'device_id' not in update
 
 def check_heating_setback(a, developer=False):
     setback = a['heating_setback']
@@ -113,6 +139,7 @@ if __name__ == '__main__':
             for zones in (0, 1, 3, 6):
                 result = validate(f'{model}-{"developer" if developer else "user"}-zones{zones}', config(model, developer, zones))
                 a = result['aldes_usb']
+                check_equipment_device(result)
                 assert result['esphome']['name'] == f'aldes-{model}-{zones}'
                 assert result['esphome']['name_add_mac_suffix'] is True
                 assert result['esp32']['framework']['advanced']['flash_chip'] == 'generic'
@@ -204,6 +231,7 @@ if __name__ == '__main__':
         data['substitutions']['device_name'] = 'aldes-tone-air'
         result = validate(f'web-tone-air-{"developer" if developer else "user"}-diagnostics', data)
         a = result['aldes_usb']
+        check_equipment_device(result)
         normal_enabled = {"usb_mounted", "data_available", "active_page", "status"}
         operational = normal_enabled | {"writes_available", "last_command",
             "frame_errors"}
@@ -244,6 +272,7 @@ if __name__ == '__main__':
     validate('unsafe-list-concatenation-rejected', data, False); count += 1
     data = config('discovery')
     result = validate('discovery', data)
+    check_equipment_device(result)
     assert result['esp32']['framework']['advanced']['flash_chip'] == 'generic'
     assert result['aldes_usb']['profile'] == 'DISCOVERY'
     assert result['esphome']['name'] == 'aldes-discovery'

@@ -1,5 +1,6 @@
 packages:
   base: !include base.yaml
+  equipment: !include equipment.yaml
   usb: !include usb.yaml
 time:
 - platform: homeassistant
@@ -10,26 +11,36 @@ aldes_usb:
   time_id: pac_time
   energy_poll_interval: 1h
   installation_id:
+    device_id: aldes_equipment
     name: Installation ID
   last_message:
     name: Last message
   pac_clock:
+    device_id: aldes_equipment
     name: Device clock
   heating_setback:
+    device_id: aldes_equipment
     name: Active heating setback
   air_mode:
+    device_id: aldes_equipment
     name: Global air mode
   vacation_departure:
+    device_id: aldes_equipment
     name: Vacation departure
   vacation_return:
+    device_id: aldes_equipment
     name: Vacation return
   vacation_departure_draft:
+    device_id: aldes_equipment
     name: Vacation departure draft
   vacation_return_draft:
+    device_id: aldes_equipment
     name: Vacation return draft
   program_vacation:
+    device_id: aldes_equipment
     name: Program vacation
   clear_vacation:
+    device_id: aldes_equipment
     name: Clear vacation
   diagnostics:
     active_page:
@@ -48,18 +59,25 @@ aldes_usb:
       name: Last command result
   secondary:
     cooling_energy:
+      device_id: aldes_equipment
       name: Cooling energy
     heating_energy:
+      device_id: aldes_equipment
       name: Heating energy
     total_energy:
+      device_id: aldes_equipment
       name: Total energy
     cooling_cost:
+      device_id: aldes_equipment
       name: Cooling cost
     heating_cost:
+      device_id: aldes_equipment
       name: Heating cost
     total_cost:
+      device_id: aldes_equipment
       name: Total cost
 substitutions:
+  equipment_name: ${"T.One AIR" if model == "TONE_AIR" else "T.One AquaAIR"}
   pac_timezone: Europe/Paris
 
 ota:

@@ -4,18 +4,26 @@ logger:
   level: DEBUG
 aldes_usb:
   state_raw:
+    device_id: aldes_equipment
     name: State raw
   counter_1_raw:
+    device_id: aldes_equipment
     name: Counter 1 raw
   counter_2_raw:
+    device_id: aldes_equipment
     name: Counter 2 raw
   off_peak_input_raw:
+    device_id: aldes_equipment
     name: Off-peak input raw
   comp_c:
+    device_id: aldes_equipment
     name: Comp C
   comp_r:
+    device_id: aldes_equipment
     name: Comp R
   dp_raw:
+    device_id: aldes_equipment
     name: DP raw
   hp_active_raw:
+    device_id: aldes_equipment
     name: Heat pump active raw

@@ -1,9 +1,11 @@
 # Experimental read-only candidate; USB role and compatibility are unverified.
 substitutions:
+  equipment_name: InspirAIR Top
   device_name: aldes-inspirair
   slave_address: '2'
 packages:
   base: !include base.yaml
+  equipment: !include equipment.yaml
   usb: !include usb.yaml
 esphome:
   friendly_name: Aldes InspirAIR Top Experimental
@@ -18,20 +20,28 @@ aldes_usb:
   model: TOP
   slave_address: ${slave_address}
   operating_level:
+    device_id: aldes_equipment
     name: Operating level code
   product_sap:
+    device_id: aldes_equipment
     name: Product SAP raw words
   board_sap:
+    device_id: aldes_equipment
     name: Board SAP raw words
   software_version:
+    device_id: aldes_equipment
     name: Software version raw
   inlet_temperature:
+    device_id: aldes_equipment
     name: Inlet temperature
   extract_air_temperature:
+    device_id: aldes_equipment
     name: Extract air temperature
   bypass:
+    device_id: aldes_equipment
     name: Bypass code
   error_code:
+    device_id: aldes_equipment
     name: Error code raw
   diagnostics:
     status:

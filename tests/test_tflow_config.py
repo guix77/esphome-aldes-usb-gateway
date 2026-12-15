@@ -3,7 +3,7 @@ import ast
 import copy
 import re
 import subprocess
-from package_configs import ROOT, prepare, config, write, validate, tflow_configs, tflow_reference, check_restart_button
+from package_configs import ROOT, prepare, config, write, validate, tflow_configs, tflow_reference, check_restart_button, check_equipment_device
 
 def registries():
     nodes = ast.parse((ROOT / 'components/aldes_usb/__init__.py').read_text()).body
@@ -68,6 +68,7 @@ if __name__ == '__main__':
         model = data['substitutions']['model']
         vmc = data['substitutions']['integrated_vmc'] == 'true'
         resolved_variant = validate(label, data)
+        check_equipment_device(resolved_variant)
         a = resolved_variant['aldes_usb']
         assert a['model'] == model and a['integrated_vmc'] == vmc
         assert resolved_variant['esphome']['name'] == 'aldes-tflow'

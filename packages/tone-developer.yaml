@@ -53,32 +53,46 @@ aldes_usb:
     valid_frames:
       name: Valid frames
   unknown_21_25_26:
+    device_id: aldes_equipment
     name: Unknown 0x21 25-26
   unknown_21_27_28:
+    device_id: aldes_equipment
     name: Unknown 0x21 27-28
   unknown_21_29_30:
+    device_id: aldes_equipment
     name: Unknown 0x21 29-30
   unknown_21_31_32:
+    device_id: aldes_equipment
     name: Unknown 0x21 31-32
   unknown_21_65_66:
+    device_id: aldes_equipment
     name: Unknown 0x21 65-66
   unknown_21_67_68:
+    device_id: aldes_equipment
     name: Unknown 0x21 67-68
   unknown_21_69_70:
+    device_id: aldes_equipment
     name: Unknown 0x21 69-70
   unknown_21_71_72:
+    device_id: aldes_equipment
     name: Unknown 0x21 71-72
   unknown_21_86:
+    device_id: aldes_equipment
     name: Unknown 0x21 86
   temperature_limits_source:
+    device_id: aldes_equipment
     name: Temperature limits source
   effective_heating_min:
+    device_id: aldes_equipment
     name: Effective heating minimum
   effective_heating_max:
+    device_id: aldes_equipment
     name: Effective heating maximum
   effective_cooling_min:
+    device_id: aldes_equipment
     name: Effective cooling minimum
   effective_cooling_max:
+    device_id: aldes_equipment
     name: Effective cooling maximum
   report_system_information:
     name: "Report: System information (0x20)"
@@ -93,220 +107,326 @@ aldes_usb:
 substitutions:
   developer_raw_common:
     unknown_20_7_8:
+      device_id: aldes_equipment
       name: Unknown 0x20 7-8
     unknown_20_11_12:
+      device_id: aldes_equipment
       name: Unknown 0x20 11-12
     unknown_20_21:
+      device_id: aldes_equipment
       name: Unknown 0x20 21
     unknown_20_25:
+      device_id: aldes_equipment
       name: Unknown 0x20 25
     unknown_20_26_27:
+      device_id: aldes_equipment
       name: Unknown 0x20 26-27
     unknown_20_28_29:
+      device_id: aldes_equipment
       name: Unknown 0x20 28-29
     unknown_20_30:
+      device_id: aldes_equipment
       name: Unknown 0x20 30
     unknown_20_31:
+      device_id: aldes_equipment
       name: Unknown 0x20 31
     unknown_21_74:
+      device_id: aldes_equipment
       name: Unknown 0x21 74
     unknown_21_84_85:
+      device_id: aldes_equipment
       name: Unknown 0x21 84-85
     unknown_21_87:
+      device_id: aldes_equipment
       name: Unknown 0x21 87
     unknown_24_25_26:
+      device_id: aldes_equipment
       name: Unknown 0x24 25-26
     unknown_24_27_28:
+      device_id: aldes_equipment
       name: Unknown 0x24 27-28
     unknown_24_37_38:
+      device_id: aldes_equipment
       name: Unknown 0x24 37-38
     unknown_24_55_56:
+      device_id: aldes_equipment
       name: Unknown 0x24 55-56
     unknown_24_65_66:
+      device_id: aldes_equipment
       name: Unknown 0x24 65-66
     unknown_24_69_70:
+      device_id: aldes_equipment
       name: Unknown 0x24 69-70
     unknown_24_71_72:
+      device_id: aldes_equipment
       name: Unknown 0x24 71-72
     unknown_24_73_74:
+      device_id: aldes_equipment
       name: Unknown 0x24 73-74
     unknown_24_77_78:
+      device_id: aldes_equipment
       name: Unknown 0x24 77-78
     unknown_24_75_76:
+      device_id: aldes_equipment
       name: Unknown 0x24 75-76
   developer_raw_air:
     unknown_24_29_30:
+      device_id: aldes_equipment
       name: Unknown 0x24 29-30
     unknown_24_31_32:
+      device_id: aldes_equipment
       name: Unknown 0x24 31-32
     unknown_24_33_34:
+      device_id: aldes_equipment
       name: Unknown 0x24 33-34
     unknown_24_35_36:
+      device_id: aldes_equipment
       name: Unknown 0x24 35-36
     unknown_24_61_62:
+      device_id: aldes_equipment
       name: Unknown 0x24 61-62
     unknown_24_63_64:
+      device_id: aldes_equipment
       name: Unknown 0x24 63-64
   developer_raw_aquaair: {}
   developer_secondary_common:
     nominal_outlet_air_speed:
+      device_id: aldes_equipment
       name: Nominal outlet air speed
     high_outlet_air_speed:
+      device_id: aldes_equipment
       name: High outlet air speed
     defrost_airflow:
+      device_id: aldes_equipment
       name: Defrost airflow
     k_off_airflow:
+      device_id: aldes_equipment
       name: K-off airflow
     k_off_static_pressure:
+      device_id: aldes_equipment
       name: K-off static pressure
     plenum_leakage_airflow:
+      device_id: aldes_equipment
       name: Plenum leakage airflow
     minimum_compressor_on_airflow:
+      device_id: aldes_equipment
       name: Minimum compressor-on airflow
     low_noise_airflow:
+      device_id: aldes_equipment
       name: Low noise airflow
     maximum_airflow:
+      device_id: aldes_equipment
       name: Maximum airflow
     nominal_airflow:
+      device_id: aldes_equipment
       name: Nominal airflow
     nominal_static_pressure:
+      device_id: aldes_equipment
       name: Nominal static pressure
     intermediate_airflow:
+      device_id: aldes_equipment
       name: Intermediate airflow
     intermediate_static_pressure:
+      device_id: aldes_equipment
       name: Intermediate static pressure
     outlet_opening_time:
+      device_id: aldes_equipment
       name: Outlet opening time
     outlet_closing_time:
+      device_id: aldes_equipment
       name: Outlet closing time
     outlet_open_area_1:
+      device_id: aldes_equipment
       name: Outlet open area 1
     outlet_open_area_2:
+      device_id: aldes_equipment
       name: Outlet open area 2
     outlet_open_area_3:
+      device_id: aldes_equipment
       name: Outlet open area 3
     outlet_open_area_4:
+      device_id: aldes_equipment
       name: Outlet open area 4
     outlet_open_area_5:
+      device_id: aldes_equipment
       name: Outlet open area 5
     outlet_open_area_6:
+      device_id: aldes_equipment
       name: Outlet open area 6
     outlet_open_area_7:
+      device_id: aldes_equipment
       name: Outlet open area 7
     outlet_open_area_8:
+      device_id: aldes_equipment
       name: Outlet open area 8
     outlet_open_area_9:
+      device_id: aldes_equipment
       name: Outlet open area 9
     outlet_open_area_10:
+      device_id: aldes_equipment
       name: Outlet open area 10
     outlet_closed_area_1:
+      device_id: aldes_equipment
       name: Outlet closed area 1
     outlet_closed_area_2:
+      device_id: aldes_equipment
       name: Outlet closed area 2
     outlet_closed_area_3:
+      device_id: aldes_equipment
       name: Outlet closed area 3
     outlet_closed_area_4:
+      device_id: aldes_equipment
       name: Outlet closed area 4
     outlet_closed_area_5:
+      device_id: aldes_equipment
       name: Outlet closed area 5
     outlet_closed_area_6:
+      device_id: aldes_equipment
       name: Outlet closed area 6
     outlet_closed_area_7:
+      device_id: aldes_equipment
       name: Outlet closed area 7
     outlet_closed_area_8:
+      device_id: aldes_equipment
       name: Outlet closed area 8
     outlet_closed_area_9:
+      device_id: aldes_equipment
       name: Outlet closed area 9
     outlet_closed_area_10:
+      device_id: aldes_equipment
       name: Outlet closed area 10
     outlet_size_1:
+      device_id: aldes_equipment
       name: Outlet size 1
     outlet_size_2:
+      device_id: aldes_equipment
       name: Outlet size 2
     outlet_size_3:
+      device_id: aldes_equipment
       name: Outlet size 3
     outlet_size_4:
+      device_id: aldes_equipment
       name: Outlet size 4
     outlet_size_5:
+      device_id: aldes_equipment
       name: Outlet size 5
     outlet_size_6:
+      device_id: aldes_equipment
       name: Outlet size 6
     outlet_size_7:
+      device_id: aldes_equipment
       name: Outlet size 7
     outlet_size_8:
+      device_id: aldes_equipment
       name: Outlet size 8
     outlet_size_9:
+      device_id: aldes_equipment
       name: Outlet size 9
     outlet_size_10:
+      device_id: aldes_equipment
       name: Outlet size 10
     diff_high:
+      device_id: aldes_equipment
       name: Diff high
     diff_low:
+      device_id: aldes_equipment
       name: Diff low
     installation_type:
+      device_id: aldes_equipment
       name: Installation type
     machine_type:
+      device_id: aldes_equipment
       name: Machine type
     configured_outlet_count:
+      device_id: aldes_equipment
       name: Configured outlet count
     compressor_target_frequency:
+      device_id: aldes_equipment
       name: Compressor target frequency
     compressor_frequency:
+      device_id: aldes_equipment
       name: Compressor frequency
     top_version:
+      device_id: aldes_equipment
       name: Top version
     bottom_version:
+      device_id: aldes_equipment
       name: Bottom version
     heating_minimum:
+      device_id: aldes_equipment
       name: Heating minimum
     heating_maximum:
+      device_id: aldes_equipment
       name: Heating maximum
     cooling_minimum:
+      device_id: aldes_equipment
       name: Cooling minimum
     cooling_maximum:
+      device_id: aldes_equipment
       name: Cooling maximum
     indoor_fan_speed:
+      device_id: aldes_equipment
       name: Indoor fan speed
     peak_energy_tariff:
+      device_id: aldes_equipment
       name: Peak energy tariff
     off_peak_energy_tariff:
+      device_id: aldes_equipment
       name: Off-peak energy tariff
     program_a_schedule:
+      device_id: aldes_equipment
       name: Program A schedule
     program_b_schedule:
+      device_id: aldes_equipment
       name: Program B schedule
     program_c_schedule:
+      device_id: aldes_equipment
       name: Program C schedule
     program_d_schedule:
+      device_id: aldes_equipment
       name: Program D schedule
     outside_temperature:
+      device_id: aldes_equipment
       name: Outside temperature
     air_coil_th5_temperature:
+      device_id: aldes_equipment
       name: Air coil TH5 temperature
     air_coil_th6_temperature:
+      device_id: aldes_equipment
       name: Air coil TH6 temperature
     gas_line_th3_temperature:
+      device_id: aldes_equipment
       name: Gas line TH3 temperature
     outdoor_exchanger_thor1_temperature:
+      device_id: aldes_equipment
       name: Outdoor exchanger ThoR1 temperature
   developer_secondary_air: {}
   developer_secondary_aquaair:
     valve_12_target_angle:
+      device_id: aldes_equipment
       name: Three-way valve 1/2 target angle
     valve_14_target_angle:
+      device_id: aldes_equipment
       name: Three-way valve 1/4 target angle
     valve_12_actual_angle:
+      device_id: aldes_equipment
       name: Three-way valve 1/2 actual angle
     valve_14_actual_angle:
+      device_id: aldes_equipment
       name: Three-way valve 1/4 actual angle
     dhw_top_temperature:
+      device_id: aldes_equipment
       name: DHW top temperature
     dhw_bottom_temperature:
+      device_id: aldes_equipment
       name: DHW bottom temperature
     dhw_liquid_line_th4_temperature:
+      device_id: aldes_equipment
       name: DHW liquid line Th4 temperature
     hp_temperature:
+      device_id: aldes_equipment
       name: HP temperature
     dhw_exchanger_pressure:
+      device_id: aldes_equipment
       name: DHW exchanger pressure
   developer_secondary: ${dict(developer_secondary_common, **(developer_secondary_air if model == "TONE_AIR" else developer_secondary_aquaair))}

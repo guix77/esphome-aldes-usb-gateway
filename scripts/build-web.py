@@ -96,6 +96,14 @@ def build(variant, output, validate_only):
         assert data['esphome']['project']['name'] == f'guix77.{variant}'
         assert data['update'][0]['source'] == f'{URL}/firmware/{variant}/manifest.json'
         a = data['aldes_usb']
+        device, = data['esphome']['devices']
+        assert device['id'] == 'aldes_equipment' and device['relation'] == 'via'
+        for key, entity in a.items():
+            if isinstance(entity, dict) and 'name' in entity:
+                assert entity.get('device_id') == (None if key == 'last_message' else 'aldes_equipment'), key
+        assert all('device_id' not in entity for entity in a['diagnostics'].values())
+        assert all(entity['device_id'] == 'aldes_equipment' for entity in a.get('secondary', {}).values())
+        assert 'device_id' not in data['update'][0]
         tflow = variant == 'aldes-tflow-hygro-fan'
         if tflow:
             assert a['profile'] == 'TFLOW' and a['model'] == 'HYGRO_PLUS' and a['integrated_vmc']

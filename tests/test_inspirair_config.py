@@ -2,12 +2,13 @@
 import copy
 import subprocess
 import yaml
-from package_configs import ROOT, Loader, prepare, write, validate, config, check_restart_button
+from package_configs import ROOT, Loader, prepare, write, validate, config, check_restart_button, check_equipment_device
 
 prepare()
 data = yaml.load((ROOT / 'inspirair.yaml').read_text(), Loader=Loader)
 data['packages'] = {'gateway': '__INCLUDE__packages/inspirair.yaml'}
 resolved = validate('inspirair-top', data)
+check_equipment_device(resolved)
 assert resolved['aldes_usb']['profile'] == 'INSPIRAIR'
 assert resolved['aldes_usb']['model'] == 'TOP'
 assert resolved['aldes_usb']['slave_address'] == 2

@@ -1,21 +1,28 @@
 # Experimental T.Flow. Explicit native commands; no automatic TX.
 substitutions:
+  equipment_name: ${"T.Flow Hygro+" if model == "HYGRO_PLUS" else "T.Flow Nano"}
   device_name: aldes-tflow
   model: HYGRO_PLUS
   integrated_vmc: 'true'
   tflow_vmc_entities:
     vmc_temperature:
+      device_id: aldes_equipment
       name: Ventilation temperature
     ventilation_speed:
+      device_id: aldes_equipment
       name: Ventilation speed
     ventilation_flow:
+      device_id: aldes_equipment
       name: Ventilation flow without confirmed unit
     vmc_energy:
+      device_id: aldes_equipment
       name: Ventilation energy experimental
     filter_wear:
+      device_id: aldes_equipment
       name: Filter wear experimental
 packages:
   base: !include base.yaml
+  equipment: !include equipment.yaml
   usb: !include usb.yaml
   ventilation:
     aldes_usb: ${tflow_vmc_entities if (integrated_vmc | string | lower) == 'true' else {}}
@@ -40,47 +47,68 @@ aldes_usb:
   model: ${model}
   integrated_vmc: ${integrated_vmc}
   target_temperature:
+    device_id: aldes_equipment
     name: Hot water target temperature
   operating_mode:
+    device_id: aldes_equipment
     name: Hot water mode experimental
   comfort_days:
+    device_id: aldes_equipment
     name: Comfort duration draft
   vacation_days:
+    device_id: aldes_equipment
     name: Vacation duration draft
   id: tflow_gateway
   dhw_setpoint:
+    device_id: aldes_equipment
     name: Observed hot water setpoint
   hp_temperature:
+    device_id: aldes_equipment
     name: Heat pump temperature
   evaporator_temperature:
+    device_id: aldes_equipment
     name: Evaporator temperature
   dhw_top_temperature:
+    device_id: aldes_equipment
     name: Hot water top temperature
   dhw_bottom_temperature:
+    device_id: aldes_equipment
     name: Hot water bottom temperature
   hp_power:
+    device_id: aldes_equipment
     name: Heat pump electrical power
   hp_energy:
+    device_id: aldes_equipment
     name: Heat pump energy experimental
   resistance_energy:
+    device_id: aldes_equipment
     name: Resistance energy experimental
   dhw_energy:
+    device_id: aldes_equipment
     name: Hot water energy experimental
   total_energy:
+    device_id: aldes_equipment
     name: Total energy experimental
   resistance_request:
+    device_id: aldes_equipment
     name: Resistance request
   hp_request:
+    device_id: aldes_equipment
     name: Heat pump request
   resistance_active:
+    device_id: aldes_equipment
     name: Resistance logical feedback experimental
   hp_active:
+    device_id: aldes_equipment
     name: Heat pump active experimental
   heating_mode_code:
+    device_id: aldes_equipment
     name: Heating mode code
   dhw_level_raw:
+    device_id: aldes_equipment
     name: Hot water level raw
   software:
+    device_id: aldes_equipment
     name: Software raw hex
   diagnostics:
     last_command:

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 — 2026-12-15
+
+- Separate physical Aldes equipment from its ESPHome gateway using a sub-device with `relation: via` in T.One AIR/AquaAIR, T.Flow and InspirAIR packages, including developer and Web configurations. Controls, measurements and equipment technical data belong to the Aldes device; Restart, firmware updates, connectivity and protocol diagnostics remain on the gateway. Discovery is unchanged.
+- **Breaking change:** equipment entities change device assignment and ESPHome unique IDs. Entity names are retained, but existing Home Assistant entity IDs, device targets and customizations may need adjustment. No project-specific migration is provided. Custom entity declarations and replacement zone lists should set `device_id: aldes_equipment` when they belong to the Aldes equipment.
+- Synchronize component/package pins, adoption references, project metadata and installation examples to 0.7.0.
+
 ## 0.6.1 — 2026-12-15
 
 - Replace `unknown_21_83` with the AquaAIR-only **Household composition** diagnostic text sensor (`2`, `3`, `4`, `5`, `5+` people), available in standard and Web profiles as well as developer mode. It is read-only and disabled by default outside developer mode; unknown codes retain the last valid value. arreus validated all five codes through controlled IHM changes on a six-zone AquaAIR.

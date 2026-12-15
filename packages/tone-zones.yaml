@@ -9,33 +9,45 @@ substitutions:
   default_zones:
   - zone: 1
     climate:
+      device_id: aldes_equipment
       name: ${zone_1_name}
     temperature:
+      device_id: aldes_equipment
       name: ${zone_1_name} temperature
   - zone: 2
     climate:
+      device_id: aldes_equipment
       name: ${zone_2_name}
     temperature:
+      device_id: aldes_equipment
       name: ${zone_2_name} temperature
   - zone: 3
     climate:
+      device_id: aldes_equipment
       name: ${zone_3_name}
     temperature:
+      device_id: aldes_equipment
       name: ${zone_3_name} temperature
   - zone: 4
     climate:
+      device_id: aldes_equipment
       name: ${zone_4_name}
     temperature:
+      device_id: aldes_equipment
       name: ${zone_4_name} temperature
   - zone: 5
     climate:
+      device_id: aldes_equipment
       name: ${zone_5_name}
     temperature:
+      device_id: aldes_equipment
       name: ${zone_5_name} temperature
   - zone: 6
     climate:
+      device_id: aldes_equipment
       name: ${zone_6_name}
     temperature:
+      device_id: aldes_equipment
       name: ${zone_6_name} temperature
   configured_zones: ${default_zones[:(zone_count | int)] if 0 <= (zone_count | int) <= 6 else "zone_count must be
     0..6"}
