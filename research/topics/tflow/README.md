@@ -208,13 +208,36 @@ Hygro+ B200-FAN with integrated VMC**, running **v0.5.0**, he reports stable USB
 communication, working **Auto, Boost, Comfort and Vacation**, and successful
 setpoint changes between **50 and 65 °C**.
 
-This is community hardware feedback on one installation, not an independent test
-or a byte-level capture. No new raw RX/TX excerpts were supplied. It supports the
-integrated transport and basic controls on this unit; it does not establish every
-Comfort/Vacation duration, natural Boost return, other model/VMC combinations or
-the Web flashing/provisioning/adoption/OTA workflow. The gateway now restricts
-both models to 50–65 °C; the older notice-derived 45 °C Hygro+ lower bound below
-is retained as source provenance, not as the supported command range.
+This supports the integrated transport and basic controls on this unit. The
+following report extends that evidence; neither report includes raw RX/TX
+excerpts or independently reproduced hardware tests.
+
+## Native CDC and migration feedback — 15 December 2026
+
+Source: [benjaminsavoie33, discussion comment](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/2#discussioncomment-20432453),
+as relayed by the maintainer; the linked page was not consulted. On his **B200-FAN
+Hygro+ with integrated VMC and ESP32-S3 N16R8**, the contributor reports:
+
+- Successful OTA migration **v0.5.0 → v0.6.1 → v0.7.0**.
+- Working native CDC, with reports approximately every **10 seconds**, **zero
+  rejected candidates** and **zero abandoned fragments**; measurements unchanged
+  after migration.
+- Home Assistant separation into **two devices (11 and 34 entities)**, preserving
+  `entity_id` values and histories without duplicates or manual intervention.
+- Working **Web server v3 authentication**.
+- A **50 °C minimum setpoint**, attributed by the contributor to his heater's
+  firmware. This attribution does not establish a universal Hygro+ firmware limit.
+- Successful tests of **Comfort and Vacation durations sent from Home Assistant**;
+  independent confirmation on the heater display was not specified.
+
+This is community hardware evidence for this installation only, without supplied
+raw captures or independent reproduction. It supports native CDC operation and
+the reported OTA path, but does not qualify initial browser flashing,
+provisioning or adoption. Web server authentication is separate from Web Installer
+qualification. Duration acceptance on the display, every finite duration,
+natural Boost return and other T.Flow model/VMC combinations remain unqualified.
+The gateway's supported command range remains 50–65 °C for both configured
+models; the notice-derived 45 °C Hygro+ lower bound below is source provenance.
 
 ## Native command provenance
 

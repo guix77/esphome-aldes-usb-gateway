@@ -16,8 +16,8 @@ You need an **[ESP32-S3 DevKitC-1 with a WROOM-1 N16R8 module](https://www.amazo
 - **Other Aldes equipment:** passive exploration with [Discovery](docs/discovery.md#install-discovery).
 
 The reference packages use native ESPHome CDC, confirmed on AIR and on five- and
-six-zone AquaAIR installations. T.Flow still requires hardware qualification with
-this transport. See the
+six-zone AquaAIR installations. Community feedback also confirms it on one T.Flow Hygro+ B200-FAN
+(ESP32-S3 N16R8); other T.Flow variants remain unqualified. See the
 [hardware compatibility record](research/validation/validation.md).
 
 Hardware UART integrations are experimental and untested on equipment. See the

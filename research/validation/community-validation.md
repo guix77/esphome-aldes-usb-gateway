@@ -215,8 +215,9 @@ Share gateway trial results in the [T.Flow discussion](https://github.com/guix77
 
 Use the [T.Flow guide](../../docs/tflow.md) for setup and connection
 precautions. The [hardware evidence](../topics/tflow/README.md#first-community-hardware-feedback--10-december-2026)
-and [v0.5.0 feedback](../topics/tflow/README.md#v050-community-control-feedback)
-cover reading and basic controls on one Hygro+ B200-FAN with integrated VMC.
+and [current community feedback](../topics/tflow/README.md#native-cdc-and-migration-feedback--15-december-2026)
+cover one Hygro+ B200-FAN with integrated VMC; the latter records native CDC,
+OTA migration and the limits of the reported duration tests.
 Nano and other configurations still need hardware trials. Protocol references belong in the
 [T.Flow research](../topics/tflow/README.md).
 
@@ -233,10 +234,12 @@ Nano and other configurations still need hardware trials. Protocol references be
 Extend native write validation beyond the reported basic controls. For an owner-planned change,
 record the explicit request, locally accepted/USB-delivered/readback result and
 independent heater display before/after. Validate model bounds, provisional mode
-mapping, Comfort/Vacation duration acceptance and natural Boost return separately;
+mapping, independent heater-display confirmation of Comfort/Vacation durations
+and natural Boost return separately;
 mode readback alone cannot validate a duration. Follow the
 [native-command limits](../../docs/tflow.md#native-commands). Web flashing,
-provisioning, adoption and OTA require separate hardware qualification.
+provisioning and adoption still require hardware qualification. Extend OTA trials
+beyond the installation and migration path already reported.
 
 Useful comparisons, whichever subset is available:
 

@@ -3,8 +3,8 @@
 T.Flow Hygro+ with integrated VMC is available in the Web Installer, with Wi-Fi/API
 provisioning, ESPHome adoption and stock OTA updates. Nano and Hygro+ without
 integrated VMC remain experimental ESPHome packages only. Native ESPHome CDC
-compatibility still requires hardware qualification; see the
-[hardware evidence and limits](../research/topics/tflow/README.md#v050-community-control-feedback).
+has community hardware confirmation on one B200-FAN Hygro+ with ESP32-S3 N16R8; other T.Flow configurations remain unqualified. See the
+[hardware evidence and limits](../research/topics/tflow/README.md#native-cdc-and-migration-feedback--15-december-2026).
 
 <a id="install-from-an-experimental-checkout"></a>
 
@@ -14,7 +14,9 @@ For **Hygro+ with integrated VMC**, select that model in the
 [Web Installer](https://guix77.github.io/esphome-aldes-usb-gateway/); no thermostat
 count is needed. Follow the [installation, adoption and update workflow](installation.md).
 The public reference is [firmware/tflow-hygro-fan.yaml](../firmware/tflow-hygro-fan.yaml).
-Browser flashing, provisioning, adoption and OTA still need hardware qualification.
+Browser flashing, provisioning and adoption still need hardware qualification.
+OTA has community confirmation only for the installation and migration path in
+the hardware evidence linked above.
 Other T.Flow combinations and InspirAIR are outside Web distribution.
 
 ## Install with ESPHome packages
@@ -92,7 +94,8 @@ command validation use **50–65 °C**, in 0.5 °C steps, for both models.
 Set the duration **before** selecting Comfort or Vacation. Changing a duration
 draft sends nothing and does not alter a command already submitted. Restarting
 discards the drafts. The heater's unlimited-duration option is not available;
-acceptance of every finite duration remains unvalidated. A matching mode cannot
+independent heater-display confirmation and acceptance of every finite duration
+remain unvalidated; see the hardware evidence linked above. A matching mode cannot
 confirm that the requested duration was applied. Boost's documented automatic
 return to Auto is reflected when observed.
 

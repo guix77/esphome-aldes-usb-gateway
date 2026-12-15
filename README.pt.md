@@ -15,8 +15,9 @@
 - **InspirAIR Top:** perfil experimental apenas de leitura, compatibilidade USB por verificar; instalação com ESPHome. Consulte o [guia InspirAIR](docs/inspirair.md).
 - **Outros equipamentos Aldes:** exploração passiva com [Discovery](docs/discovery.md#install-discovery).
 
-Os pacotes de referência utilizam o CDC nativo do ESPHome, confirmado em AIR
-e AquaAIR de cinco e seis zonas. T.Flow ainda precisa de validação com este transporte. Consulte o
+Native ESPHome CDC is confirmed on AIR and five- and six-zone AquaAIR installations,
+with community confirmation on one T.Flow Hygro+ B200-FAN (ESP32-S3 N16R8).
+Other T.Flow variants remain unqualified. See the
 [registo de compatibilidade de hardware](research/validation/validation.md).
 
 As integrações UART de hardware são experimentais e não foram testadas em equipamento.

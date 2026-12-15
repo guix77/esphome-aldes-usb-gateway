@@ -708,9 +708,10 @@ confirmation of identity changes by OTA without a PAC restart. No raw frame or
 USB bus capture accompanied these reports. They are owner-reported hardware
 evidence, not independent byte-level analysis, command validation or endurance
 tests. They do not establish that an identity change alone resolved earlier
-enumeration problems. AquaAIR, all T.Flow variants, InspirAIR and other equipment
-remain to be qualified with the new identity; their earlier hardware results
-used the previous identity. Current behavior is defined in
+enumeration problems. AquaAIR, InspirAIR and other equipment remain to be
+qualified with the new identity. The later [B200-FAN native CDC report](../tflow/README.md#native-cdc-and-migration-feedback--15-december-2026)
+supports operation on that installation, without isolating USB identity or
+LINE_CODING behavior; other T.Flow variants remain unqualified. Current behavior is defined in
 [USB transport and ownership](../../../docs/architecture.md#usb-transport-and-ownership).
 
 ## Line coding standardization — 13 December 2026
