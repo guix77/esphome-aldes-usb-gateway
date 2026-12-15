@@ -66,8 +66,6 @@ aldes_usb:
     name: Unknown 0x21 69-70
   unknown_21_71_72:
     name: Unknown 0x21 71-72
-  unknown_21_83:
-    name: Unknown 0x21 83
   unknown_21_86:
     name: Unknown 0x21 86
   temperature_limits_source:

@@ -22,6 +22,14 @@ for model in ('tone-air', 'tone-aquaair'):
         entries = {re.search(r'ESPHOME_PSTR\("([^"]+)"\)', line).group(1).replace(r'\342\201\204', '/'): line
                    for line in lines if 'ESPHOME_PSTR(' in line}
         dev = mode == 'developer'
+        assert 'Unknown 0x21 83' not in entries
+        assert ('Household composition' in entries) == (model == 'tone-aquaair')
+        if model == 'tone-aquaair':
+            household = entries['Household composition']
+            assert 'App.register_text_sensor' in household and 'category:diagnostic' in household
+            assert ('disabled_by_default' in household) == (not dev)
+            household_id = re.search(r'App.register_text_sensor\((\w+),', household).group(1)
+            assert f'gateway->set_household_composition({household_id});' in generated
         installation = entries['Installation ID']
         assert 'App.register_text_sensor' in installation and 'category:diagnostic' in installation
         assert ('disabled_by_default' in installation) == (not dev)
@@ -113,7 +121,7 @@ for model in ('tone-air', 'tone-aquaair'):
         for name in ('Top version', 'Program A schedule', 'Outside temperature',
                      'Unknown 0x21 25-26', 'Unknown 0x21 27-28', 'Unknown 0x21 29-30', 'Unknown 0x21 31-32',
                      'Unknown 0x21 65-66', 'Unknown 0x21 67-68', 'Unknown 0x21 69-70', 'Unknown 0x21 71-72',
-                     'Unknown 0x21 83', 'Unknown 0x21 86', 'Report: System information (0x20)'):
+                     'Unknown 0x21 86', 'Report: System information (0x20)'):
             assert (name in entries) == dev, (model, mode, name)
         for name in ('Cooling cost', 'Heating cost', 'Total cost'):
             assert 'disabled_by_default' not in entries[name]

@@ -69,7 +69,10 @@ case('inverted limits', False, lambda c: c['aldes_usb'].update(fallback_temperat
 case('fractional limits', False, lambda c: c['aldes_usb'].update(fallback_temperature_limits={'heating_min':16.1}))
 case('removed PAC identity', False, lambda c: c['aldes_usb'].update(pac_identity='old'))
 case('standard heating setback', True, lambda c: c.update(aldes_usb={'heating_setback':{'name':'Active heating setback'}}))
-case('passive minimal', True, lambda c: c.update(aldes_usb={}))
+case('standard household composition', True, lambda c: c.update(aldes_usb={'model':'TONE_AQUAAIR','household_composition':{'name':'Household composition'}}))
+case('AIR rejects household composition', False, lambda c: c.update(aldes_usb={'model':'TONE_AIR','household_composition':{'name':'Household composition'}}))
+case('removed unknown_21_83', False, lambda c: c['aldes_usb'].update(unknown_21_83={'name':'obsolete'}))
+case('passive minimal' , True, lambda c: c.update(aldes_usb={}))
 for key in ('navigation_test','advance_page22','advance_page23','rewrite_current_setpoint','experimental_k6_16','experimental_k6_zero','active_temperature_setback','valve_routing'):
     case('removed '+key,False,lambda c,key=key:c['aldes_usb'].update({key:{'name':'obsolete'}}))
 for key in ('unknown_21_25_26','unknown_21_27_28','unknown_21_29_30','unknown_21_31_32','unknown_21_65_66','unknown_21_67_68','unknown_21_69_70','unknown_21_71_72','unknown_21_83','unknown_21_86','report_system_information','ack_21'):

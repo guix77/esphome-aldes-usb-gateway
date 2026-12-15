@@ -5,6 +5,8 @@ packages:
   zones: !include tone-zones.yaml
 aldes_usb:
   model: ${model}
+  household_composition:
+    name: Household composition
   ecs_mode:
     name: DHW mode
   ecs_level:

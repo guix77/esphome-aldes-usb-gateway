@@ -73,6 +73,8 @@ def validate_zones(config):
     for key, _, _, _, model in RAW_FIELDS:
         if key in config and model != "both" and config.get("model", "TONE_AIR") != model:
             raise cv.Invalid(f"{key} is only available on {model}")
+    if "household_composition" in config and config.get("model", "TONE_AIR") != "TONE_AQUAAIR":
+        raise cv.Invalid("household_composition is only available on TONE_AQUAAIR")
     secondary = config.get("secondary", {})
     aqua_only = ("dhw_top_temperature", "dhw_bottom_temperature", "dhw_liquid_line_th4_temperature", "hp_temperature", "dhw_exchanger_pressure",
                  "valve_12_target_angle", "valve_14_target_angle", "valve_12_actual_angle", "valve_14_actual_angle")
@@ -199,7 +201,7 @@ RAW_FIELDS = [
     ('unknown_24_75_76', 0x24, 75, 2, 'both'),
 ]
 RAW_KEYS = {field[0] for field in RAW_FIELDS}
-DEVELOPER_ROOT = {*RAW_KEYS, *UNKNOWN_WORDS, *ACQUISITION_BUTTONS, "unknown_21_83", "unknown_21_86",
+DEVELOPER_ROOT = {*RAW_KEYS, *UNKNOWN_WORDS, *ACQUISITION_BUTTONS, "unknown_21_86",
     "temperature_limits_source", *("effective_" + k for k in LIMIT_KEYS),
     "recovery_switch", "pong_13",
     *(f"ack_{p:02x}" for p in range(0x20, 0x29))}
@@ -237,7 +239,7 @@ def default_diagnostics(config):
     config["diagnostics"] = {key: {"disabled_by_default": not developer and key in ("writes_available", "last_command"), **entity}
         for key, entity in config.get("diagnostics", {}).items()}
     if developer:
-        for key in ("installation_id", "heating_setback", "temperature_limits_source", *("effective_" + k for k in LIMIT_KEYS)):
+        for key in ("installation_id", "heating_setback", "household_composition", "temperature_limits_source", *("effective_" + k for k in LIMIT_KEYS)):
             if key in config: config[key] = {"disabled_by_default": False, **config[key]}
     return config
 
@@ -276,7 +278,7 @@ TONE_SCHEMA = cv.All(default_diagnostics, cv.Schema({
     cv.Optional("unknown_21_69_70"): sensor.sensor_schema(sensor.Sensor, accuracy_decimals=0, entity_category="diagnostic"),
     cv.Optional("unknown_21_71_72"): sensor.sensor_schema(sensor.Sensor, accuracy_decimals=0, entity_category="diagnostic"),
     cv.Optional("heating_setback"): diagnostic_disabled(sensor.sensor_schema(sensor.Sensor, unit_of_measurement="°C", icon="mdi:thermometer", accuracy_decimals=1, state_class="measurement", entity_category="diagnostic")),
-    cv.Optional("unknown_21_83"): sensor.sensor_schema(sensor.Sensor, accuracy_decimals=0, entity_category="diagnostic"),
+    cv.Optional("household_composition"): diagnostic_disabled(text_sensor.text_sensor_schema(text_sensor.TextSensor, entity_category="diagnostic")),
     cv.Optional("unknown_21_86"): sensor.sensor_schema(sensor.Sensor, accuracy_decimals=0, entity_category="diagnostic"),
     cv.Optional("time_id"): cv.use_id(time.RealTimeClock),
     cv.Optional("pac_clock"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp", entity_category="diagnostic"),
@@ -566,8 +568,8 @@ async def to_code(config):
             cg.add(var.set_unknown_word(index, await sensor.new_sensor(config[key])))
     if "heating_setback" in config:
         cg.add(var.set_heating_setback(await sensor.new_sensor(config["heating_setback"])))
-    if "unknown_21_83" in config:
-        cg.add(var.set_unknown_83(await sensor.new_sensor(config["unknown_21_83"])))
+    if "household_composition" in config:
+        cg.add(var.set_household_composition(await text_sensor.new_text_sensor(config["household_composition"])))
     if "unknown_21_86" in config:
         cg.add(var.set_unknown_86(await sensor.new_sensor(config["unknown_21_86"])))
     if "time_id" in config:

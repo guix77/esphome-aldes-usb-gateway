@@ -35,8 +35,10 @@ for label, model, developer, data in cases:
     generated = (ROOT / 'build/compile-validation/src/main.cpp').read_text()
     registrations = '\n'.join(line for line in generated.splitlines() if 'App.register_' in line)
     assert 'ESPHOME_PSTR("Debug K1' not in registrations
-    for name in ('Top version', 'Program A schedule', 'Outside temperature', 'Unknown 0x21 83', 'Report: System information (0x20)'):
+    for name in ('Top version', 'Program A schedule', 'Outside temperature', 'Report: System information (0x20)'):
         assert (f'ESPHOME_PSTR("{name}")' in registrations) == (developer and model in ('tone-air', 'tone-aquaair')), name
+    assert 'ESPHOME_PSTR("Unknown 0x21 83")' not in registrations
+    assert ('ESPHOME_PSTR("Household composition")' in registrations) == (model == 'tone-aquaair')
     if model in ('discovery', 'tflow'):
         cls = 'TFlowUSB' if model == 'tflow' else 'DiscoveryUSB'
         assert f'aldes_usb::{cls}();' in generated

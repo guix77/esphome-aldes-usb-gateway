@@ -1,0 +1,33 @@
+{
+  "source": "https://github.com/guix77/esphome-aldes-usb-gateway/discussions/1#discussioncomment-20412679",
+  "observer": "arreus",
+  "date": "2026-12-15",
+  "equipment": "AquaAIR, 6 zones",
+  "provenance": "Second controlled IHM sequence supplied by the maintainer. Frames reconstructed by concatenating verbatim common offsets 0\u201363 and real suffixes 64\u201389. No byte redaction or checksum recomputation. No host timestamps supplied; original PAC clock bytes retained. First sequence (0\u21921\u21920) reported, not reproduced here.",
+  "frames": [
+    {
+      "people": "2",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 D0 07 00 00 00 00 00 00 00 00 6C 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 C3 07 85 07 EF 06 6C 07 85 07 85 07 00 00 00 00 00 00 00 00 32 00 00 00 55 36 8F 5D 01 00 00 00 00 00 00 FE C2"
+    },
+    {
+      "people": "3",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 D0 07 00 00 00 00 00 00 00 00 6C 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 C3 07 85 07 EF 06 6C 07 85 07 85 07 00 00 00 00 00 00 00 00 32 00 00 00 61 36 8F 5D 01 00 01 00 00 00 00 FE B5"
+    },
+    {
+      "people": "4",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 D0 07 00 00 00 00 00 00 00 00 6C 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 C3 07 85 07 EF 06 6C 07 85 07 85 07 00 00 00 00 00 00 00 00 32 00 00 00 6B 36 8F 5D 01 00 02 00 00 00 00 FE AA"
+    },
+    {
+      "people": "5",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 D0 07 00 00 00 00 00 00 00 00 6C 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 C3 07 85 07 EF 06 6C 07 85 07 85 07 00 00 00 00 00 00 00 00 32 00 00 00 75 36 8F 5D 01 00 03 00 00 00 00 FE 9F"
+    },
+    {
+      "people": "5+",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 D0 07 00 00 00 00 00 00 00 00 6C 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 C3 07 85 07 EF 06 6C 07 85 07 85 07 00 00 00 00 00 00 00 00 32 00 00 00 81 36 8F 5D 01 00 04 00 00 00 00 FE 92"
+    },
+    {
+      "people": "2",
+      "hex": "FF FD 5A FF 21 00 00 00 00 00 00 00 00 D0 07 00 00 00 00 00 00 00 00 6C 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 C3 07 85 07 EF 06 6C 07 85 07 85 07 00 00 00 00 00 00 00 00 32 00 00 00 8B 36 8F 5D 01 00 00 00 00 00 00 FE 8C"
+    }
+  ]
+}

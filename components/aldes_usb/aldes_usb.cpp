@@ -1357,7 +1357,10 @@ void AldesUSB::publish_(uint32_t now) {
     for (size_t i = 0; i < unknown_words_.size(); i++)
       publish_changed(unknown_words_[i], float(r->unknown_words[i]));
     publish_changed(heating_setback_, r->heating_setback / 100.0f);
-    publish_changed(unknown_83_, float(r->unknown_83));
+    if (model_aqua_ && r->household_composition <= 4) {
+      static const char *const labels[] = {"2", "3", "4", "5", "5+"};
+      publish_changed(household_composition_, std::string(labels[r->household_composition]));
+    }
     publish_changed(unknown_86_, float(r->unknown_86));
   }
   if(r) publish_timestamp_(pac_clock_,r->clock);

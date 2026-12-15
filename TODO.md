@@ -29,8 +29,9 @@ Open work only. Evidence and procedures belong in the linked records and guides.
   verify the current decoder on hardware. See the [ECS evidence and limits](research/reports/0x24.md#aquaair-ecs-comparison-10-december-2026).
 - Extend hardware validation of the [P22 configuration](research/reports/0x22.md),
   especially physical outlet-slot order and unqualified code, area and time meanings.
-- Identify `0x21` byte 83 through independent operating/routing-state variations.
-  Distinguish runtime, wall-clock and event triggers for byte 86 across further
+- Explore writing AquaAIR household composition; see the
+  [validated read mapping](research/reports/0x21.md#household-composition-at-83).
+- Distinguish runtime, wall-clock and event triggers for byte 86 across further
   natural increments/resets with tighter counter brackets. See the
   [synchronized analysis](research/reports/0x21.md#synchronized-aquaair-usbhst-comparison-612-december-2026).
 - Confirm the five-level ECS gauge/LED correspondence, especially blinking code 24
@@ -94,7 +95,7 @@ for equipment-specific procedures and reporting.
   coverage across operating conditions and installations; see the
   [AquaAIR procedure](research/validation/community-validation.md#tone-aquaair).
 - Identify USB fields for unexposed AquaAIR DHW settings: temperature setpoint,
-  household composition, anti-legionella, all-electric mode and anode maintenance/reset.
+  anti-legionella, all-electric mode and anode maintenance/reset.
 
 ### T.Flow Hygro+ and Nano
 

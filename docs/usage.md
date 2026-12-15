@@ -109,7 +109,12 @@ The level is not an exact percentage, water temperature or measured volume.
 Use availability and report-age diagnostics to assess freshness; **DHW mode**
 commands still require current trusted PAC data.
 
-DHW temperature setpoint, household composition, anti-legionella, all-electric
+**Household composition** is an AquaAIR diagnostic text sensor showing `2`, `3`,
+`4`, `5` or `5+` people. Enable it in Home Assistant if needed. Unknown codes
+are ignored and the last recognized value is retained under the native retention
+policy. Reading is supported; writing remains unexplored.
+
+DHW temperature setpoint, anti-legionella, all-electric
 mode and anode maintenance/reset are not exposed; their USB mapping is unknown.
 
 ## Check the result of a command

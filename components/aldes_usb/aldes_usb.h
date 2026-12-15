@@ -152,7 +152,7 @@ class AldesUSB : public Component, public uart::UARTDevice {
   void set_pac_clock(ObservedTextSensor *sensor) { pac_clock_ = sensor; }
   void set_unknown_word(uint8_t index, sensor::Sensor *sensor) { unknown_words_[index] = sensor; }
   void set_heating_setback(sensor::Sensor *sensor) { heating_setback_ = sensor; }
-  void set_unknown_83(sensor::Sensor *sensor) { unknown_83_ = sensor; }
+  void set_household_composition(text_sensor::TextSensor *sensor) { household_composition_ = sensor; }
   void set_unknown_86(sensor::Sensor *sensor) { unknown_86_ = sensor; }
   void set_vacation_departure(ObservedTextSensor *ent) { vacation_departure_ = ent; }
   void set_vacation_departure_draft(VacationDateTime *ent) { vacation_departure_draft_ = ent; }
@@ -270,7 +270,7 @@ class AldesUSB : public Component, public uart::UARTDevice {
   sensor::Sensor *ecs_level_{nullptr};
   std::array<sensor::Sensor *, 8> unknown_words_{};
   sensor::Sensor *heating_setback_{nullptr};
-  sensor::Sensor *unknown_83_{nullptr};
+  text_sensor::TextSensor *household_composition_{nullptr};
   sensor::Sensor *unknown_86_{nullptr};
   VacationDateTime *vacation_departure_draft_{nullptr}, *vacation_return_draft_{nullptr};
   ObservedTextSensor *vacation_departure_{nullptr}, *vacation_return_{nullptr};

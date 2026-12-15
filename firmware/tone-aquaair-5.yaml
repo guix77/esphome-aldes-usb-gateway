@@ -15,6 +15,8 @@ dashboard_import:
   import_full_config: false
 
 aldes_usb:
+  household_composition:
+    name: Household composition
   ecs_mode:
     name: DHW mode
   ecs_level:
