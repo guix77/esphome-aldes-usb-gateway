@@ -71,8 +71,9 @@ equipment as a separate ESPHome sub-device with `relation: via`. The main device
 is the gateway: Restart, firmware updates, connectivity and protocol diagnostics
 belong there. Thermostats, modes, temperatures, energy readings and equipment
 technical data belong to `aldes_equipment`. Discovery keeps a single device.
-The gateway keeps its existing node name and friendly name; `equipment_name`
-customizes the separate equipment's display name.
+The gateway inherits `friendly_name: Aldes Gateway` from `base.yaml`; its machine
+name is unchanged. `equipment_name` customizes the separate equipment's display
+name.
 
 Package entity overrides retain their device assignment. For new equipment
 entities or replacement `configured_zones` entries, add

@@ -29,6 +29,5 @@ api:
 
 
 esphome:
-  friendly_name: Aldes T.One AIR
   name_add_mac_suffix: true
   build_path: /config/build/tone-air

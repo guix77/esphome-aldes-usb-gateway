@@ -26,8 +26,6 @@ packages:
   usb: !include usb.yaml
   ventilation:
     aldes_usb: ${tflow_vmc_entities if (integrated_vmc | string | lower) == 'true' else {}}
-esphome:
-  friendly_name: Aldes T.Flow Experimental
 logger:
   level: DEBUG
   boot_log_buffer_size: 16kB

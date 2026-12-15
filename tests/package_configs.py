@@ -103,6 +103,7 @@ def check_equipment_device(resolved):
     if resolved['aldes_usb'].get('profile') == 'DISCOVERY':
         assert not resolved['esphome']['devices']
         return
+    assert resolved['esphome']['friendly_name'] == 'Aldes Gateway'
     device, = resolved['esphome']['devices']
     assert device['id'] == 'aldes_equipment' and device['relation'] == 'via'
     assert device['name']

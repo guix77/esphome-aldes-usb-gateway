@@ -4,7 +4,6 @@ substitutions:
   integrated_vmc: 'true'
   variant: aldes-tflow-hygro-fan
   device_name: aldes-tflow-hygro-fan
-  friendly_name: Aldes T.Flow Hygro+
   release_version: 0.7.0
 
 packages:

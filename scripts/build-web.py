@@ -93,6 +93,7 @@ def build(variant, output, validate_only):
         assert data['esp32']['framework']['advanced']['flash_chip'] == 'generic'
         assert data['substitutions']['variant'] == variant
         assert data['esphome']['name'] == variant and data['esphome']['name_add_mac_suffix'] is True
+        assert data['esphome']['friendly_name'] == 'Aldes Gateway'
         assert data['esphome']['project']['name'] == f'guix77.{variant}'
         assert data['update'][0]['source'] == f'{URL}/firmware/{variant}/manifest.json'
         a = data['aldes_usb']

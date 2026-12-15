@@ -7,7 +7,6 @@ substitutions:
   variant: aldes-tone-air-3
   zone_count: '3'
   device_name: aldes-tone-air-3
-  friendly_name: Aldes T.One AIR
   release_version: 0.7.0
   distribution_url: https://guix77.github.io/esphome-aldes-usb-gateway
 packages:

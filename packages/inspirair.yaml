@@ -7,8 +7,6 @@ packages:
   base: !include base.yaml
   equipment: !include equipment.yaml
   usb: !include usb.yaml
-esphome:
-  friendly_name: Aldes InspirAIR Top Experimental
 logger:
   level: DEBUG
 ota:

@@ -4,7 +4,6 @@ substitutions:
   variant: aldes-tone-air-1
   zone_count: '1'
   device_name: aldes-tone-air-1
-  friendly_name: Aldes T.One AIR
   release_version: 0.7.0
 
 packages:

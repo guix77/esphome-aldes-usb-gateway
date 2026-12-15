@@ -73,7 +73,7 @@ if __name__ == '__main__':
         assert a['model'] == model and a['integrated_vmc'] == vmc
         assert resolved_variant['esphome']['name'] == 'aldes-tflow'
         assert resolved_variant['esphome']['name_add_mac_suffix'] is False
-        assert resolved_variant['esphome']['friendly_name'] == 'Aldes T.Flow Experimental'
+        assert resolved_variant['esphome']['friendly_name'] == 'Aldes Gateway'
         expected_sensors = set(r['TFLOW_SENSORS']) - (set() if developer else developer_keys) - (set() if vmc else vmc_keys)
         assert set(r['TFLOW_SENSORS']) & a.keys() == expected_sensors
         assert set(r['TFLOW_FLAGS']) <= a.keys()

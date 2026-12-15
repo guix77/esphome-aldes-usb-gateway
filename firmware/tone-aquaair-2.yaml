@@ -4,7 +4,6 @@ substitutions:
   variant: aldes-tone-aquaair-2
   zone_count: '2'
   device_name: aldes-tone-aquaair-2
-  friendly_name: Aldes T.One AquaAIR
   release_version: 0.7.0
 
 packages:

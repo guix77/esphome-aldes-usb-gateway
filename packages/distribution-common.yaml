@@ -4,7 +4,6 @@ substitutions:
   release_version: 0.7.0
   distribution_url: https://guix77.github.io/esphome-aldes-usb-gateway
 esphome:
-  friendly_name: ${friendly_name}
   name_add_mac_suffix: true
   # Require encrypted OTA using the API key provisioned on the device.
   # ESPHome 2026.11.0 offers that key automatically but otherwise accepts plaintext.

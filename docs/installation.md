@@ -154,7 +154,6 @@ substitutions:
 packages:
   gateway: github://guix77/esphome-aldes-usb-gateway/firmware/tone-air-3.yaml@v0.7.0
 esphome:
-  friendly_name: Aldes T.One AIR
   name_add_mac_suffix: true
 wifi:
   ssid: !secret wifi_ssid
