@@ -404,16 +404,16 @@ substitutions:
   developer_secondary_aquaair:
     valve_12_target_angle:
       device_id: aldes_equipment
-      name: Three-way valve 1/2 target angle
+      name: Three-way valve 1⁄2 target angle
     valve_14_target_angle:
       device_id: aldes_equipment
-      name: Three-way valve 1/4 target angle
+      name: Three-way valve 1⁄4 target angle
     valve_12_actual_angle:
       device_id: aldes_equipment
-      name: Three-way valve 1/2 actual angle
+      name: Three-way valve 1⁄2 actual angle
     valve_14_actual_angle:
       device_id: aldes_equipment
-      name: Three-way valve 1/4 actual angle
+      name: Three-way valve 1⁄4 actual angle
     dhw_top_temperature:
       device_id: aldes_equipment
       name: DHW top temperature
