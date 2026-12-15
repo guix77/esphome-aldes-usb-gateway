@@ -190,6 +190,25 @@ void ModeSelect::control(const std::string &value) {
   else parent_->user_message(ecs_ ? "Hot water mode: Not sent. Select a valid mode." : "Air mode: Not sent. Select a valid mode.");
 }
 void RecoverySwitch::write_state(bool state) { parent_->set_automatic_recovery(state); publish_state(state); }
+void ContinuousMonitoringSwitch::write_state(bool state) { parent_->request_continuous_monitoring(state); }
+void AldesUSB::stop_continuous_monitoring_() {
+  continuous_monitoring_=false;
+  if(continuous_monitoring_switch_) continuous_monitoring_switch_->publish_state(false);
+}
+void AldesUSB::request_continuous_monitoring(bool enabled) {
+  if(!enabled) {
+    const bool active=continuous_monitoring_;
+    stop_continuous_monitoring_();
+    if(active) request_acquisition(0x21);
+    return;
+  }
+  if(continuous_monitoring_) return;
+  if(!developer_mode_) {stop_continuous_monitoring_();return;}
+  acquisition_suspended_=false;
+  continuous_monitoring_=true;
+  if(continuous_monitoring_switch_) continuous_monitoring_switch_->publish_state(true);
+  service_acquisition_(now_ms());
+}
 void VacationProgramButton::press_action() { parent_->request_vacation_program(); }
 void VacationClearButton::press_action() { parent_->request_vacation_clear(); }
 void PongButton::press_action() { parent_->user_message(parent_->request_ack(0x4A) ? "Connection check requested." : "Connection check: Not sent. Wait and try again."); }
@@ -261,9 +280,11 @@ void AldesUSB::persist_limits_() {
   if(result!=ESP_OK) ESP_LOGW(TAG,"Cannot persist PAC temperature limits; current limits retained");
   else {saved_limits_=values;saved_limits_valid_=true;}
 }
-bool AldesUSB::request_acquisition(uint8_t page) {
+bool AldesUSB::request_acquisition(uint8_t page) { return request_acquisition_(page,false); }
+bool AldesUSB::request_acquisition_(uint8_t page,bool immediate) {
   const uint32_t now=now_ms();
   if(page==0x21) {
+    stop_continuous_monitoring_();
     if(return_journal_.phase) {user_message("Return transaction in progress. Waiting for confirmation.");return true;}
     if(acquisition_phase_==WAIT_STABLE) {finish_acquisition_(now);user_message("Queued acquisition cancelled. Normal operation active.");return true;}
     if(return_wait_report_) return true;
@@ -297,7 +318,7 @@ bool AldesUSB::request_acquisition(uint8_t page) {
     if(!link_available_) return refused("connection changed; waiting for synchronization");
   }
   acquisition_suspended_=false;requested_page_=page;requested_seen_=false;stop_monitoring_=resuming;acquisition_response_seen_=false;
-  if(!resuming && !session_.ready(now)) {
+  if(!resuming && !immediate && !session_.ready(now)) {
     acquisition_phase_=WAIT_STABLE;acquisition_started_=now;acquisition_controls_=0;queued_link_epoch_=link_epoch_;
     user_message("Acquisition queued. Waiting for report 0x21 to stabilize.");
     return true;
@@ -328,6 +349,11 @@ bool AldesUSB::return_target_(uint16_t current,uint16_t &target,const char **rea
   return refused("no 1 degree K1 variation fits the effective temperature limits");
 }
 void AldesUSB::finish_acquisition_(uint32_t now,bool suspended) {
+  // A failed bounded acquisition must not start a fresh retry budget each loop.
+  // Successful P24 sessions can repeat without a quota.
+  if(continuous_monitoring_ && requested_page_==0x24 && !requested_seen_ && !suspended) {
+    suspended=true;return_failure_="technical acquisition incomplete";
+  }
   return_stable_valid_=false;
   acquisition_phase_=ACQ_IDLE; acquisition_finished_=now;acquisition_finished_valid_=true;
   acquisition_suspended_=suspended; technical24_seen_=false;
@@ -435,7 +461,7 @@ void AldesUSB::service_acquisition_(uint32_t now) {
     } else if(session_.active_page!=0x24) {
       return_failure_="technical monitoring interrupted by another report";finish_acquisition_(now,true);
     }
-    return;
+    if(acquisition_phase_ || !continuous_monitoring_) return;
   }
   if(acquisition_phase_ && !session_.pending() && !manual_tx_pending_ &&
      (!(link_available_ && !tx_halted_) || now-acquisition_started_>=(stop_monitoring_ ? 90000U : 540000U))) {
@@ -467,10 +493,10 @@ void AldesUSB::service_acquisition_(uint32_t now) {
       if(now-acquisition_started_>=360000 || acquisition_controls_>=6) {finish_acquisition_(now);return;}
       uint16_t target=0;
       if(!return_target_(session_.report.setpoints[0],target)) {finish_acquisition_(now);return;}
-      if(!session_.ready(now)) return;
+      if(!(continuous_monitoring_ && requested_page_==0x24) && !session_.ready(now)) return;
       if(request_ack(0x21,AckOrigin::CONTROLLER)) {
         acquisition_controls_++;acquisition_response_seen_=false;
-        user_message("Requested report not received. Retrying after normal operation stabilized.");
+        user_message(continuous_monitoring_ ? "Requested report not received. Retrying technical monitoring." : "Requested report not received. Retrying after normal operation stabilized.");
       }
       return;
     }
@@ -504,6 +530,15 @@ void AldesUSB::service_acquisition_(uint32_t now) {
     } else finish_acquisition_(now,true);
     return;
   }
+  if(continuous_monitoring_) {
+    // First valid P21 suffices; no normal stabilization or inter-acquisition
+    // delay. Transient admission refusals retain the opt-in. The existing
+    // bounded acquisition owns retries; suspension requires explicit reactivation.
+    if(idle && developer_mode_ && !acquisition_suspended_ && !shutting_down_ && !return_journal_.phase &&
+       !has_pending_settings_() && !manual_hold_ && session_.available(now))
+      request_acquisition_(0x24,true);
+    return;
+  }
   if(!idle || acquisition_suspended_ || has_pending_settings_() || manual_hold_ || !session_.ready(now) ||
      (acquisition_finished_valid_ && now-acquisition_finished_<60000)) return;
   // Energy is the only periodic acquisition; first request follows stabilization.
@@ -519,6 +554,7 @@ void AldesUSB::setup() {
   user_message("Starting. Waiting for connection."); startup_message_ = true;
   session_.set_options(true, automatic_recovery_);
   if (recovery_switch_) recovery_switch_->publish_state(automatic_recovery_);
+  stop_continuous_monitoring_(); // Volatile opt-in; never restored after reboot.
   for (auto &zone : zones_) if (zone.enabled && zone.climate) zone.climate->init_memory();
   persistence_ok_ = load_return_();
   if(!load_limits_()) ESP_LOGW(TAG,"Limits cache unavailable; fallback limits used");
@@ -529,6 +565,7 @@ void AldesUSB::setup() {
   publish_(now_ms()); publish_diagnostics_(now_ms());
 }
 void AldesUSB::on_shutdown() {
+  stop_continuous_monitoring_();
   cancel_pending_settings_("Cancelled. Gateway is shutting down.");
   shutting_down_ = true; return_stable_valid_=false; session_.transport_fault(); last_valid_=false;
   if (control_display_.active || control_display_.refresh) publish_(now_ms());

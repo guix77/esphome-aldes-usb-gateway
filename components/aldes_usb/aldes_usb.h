@@ -57,6 +57,13 @@ class RecoverySwitch : public switch_::Switch {
   void write_state(bool state) override;
   AldesUSB *parent_{nullptr};
 };
+class ContinuousMonitoringSwitch : public switch_::Switch {
+ public:
+  void set_parent(AldesUSB *parent) { parent_ = parent; }
+ protected:
+  void write_state(bool state) override;
+  AldesUSB *parent_{nullptr};
+};
 class VacationDateTime : public datetime::DateTimeEntity {
  public:
   VacationDateTime() {year_=month_=day_=hour_=minute_=second_=0;}
@@ -129,6 +136,8 @@ class AldesUSB : public Component, public uart::UARTDevice {
   void set_recovery_switch(RecoverySwitch *value) { recovery_switch_ = value; }
   void set_model_aqua(bool v) { model_aqua_ = v; }
   bool request_acquisition(uint8_t page);
+  void set_continuous_monitoring_switch(ContinuousMonitoringSwitch *value) { continuous_monitoring_switch_ = value; }
+  void request_continuous_monitoring(bool enabled);
   void set_fallback_limits(float a,float b,float c,float d) { fallback_limits_={{a,b,c,d}};fallback_limits_set_=true; }
   void set_effective_limit(uint8_t i,sensor::Sensor *v) { effective_limit_sensors_[i]=v; }
   void set_limits_source(ObservedTextSensor *v) { limits_source_sensor_=v; }
@@ -279,6 +288,10 @@ class AldesUSB : public Component, public uart::UARTDevice {
   protocol::Framer framer_{};
   protocol::Session session_{};
   RecoverySwitch *recovery_switch_{nullptr};
+  ContinuousMonitoringSwitch *continuous_monitoring_switch_{nullptr};
+  bool continuous_monitoring_{false};
+  void stop_continuous_monitoring_();
+  bool request_acquisition_(uint8_t page,bool immediate);
   bool developer_mode_{false}, automatic_recovery_{false}, raw_logging_{false};
   bool published_available_{false}, persistence_ok_{false}, shutting_down_{false};
   bool published_writable_{false};

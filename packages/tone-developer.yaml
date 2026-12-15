@@ -5,6 +5,8 @@ logger:
   level: DEBUG
 aldes_usb:
   secondary: ${developer_secondary}
+  continuous_technical_monitoring:
+    name: Continuous technical monitoring (0x24)
   recovery_switch:
     name: Automatic recovery
   developer_mode: true

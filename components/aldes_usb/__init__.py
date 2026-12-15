@@ -36,6 +36,7 @@ VacationProgramButton = ns.class_("VacationProgramButton", button.Button)
 PongButton = ns.class_("PongButton", button.Button)
 AckButton = ns.class_("AckButton", button.Button)
 RecoverySwitch = ns.class_("RecoverySwitch", switch.Switch)
+ContinuousMonitoringSwitch = ns.class_("ContinuousMonitoringSwitch", switch.Switch)
 AcquisitionButton = ns.class_("AcquisitionButton", button.Button)
 VacationDateTime = ns.class_("VacationDateTime", datetime.DateTimeEntity)
 ObservedTextSensor = ns.class_("ObservedTextSensor", text_sensor.TextSensor)
@@ -203,8 +204,13 @@ RAW_FIELDS = [
 RAW_KEYS = {field[0] for field in RAW_FIELDS}
 DEVELOPER_ROOT = {*RAW_KEYS, *UNKNOWN_WORDS, *ACQUISITION_BUTTONS, "unknown_21_86",
     "temperature_limits_source", *("effective_" + k for k in LIMIT_KEYS),
-    "recovery_switch", "pong_13",
+    "recovery_switch", "continuous_technical_monitoring", "pong_13",
     *(f"ack_{p:02x}" for p in range(0x20, 0x29))}
+
+def validate_continuous_monitoring(config):
+    if config["restore_mode"] != "ALWAYS_OFF":
+        raise cv.Invalid("Continuous technical monitoring must use restore_mode: ALWAYS_OFF")
+    return config
 
 def diagnostic_disabled(schema):
     return schema.extend({cv.Optional("disabled_by_default", default=True): cv.boolean})
@@ -261,6 +267,10 @@ TONE_SCHEMA = cv.All(default_diagnostics, cv.Schema({
     cv.Optional("energy_poll_interval", default="0s"): cv.positive_time_period_milliseconds,
     cv.Optional("secondary", default={}): cv.Schema({**{cv.Optional(k): secondary_schema(k, v) for k,v in SECONDARY_SENSORS.items()}, **{cv.Optional("program_"+p+"_schedule"): text_sensor.text_sensor_schema(ObservedTextSensor, entity_category="diagnostic") for p in "abcd"}}),
     cv.Optional("recovery_switch"): switch.switch_schema(RecoverySwitch, entity_category="diagnostic"),
+    cv.Optional("continuous_technical_monitoring"): cv.All(
+        switch.switch_schema(ContinuousMonitoringSwitch, block_inverted=True,
+                            default_restore_mode="ALWAYS_OFF", entity_category="diagnostic"),
+        validate_continuous_monitoring),
     cv.Optional("raw_logging", default=False): cv.boolean,
     cv.Optional("last_message", default={"name": "Last message"}): text_sensor.text_sensor_schema(entity_category="diagnostic"),
     cv.Optional("zones", default=[]): cv.ensure_list(ZONE_SCHEMA),
@@ -537,6 +547,10 @@ async def to_code(config):
         ent = await switch.new_switch(config["recovery_switch"])
         cg.add(ent.set_parent(var))
         cg.add(var.set_recovery_switch(ent))
+    if "continuous_technical_monitoring" in config:
+        ent = await switch.new_switch(config["continuous_technical_monitoring"])
+        cg.add(ent.set_parent(var))
+        cg.add(var.set_continuous_monitoring_switch(ent))
     cg.add(var.set_last_message(await text_sensor.new_text_sensor(config["last_message"])))
     if "installation_id" in config:
         cg.add(var.set_installation_id(await text_sensor.new_text_sensor(config["installation_id"])))

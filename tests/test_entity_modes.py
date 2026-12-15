@@ -22,6 +22,13 @@ for model in ('tone-air', 'tone-aquaair'):
         entries = {re.search(r'ESPHOME_PSTR\("([^"]+)"\)', line).group(1).replace(r'\342\201\204', '/'): line
                    for line in lines if 'ESPHOME_PSTR(' in line}
         dev = mode == 'developer'
+        name = 'Continuous technical monitoring (0x24)'
+        assert (name in entries) == dev
+        if dev:
+            assert 'App.register_switch' in entries[name] and 'category:diagnostic' in entries[name]
+            sensor_id = re.search(r'App.register_switch\((\w+),',entries[name]).group(1)
+            assert f'gateway->set_continuous_monitoring_switch({sensor_id});' in generated
+            assert f'{sensor_id}->set_restore_mode(switch_::SWITCH_ALWAYS_OFF);' in generated
         assert 'Unknown 0x21 83' not in entries
         assert ('Household composition' in entries) == (model == 'tone-aquaair')
         if model == 'tone-aquaair':

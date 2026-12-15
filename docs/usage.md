@@ -247,6 +247,23 @@ write; another P24 allows the guarded temporary K1 change and restoration. A req
 produce only partial data or temporarily prevent normal commands; a
 return is attempted, not guaranteed by the PAC.
 
+The developer-only **Continuous technical monitoring (0x24)** switch keeps
+collecting technical data across spontaneous returns to P21. It starts the
+existing acquisition and requests P24 again from the first valid P21, without
+normal stabilization or the inter-acquisition delay. Successful cycles have no
+quota. Transport readiness, pending settings/transactions and K1 journal
+ownership still take priority. Technical recording has gaps during navigation;
+it is not a lossless capture mode.
+
+Turning the switch off requests the existing normal return; the normal-monitoring
+button also stops continuous mode. The switch always starts off after reboot.
+Transient admission refusals leave it on. Each acquisition retains its existing
+six-control budget and deadlines; incomplete or suspended acquisitions pause
+automatic relaunches. Check **Last message**, resolve the cause, then toggle off
+and on to resume. Navigation recovery retains its existing budgets. No automatic
+replay of uncertain writes is introduced. Continuous mode is experimental and
+has not been validated on hardware.
+
 On AIR and AquaAIR, an acquisition may need a temporary 1 °C change to K1 to return to
 normal operation, followed by restoration of its original target. The gateway
 waits for at least 60 seconds of matching fresh normal reports before restoring

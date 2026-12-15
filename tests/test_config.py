@@ -32,6 +32,9 @@ def case(name, expected, change):
     cases.append((name, expected, value))
 
 case('developer package', True, lambda c: None)
+case('standard rejects continuous monitoring', False, lambda c: c.update(aldes_usb={'continuous_technical_monitoring':{'name':'forbidden'}}))
+case('continuous monitoring cannot restore on', False, lambda c: c['aldes_usb']['continuous_technical_monitoring'].update(restore_mode='RESTORE_DEFAULT_ON'))
+case('continuous monitoring cannot invert', False, lambda c: c['aldes_usb']['continuous_technical_monitoring'].update(inverted=True))
 for suffix in ('25_26', '27_28', '29_30', '31_32', '65_66', '67_68', '69_70', '71_72', '83', '86'):
     key='unknown_'+suffix
     case('obsolete '+key,False,lambda c,key=key:c['aldes_usb'].update({key:{'name':'obsolete'}}))

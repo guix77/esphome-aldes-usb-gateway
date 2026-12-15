@@ -260,6 +260,19 @@ A spontaneous valid 0x21 ends monitoring, then normal stabilization permits ener
 acquisition again. A different report, stale 0x24, or USB loss suspends monitoring
 without initiating further navigation. Normal 0x21 control availability still
 requires fresh reports.
+The developer continuous-monitoring switch reuses this controller with volatile
+opt-in. After a successful P24 session returns spontaneously to P21, it starts
+another P24 acquisition from that first valid report, bypassing normal
+stabilization and the post-acquisition cooldown. Successful cycles are unlimited;
+no recovery retry debt is charged for them. TX/RX readiness, pending user settings,
+transactions, manual ownership and the K1 journal still gate admission.
+Acquisition retries retain the six-control limit and deadlines. Transient
+admission refusals do not clear the switch; an incomplete or suspended acquisition
+blocks further automatic launches until explicit reactivation, so each loop cannot
+reset a failed attempt's budget. Turning the switch off or requesting normal
+monitoring cancels the opt-in and uses the existing return mechanism. The ordinary
+acquisition buttons retain their existing stabilization and timing rules.
+
 A reboot does not resume monitoring; a pending K1 journal still takes precedence.
 No initial or periodic 0x22 acquisition is introduced. See
 [technical readings](usage.md#technical-readings-and-actions).

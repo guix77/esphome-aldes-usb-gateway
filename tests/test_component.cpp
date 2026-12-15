@@ -59,8 +59,9 @@ struct Gateway : AldesUSB {
     return_journal_.original=original;return_journal_.temporary=temporary;return_journal_.phase=phase;return_journal_.mode=1;assert(save_return_());
   }
 };
+struct Continuous : ContinuousMonitoringSwitch { using ContinuousMonitoringSwitch::write_state; };
 struct Fixture {
-  FakeUART port;Gateway g;Zone zone;
+  FakeUART port;Gateway g;Zone zone;Continuous continuous;
   esphome::text_sensor::TextSensor status,last,message;
   esphome::sensor::Sensor measured;esphome::binary_sensor::BinarySensor mounted,available,writable;
   Fixture(bool recovery=false,bool developer=true,bool raw=false) {
@@ -70,7 +71,8 @@ struct Fixture {
     g.set_zone_report_temperature(0,&measured);g.set_developer_mode(developer);g.set_raw_logging(raw);g.set_automatic_recovery(recovery);
     g.set_diagnostic_text(0,&status);g.set_diagnostic_text(2,&last);g.set_last_message(&message);g.set_diagnostic_binary(1,&available);
     g.set_diagnostic_binary(0,&mounted);g.set_diagnostic_binary(2,&writable);
-    g.setup();assert(!g.failed && port.writes.empty());
+    continuous.set_parent(&g);g.set_continuous_monitoring_switch(&continuous);
+    g.setup();assert(!g.failed && port.writes.empty() && !continuous.state);
   }
   ~Fixture(){g.on_shutdown();}
   void rx(const Frame &f,uint32_t at) {time_at(at);port.receive(f.bytes.data(),f.size);g.loop();}
@@ -769,6 +771,64 @@ static void acquisition_lifecycle() {
     f.rx(frame(),400200);assert(f.port.writes.size()==sent);
   }
 }
+static void continuous_technical_monitoring() {
+  reset_storage();{
+    Fixture f;f.continuous.write_state(true);
+    assert(f.continuous.state && f.port.writes.empty());
+    auto first=frame();time_at(100);f.port.receive(first.bytes.data(),32);f.g.loop();
+    assert(f.port.writes.empty());
+    time_at(101);f.port.receive(first.bytes.data()+32,first.size-32);f.g.loop();
+    assert(f.port.writes.size()==1); // First complete P21, no stabilization.
+    f.rx(report24(2200),200);
+    f.g.set_link_available(false);time_at(300);f.g.loop();
+    assert(f.continuous.state && f.port.writes.size()==1 && f.g.journal()==0);
+  }
+  for(bool aqua : {false,true}) {
+    reset_storage();Fixture f;f.g.set_model_aqua(aqua);f.stable();
+    f.continuous.write_state(true);assert(f.continuous.state && f.port.writes.size()==1);
+    // More successful cycles than the recovery retry allowance, without normal
+    // stabilization or the 60-second cooldown between any of them.
+    for(unsigned i=0;i<15;i++) {
+      f.rx(report24(2200),40200+i*200);
+      const auto sent=f.port.writes.size();
+      f.rx(frame(),40300+i*200);
+      assert(f.port.writes.size()==sent+1 && f.g.journal()==0);
+      assert(!f.g.session().ready(40300+i*200));
+    }
+    f.rx(report24(2200),43200);
+    const auto sent=f.port.writes.size();
+    f.continuous.write_state(false);assert(!f.continuous.state);
+    // Existing event-driven return: spontaneous P21 ends without a K1 write.
+    f.rx(frame(),43300);assert(f.port.writes.size()==sent && f.g.acquisition()==0);
+    f.rx(frame(),63300);f.rx(frame(),83300);assert(f.port.writes.size()==sent);
+  }
+  reset_storage();{
+    Fixture f;f.stable();f.continuous.write_state(true);
+    // A valid but unwanted response is transient: keep retrying within the
+    // existing six-control budget, without requiring three stable P21 reports.
+    for(unsigned i=0;i<6;i++) f.rx(frame(),40200+i*100);
+    assert(f.continuous.state && f.port.writes.size()==6 && f.g.acquisition()==0);
+    for(unsigned i=0;i<20;i++) f.rx(frame(),41000+i*20000);
+    assert(f.port.writes.size()==6); // No fresh acquisition budget every loop.
+    f.continuous.write_state(false);f.continuous.write_state(true);
+    assert(f.port.writes.size()==7); // Explicit opt-in resumes after suspension.
+  }
+  reset_storage();{
+    Fixture f;f.stable();f.g.request_setpoint(0,23);
+    f.continuous.write_state(true);assert(f.continuous.state && f.port.writes.size()==1);
+    finish_setting(f,frame(0x21,2300),40200);
+    assert(f.port.writes.size()==2); // Transaction deferral does not disable mode.
+    f.rx(report24(2300),40300);
+    f.g.request_acquisition(0x21);assert(!f.continuous.state); // Existing exit button wins.
+    f.rx(report24(2300),40400);assert(f.g.journal()!=0); // Existing guarded K1 path.
+  }
+  reset_storage();{
+    Fixture f(false,false);f.stable();f.continuous.write_state(true);
+    assert(!f.continuous.state && f.port.writes.empty());
+  }
+  {Fixture reboot;assert(!reboot.continuous.state && reboot.port.writes.empty());}
+}
+
 static void event_driven_technical_return() {
   // Both a monitored acquisition and an independently received P24 can return
   // spontaneously. Repeated button presses must not skip the next-report wait.
@@ -825,4 +885,4 @@ static void monitoring_and_manual_ownership() {
   }
 }
 
-int main(){optimistic_modes_and_publication();explicit_activation_and_memory();persistent_limits();event_driven_technical_return();acquisition_lifecycle();monitoring_and_manual_ownership();energy_waiting_settings();waiting_deadlines_and_conflicts();vacation_transactions();k1_return_safety();ack_connection_changes();rejected_capture_bounds();fragmented_k1_restoration();ack_before_presentation();immediate_technical_navigation();immediate_navigation_acks();captured_timeout_recovery();old_report_after_tx_drain();commands_and_queue();native_failures();stream_and_retention();recovery_and_acquisition();journal_and_revalidation();journal_protocol_recovery();captured_queue_replay();test_report21_entities();test_ecs_level();test_zone_temperature_steps();test_no_fan_modes();test_raw_report_sensors();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_household_composition();test_unknown_86();test_unknown_words();test_heating_setback();test_installation_id();std::cout<<"PASS T.One UART commands, queue, readback, failure/no replay, retention, recovery and K1 journal\n";}
+int main(){optimistic_modes_and_publication();explicit_activation_and_memory();persistent_limits();continuous_technical_monitoring();event_driven_technical_return();acquisition_lifecycle();monitoring_and_manual_ownership();energy_waiting_settings();waiting_deadlines_and_conflicts();vacation_transactions();k1_return_safety();ack_connection_changes();rejected_capture_bounds();fragmented_k1_restoration();ack_before_presentation();immediate_technical_navigation();immediate_navigation_acks();captured_timeout_recovery();old_report_after_tx_drain();commands_and_queue();native_failures();stream_and_retention();recovery_and_acquisition();journal_and_revalidation();journal_protocol_recovery();captured_queue_replay();test_report21_entities();test_ecs_level();test_zone_temperature_steps();test_no_fan_modes();test_raw_report_sensors();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_household_composition();test_unknown_86();test_unknown_words();test_heating_setback();test_installation_id();std::cout<<"PASS T.One UART commands, queue, readback, failure/no replay, retention, recovery and K1 journal\n";}
