@@ -15,7 +15,7 @@ For T.One, the same standard entities are used by Web distribution and model pac
 The T.One developer package adds technical reports and tools. **Standard + developer**
 means the entity can be declared in either mode; **Developer** means it is rejected
 without T.One developer mode. T.Flow has separate package exposure rules in its
-[section](#experimental-tflow-readings). Package presence and initial HA activation are separate.
+[section](#tflow-readings). Package presence and initial HA activation are separate.
 Existing HA registry choices take precedence over firmware defaults; explicit
 `disabled_by_default` overrides are supported. Optional schema entities not
 supplied by a package are identified in the descriptions below.
@@ -380,11 +380,14 @@ Raw payloads and boot replay are logs, not HA entities; see the [Discovery guide
 
 Web and model packages expose the same standard 0x21 controls, 0x26 energy/cost data and operational diagnostics. The developer package adds acquisition buttons, technical reports and detailed diagnostics. Distribution adds the stock firmware update entity until adoption.
 
-## Experimental T.Flow readings
+<a id="experimental-tflow-readings"></a>
 
-These keys apply only to `profile: TFLOW`; the profile remains experimental and
-available through remote ESPHome packages and, for Hygro+ with integrated VMC,
-the Web Installer. For compatibility and usage limits, see the [user guide](tflow.md),
+## T.Flow readings
+
+These keys apply only to `profile: TFLOW`, available through remote ESPHome
+packages and, for Hygro+ with integrated VMC, the Web Installer. Other T.Flow
+variants and energy measurements remain experimental. For compatibility and
+usage limits, see the [user guide](tflow.md),
 [availability/error invariants](architecture.md#tflow-availability-and-errors) and
 [community mapping](../research/topics/tflow/README.md#community-mapping).
 

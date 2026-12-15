@@ -11,7 +11,7 @@ The first positive community T.Flow hardware feedback (10 December 2026, local
 CDC fix) and its limits are retained in the
 [T.Flow evidence record](../topics/tflow/README.md#first-community-hardware-feedback--10-december-2026).
 The [15 December T.Flow feedback](../topics/tflow/README.md#native-cdc-and-migration-feedback--15-december-2026)
-records native CDC and OTA migration on that B200-FAN only.
+extends that evidence for the same installation.
 The [13 December AIR LINE_CODING trial](../topics/usb-enumeration/README.md#line-coding-standardization--13-december-2026)
 separately qualifies the initial 115200/8N1 reply, without an observed SET.
 
@@ -742,8 +742,9 @@ fourteen Web policy cases. Release checks passed for 400 complete captures, 33
 Markdown files and 117 entity keys; Python syntax and whitespace checks passed.
 
 These are software results only. First Wi-Fi/API provisioning on two real boards,
-individual keys, OTA credential persistence, interrupted OTA, reconnect behaviour
-and the actual PAC session still require targeted hardware qualification. No device
+individual keys, credential preservation through Web-to-adopted configuration
+changes, interrupted Aldes operations, reconnect behaviour and the actual PAC
+session still require targeted hardware qualification. No device
 was contacted or flashed. Public-tag resolution and GitHub Actions execution remain
 external publication checks.
 

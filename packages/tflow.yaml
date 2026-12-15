@@ -1,4 +1,4 @@
-# Experimental T.Flow. Explicit native commands; no automatic TX.
+# T.Flow: Hygro+ with VMC supported; other variants experimental. Explicit commands; no automatic TX.
 substitutions:
   equipment_name: ${"T.Flow Hygro+" if model == "HYGRO_PLUS" else "T.Flow Nano"}
   device_name: aldes-tflow

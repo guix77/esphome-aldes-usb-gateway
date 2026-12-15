@@ -216,14 +216,13 @@ Share gateway trial results in the [T.Flow discussion](https://github.com/guix77
 Use the [T.Flow guide](../../docs/tflow.md) for setup and connection
 precautions. The [hardware evidence](../topics/tflow/README.md#first-community-hardware-feedback--10-december-2026)
 and [current community feedback](../topics/tflow/README.md#native-cdc-and-migration-feedback--15-december-2026)
-cover one Hygro+ B200-FAN with integrated VMC; the latter records native CDC,
-OTA migration and the limits of the reported duration tests.
+cover one Hygro+ B200-FAN with integrated VMC.
 Nano and other configurations still need hardware trials. Protocol references belong in the
 [T.Flow research](../topics/tflow/README.md).
 
 - **Hygro+ and variants with or without integrated VMC:** where the documented
   USB hardware interface is appropriate and the known 77-byte format is a
-  reasonable candidate, try the experimental T.Flow profile passively. Identify
+  reasonable candidate, try the T.Flow profile passively. Identify
   exact product/reference, firmware and VMC configuration; the community's
   collective model without VMC is not evidence that every Hygro+ behaves alike.
 - **Nano and other uncharacterized T.Flow variants:** use
@@ -238,8 +237,7 @@ mapping, independent heater-display confirmation of Comfort/Vacation durations
 and natural Boost return separately;
 mode readback alone cannot validate a duration. Follow the
 [native-command limits](../../docs/tflow.md#native-commands). Web flashing,
-provisioning and adoption still require hardware qualification. Extend OTA trials
-beyond the installation and migration path already reported.
+provisioning and adoption still require hardware qualification.
 
 Useful comparisons, whichever subset is available:
 

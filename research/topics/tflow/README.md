@@ -1,9 +1,9 @@
 # T.Flow telemetry and commands
 
-Evidence for the experimental `TFLOW` profile. Current installation and behavior
-are documented in [docs/tflow.md](../../../docs/tflow.md). The first positive
-community hardware feedback with a local CDC fix is recorded below; compatibility
-remains experimental and limited to the reported installation.
+Protocol evidence and community hardware feedback for the `TFLOW` profile.
+Current support, installation and behavior are documented in the
+[T.Flow guide](../../../docs/tflow.md). Hardware evidence covers one Hygro+
+B200-FAN with integrated VMC and ESP32-S3 N16R8; other variants remain unqualified.
 
 ## Sources and pinned revisions
 
@@ -36,7 +36,7 @@ preceded his functional STM32 + Pico W MQTT gateway; the December control
 milestone is distinguished from the earlier passive reports above.
 Neuvidor initiated the community T.Flow thread in September 2022 and contributed
 [PR #1 in May 2025](https://github.com/YannDoublet/Open-connect-box/pull/1).
-His later fork supplies decoding used directly by this experimental profile:
+His later fork supplies decoding used directly by this profile:
 
 - [cbd2193739d8](https://github.com/Neuvidor/Open-connect-box/commit/cbd2193739d8): energy counters.
 - [9a8fe8b6dd86](https://github.com/Neuvidor/Open-connect-box/commit/9a8fe8b6dd86): DHW level.
@@ -215,7 +215,7 @@ excerpts or independently reproduced hardware tests.
 ## Native CDC and migration feedback — 15 December 2026
 
 Source: [benjaminsavoie33, discussion comment](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/2#discussioncomment-20432453),
-as relayed by the maintainer; the linked page was not consulted. On his **B200-FAN
+as relayed by the maintainer. On his **B200-FAN
 Hygro+ with integrated VMC and ESP32-S3 N16R8**, the contributor reports:
 
 - Successful OTA migration **v0.5.0 → v0.6.1 → v0.7.0**.
@@ -231,9 +231,9 @@ Hygro+ with integrated VMC and ESP32-S3 N16R8**, the contributor reports:
   independent confirmation on the heater display was not specified.
 
 This is community hardware evidence for this installation only, without supplied
-raw captures or independent reproduction. It supports native CDC operation and
-the reported OTA path, but does not qualify initial browser flashing,
-provisioning or adoption. Web server authentication is separate from Web Installer
+raw captures or independent reproduction. It supports native CDC operation on
+this B200-FAN. Initial browser flashing, provisioning and adoption remain
+unqualified. Web server authentication is separate from Web Installer
 qualification. Duration acceptance on the display, every finite duration,
 natural Boost return and other T.Flow model/VMC combinations remain unqualified.
 The gateway's supported command range remains 50–65 °C for both configured
@@ -259,7 +259,6 @@ and [#288](https://forum.hacf.fr/t/passerelle-mqtt-chauffe-eau-aldes-b200-fan-t-
 cover successful Boost in December 2024, the encoder published in May 2025 and
 Neuvidor's daily Auto/Vacation use. These are upstream community reports, not
 ESP32-S3 write validation. Benjamin’s later gateway feedback is recorded above.
-No new source review, log analysis or hardware trial is claimed here.
 
 The supplied analysis of the [official Hygro+/Nano installation notice](https://assets.aldes.fr/assets/docsFR/5LhSCdSi/t.flow-hygro-t.flow-nano-notice-d-installation.pdf),
 pages 22, 24 and 25, provides the model setpoint ranges (Hygro+ 45–65 °C;

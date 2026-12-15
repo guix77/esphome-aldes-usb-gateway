@@ -17,7 +17,7 @@ Community protocol research: djtef / TOUG, YannDoublet / Open-connect-box,
 saniho / aldes-bridge. Passive page observations #619: RD13.
 These acknowledgements do not imply their endorsement of this port.
 
-Experimental T.Flow mapping, command encoder and example report are adapted from
+T.Flow mapping, command encoder and example report are adapted from
 Yann DOUBLET / Open-connect-box, Copyright (c) 2025 Yann DOUBLET, MIT License,
 with decoding additions by Neuvidor / Open-connect-box.
 Reference commits: YannDoublet be34eefb36d84473388cc78c8bd5c6ef037bf709;

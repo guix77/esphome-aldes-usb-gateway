@@ -21,7 +21,7 @@ The component has four mutually exclusive build-time profiles:
 | `TONE` | `AldesUSB` | T.One AIR/AquaAIR session, decoding, entities, commands, acquisition and bounded recovery. Model selection is explicit. |
 | `DISCOVERY` | `DiscoveryUSB` | Raw transport observation and diagnostics for exploring other equipment. It does not instantiate the T.One session or application controls. |
 | `INSPIRAIR` | `InspirAIRUSB` | Experimental, bounded read-only FC03 polling; no T.One session or application controls. |
-| `TFLOW` | `TFlowUSB` | Experimental T.Flow capture/decoding, readings and explicit native commands; no T.One session or automatic TX. See [T.Flow limits](tflow.md). |
+| `TFLOW` | `TFlowUSB` | T.Flow capture/decoding, readings and explicit native commands; no T.One session or automatic TX. See [T.Flow limits](tflow.md). |
 
 All profiles share the USB transport and device descriptors. Discovery does not
 provide automatic model detection or establish compatibility with another device.
@@ -48,7 +48,7 @@ Key implementation files:
 | `protocol.h`, `protocol.cpp`, `secondary.h`, `schedule_format.h` | T.One framing, decoding, command construction and session state. |
 | `aldes_usb.h`, `aldes_usb.cpp` | ESPHome adapter, entity publication, acquisition, persistence and recovery. |
 | `discovery.h`, `discovery.cpp`, `stream_capture.h` | Byte-stream capture and export logging. |
-| `tflow_protocol.h/.cpp`, `tflow.h/.cpp` | Experimental T.Flow framing, decoding, command encoding, transactions and native entities. |
+| `tflow_protocol.h/.cpp`, `tflow.h/.cpp` | T.Flow framing, decoding, command encoding, transactions and native entities. |
 | `packages/`, `firmware/` | Reusable configurations and published model/zone variants. |
 
 Paths in the table are relative to the repository's `components/aldes_usb/`

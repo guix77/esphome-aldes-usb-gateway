@@ -99,7 +99,7 @@ Current framing behavior is specified in [architecture](../../../docs/architectu
 **OTA and automatic energy acquisition, feedback received 14 December 2026:**
 the maintainer reports a successful OTA update on this T.One AIR, followed by
 automatic energy acquisition and correct return to `0x21` despite an interrupted
-report. This supplies hardware feedback for OTA and interrupted-report handling
+report. This supplies hardware feedback for interrupted-report handling after a restart
 with the integrated native CDC DMA transport. No new raw log excerpt, frame bytes
 or exact flashed revision was supplied with this feedback, so it does not identify
 the precise framer resynchronization path or replay the earlier 154-byte case.

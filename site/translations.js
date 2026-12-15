@@ -73,7 +73,7 @@ export const translations = {
     "versionTflow": "v{version} — T.Flow Hygro+ (VMC)",
     "inspirairFeatures": "Experimental read-only profile through ESPHome. USB compatibility and hardware operation unverified; outside Web distribution.",
     "tflowConnection": "For T.Flow, the T.One shutdown/wait/reconnect procedure above is not qualified. Follow the T.Flow guide and the heater’s instructions for USB connections and power.",
-    "transportScope": "Native ESPHome CDC is confirmed on AIR and five- and six-zone AquaAIR installations. T.Flow still requires hardware qualification. See the documentation for compatibility limits."
+    "transportScope": "Native ESPHome CDC is confirmed on AIR, five- and six-zone AquaAIR, and T.Flow Hygro+ B200-FAN with integrated VMC (ESP32-S3 N16R8). Other T.Flow variants remain experimental. See the documentation for compatibility limits."
   },
   "fr": {
     "siteTitle": "Passerelle Home Assistant pour appareils Aldes, sous ESPHome",
@@ -149,7 +149,7 @@ export const translations = {
     "versionTflow": "v{version} — T.Flow Hygro+ (VMC)",
     "inspirairFeatures": "Profil expérimental en lecture seule avec ESPHome. Compatibilité USB et fonctionnement matériel non vérifiés ; hors distribution Web.",
     "tflowConnection": "Pour T.Flow, la procédure T.One d’arrêt, d’attente et de reconnexion ci-dessus n’est pas qualifiée. Suivez le guide T.Flow et la notice du chauffe-eau pour les connexions USB et l’alimentation.",
-    "transportScope": "Le CDC natif ESPHome est confirmé sur AIR et AquaAIR à cinq et six zones. T.Flow reste à qualifier sur matériel. Consultez la documentation pour les limites de compatibilité."
+    "transportScope": "Le CDC natif ESPHome est confirmé sur AIR, AquaAIR à cinq et six zones et T.Flow Hygro+ B200-FAN avec VMC intégrée (ESP32-S3 N16R8). Les autres variantes T.Flow restent expérimentales. Consultez la documentation pour les limites de compatibilité."
   },
   "es": {
     "siteTitle": "Pasarela Home Assistant para dispositivos Aldes, con ESPHome",
@@ -225,7 +225,7 @@ export const translations = {
     "versionTflow": "v{version} — T.Flow Hygro+ (VMC)",
     "inspirairFeatures": "Perfil experimental de solo lectura mediante ESPHome. Compatibilidad USB y funcionamiento físico sin verificar; fuera de la distribución Web.",
     "tflowConnection": "Para T.Flow, el procedimiento T.One de apagado, espera y reconexión anterior no está validado. Siga la guía T.Flow y las instrucciones del calentador para USB y alimentación.",
-    "transportScope": "El CDC nativo de ESPHome está confirmado en AIR y AquaAIR de cinco y seis zonas. T.Flow aún requiere validación en equipos. Consulte la documentación para conocer los límites de compatibilidad."
+    "transportScope": "El CDC nativo de ESPHome está confirmado en AIR, AquaAIR de cinco y seis zonas y T.Flow Hygro+ B200-FAN con VMC integrada (ESP32-S3 N16R8). Las demás variantes T.Flow siguen siendo experimentales. Consulte la documentación para conocer los límites de compatibilidad."
   },
   "pt": {
     "siteTitle": "Gateway Home Assistant para dispositivos Aldes, com ESPHome",
@@ -301,7 +301,7 @@ export const translations = {
     "versionTflow": "v{version} — T.Flow Hygro+ (VMC)",
     "inspirairFeatures": "Perfil experimental apenas de leitura através do ESPHome. Compatibilidade USB e funcionamento físico por verificar; fora da distribuição Web.",
     "tflowConnection": "Para T.Flow, o procedimento T.One de desligar, aguardar e voltar a ligar acima não está validado. Siga o guia T.Flow e as instruções do aquecedor para USB e alimentação.",
-    "transportScope": "O CDC nativo do ESPHome está confirmado em AIR e AquaAIR de cinco e seis zonas. T.Flow ainda precisa de validação em equipamento. Consulte a documentação para os limites de compatibilidade."
+    "transportScope": "O CDC nativo do ESPHome está confirmado em AIR, AquaAIR de cinco e seis zonas e T.Flow Hygro+ B200-FAN com VMC integrada (ESP32-S3 N16R8). As restantes variantes T.Flow continuam experimentais. Consulte a documentação para os limites de compatibilidade."
   },
   "it": {
     "siteTitle": "Gateway Home Assistant per dispositivi Aldes, con ESPHome",
@@ -377,6 +377,6 @@ export const translations = {
     "versionTflow": "v{version} — T.Flow Hygro+ (VMC)",
     "inspirairFeatures": "Profilo sperimentale di sola lettura tramite ESPHome. Compatibilità USB e funzionamento hardware non verificati; escluso dalla distribuzione Web.",
     "tflowConnection": "Per T.Flow, la procedura T.One di spegnimento, attesa e riconnessione descritta sopra non è qualificata. Segui la guida T.Flow e le istruzioni dello scaldacqua per USB e alimentazione.",
-    "transportScope": "Il CDC nativo ESPHome è confermato su AIR e AquaAIR a cinque e sei zone. T.Flow richiede ancora verifiche hardware. Consulta la documentazione per i limiti di compatibilità."
+    "transportScope": "Il CDC nativo ESPHome è confermato su AIR, AquaAIR a cinque e sei zone e T.Flow Hygro+ B200-FAN con VMC integrata (ESP32-S3 N16R8). Le altre varianti T.Flow restano sperimentali. Consulta la documentazione per i limiti di compatibilità."
   }
 };

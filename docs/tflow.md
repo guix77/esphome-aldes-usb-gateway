@@ -1,9 +1,10 @@
-# Experimental T.Flow telemetry and controls
+# T.Flow telemetry and controls
 
 T.Flow Hygro+ with integrated VMC is available in the Web Installer, with Wi-Fi/API
 provisioning, ESPHome adoption and stock OTA updates. Nano and Hygro+ without
 integrated VMC remain experimental ESPHome packages only. Native ESPHome CDC
-has community hardware confirmation on one B200-FAN Hygro+ with ESP32-S3 N16R8; other T.Flow configurations remain unqualified. See the
+is confirmed on Hygro+ B200-FAN with integrated VMC and ESP32-S3 N16R8. Other
+T.Flow configurations remain unqualified. See the
 [hardware evidence and limits](../research/topics/tflow/README.md#native-cdc-and-migration-feedback--15-december-2026).
 
 <a id="install-from-an-experimental-checkout"></a>
@@ -14,9 +15,6 @@ For **Hygro+ with integrated VMC**, select that model in the
 [Web Installer](https://guix77.github.io/esphome-aldes-usb-gateway/); no thermostat
 count is needed. Follow the [installation, adoption and update workflow](installation.md).
 The public reference is [firmware/tflow-hygro-fan.yaml](../firmware/tflow-hygro-fan.yaml).
-Browser flashing, provisioning and adoption still need hardware qualification.
-OTA has community confirmation only for the installation and migration path in
-the hardware evidence linked above.
 Other T.Flow combinations and InspirAIR are outside Web distribution.
 
 ## Install with ESPHome packages
@@ -81,22 +79,20 @@ Nano and `integrated_vmc: 'false'` without integrated VMC. These are independent
 settings: select them from the actual equipment. Changing them
 requires rebuilding and installing the firmware; there is no automatic model
 detection. Software configuration support does not establish hardware compatibility.
-See the [entity catalogue](entities.md#experimental-tflow-readings) for the
+See the [entity catalogue](entities.md#tflow-readings) for the
 readings exposed by each setting.
 
 ## Native commands
 
 The main package includes temperature and mode controls; a developer package is
-not required. Use the [entity catalogue](entities.md#experimental-tflow-readings)
+not required. Use the [entity catalogue](entities.md#tflow-readings)
 for ranges, steps, modes and duration defaults. Target temperature controls and
 command validation use **50–65 °C**, in 0.5 °C steps, for both models.
 
 Set the duration **before** selecting Comfort or Vacation. Changing a duration
 draft sends nothing and does not alter a command already submitted. Restarting
 discards the drafts. The heater's unlimited-duration option is not available;
-independent heater-display confirmation and acceptance of every finite duration
-remain unvalidated; see the hardware evidence linked above. A matching mode cannot
-confirm that the requested duration was applied. Boost's documented automatic
+the requested duration cannot be confirmed from telemetry. Boost's documented automatic
 return to Auto is reflected when observed.
 
 Commands require a healthy connection and recent readings. Only one request is
@@ -111,7 +107,7 @@ a silent heater. For confirmation deadlines and error handling, see
 
 ## Telemetry
 
-The [entity catalogue](entities.md#experimental-tflow-readings) lists every reading,
+The [entity catalogue](entities.md#tflow-readings) lists every reading,
 its limits and its exposure in the main or optional developer package. Add
 `tflow-developer.yaml` alongside the firmware reference as shown above for additional
 raw diagnostics; it preserves model/VMC settings and requires no T.One developer

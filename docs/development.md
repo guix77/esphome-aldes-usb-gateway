@@ -64,10 +64,10 @@ adds T.One tools. `distribution.yaml` assembles T.One Web firmware and
 `tflow-distribution.yaml` assembles Hygro+ with VMC; both use
 `distribution-common.yaml` for provisioning, adoption and updates.
 
-Experimental T.Flow uses `tflow.yaml` with optional `tflow-developer.yaml`, and
+T.Flow uses `tflow.yaml` with optional `tflow-developer.yaml`, and
 Discovery uses `discovery.yaml`. These profiles do not inherit the T.One packages.
 T.Flow also supports remote packages; Hygro+ with integrated VMC has a Web variant. Follow its
-[setup guide](tflow.md). The [catalogue](entities.md#experimental-tflow-readings)
+[setup guide](tflow.md). The [catalogue](entities.md#tflow-readings)
 defines user/developer and VMC exposure; `model` and `integrated_vmc` are explicit
 hardware settings, independent of validation labels.
 
@@ -156,7 +156,7 @@ combinations and Hygro+ with VMC). `node --test tests/test_site.mjs` checks mode
 switching, manifest selection and translated Hygro+ status. Entity tests check
 generated registrations; adoption tests resolve generated Device Builder YAML;
 the time test exercises ESPHome's calendar conversion implementation. These are
-software checks, not a browser flash, real adoption or hardware OTA test.
+software checks, not hardware qualification of browser flashing or adoption.
 
 ### Run the checks with Docker Compose
 

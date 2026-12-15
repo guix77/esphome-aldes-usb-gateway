@@ -84,6 +84,12 @@ modes listed under [Hardware validation](#hardware-validation):
 Use the [community validation guide](research/validation/community-validation.md)
 for equipment-specific procedures and reporting.
 
+### Web installation and adoption
+
+- Qualify browser flashing, Wi-Fi/API provisioning and ESPHome adoption of the
+  distributed configurations on hardware, including credential preservation.
+  See the [installation workflow](docs/installation.md).
+
 ### T.One AIR and AquaAIR
 
 - Extend integrated native CDC hardware qualification to repeated cold starts, remaining commands,
@@ -104,7 +110,6 @@ for equipment-specific procedures and reporting.
 
 - Confirm Comfort/Vacation durations on the heater display independently of mode
   readback and observe natural Boost return; see [remaining command limits](research/topics/tflow/README.md#native-command-provenance).
-- Qualify Hygro+ Web flashing, provisioning and adoption on hardware.
 - Extend USB and control feedback to other installations and VMC variants;
   explore Nano and unknown formats with Discovery first. Other T.Flow variants
   remain outside Web distribution pending hardware evidence. See

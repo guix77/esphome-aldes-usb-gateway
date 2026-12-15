@@ -73,8 +73,8 @@ up Home Assistant and retain the device's key if moving it to another installati
 If the key is lost while the device still holds it, recovery requires the known key
 or a safe serial reinstallation. See the [power and troubleshooting guide](troubleshooting.md).
 
-Browser flashing, initial provisioning and Web OTA require hardware qualification.
-See the [validation record](../research/validation/validation.md) for current limits.
+For remaining project-specific installation and adoption trials, see the
+[Web workflow tasks](../TODO.md#web-installation-and-adoption).
 
 ## Adoption into ESPHome
 
@@ -128,9 +128,6 @@ Update the referenced variant to the desired released tag, review its release
 notes and install the compiled configuration through Device Builder or native OTA.
 If changing the API key, update the Home Assistant connection accordingly. To
 return to stock firmware, reinstall the chosen Web variant and recheck provisioning.
-
-Adoption and native OTA require hardware qualification. See the
-[validation record](../research/validation/validation.md) for current limits.
 
 <a id="versioned-esphome-packages"></a>
 ## ESPHome packages installation

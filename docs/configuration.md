@@ -186,7 +186,7 @@ overridden under `aldes_usb:` in your personal YAML.
 
 | Option | Component default / accepted values | Purpose |
 |---|---|---|
-| `profile` | `TONE`; `TONE`, `DISCOVERY` or experimental `TFLOW` | Selects the adapter; Discovery and T.Flow accept separate restricted schemas. See the T.Flow guide for its package reference. |
+| `profile` | `TONE`; `TONE`, `DISCOVERY` or `TFLOW` | Selects the adapter; Discovery and T.Flow accept separate restricted schemas. See the T.Flow guide for its package reference. |
 | `id` | Generated | Component ID; project packages use `gateway`. |
 | `model` | `TONE_AIR`; `TONE_AIR` or `TONE_AQUAAIR` | Selects model-specific behavior; no model detection. |
 | `developer_mode` | `false` | Permits developer entities and advanced acquisitions. |

@@ -15,9 +15,9 @@ Necesita una **[ESP32-S3 DevKitC-1 con módulo WROOM-1 N16R8](https://www.amazon
 - **InspirAIR Top:** perfil experimental de solo lectura, compatibilidad USB sin verificar; instalación con ESPHome. Consulte la [guía de InspirAIR](docs/inspirair.md).
 - **Otros equipos Aldes:** exploración pasiva con [Discovery](docs/discovery.md#install-discovery).
 
-Native ESPHome CDC is confirmed on AIR and five- and six-zone AquaAIR installations,
-with community confirmation on one T.Flow Hygro+ B200-FAN (ESP32-S3 N16R8).
-Other T.Flow variants remain unqualified. See the
+Los paquetes de referencia utilizan el CDC nativo de ESPHome, confirmado en AIR,
+AquaAIR de cinco y seis zonas y T.Flow Hygro+ B200-FAN con VMC integrada
+(ESP32-S3 N16R8). Consulte el
 [registro de compatibilidad de hardware](research/validation/validation.md).
 
 Las integraciones UART de hardware son experimentales y no se han probado en equipos.
