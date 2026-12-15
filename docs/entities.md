@@ -108,6 +108,19 @@ because the destination is not deterministic. All share the serialization, acces
 | `effective_cooling_max` <!-- entity: effective_cooling_max --> | PAC22 → identity-bound cache → YAML → built-in; °C, temperature | Developer; Diagnostic; yes | Local effective limit; no PAC limit write. |
 | `temperature_limits_source` <!-- entity: temperature_limits_source --> | Text report_22 / persistent / yaml / builtin | Developer; Diagnostic; yes | Local effective limit; no PAC limit write. |
 
+## DHW activity diagnostic
+
+| Entity key | Name / type | Profile; category; enabled by default | Behavior |
+|---|---|---|---|
+| `dhw_heating` <!-- entity: dhw_heating --> | DHW heating, binary sensor | AquaAIR developer only; Diagnostic; yes | True only when the same valid P24 has word 27–28 = 5, actual compressor frequency > 0 and both actual three-way valve angles = 90°; otherwise false. |
+
+This experimental recharge indicator becomes unknown when P24 is no longer active,
+its sample is older than 60 seconds, the link is unavailable, TX is halted, or
+technical publication is suspended for the normal-return procedure. A new valid,
+unsuppressed P24 is required to restore its state. It does not infer electric
+backup or individual room activity and adds no polling or control. See the
+[observational evidence and limits](../research/reports/0x24.md#aquaair-research-handoff-15-december-2026).
+
 ## Secondary numeric entities
 
 All are read-only. The unit, device class and statistical class below are schema
@@ -179,8 +192,8 @@ of −40 are ignored; zero fan speed is valid. AIR packages omit DHW entities.
 | `secondary.installation_type` <!-- entity: secondary.installation_type --> | Installation type; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
 | `secondary.machine_type` <!-- entity: secondary.machine_type --> | Machine type; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
 | `secondary.configured_outlet_count` <!-- entity: secondary.configured_outlet_count --> | Configured outlet count; — / — / — | Developer; Diagnostic; yes | Retained P22 configuration; AIR + AquaAIR. |
-| `secondary.outside_temperature` <!-- entity: secondary.outside_temperature --> | Outside temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; model availability as configured. |
-| `secondary.indoor_fan_speed` <!-- entity: secondary.indoor_fan_speed --> | Indoor fan speed; rpm / — / measurement | Developer; Diagnostic; yes | P24; model availability as configured. |
+| `secondary.outside_temperature` <!-- entity: secondary.outside_temperature --> | Outside temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24; matches AquaAIR HST `AirExtNonFiltre`; name retained. |
+| `secondary.indoor_fan_speed` <!-- entity: secondary.indoor_fan_speed --> | Indoor fan speed; rpm / — / measurement | Developer; Diagnostic; yes | P24; nonzero operation corroborated on AIR and AquaAIR. |
 | `secondary.air_coil_th5_temperature` <!-- entity: secondary.air_coil_th5_temperature --> | Air coil TH5 temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24 51–52; S16LE /100; AIR + AquaAIR. |
 | `secondary.air_coil_th6_temperature` <!-- entity: secondary.air_coil_th6_temperature --> | Air coil TH6 temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24 53–54; S16LE /100; AIR + AquaAIR. |
 | `secondary.gas_line_th3_temperature` <!-- entity: secondary.gas_line_th3_temperature --> | Gas line TH3 temperature; °C / temperature / measurement | Developer; Diagnostic; yes | P24 59–60; S16LE /100; AIR + AquaAIR. |
@@ -211,7 +224,9 @@ unsigned little-endian words divided by ten. See the
 and [probe mapping evidence](../research/reports/0x24.md#six-zone-aquaair-labeled-ihm-comparisons-and-history-export-leads).
 TH5, TH6, Th3 and ThoR1 share the same entity keys and offsets on AIR and AquaAIR.
 Th4, HP temperature and DHW exchanger pressure are AquaAIR-only. HP temperature
-uses the neutral `Temp_HP` identity; its physical interpretation is unqualified.
+uses the corroborated `Temp_HP` identity; a calculated saturation temperature is
+strongly supported but remains unproven. See the
+[USB/HST comparison](../research/reports/0x24.md#aquaair-research-handoff-15-december-2026).
 P24 75–76 remains unsigned raw Unknown on both models. No compressor discharge
 identity is assigned to it. P24 bytes 29–36 expose four AquaAIR refrigeration
 three-way valve angles; AIR exposes raw Unknowns at those offsets. These integer-degree

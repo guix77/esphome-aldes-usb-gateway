@@ -768,6 +768,14 @@ void AldesUSB::present_frame_(const FramePresentation &event) {
   protocol::Secondary secondary;
   if(protocol::decode_secondary(frame,model_aqua_,secondary)) {
     if(secondary.page!=0x24 || !event.suppress_technical) observe_raw_sensors_(frame);
+    if(model_aqua_ && dhw_heating_ && secondary.page==0x24 && !event.suppress_technical &&
+       now_ms()-event.at<=protocol::FRESH_MS) {
+      // All conditions come from this valid report, never retained sensor states.
+      const auto *p=frame.bytes.data();
+      dhw_heating_valid_=true;dhw_heating_at_=event.at;
+      publish_changed(dhw_heating_,le16(p+27)==5 && le16(p+43)>0 &&
+                      le16(p+33)==90 && le16(p+35)==90);
+    }
     if(secondary.page==0x22) publish_changed(installation_id_,std::to_string(le32(frame.bytes.data()+5)));
     const unsigned base=secondary.page==0x20?0:secondary.page==0x22?2:secondary.page==0x24?6:12;
     for(unsigned i=0;i<secondary.count;i++) {
@@ -946,6 +954,11 @@ void AldesUSB::loop() {
   service_recovery_(now_ms());
   finish_presentation_();
   now = now_ms();  // Logging may have blocked since RX processing.
+  if(dhw_heating_ && (!link_available_ || tx_halted_ || !last_valid_ || session_.active_page!=0x24 || !dhw_heating_valid_ ||
+      now-dhw_heating_at_>protocol::FRESH_MS || stop_monitoring_ || return_journal_.phase)) {
+    dhw_heating_valid_=false;
+    if(dhw_heating_->has_state()) dhw_heating_->invalidate_state();
+  }
   if (control_display_.refresh || now - last_publish_ >= 1000 || session_.available(now) != published_available_) { publish_(now); last_publish_ = now; }
   if (now - last_diagnostics_ >= 1000 || writes_available_(now) != published_writable_) {
     publish_diagnostics_(now); last_diagnostics_ = now;

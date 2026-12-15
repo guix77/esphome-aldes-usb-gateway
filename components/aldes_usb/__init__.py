@@ -74,8 +74,8 @@ def validate_zones(config):
     for key, _, _, _, model in RAW_FIELDS:
         if key in config and model != "both" and config.get("model", "TONE_AIR") != model:
             raise cv.Invalid(f"{key} is only available on {model}")
-    if "household_composition" in config and config.get("model", "TONE_AIR") != "TONE_AQUAAIR":
-        raise cv.Invalid("household_composition is only available on TONE_AQUAAIR")
+    if any(k in config for k in ("household_composition", "dhw_heating")) and config.get("model", "TONE_AIR") != "TONE_AQUAAIR":
+        raise cv.Invalid("household_composition and dhw_heating are only available on TONE_AQUAAIR")
     secondary = config.get("secondary", {})
     aqua_only = ("dhw_top_temperature", "dhw_bottom_temperature", "dhw_liquid_line_th4_temperature", "hp_temperature", "dhw_exchanger_pressure",
                  "valve_12_target_angle", "valve_14_target_angle", "valve_12_actual_angle", "valve_14_actual_angle")
@@ -204,7 +204,7 @@ RAW_FIELDS = [
 RAW_KEYS = {field[0] for field in RAW_FIELDS}
 DEVELOPER_ROOT = {*RAW_KEYS, *UNKNOWN_WORDS, *ACQUISITION_BUTTONS, "unknown_21_86",
     "temperature_limits_source", *("effective_" + k for k in LIMIT_KEYS),
-    "recovery_switch", "continuous_technical_monitoring", "pong_13",
+    "recovery_switch", "continuous_technical_monitoring", "dhw_heating", "pong_13",
     *(f"ack_{p:02x}" for p in range(0x20, 0x29))}
 
 def validate_continuous_monitoring(config):
@@ -276,6 +276,7 @@ TONE_SCHEMA = cv.All(default_diagnostics, cv.Schema({
     cv.Optional("zones", default=[]): cv.ensure_list(ZONE_SCHEMA),
     cv.Optional("air_mode"): select.select_schema(ModeSelect),
     cv.Optional("ecs_mode"): select.select_schema(ModeSelect),
+    cv.Optional("dhw_heating"): binary_sensor.binary_sensor_schema(entity_category="diagnostic"),
     cv.Optional("ecs_level"): sensor.sensor_schema(sensor.Sensor, unit_of_measurement="/5", accuracy_decimals=0),
     cv.Optional("installation_id"): diagnostic_disabled(text_sensor.text_sensor_schema(text_sensor.TextSensor, entity_category="diagnostic")),
     **{cv.Optional(key): sensor.sensor_schema(sensor.Sensor, accuracy_decimals=0, entity_category="diagnostic") for key in RAW_KEYS},
@@ -618,6 +619,8 @@ async def to_code(config):
     for i,k in enumerate(LIMIT_KEYS):
         if "effective_"+k in config: cg.add(var.set_effective_limit(i,await sensor.new_sensor(config["effective_"+k])))
     if "temperature_limits_source" in config: cg.add(var.set_limits_source(await text_sensor.new_text_sensor(config["temperature_limits_source"])))
+    if "dhw_heating" in config:
+        cg.add(var.set_dhw_heating(await binary_sensor.new_binary_sensor(config["dhw_heating"])))
     cg.add(var.set_model_aqua(config["model"] == "TONE_AQUAAIR"))
     cg.add(var.set_energy_poll_interval(config["energy_poll_interval"].total_milliseconds))
     for key, spec in SECONDARY_SENSORS.items():

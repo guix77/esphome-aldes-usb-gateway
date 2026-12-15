@@ -11,6 +11,23 @@ as an implementation-independent reference. It describes observations, not a ven
 specification. Detailed offsets, original context and fixtures remain in the
 linked source documents; this page does not replace them.
 
+## AquaAIR continuous monitoring, 15 December 2026
+
+The maintainer-supplied research handoff reports spontaneous returns to `0x21`
+during continuous P24 monitoring on two AquaAIR, at the following UTC times:
+
+| Installation | Observed spontaneous P21 returns |
+|---|---|
+| Aarklendoia | 11:12:11, 11:42:11, 12:12:11, 12:42:11 |
+| arreus | 10:28:35, 10:58:35, 11:28:35 |
+
+Each series is spaced by 30 minutes, with a different hourly phase. This supports
+an internal periodic mechanism hypothesis, distinct from returns triggered by
+setting changes; it does not prove its trigger or guarantee a neutral return on
+demand. AIR validation remains pending. These are supplied observations, without
+new raw timeline excerpts in the handoff; sources were not retrieved and captures
+were not reanalysed for this update.
+
 ## Scope and evidence
 
 The initial local hardware observations concern **one T.One AIR, three zones, without

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add the AquaAIR developer-only **DHW heating** diagnostic from simultaneous P24 state, actual compressor frequency and actual valve angles, with P24 availability and freshness checks; preserve existing decoders and raw entities.
+- Incorporate the [15 December AquaAIR findings](research/reports/0x24.md#aquaair-research-handoff-15-december-2026): HP temperature and nonzero fan corroboration, outside-temperature identity, composite DHW recharge evidence and remaining unknowns. Update the linked navigation, counter, outlet-state and energy-history investigations and remaining work.
+
 ## 0.7.0 — 2026-12-15
 
 - Separate physical Aldes equipment from its ESPHome gateway using a sub-device with `relation: via` in T.One AIR/AquaAIR, T.Flow and InspirAIR packages, including developer and Web configurations. Controls, measurements and equipment technical data belong to the Aldes device; Restart, firmware updates, connectivity and protocol diagnostics remain on the gateway. Discovery is unchanged.

@@ -196,6 +196,10 @@ establish a general formula.
   is a reported lead for monthly consumption by category. No matching app series
   was supplied; verify availability and granularity before relying on it.
 
+The 15 December 2026 AquaAIR research handoff adds no reliable history mapping.
+Further comparison awaits the raw HST and its `ConsoMonth`/`ConsoYear` blocks;
+aggregate exports alone do not resolve USB period or block ordering.
+
 Potential future independent comparisons include dated `.hst` exports, available
 AldesConnect data, complete community captures with reliable dates, and already
 available captures across dates or tariffs. The public HST specimen above is an

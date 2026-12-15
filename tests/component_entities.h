@@ -238,6 +238,40 @@ static void test_aquaair_valves_and_pressure() {
  }
 }
 
+static void test_dhw_heating() {
+ for(bool aqua : {false,true}) {
+  reset_storage();Fixture f;f.g.set_model_aqua(aqua);
+  esphome::binary_sensor::BinarySensor heating;f.g.set_dhw_heating(&heating);
+  Frame r{};r.size=87;std::copy_n(aquaair_ecs_captures[0],87,r.bytes.begin());
+  uint32_t at=100;
+  auto sample=[&](uint16_t code,uint16_t hz,uint16_t actual1,uint16_t actual2) {
+   const unsigned offsets[]={27,43,33,35};const uint16_t values[]={code,hz,actual1,actual2};
+   for(unsigned i=0;i<4;i++){r.bytes[offsets[i]]=values[i]&255;r.bytes[offsets[i]+1]=values[i]>>8;}
+   seal(r.bytes.data(),r.size);f.rx(r,at+=100);
+  };
+  assert(!heating.has_state());
+  sample(5,1,90,90);assert(heating.has_state()==aqua);if(aqua)assert(heating.state);
+  // Code alone, compressor target and valve targets must not establish heating.
+  for(const auto &v : std::array<std::array<uint16_t,4>,6>{{
+      {{5,0,90,90}},{{0,450,90,90}},{{6,450,90,90}},{{7,450,90,90}},
+      {{5,450,89,90}},{{5,450,90,89}}}}) {
+   sample(v[0],v[1],v[2],v[3]);assert(heating.has_state()==aqua);if(aqua)assert(!heating.state);
+  }
+  // Successive incomplete conditions cannot combine into a positive observation.
+  sample(5,0,90,90);sample(0,450,90,90);if(aqua)assert(!heating.state);
+  sample(5,450,90,90);if(aqua)assert(heating.state);
+  r.bytes[27]=0;r.bytes[86]^=1;f.rx(r,at+=100);if(aqua)assert(heating.state); // Bad checksum ignored.
+  time_at(at+FRESH_MS+1);f.g.loop();assert(!heating.has_state());
+  at+=FRESH_MS+100;sample(5,450,90,90);assert(heating.has_state()==aqua);
+  f.rx(frame(),at+=100);assert(!heating.has_state());
+  sample(5,450,90,90);assert(heating.has_state()==aqua);
+  f.g.set_link_available(false);f.g.loop();assert(!heating.has_state());
+  f.g.set_link_available(true);f.g.loop();assert(!heating.has_state());
+  sample(5,450,90,90);assert(heating.has_state()==aqua);
+  f.g.seed_return(2200,2300);sample(5,450,90,90);assert(!heating.has_state());
+ }
+}
+
 static void test_household_composition() {
  reset_storage(); {
   Fixture f;f.g.set_model_aqua(true);esphome::text_sensor::TextSensor household;

@@ -370,6 +370,12 @@ new discriminating evidence is available.
 
 ## Next discriminating observation
 
+The maintainer's 15 December 2026 research handoff reports **2,569 K2-only active
+records** in Aarklendoia's history. This makes that installation a useful candidate
+for a future targeted, synchronized USB comparison. No new reliable individual
+outlet-state mapping follows from that count. These are supplied aggregate
+results, without new raw excerpts or a reanalysis of the history here.
+
 **For resumption: an independently observed K2-only state on AquaAIR remains the
 priority.** The existing AquaAIR capture lacks this discriminating state; AIR
 K2-only observations do not fill that gap. Then compare the other states

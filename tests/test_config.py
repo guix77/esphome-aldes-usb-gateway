@@ -32,6 +32,8 @@ def case(name, expected, change):
     cases.append((name, expected, value))
 
 case('developer package', True, lambda c: None)
+case('standard rejects DHW heating', False, lambda c: c.update(aldes_usb={'model':'TONE_AQUAAIR','dhw_heating':{'name':'forbidden'}}))
+case('AIR rejects DHW heating', False, lambda c: c.update(aldes_usb={'developer_mode':True,'model':'TONE_AIR','dhw_heating':{'name':'wrong model'}}))
 case('standard rejects continuous monitoring', False, lambda c: c.update(aldes_usb={'continuous_technical_monitoring':{'name':'forbidden'}}))
 case('continuous monitoring cannot restore on', False, lambda c: c['aldes_usb']['continuous_technical_monitoring'].update(restore_mode='RESTORE_DEFAULT_ON'))
 case('continuous monitoring cannot invert', False, lambda c: c['aldes_usb']['continuous_technical_monitoring'].update(inverted=True))

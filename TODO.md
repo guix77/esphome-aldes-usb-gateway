@@ -14,7 +14,8 @@ Open work only. Evidence and procedures belong in the linked records and guides.
 
 - Find deterministic sequences to request T.One reports and return to `0x21`
   without changing PAC settings, including a neutral return from `0x24`. See
-  [report transitions](research/topics/report-transitions/README.md).
+  [report transitions](research/topics/report-transitions/README.md), including AIR
+  validation of the periodic-return hypothesis.
 
 ### Unknown fields and proprietary protocols
 
@@ -25,15 +26,16 @@ Open work only. Evidence and procedures belong in the linked records and guides.
   programmed modes and cooling, where applicable. See the
   [field analysis](research/reports/0x21.md#heating-setback-at-7576).
 - Extend AquaAIR P24 hardware coverage across installations and operating regimes,
-  independently qualify nonzero indoor fan speed and the Temp_HP identity, and
-  verify the current decoder on hardware. See the [ECS evidence and limits](research/reports/0x24.md#aquaair-ecs-comparison-10-december-2026).
+  test the composite DHW heating diagnostic across natural transitions, and
+  distinguish calculated saturation temperature from other Temp_HP interpretations.
+  See the [latest evidence and limits](research/reports/0x24.md#aquaair-research-handoff-15-december-2026).
 - Extend hardware validation of the [P22 configuration](research/reports/0x22.md),
   especially physical outlet-slot order and unqualified code, area and time meanings.
 - Explore writing AquaAIR household composition; see the
   [validated read mapping](research/reports/0x21.md#household-composition-at-83).
 - Distinguish runtime, wall-clock and event triggers for byte 86 across further
   natural increments/resets with tighter counter brackets. See the
-  [synchronized analysis](research/reports/0x21.md#synchronized-aquaair-usbhst-comparison-612-december-2026).
+  [counter comparison](research/reports/0x21.md#byte-86-and-countrelanceprio-15-december-2026).
 - Confirm the five-level ECS gauge/LED correspondence, especially blinking code 24
   versus steady code 25, and independently qualify `DhwV40` units/scale. See the
   [gauge hypothesis](research/reports/0x21.md#synchronized-gauge-comparison-and-led-level-hypothesis).
@@ -55,7 +57,8 @@ Open work only. Evidence and procedures belong in the linked records and guides.
 ### Energy history
 
 - Identify the meaning, periods and chronological order of historical energy
-  and cost blocks in reports `0x25`–`0x28`, and validate against independent data.
+  and cost blocks in reports `0x25`–`0x28`, once raw HST and its
+  `ConsoMonth`/`ConsoYear` blocks are available for independent comparison.
   See the [energy history investigation](research/topics/energy-history/README.md).
 
 ## User command reliability

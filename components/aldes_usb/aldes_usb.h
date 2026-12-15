@@ -143,6 +143,7 @@ class AldesUSB : public Component, public uart::UARTDevice {
   void set_limits_source(ObservedTextSensor *v) { limits_source_sensor_=v; }
   const std::array<float,4> &temperature_limits() const { return setpoint_limits_; }
   void set_energy_poll_interval(uint32_t v) { energy_interval_ = v; }
+  void set_dhw_heating(binary_sensor::BinarySensor *v) { dhw_heating_=v; }
   void set_secondary_sensor(uint8_t i, sensor::Sensor *v) { secondary_sensors_[i]=v; }
   void set_raw_sensor(uint8_t i, uint8_t page, uint8_t offset, uint8_t width, sensor::Sensor *v) {
     raw_sensors_[i] = {v, page, offset, width};
@@ -324,6 +325,9 @@ class AldesUSB : public Component, public uart::UARTDevice {
   void observe_limits_(const std::array<float,4> &values);
   static bool valid_limits_(const std::array<float,4> &values);
   bool limits_seen_{false};
+  binary_sensor::BinarySensor *dhw_heating_{nullptr};
+  bool dhw_heating_valid_{false};
+  uint32_t dhw_heating_at_{0};
   std::array<sensor::Sensor *, 85> secondary_sensors_{};
   struct RawSensor {
     sensor::Sensor *sensor{nullptr};

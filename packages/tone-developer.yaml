@@ -188,7 +188,10 @@ substitutions:
     unknown_24_63_64:
       device_id: aldes_equipment
       name: Unknown 0x24 63-64
-  developer_raw_aquaair: {}
+  developer_raw_aquaair:
+    dhw_heating:
+      device_id: aldes_equipment
+      name: DHW heating
   developer_secondary_common:
     nominal_outlet_air_speed:
       device_id: aldes_equipment

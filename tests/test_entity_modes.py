@@ -29,6 +29,12 @@ for model in ('tone-air', 'tone-aquaair'):
             sensor_id = re.search(r'App.register_switch\((\w+),',entries[name]).group(1)
             assert f'gateway->set_continuous_monitoring_switch({sensor_id});' in generated
             assert f'{sensor_id}->set_restore_mode(switch_::SWITCH_ALWAYS_OFF);' in generated
+        assert ('DHW heating' in entries) == (dev and model == 'tone-aquaair')
+        if dev and model == 'tone-aquaair':
+            heating = entries['DHW heating']
+            assert 'App.register_binary_sensor' in heating and 'category:diagnostic' in heating
+            heating_id = re.search(r'App.register_binary_sensor\((\w+),', heating).group(1)
+            assert f'gateway->set_dhw_heating({heating_id});' in generated
         assert 'Unknown 0x21 83' not in entries
         assert ('Household composition' in entries) == (model == 'tone-aquaair')
         if model == 'tone-aquaair':
