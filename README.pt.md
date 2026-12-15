@@ -15,8 +15,8 @@
 - **InspirAIR Top:** perfil experimental apenas de leitura, compatibilidade USB por verificar; instalação com ESPHome. Consulte o [guia InspirAIR](docs/inspirair.md).
 - **Outros equipamentos Aldes:** exploração passiva com [Discovery](docs/discovery.md#install-discovery).
 
-Os pacotes de referência utilizam o CDC nativo do ESPHome. AquaAIR e T.Flow
-precisam de validação em equipamento com este transporte. Consulte o
+Os pacotes de referência utilizam o CDC nativo do ESPHome, confirmado em AIR
+e AquaAIR de cinco e seis zonas. T.Flow ainda precisa de validação com este transporte. Consulte o
 [registo de compatibilidade de hardware](research/validation/validation.md).
 
 As integrações UART de hardware são experimentais e não foram testadas em equipamento.

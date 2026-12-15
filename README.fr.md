@@ -15,8 +15,8 @@ Il vous faut une **[ESP32-S3 DevKitC-1 équipée du module WROOM-1 N16R8](https:
 - **InspirAIR Top :** profil expérimental en lecture seule, compatibilité USB non vérifiée ; installation avec ESPHome. Voir le [guide InspirAIR](docs/inspirair.md).
 - **Autres équipements Aldes :** exploration passive avec [Discovery](docs/discovery.md#install-discovery).
 
-Les packages de référence utilisent le CDC natif ESPHome. AquaAIR et T.Flow
-restent à qualifier sur matériel avec ce transport. Voir le
+Les packages de référence utilisent le CDC natif ESPHome, confirmé sur AIR et
+sur AquaAIR à cinq et six zones. T.Flow reste à qualifier avec ce transport. Voir le
 [dossier de compatibilité matérielle](research/validation/validation.md).
 
 Les intégrations UART matériel sont expérimentales et non testées sur équipement.

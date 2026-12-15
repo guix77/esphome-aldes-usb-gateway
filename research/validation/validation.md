@@ -1459,3 +1459,10 @@ The [shared P20/P22 slice](../reports/0x20.md#shared-aquaair-configuration-slice
 and [ECS gauge feedback](../reports/0x21.md#aquaair-ecs-gauge-feedback-10-december-2026)
 retain their single-installation and calibration limits. No navigation, climate,
 gauge or AIR semantic change follows from this handoff.
+
+## AquaAIR native CDC confirmation — 15 December 2026
+
+Aarklendoia (five zones) and arreus (six zones) confirm v0.6.0 with native CDC.
+See the [transport record and limits](../topics/usb-enumeration/README.md#aquaair-native-cdc-feedback--15-december-2026)
+for the community provenance and unqualified cases. These confirmations do not
+validate the subsequent optimized-return or continuous-monitoring features.

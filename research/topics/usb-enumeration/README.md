@@ -115,6 +115,23 @@ validates the nominal journaled restoration after technical navigation with nati
 CDC DMA on this AIR; the timing comparison and qualification limits are recorded
 there. The earlier write-only trial above did not exercise this return mechanism.
 
+## AquaAIR native CDC feedback — 15 December 2026
+
+The maintainer reports native CDC v0.6.0 confirmation from **Aarklendoia on
+five-zone AquaAIR** and **arreus on six-zone AquaAIR**. These are community
+hardware results for those installations; they extend the AIR feedback above,
+without qualifying all commands, repeated cold starts, disconnect/backpressure
+or recovery-budget exhaustion and renewal. No new raw transport capture was
+supplied with these confirmations.
+
+The five-zone return trials include a spontaneous P24 → P21 return without TX
+and a successful journaled K1 excursion/restoration; their timing and evidence
+limits are recorded in the [existing transition research](../report-transitions/README.md).
+The six-zone controlled IHM trial identifies [Household composition](../../reports/0x21.md#household-composition-at-83).
+Neither report validates the subsequent continuous-monitoring feature or the
+optimized return implementation. T.Flow and InspirAIR remain unqualified with
+the integrated native CDC transport.
+
 ## Custom-driver historical context
 
 > **Current installation procedure — T.One AIR and AquaAIR:** switch off the

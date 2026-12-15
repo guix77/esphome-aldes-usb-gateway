@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1 — 2026-12-15
+
+- Replace `unknown_21_83` with the AquaAIR-only **Household composition** diagnostic text sensor (`2`, `3`, `4`, `5`, `5+` people), available in standard and Web profiles as well as developer mode. It is read-only and disabled by default outside developer mode; unknown codes retain the last valid value. arreus validated all five codes through controlled IHM changes on a six-zone AquaAIR.
+- Optimize requested returns from P24 by waiting for the next valid report: P21 completes without a write, while another P24 permits the existing guarded K1 excursion. Preserve return deadlines, journal safety and restoration.
+- Add the developer-only **Continuous technical monitoring (0x24)** switch, always off after reboot. Reacquire P24 from the first valid P21 after each successful session, without normal stabilization or the inter-acquisition delay, and without limiting successful cycles. Preserve transaction guards and bounded acquisition failures; turning it off uses the existing normal-return mechanism. Continuous operation remains hardware-unvalidated.
+- Record native CDC v0.6.0 confirmations from Aarklendoia on five-zone AquaAIR and arreus on six-zone AquaAIR. These installation reports do not qualify every command, cold-start condition or recovery failure path. T.Flow and InspirAIR still require native CDC hardware qualification. See the [transport evidence](research/topics/usb-enumeration/README.md#aquaair-native-cdc-feedback--15-december-2026).
+- Synchronize component/package pins, adoption references, project metadata and installation examples to 0.6.1; update package entity expectations for Household composition.
+
 ## 0.6.0 — 2026-12-14
 
 ### Native ESPHome CDC
