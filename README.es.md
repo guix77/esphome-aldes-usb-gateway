@@ -10,7 +10,7 @@
 
 Necesita una **[ESP32-S3 DevKitC-1 con módulo WROOM-1 N16R8](https://www.amazon.fr/dp/B0DMN5T1GQ?tag=guix77-21)** (enlace de afiliado), con 16 MB de flash y 8 MB de PSRAM, y un cable USB de datos.
 
-- **T.One AIR y AquaAIR:** lecturas y controles de zonas para 1–6 termostatos; instalación Web o ESPHome.
+- **T.One AIR y AquaAIR:** lecturas y controles de zonas para 1–6 termostatos; instalación Web o ESPHome. Consulte la [guía de T.One](docs/usage.md).
 - **T.Flow Hygro+ con VMC integrada:** lecturas y controles de agua caliente; instalación Web o ESPHome. Las demás variantes T.Flow usan paquetes experimentales. Consulte la [guía de T.Flow](docs/tflow.md).
 - **InspirAIR Top:** perfil experimental de solo lectura, compatibilidad USB sin verificar; instalación con ESPHome. Consulte la [guía de InspirAIR](docs/inspirair.md).
 - **Otros equipos Aldes:** exploración pasiva con [Discovery](docs/discovery.md#install-discovery).
