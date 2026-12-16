@@ -404,8 +404,8 @@ the HA Energy dashboard.
 |---|---|---|---|
 | `target_temperature` <!-- entity: tflow.target_temperature --> | Optimistic Number with telemetry confirmation; 50–65 °C for both models, 0.5 °C steps | °C; normal | Main |
 | `operating_mode` <!-- entity: tflow.operating_mode --> | Optimistic Select: Auto/Boost/Comfort/Vacation; provisional readback mapping, unknown codes leave Select unknown | None; normal | Main |
-| `comfort_days` <!-- entity: tflow.comfort_days --> | Local command draft, 1–254 days, default 1; never observed/confirmed duration | d; config | Main |
-| `vacation_days` <!-- entity: tflow.vacation_days --> | Local command draft, 1–254 days, default 2; never observed/confirmed duration | d; config | Main |
+| `comfort_days` <!-- entity: tflow.comfort_days --> | Local command draft, 1–254 days, default 1; no duration telemetry or automatic confirmation | d; config | Main |
+| `vacation_days` <!-- entity: tflow.vacation_days --> | Local command draft, 1–254 days, default 2; no duration telemetry or automatic confirmation | d; config | Main |
 | `dhw_setpoint` <!-- entity: tflow.dhw_setpoint --> | Observed ECS setpoint | °C; normal | Main |
 | `hp_temperature` <!-- entity: tflow.hp_temperature --> | Heat-pump temperature | °C; normal | Main |
 | `vmc_temperature` <!-- entity: tflow.vmc_temperature --> | Optional ventilation temperature | °C; diagnostic | Main + VMC |

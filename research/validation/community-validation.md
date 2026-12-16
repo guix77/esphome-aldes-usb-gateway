@@ -230,13 +230,13 @@ Nano and other configurations still need hardware trials. Protocol references be
   assume T.One framing, T.Flow framing or shared commands. Consider the T.Flow
   profile only when captured traffic supports its documented format.
 
-Extend native write validation beyond the reported basic controls. For an owner-planned change,
-record the explicit request, locally accepted/USB-delivered/readback result and
+Extend native write validation to other installations and the remaining command
+limits. For an owner-planned change, record the explicit request,
+locally accepted/USB-delivered/readback result and
 independent heater display before/after. Validate model bounds, provisional mode
-mapping, independent heater-display confirmation of Comfort/Vacation durations
-and natural Boost return separately;
-mode readback alone cannot validate a duration. Follow the
-[native-command limits](../../docs/tflow.md#native-commands). Web flashing,
+mapping and natural Boost return separately. Duration telemetry is unavailable;
+use the heater display when checking duration commands on other installations.
+Follow the [native-command limits](../../docs/tflow.md#native-commands). Web flashing,
 provisioning and adoption still require hardware qualification.
 
 Useful comparisons, whichever subset is available:

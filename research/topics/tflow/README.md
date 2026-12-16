@@ -214,9 +214,11 @@ excerpts or independently reproduced hardware tests.
 
 ## Native CDC and migration feedback — 15 December 2026
 
-Source: [benjaminsavoie33, discussion comment](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/2#discussioncomment-20432453),
-as relayed by the maintainer. On his **B200-FAN
-Hygro+ with integrated VMC and ESP32-S3 N16R8**, the contributor reports:
+Sources: benjaminsavoie33, [initial feedback](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/2#discussioncomment-20432453)
+and [display confirmation](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/2#discussioncomment-20434369),
+both dated 15 December 2026 and relayed by the maintainer. On his **B200-FAN
+Hygro+ with integrated VMC and ESP32-S3 N16R8**, with heater **firmware version 20**,
+the contributor reports:
 
 - Successful OTA migration **v0.5.0 → v0.6.1 → v0.7.0**.
 - Working native CDC, with reports approximately every **10 seconds**, **zero
@@ -227,15 +229,18 @@ Hygro+ with integrated VMC and ESP32-S3 N16R8**, the contributor reports:
 - Working **Web server v3 authentication**.
 - A **50 °C minimum setpoint**, attributed by the contributor to his heater's
   firmware. This attribution does not establish a universal Hygro+ firmware limit.
-- Successful tests of **Comfort and Vacation durations sent from Home Assistant**;
-  independent confirmation on the heater display was not specified.
+- **Comfort and Vacation durations sent from Home Assistant match the durations
+  shown directly on the heater display**. This confirms application of the tested
+  duration commands independently of mode readback.
 
 This is community hardware evidence for this installation only, without supplied
 raw captures or independent reproduction. It supports native CDC operation on
 this B200-FAN. Initial browser flashing, provisioning and adoption remain
 unqualified. Web server authentication is separate from Web Installer
-qualification. Duration acceptance on the display, every finite duration,
-natural Boost return and other T.Flow model/VMC combinations remain unqualified.
+qualification. Duration commands are hardware-validated on this installation,
+but reports do not return the duration: the gateway cannot confirm it from
+telemetry. Natural Boost return and other T.Flow model/VMC combinations remain
+unqualified.
 The gateway's supported command range remains 50–65 °C for both configured
 models; the notice-derived 45 °C Hygro+ lower bound below is source provenance.
 
@@ -271,8 +276,8 @@ Ten-byte commands, zero-based indices: `FD A0 09 A0 TT MM PP DD 9F CC`.
 Temperature-only commands use `TT = temperature * 2`, with the other fields FF.
 Mode-only commands leave TT FF; MM is 01/02/03/04 for Auto/Boost/Comfort/Vacation.
 Auto/Boost leave PP/DD FF; Comfort/Vacation use PP=00 and DD=1–254 days.
-00/FF durations are reserved. The finite byte range is an encoding constraint,
-not established heater acceptance of every duration. CC is the two's complement
+00/FF durations are reserved. The finite byte range is an encoding constraint;
+reports do not return the duration. CC is the two's complement
 of the first nine bytes' sum modulo 256.
 
 Supplied verified vectors (command bytes, not hardware captures):

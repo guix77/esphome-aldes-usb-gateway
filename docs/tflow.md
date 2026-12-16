@@ -92,8 +92,8 @@ command validation use **50–65 °C**, in 0.5 °C steps, for both models.
 Set the duration **before** selecting Comfort or Vacation. Changing a duration
 draft sends nothing and does not alter a command already submitted. Restarting
 discards the drafts. The heater's unlimited-duration option is not available;
-the requested duration cannot be confirmed from telemetry. Boost's documented automatic
-return to Auto is reflected when observed.
+reports do not return the duration, so check the heater display to confirm it.
+Boost's documented automatic return to Auto is reflected when observed.
 
 Commands require a healthy connection and recent readings. Only one request is
 accepted at a time; wait for its result before submitting another. Controls show
