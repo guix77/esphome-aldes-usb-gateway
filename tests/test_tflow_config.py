@@ -103,9 +103,8 @@ if __name__ == '__main__':
         for index, key in enumerate(r['TFLOW_SENSORS']):
             assert bool(re.search(rf'tflow_gateway->set_sensor\({index},', generated)) == (key in expected_sensors), key
         assert '#define USE_ALDES_USB_TFLOW' in defines and '#define USE_ALDES_USB_APPLICATION_TX' not in defines
-        assert '#define USE_ALDES_USB_DISCOVERY' not in defines
         print('PASS generated T.Flow registrations:', label)
-    for profile in ('tone-air', 'tone-aquaair', 'discovery'):
+    for profile in ('tone-air', 'tone-aquaair'):
         data=config(profile)
         build=ROOT / 'build/entity-validation' / (profile + '-tflow-isolation')
         data['esphome']={'build_path':str(build)}
@@ -117,6 +116,6 @@ if __name__ == '__main__':
         assert 'aldes_usb::TFlow' not in generated
         assert '#define USE_ALDES_USB_TFLOW' not in defines
         assert '#define USE_NUMBER' not in defines
-        assert ('#define USE_ALDES_USB_APPLICATION_TX' in defines)==(profile!='discovery')
+        assert '#define USE_ALDES_USB_APPLICATION_TX' in defines
         print('PASS T.Flow codegen isolation:',profile)
     print('PASS T.Flow schema, package and code generation')

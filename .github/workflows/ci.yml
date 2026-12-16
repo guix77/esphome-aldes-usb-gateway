@@ -34,7 +34,7 @@ jobs:
     container: ghcr.io/esphome/esphome:2026.11.0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Compile AIR, AquaAIR, passive Discovery and experimental T.Flow
+      - name: Compile AIR, AquaAIR and experimental T.Flow
         run: |
           python3 -B tests/compile_configs.py
           python3 -B scripts/build-web.py --variant aldes-tone-air-3

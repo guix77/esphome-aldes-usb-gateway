@@ -10,8 +10,7 @@ cases = [(label, model, developer, config(model, developer, zones))
              ('tone-air-user', 'tone-air', False, 3),
              ('tone-air-developer', 'tone-air', True, 6),
              ('tone-aquaair-user', 'tone-aquaair', False, 6),
-             ('tone-aquaair-developer', 'tone-aquaair', True, 3),
-             ('discovery', 'discovery', False, 0))]
+             ('tone-aquaair-developer', 'tone-aquaair', True, 3))]
 # Keep three representative T.Flow builds; the schema/codegen suite covers all eight.
 compiled_tflow = {'tflow-hygro-plus-fan-user', 'tflow-hygro-plus-fan-developer', 'tflow-nano-developer'}
 cases += [(label, 'tflow', developer, data) for label, data, developer in tflow_configs()
@@ -39,22 +38,20 @@ for label, model, developer, data in cases:
         assert (f'ESPHOME_PSTR("{name}")' in registrations) == (developer and model in ('tone-air', 'tone-aquaair')), name
     assert 'ESPHOME_PSTR("Unknown 0x21 83")' not in registrations
     assert ('ESPHOME_PSTR("Household composition")' in registrations) == (model == 'tone-aquaair')
-    if model in ('discovery', 'tflow'):
-        cls = 'TFlowUSB' if model == 'tflow' else 'DiscoveryUSB'
-        assert f'aldes_usb::{cls}();' in generated
+    if model == 'tflow':
+        assert 'aldes_usb::TFlowUSB();' in generated
         assert 'aldes_usb::AldesUSB' not in generated and 'ZoneClimate' not in generated
     else:
         assert f'set_model_aqua({str(model == "tone-aquaair").lower()})' in generated
     assert 'set_experimental_report21_sensor' not in generated
     defines = (ROOT / 'build/compile-validation/src/esphome/core/defines.h').read_text()
-    tone = model not in ('discovery', 'tflow')
+    tone = model != 'tflow'
     assert ('#define USE_DATETIME_DATETIME' in defines) == tone
     assert ('#define ESPHOME_ENTITY_DATETIME_COUNT' in defines) == tone
     if tone:
         assert '#define ESPHOME_ENTITY_DATETIME_COUNT 2' in defines
-    assert ('#define USE_ALDES_USB_DISCOVERY' in defines) == (model == 'discovery')
     assert ('#define USE_ALDES_USB_TFLOW' in defines) == (model == 'tflow')
-    assert ('#define USE_ALDES_USB_APPLICATION_TX' in defines) == (model not in ('discovery', 'tflow'))
+    assert ('#define USE_ALDES_USB_APPLICATION_TX' in defines) == (model != 'tflow')
     sdkconfig = (ROOT / 'build/compile-validation/build/config/sdkconfig.h').read_text()
     assert '#define CONFIG_TINYUSB_MODE_DMA 1' in sdkconfig
     assert '#define CONFIG_TINYUSB_CDC_COUNT 1' in sdkconfig

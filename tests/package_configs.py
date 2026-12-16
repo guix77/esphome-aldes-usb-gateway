@@ -46,7 +46,7 @@ def prepare():
 def config(model, developer=False, zones=3):
     data = yaml.load((ROOT / f'{model}.yaml').read_text(), Loader=Loader)
     data['packages'] = {'gateway': f'__INCLUDE__packages/{model}.yaml'}
-    if model not in ('discovery', 'tflow'):
+    if model != 'tflow':
         data['substitutions']['zone_count'] = str(zones)
     if developer:
         package = 'tflow-developer' if model == 'tflow' else 'tone-developer'
@@ -100,9 +100,6 @@ def check_restart_button(resolved, generated=None):
 
 def check_equipment_device(resolved):
     """Check physical equipment ownership, independently of entity category."""
-    if resolved['aldes_usb'].get('profile') == 'DISCOVERY':
-        assert not resolved['esphome']['devices']
-        return
     assert resolved['esphome']['friendly_name'] == 'Aldes Gateway'
     device, = resolved['esphome']['devices']
     assert device['id'] == 'aldes_equipment' and device['relation'] == 'via'
@@ -271,33 +268,5 @@ if __name__ == '__main__':
     count += 1
     data.setdefault('aldes_usb', {})['zones'] = [{'zone': 1}]
     validate('unsafe-list-concatenation-rejected', data, False); count += 1
-    data = config('discovery')
-    result = validate('discovery', data)
-    check_equipment_device(result)
-    assert result['esp32']['framework']['advanced']['flash_chip'] == 'generic'
-    assert result['aldes_usb']['profile'] == 'DISCOVERY'
-    assert result['esphome']['name'] == 'aldes-discovery'
-    assert result['esphome']['name_add_mac_suffix'] is True
-    assert result['logger']['level'] == 'DEBUG'
-    count += 1
-    import copy
-    forbidden = {'automatic_recovery': False, 'model': 'TONE_AIR',
-                 'zones': [], 'secondary_polling': {}, 'energy_poll_interval': '0s',
-                 'ack_21': {'name': 'Forbidden ACK'}, 'pong_13': {'name': 'Forbidden Pong'},
-                 'experimental_k1_plus': {'name': 'Forbidden write'},
-                 'report_system_information': {'name': 'Forbidden acquisition'},
-                 'air_mode': {'name': 'Forbidden mode'}, 'developer_mode': False,
-                 'raw_logging': False}
-    for key, value in forbidden.items():
-        invalid = copy.deepcopy(data)
-        invalid.setdefault('aldes_usb', {})[key] = value
-        validate('discovery-reject-'+key, invalid, False); count += 1
-    invalid = copy.deepcopy(data); invalid['logger'] = {'level': 'INFO'}
-    validate('discovery-reject-quiet-logger', invalid, False); count += 1
-    invalid = copy.deepcopy(data); invalid['logger'] = {'hardware_uart': 'USB_SERIAL_JTAG'}
-    validate('discovery-reject-native-console', invalid, False); count += 1
-    # Adding a developer package must not silently introduce T.One actions.
-    invalid = config('discovery', True)
-    validate('discovery-reject-developer-package', invalid, False); count += 1
     (OUTPUT / 'source-sha256.json').write_text(json.dumps(source_hashes(), indent=2)+'\n')
     print(f'PASS: {count} package cases; source is the current checkout')

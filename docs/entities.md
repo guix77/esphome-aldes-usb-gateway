@@ -356,21 +356,7 @@ relaxes safety guards.
 Developer mode creates tools; detailed traces
 also require `raw_logging` and DEBUG level. See [developer tools](development.md#developer-tools) for the current tool set.
 
-## Discovery-only USB diagnostics
-
-The `DISCOVERY` profile has its own strict schema and independent adapter.
-These root keys are optional Diagnostic entities, enabled by default when declared;
-the Discovery package declares all of them. They are native HA status/counters,
-not equipment telemetry. Counters publish on change about once per second; no PAC report or developer mode is required. No values are restored
-from NVS. A disconnected API independently makes them unavailable in HA.
-
-| Key | Source / meaning / metadata | Availability and limits |
-|---|---|---|
-| `capture_status` <!-- entity: discovery.capture_status --> | `waiting_for_link`, `capturing_stream`, `stopped` | Capture state does not certify absence of native/logger loss. |
-| `rx_bytes` <!-- entity: discovery.rx_bytes --> | Consumed byte count since boot | No USB packet or loss-count meaning. |
-| `usb_mounted` <!-- entity: discovery.usb_mounted --> | Driver mounted state; binary | Current USB lifecycle, false after shutdown; not proof of application data |
-
-Raw payloads and boot replay are logs, not HA entities; see the [Discovery guide](discovery.md). The eight candidate report 21 words are exposed raw only in developer mode; report 24 bytes 55–56 have no entities. Their hypotheses remain in the report byte maps.
+The eight candidate report 21 words are exposed raw only in developer mode; report 24 bytes 55–56 have no entities. Their hypotheses remain in the report byte maps.
 
 ## Web firmware update
 

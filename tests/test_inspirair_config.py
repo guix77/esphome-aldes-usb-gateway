@@ -44,7 +44,7 @@ reference['packages'] = {'gateway': '__INCLUDE__packages/inspirair.yaml'}
 remote_resolved = validate('inspirair-remote-reference', reference)
 assert remote_resolved['aldes_usb'] == resolved['aldes_usb']
 assert not any(remote_resolved.get(k) for k in ('provisioning','dashboard_import','update'))
-for label, fixture in [('inspirair',data), ('inspirair-remote',reference)] + [(p,config(p)) for p in ('tone-air','tone-aquaair','tflow','discovery')]:
+for label, fixture in [('inspirair',data), ('inspirair-remote',reference)] + [(p,config(p)) for p in ('tone-air','tone-aquaair','tflow')]:
     build = ROOT / 'build/entity-validation' / (label + '-inspirair-isolation')
     fixture['esphome'] = {'build_path':str(build)}
     path=write(label + '-inspirair-isolation',fixture)
@@ -59,7 +59,7 @@ for label, fixture in [('inspirair',data), ('inspirair-remote',reference)] + [(p
                           'App.register_climate','App.register_number','App.register_select','App.register_switch'):
             assert forbidden not in generated,forbidden
         check_restart_button(resolved, generated)
-        for forbidden in ('USE_ALDES_USB_APPLICATION_TX','USE_ALDES_USB_TFLOW','USE_ALDES_USB_DISCOVERY'):
+        for forbidden in ('USE_ALDES_USB_APPLICATION_TX','USE_ALDES_USB_TFLOW'):
             assert forbidden not in defines
         assert 'set_slave_address(2)' in generated
         for slot in (0,3,4,5,6,7): assert f'set_sensor({slot},' in generated

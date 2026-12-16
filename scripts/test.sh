@@ -15,11 +15,7 @@ python3 -B "$ROOT/tests/test_vectors.py" "$ROOT/build/tests/protocol"
   "$ROOT/components/aldes_usb/protocol.cpp" "$ROOT/components/aldes_usb/aldes_usb.cpp" \
   "$ROOT/tests/test_component.cpp" -o "$ROOT/build/tests/component"
 "$ROOT/build/tests/component"
-"${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
-  -I "$ROOT/tests/stubs" -I "$ROOT/components/aldes_usb" \
-  "$ROOT/components/aldes_usb/discovery.cpp" "$ROOT/tests/test_discovery.cpp" -o "$ROOT/build/tests/discovery"
-"$ROOT/build/tests/discovery"
-python3 -B "$ROOT/tests/test_discovery_export.py"
+python3 -B "$ROOT/tests/test_stream_export.py"
 "${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
   -I "$ROOT/components/aldes_usb" "$ROOT/components/aldes_usb/tflow_protocol.cpp" \
   "$ROOT/tests/test_tflow_protocol.cpp" -o "$ROOT/build/tests/tflow_protocol"

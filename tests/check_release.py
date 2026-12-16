@@ -34,7 +34,6 @@ require(f'packages/tflow-distribution.yaml@v{version}' in body, 'Web T.Flow: sta
 require(f'firmware/{variant}.yaml@v{version}' in body, 'Web T.Flow: stale adoption ref')
 for name in ('distribution', 'distribution-common'):
     require(f'release_version: {version}' in (ROOT / f'packages/{name}.yaml').read_text(), f'{name}: stale release version')
-require(f'packages/discovery.yaml@v{version}' in (ROOT / 'firmware/discovery.yaml').read_text(), 'Discovery: stale package ref')
 require(f'packages/tflow.yaml@v{version}' in (ROOT / 'firmware/tflow.yaml').read_text(), 'T.Flow: stale package ref')
 require(f'packages/inspirair.yaml@v{version}' in (ROOT / 'firmware/inspirair.yaml').read_text(), 'InspirAIR: stale package ref')
 for path in (ROOT / 'packages').glob('*.yaml'):
@@ -152,7 +151,7 @@ ns={}
 for node in module.body:
     if isinstance(node,(ast.Assign,ast.AnnAssign)):
         targets=node.targets if isinstance(node,ast.Assign) else [node.target]
-        if len(targets)==1 and isinstance(targets[0],ast.Name) and targets[0].id in ('P22_FIELDS','DIAGNOSTIC_SENSORS','DIAGNOSTIC_TEXT','DIAGNOSTIC_BINARY','SECONDARY_SENSORS','ACQUISITION_BUTTONS','RAW_FIELDS','LIMIT_KEYS','DISCOVERY_SENSORS','TFLOW_SENSORS','TFLOW_FLAGS','TFLOW_COUNTERS'):
+        if len(targets)==1 and isinstance(targets[0],ast.Name) and targets[0].id in ('P22_FIELDS','DIAGNOSTIC_SENSORS','DIAGNOSTIC_TEXT','DIAGNOSTIC_BINARY','SECONDARY_SENSORS','ACQUISITION_BUTTONS','RAW_FIELDS','LIMIT_KEYS','TFLOW_SENSORS','TFLOW_FLAGS','TFLOW_COUNTERS'):
             ns[targets[0].id]=eval(compile(ast.Expression(node.value),'schema inventory','eval'), {'dict':dict,'enumerate':enumerate}, ns)
 entities={field[0] for field in ns['RAW_FIELDS']}
 for registry in ('DIAGNOSTIC_SENSORS','DIAGNOSTIC_TEXT','DIAGNOSTIC_BINARY'):
@@ -160,8 +159,7 @@ for registry in ('DIAGNOSTIC_SENSORS','DIAGNOSTIC_TEXT','DIAGNOSTIC_BINARY'):
 entities.update('secondary.'+k for k in ns['SECONDARY_SENSORS'])
 entities.update('secondary.program_'+p+'_schedule' for p in 'abcd')
 entities.update(ns['ACQUISITION_BUTTONS'])
-entities.update('discovery.'+k for k in ns['DISCOVERY_SENSORS'])
-entities.update(('discovery.capture_status','discovery.usb_mounted','web.firmware_update'))
+entities.add('web.firmware_update')
 entities.update('tflow.'+k for k in (*ns['TFLOW_SENSORS'], *ns['TFLOW_FLAGS'], 'software', 'target_temperature', 'operating_mode', 'comfort_days', 'vacation_days'))
 entities.update('tflow.diagnostics.'+k for k in (*ns['TFLOW_COUNTERS'], 'status', 'capture_status', 'last_command', 'usb_mounted', 'data_available'))
 entities.update('effective_'+k for k in ns['LIMIT_KEYS'])

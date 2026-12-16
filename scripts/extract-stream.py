@@ -1,4 +1,4 @@
-"""Extract Discovery records from private ESPHome logs into reviewable JSONL.
+"""Extract Aldes USB stream records from private ESPHome logs into reviewable JSONL.
 
 No inferred protocol fields, checksum repair or automatic payload redaction.
 Replay duplicates are deliberately preserved, as are all recorded bytes.
@@ -49,7 +49,7 @@ def extract(lines):
                           kind=kind, length=length, hex=data.hex().upper())
         elif message.startswith('CAPTURE_LOSS '):
             record.update(type='capture_loss', text=message)
-        elif message.startswith(('ENUM ', 'CTRL ', 'BUS ', 'EP0 ', 'FIFO ', 'Discovery ')):
+        elif message.startswith(('ENUM ', 'CTRL ', 'BUS ', 'EP0 ', 'FIFO ')):
             record.update(type='usb_trace', text=message)
         else:
             continue
@@ -66,7 +66,7 @@ def main():
             with open(args.log, encoding='utf-8') as stream:
                 records = list(extract(stream))
         if not records:
-            raise ValueError('No Discovery records found; use DEBUG logs from the Discovery profile')
+            raise ValueError('No capture records found; use DEBUG logs from T.Flow or InspirAIR')
         # Validate the entire input before emitting anything, avoiding silent partial exports.
         for record in records:
             print(json.dumps(record, separators=(',', ':')))

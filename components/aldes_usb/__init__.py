@@ -18,7 +18,6 @@ def AUTO_LOAD(config):
 MULTI_CONF = False
 ns = cg.esphome_ns.namespace("aldes_usb")
 AldesUSB = ns.class_("AldesUSB", cg.Component, uart.UARTDevice)
-DiscoveryUSB = ns.class_("DiscoveryUSB", cg.Component, uart.UARTDevice)
 InspirAIRUSB = ns.class_("InspirAIRUSB", cg.Component, uart.UARTDevice)
 TFlowUSB = ns.class_("TFlowUSB", cg.Component, uart.UARTDevice)
 NativeUSBLink = cg.global_ns.namespace("aldes_usb_config").class_("LinkMonitor", cg.Component)
@@ -310,16 +309,6 @@ TONE_SCHEMA = cv.All(default_diagnostics, cv.Schema({
     validate_zones)
 
 
-DISCOVERY_SENSORS = ("rx_bytes",)
-DISCOVERY_SCHEMA = cv.All(cv.Schema({
-    cv.GenerateID(): cv.declare_id(DiscoveryUSB),
-    cv.Required("profile"): cv.one_of("DISCOVERY", upper=True),
-    cv.Optional("capture_status"): text_sensor.text_sensor_schema(entity_category="diagnostic"),
-    cv.Optional("usb_mounted"): binary_sensor.binary_sensor_schema(entity_category="diagnostic"),
-    **{cv.Optional(k): sensor.sensor_schema(accuracy_decimals=0, entity_category="diagnostic")
-       for k in DISCOVERY_SENSORS},
-}).extend(cv.COMPONENT_SCHEMA).extend(TRANSPORT_SCHEMA), cv.only_on_esp32, cv.only_with_framework("esp-idf"))
-
 # Order matches tflow::Field; units and classifications only where supported.
 TFLOW_SENSORS = {
     "dhw_setpoint": ("°C", 1, "temperature", "measurement", False),
@@ -349,7 +338,7 @@ TFLOW_SENSORS = {
     "hp_active_raw": (None, 0, None, None, True),
 }
 TFLOW_FLAGS = ("resistance_request", "hp_request", "resistance_active", "hp_active")
-TFLOW_COUNTERS = (*DISCOVERY_SENSORS, "valid_frames", "invalid_frames", "truncated_frames", "report_age")
+TFLOW_COUNTERS = ("rx_bytes", "valid_frames", "invalid_frames", "truncated_frames", "report_age")
 
 def tflow_sensor_schema(spec):
     unit, decimals, device_class, state_class, diagnostic = spec
@@ -470,29 +459,16 @@ async def tflow_to_code(config):
     await register_transport(var, config)
 
 def CONFIG_SCHEMA(config):
-    profile = cv.one_of("TONE", "DISCOVERY", "TFLOW", "INSPIRAIR", upper=True)(config.get("profile", "TONE"))
+    profile = cv.one_of("TONE", "TFLOW", "INSPIRAIR", upper=True)(config.get("profile", "TONE"))
     config = dict(config, profile=profile)
-    config = {"DISCOVERY": DISCOVERY_SCHEMA, "TFLOW": TFLOW_SCHEMA, "INSPIRAIR": INSPIRAIR_SCHEMA, "TONE": TONE_SCHEMA}[profile](config)
+    config = {"TFLOW": TFLOW_SCHEMA, "INSPIRAIR": INSPIRAIR_SCHEMA, "TONE": TONE_SCHEMA}[profile](config)
     if "tinyusb_id" in config:
         config.setdefault("usb_link_id", cv.declare_id(NativeUSBLink)(None))
     return config
 
-async def discovery_to_code(config):
-    cg.add_define("USE_ALDES_USB_DISCOVERY")
-    var = cg.new_Pvariable(config[CONF_ID])
-    await cg.register_component(var, config)
-    for index, key in enumerate(DISCOVERY_SENSORS):
-        if key in config:
-            cg.add(var.set_counter(index, await sensor.new_sensor(config[key])))
-    if "capture_status" in config:
-        cg.add(var.set_status(await text_sensor.new_text_sensor(config["capture_status"])))
-    if "usb_mounted" in config:
-        cg.add(var.set_mounted(await binary_sensor.new_binary_sensor(config["usb_mounted"])))
-    await register_transport(var, config)
-
 def final_validate(config):
     uart.final_validate_device_schema("aldes_usb", require_rx=True,
-                                      require_tx=config["profile"] != "DISCOVERY")(config)
+                                      require_tx=True)(config)
     full = fv.full_config.get()
     buses = list(full.get("uart", []))
     for component in full.get("usb_cdc_acm", {}).get("interfaces", []):
@@ -505,7 +481,7 @@ def final_validate(config):
     logger = fv.full_config.get().get("logger", {})
     if "tinyusb_id" in config and logger.get("hardware_uart") in ("USB_CDC", "USB_SERIAL_JTAG"):
         raise cv.Invalid("aldes_usb owns the native USB PHY: use logger.hardware_uart: UART0 (baud_rate: 0 for network-only logs)")
-    if config["profile"] in ("DISCOVERY", "TFLOW", "INSPIRAIR"):
+    if config["profile"] in ("TFLOW", "INSPIRAIR"):
         verbose = {"DEBUG", "VERBOSE", "VERY_VERBOSE"}
         if logger.get("level", "DEBUG") not in verbose or logger.get("initial_level", logger.get("level", "DEBUG")) not in verbose:
             raise cv.Invalid(f"{config['profile']} requires DEBUG or more verbose logging")
@@ -532,9 +508,6 @@ async def to_code(config):
         return
     if config["profile"] == "TFLOW":
         await tflow_to_code(config)
-        return
-    if config["profile"] == "DISCOVERY":
-        await discovery_to_code(config)
         return
     # T.One adapters are compiled even in custom T.One YAML without drafts.
     cg.add_define("USE_DATETIME_DATETIME")

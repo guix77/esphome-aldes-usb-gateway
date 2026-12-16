@@ -1,7 +1,7 @@
 """Lossless payload extraction; no network identifiers or silent truncation."""
 from pathlib import Path
 import importlib.util
-spec=importlib.util.spec_from_file_location('capture_export', Path(__file__).resolve().parents[1]/'scripts/extract-discovery.py')
+spec=importlib.util.spec_from_file_location('capture_export', Path(__file__).resolve().parents[1]/'scripts/extract-stream.py')
 module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
 payload=bytes(range(64)).hex().upper()
 rows=list(module.extract([
@@ -22,7 +22,7 @@ for malformed in ('CAPTURE seq=1 t_ms=1 generation=1 kind=0 length=64 hex=00',
     try:list(module.extract([malformed]))
     except ValueError:pass
     else:raise AssertionError('Truncated capture accepted')
-print('PASS: Discovery export, 64-byte/ZLP/wrap/replay/loss records, network-line exclusion, truncation rejection')
+print('PASS: stream export, 64-byte/ZLP/wrap/replay/loss records, network-line exclusion, truncation rejection')
 
 rows=list(module.extract(['STREAM seq=1 t_ms=2 length=3 hex=00FF12']))
 assert rows[0]['type']=='byte_stream' and rows[0]['hex']=='00FF12'

@@ -3,7 +3,7 @@ import copy
 import subprocess
 from package_configs import ROOT, prepare, write, config, validate
 prepare()
-for profile in ("tone-air", "tflow", "inspirair", "discovery"):
+for profile in ("tone-air", "tflow", "inspirair"):
     if profile == "inspirair":
         data=config("tone-air")
         data["packages"]={"gateway":"__INCLUDE__packages/inspirair.yaml"}
@@ -20,7 +20,7 @@ for profile in ("tone-air", "tflow", "inspirair", "discovery"):
         text=(ROOT / "build/native-uart-codegen" / label / "src/main.cpp").read_text()
         assert "set_uart_parent(aldes_uart)" in text and "aldes_usb_config::configure(aldes_native_usb)" in text
         assert "aldes_usb_config::LinkMonitor(aldes_native_usb," in text
-        expected_id=custom_id or {"tone-air":"gateway", "tflow":"tflow_gateway", "inspirair":"inspirair_gateway", "discovery":"usb_discovery"}[profile]
+        expected_id=custom_id or {"tone-air":"gateway", "tflow":"tflow_gateway", "inspirair":"inspirair_gateway"}[profile]
         assert expected_id+"->set_link_available(available);" in text
         assert "HasLoopOverride<aldes_usb_config::LinkMonitor>::value" in text
 hardware={"esphome":{"name":"aldes-hardware-uart","build_path":str(ROOT/"build/native-uart-codegen/hardware")},
