@@ -86,8 +86,8 @@ and the [observed transitions](../topics/report-transitions/README.md).
 Detailed single-report inventories are maintained for [0x20](0x20.md),
 [0x21](0x21.md), [0x22](0x22.md) and [0x24](0x24.md). The energy block inventory for `0x25`–`0x28`
 is in [energy history](../topics/energy-history/README.md); only the final `0x26`
-block is used for cumulative energy and cost entities. Unknown periods are not
-assigned calendar labels.
+block is used for cumulative energy and cost entities. The linked mapping
+documents period assignments, supporting evidence and rollover limits.
 
 | Report | Length | Interpreted fields and limits |
 |---|---:|---|

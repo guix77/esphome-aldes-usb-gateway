@@ -56,7 +56,7 @@ Open work only. Evidence and procedures belong in the linked records and guides.
 
 ### Energy history
 
-- Assign exact calendar years to the annual energy groups and establish
+- Observe the annual block shift at the transition to 2027 and establish
   month/year rollover rules; explain historical-versus-cumulative differences,
   zero older annual costs and historical tariff recalculation. Extend the AquaAIR
   mapping with independently dated AIR evidence. See the

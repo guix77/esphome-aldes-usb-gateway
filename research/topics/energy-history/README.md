@@ -2,7 +2,9 @@
 
 This research tracks the periods, ordering and meaning of the historical energy
 blocks. HST/USB comparison strongly corroborates calendar-month ordering and
-identifies ten annual groups; their exact calendar years remain unconfirmed.
+supports ten previous calendar years, ordered N−1 to N−10. The maintainer
+estimates 99% confidence in the monthly and annual mapping. Annual block shifting
+at the transition to 2027 remains to be observed.
 These findings do not introduce entities or change the component.
 
 ## Available evidence
@@ -40,6 +42,13 @@ No P25/P27/P28 occurs in the three supplied logs; the earlier limited captures
 of those pages retain their existing limits. These are source-derived summaries,
 not new independent energy acquisitions or publicly replayable extraction.
 
+Commissioning confirmations supplied with the mapping:
+
+- [Aarklendoia: commissioning in 2025](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/1#discussioncomment-20448279).
+- arreus: commissioning in 2022, annual maintenance only and no reset except the
+  filter (reply supplied by the maintainer, 16 December 2026; exact comment URL
+  not supplied).
+
 ## HST/USB mapping
 
 The supplied verified analysis compares **three private HST exports from two
@@ -50,29 +59,122 @@ anonymization and evidence limits are retained in the
 [comparison excerpts](../../captures/energy-history-hst-usb.json). Full private
 exports are not retained.
 
-Each `ConsoMonth0`–`ConsoMonth6` and `ConsoYear0`–`ConsoYear4` contains two
-groups of eight U32LE words (64 bytes per named field). For a group `g`, with
-zero-based indices, the six-word USB block is:
+## USB framing and common block layout
+
+All offsets are zero-based, relative to the complete USB report unless specified
+otherwise. All six values in a block are unsigned 32-bit little-endian integers (U32LE).
+Each block occupies 24 bytes. Payload starts at offset 5; the final two bytes are the
+`FE` terminator and additive checksum.
+
+| Relative offset | Bytes | Field | Raw unit |
+|---:|---|---|---|
+| 0 | 0–3 | `dhw_energy` | kWh |
+| 4 | 4–7 | `cooling_energy` | kWh |
+| 8 | 8–11 | `heating_energy` | kWh |
+| 12 | 12–15 | `dhw_cost` | mEUR |
+| 16 | 16–19 | `cooling_cost` | mEUR |
+| 20 | 20–23 | `heating_cost` | mEUR |
+
+Cost in EUR = raw cost / 1000. The total energy or cost of a period is the sum of its
+three respective categories; no separate total is transmitted inside a block. All
+readings are PAC-provided estimates.
+
+| Report | Length (bytes) | Blocks | Payload (bytes) |
+|---|---:|---:|---:|
+| `0x25` | 175 | 7 | 168 |
+| `0x26` | 175 | 7 | 168 |
+| `0x27` | 151 | 6 | 144 |
+| `0x28` | 127 | 5 | 120 |
+
+## Complete USB field mapping
+
+`N` is the current calendar year according to the PAC. The table gives the absolute
+start offset of every U32LE field; each field occupies four bytes. Block numbers are
+one-based. The column labels describe the data, not proposed Home Assistant entity
+names.
+
+| Report | Block | Period | DHW kWh | Cooling kWh | Heating kWh | DHW mEUR | Cooling mEUR | Heating mEUR |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| `0x25` | 1 | Current month | 5 | 9 | 13 | 17 | 21 | 25 |
+| `0x25` | 2 | January | 29 | 33 | 37 | 41 | 45 | 49 |
+| `0x25` | 3 | February | 53 | 57 | 61 | 65 | 69 | 73 |
+| `0x25` | 4 | March | 77 | 81 | 85 | 89 | 93 | 97 |
+| `0x25` | 5 | April | 101 | 105 | 109 | 113 | 117 | 121 |
+| `0x25` | 6 | May | 125 | 129 | 133 | 137 | 141 | 145 |
+| `0x25` | 7 | June | 149 | 153 | 157 | 161 | 165 | 169 |
+| `0x26` | 1 | July | 5 | 9 | 13 | 17 | 21 | 25 |
+| `0x26` | 2 | August | 29 | 33 | 37 | 41 | 45 | 49 |
+| `0x26` | 3 | September | 53 | 57 | 61 | 65 | 69 | 73 |
+| `0x26` | 4 | October | 77 | 81 | 85 | 89 | 93 | 97 |
+| `0x26` | 5 | November | 101 | 105 | 109 | 113 | 117 | 121 |
+| `0x26` | 6 | December | 125 | 129 | 133 | 137 | 141 | 145 |
+| `0x26` | 7 | General cumulative totals | 149 | 153 | 157 | 161 | 165 | 169 |
+| `0x27` | 1 | N−1 | 5 | 9 | 13 | 17 | 21 | 25 |
+| `0x27` | 2 | N−2 | 29 | 33 | 37 | 41 | 45 | 49 |
+| `0x27` | 3 | N−3 | 53 | 57 | 61 | 65 | 69 | 73 |
+| `0x27` | 4 | N−4 | 77 | 81 | 85 | 89 | 93 | 97 |
+| `0x27` | 5 | N−5 | 101 | 105 | 109 | 113 | 117 | 121 |
+| `0x27` | 6 | N−6 | 125 | 129 | 133 | 137 | 141 | 145 |
+| `0x28` | 1 | N−7 | 5 | 9 | 13 | 17 | 21 | 25 |
+| `0x28` | 2 | N−8 | 29 | 33 | 37 | 41 | 45 | 49 |
+| `0x28` | 3 | N−9 | 53 | 57 | 61 | 65 | 69 | 73 |
+| `0x28` | 4 | N−10 | 77 | 81 | 85 | 89 | 93 | 97 |
+| `0x28` | 5 | Current month | 101 | 105 | 109 | 113 | 117 | 121 |
+
+The current month is duplicated in `0x25 B1` and `0x28 B5`. Its monthly calendar slot in
+`0x25` or `0x26` may be refreshed less frequently; these are not independent
+consumptions. `0x26 B7` is the existing general cumulative counter, not the current-year
+total. Do not add these duplicate or cumulative blocks to the twelve monthly values.
+
+## HST field mapping
+
+Each named HST variable contains 64 bytes: two consecutive 32-byte groups, each
+consisting of eight U32LE words. Group A occupies bytes 0–31 of the variable; group B
+occupies bytes 32–63. The HST grouping is a storage layout; each group contains all
+energy categories and costs for its own period.
+
+| HST variable | Group A (0–31) | USB block | Group B (32–63) | USB block |
+|---|---|---|---|---|
+| `ConsoMonth0` | Current month | `0x25 B1` | January | `0x25 B2` |
+| `ConsoMonth1` | February | `0x25 B3` | March | `0x25 B4` |
+| `ConsoMonth2` | April | `0x25 B5` | May | `0x25 B6` |
+| `ConsoMonth3` | June | `0x25 B7` | July | `0x26 B1` |
+| `ConsoMonth4` | August | `0x26 B2` | September | `0x26 B3` |
+| `ConsoMonth5` | October | `0x26 B4` | November | `0x26 B5` |
+| `ConsoMonth6` | December | `0x26 B6` | General cumulative totals | `0x26 B7` |
+| `ConsoYear0` | N−1 | `0x27 B1` | N−2 | `0x27 B2` |
+| `ConsoYear1` | N−3 | `0x27 B3` | N−4 | `0x27 B4` |
+| `ConsoYear2` | N−5 | `0x27 B5` | N−6 | `0x27 B6` |
+| `ConsoYear3` | N−7 | `0x28 B1` | N−8 | `0x28 B2` |
+| `ConsoYear4` | N−9 | `0x28 B3` | N−10 | `0x28 B4` |
+
+### HST group to USB block conversion
+
+Offsets below are relative to the start of one 32-byte HST group, not to the start of
+the entire HST file. The two constituent heating and DHW counters are not individually
+identified by this comparison.
+
+| HST word | Relative offset | Interpretation | USB destination |
+|---|---:|---|---|
+| g[0] | 0 | Heating energy contribution 1 (kWh) | Sum with g[1] |
+| g[1] | 4 | Heating energy contribution 2 (kWh) | Sum with g[0] |
+| g[2] | 8 | DHW energy contribution 1 (kWh) | Sum with g[3] |
+| g[3] | 12 | DHW energy contribution 2 (kWh) | Sum with g[2] |
+| g[4] | 16 | Cooling energy (kWh) | Block +4 |
+| g[5] | 20 | Heating cost (mEUR) | Block +20 |
+| g[6] | 24 | Cooling cost (mEUR) | Block +16 |
+| g[7] | 28 | DHW cost (mEUR) | Block +12 |
+
+Conversion, in USB field order:
 
 ```text
 [g[2]+g[3], g[4], g[0]+g[1], g[7], g[6], g[5]]
 ```
 
-The order is **DHW, cooling, heating** in **kWh**, followed by their respective
-costs in **mEUR**. The conversion combines the two HST energy words for DHW
-and heating; USB does not expose those contributions separately.
-
-| USB report | Blocks (1-based) | Interpretation |
-|---|---|---|
-| `0x25` | B1; B2–B7 | Current month; January–June |
-| `0x26` | B1–B6; B7 | July–December; general cumulative totals |
-| `0x27` | B1–B6 | First six annual groups |
-| `0x28` | B1–B4; B5 | Last four annual groups; current month |
-
-Calendar-month ordering is **strongly corroborated** across these AquaAIR HST
-exports. Annual group order is established as the first six followed by the last
-four; assignment to exact calendar years remains open. This comparison does not
-independently qualify every AIR installation or rollover behavior.
+In the three inspected HST exports, the 24 groups are contiguous from file offset 29055,
+with the first annual group at 29503. These file positions are observations for this
+export format, not a general HST format guarantee; the named dictionary fields remain
+the reference.
 
 The retained examples cover July in A, January in B and B's first annual group.
 Their cost/energy ratios match the supplied tariffs of **150 mEUR/kWh for A**
@@ -88,25 +190,46 @@ successive dates, not simultaneous discrepancies. The excerpts support these
 conversions and differences; they do not reproduce the full 21-block equality
 check.
 
-Older annual costs are zero **in the HST as well as USB**, so those zeros are
-not introduced by USB decoding. General cumulative totals do **not** strictly
-equal the sum of historical groups. Neither observation establishes free
-consumption, a reset date or a complete accounting rule. The repeated current
-month is one period and must not be added twice.
+## Annual interpretation: supporting evidence
+
+In December 2026, the populated annual blocks correspond to the following inferred
+years. Values are energy in kWh; A and B refer to the two installations above.
+
+| Period | Calendar year | A total | B total |
+|---|---:|---:|---:|
+| N−1 | 2025 | 1017 | 1311 |
+| N−2 | 2024 | 0 | 1116 |
+| N−3 | 2023 | 0 | 1680 |
+| N−4 | 2022 | 0 | 665 |
+| N−5 to N−10 | 2021–2016 | 0 | 0 |
+
+The ten annual groups are unchanged across A's 12 and 15 December exports while its
+current-year consumption rises. Summing the twelve monthly calendar slots and the ten
+annual groups accounts for nearly all general cumulative energy on both installations:
+
+| Energy (kWh), 15 December | A | B |
+|---|---:|---:|
+| Twelve monthly slots | 2934 | 1438 |
+| Ten annual groups | 1017 | 4772 |
+| Sum of monthly and annual histories | 3951 | 6210 |
+| General cumulative total | 3994 | 6321 |
+| Difference | 43 | 111 |
+
+The nonzero archive counts match the confirmed commissioning years exactly. Combined
+with the unchanged archives and near-complete accounting, this supports previous
+completed years rather than including the current year. Older annual cost fields are
+zero in the HST itself as well as in USB; zero cost does not establish zero-priced
+energy. The exact cause of the residual accounting differences is unknown.
+
+The maintainer-supplied mapping of 16 December 2026 reports a fresh extraction
+of all three HST binaries. Commissioning years and absence of energy-counter
+resets were confirmed by both contributors: installation A was commissioned in
+2025 and B in 2022. These are contributor confirmations, separate from the
+numerical comparisons. The annual layout is also consistent with AIR captures;
+the dated HST comparison concerns AquaAIR and does not independently qualify
+every AIR installation or rollover behavior.
 
 ## Established observations and limits
-
-Each frame begins its payload at byte 5. Treating the payload as 24-byte blocks
-gives the following layout; offsets refer to the full frame. Each block contains
-six unsigned little-endian 32-bit words. Frame length, terminator and checksum
-are valid in the 30 November capture.
-
-| Report | Length | Blocks | Block start offsets |
-|---|---:|---:|---|
-| `0x25` | 175 | 7 | 5, 29, 53, 77, 101, 125, 149 |
-| `0x26` | 175 | 7 | 5, 29, 53, 77, 101, 125, 149 |
-| `0x27` | 151 | 6 | 5, 29, 53, 77, 101, 125 |
-| `0x28` | 127 | 5 | 5, 29, 53, 77, 101 |
 
 For **only the final `0x26` block**, the component interprets the first three
 words as DHW, cooling and heating cumulative kWh, and the next three as
@@ -118,19 +241,8 @@ The implemented cumulative block does not separate auxiliary consumption.
 The values are PAC estimates and tariff changes may recalculate costs; they are
 not independently validated historical invoices.
 
-The final `0x26` block starts at byte 149 of the complete frame:
-
-| Offset | Implemented cumulative value | Unit |
-|---:|---|---|
-| 149 | Domestic hot water energy | kWh |
-| 153 | Cooling energy | kWh |
-| 157 | Heating energy | kWh |
-| 161 | Domestic hot water cost | Raw value / 1000 EUR |
-| 165 | Cooling cost | Raw value / 1000 EUR |
-| 169 | Heating cost | Raw value / 1000 EUR |
-
-Each value is an unsigned little-endian 32-bit word. The component computes the
-energy and cost totals by adding their respective three values; zero is a valid
+The component computes the energy and cost totals by adding their respective three
+values; zero is a valid
 energy reading. Energy entities use Home Assistant's `total_increasing` state
 class and cost entities use `total`, since tariff changes can lower the estimate.
 AIR configurations omit the DHW entities; the total is still computed from all
@@ -287,8 +399,8 @@ this installation; navigation behavior is separate from the HST period mapping.
 
 ## Open questions and future evidence
 
-- Assign the ten annual groups to exact calendar years and determine their
-  rollover, archival and clearing rules.
+- Observe the effective shift of annual blocks at the transition to 2027 and
+  determine archival and clearing rules.
 - Explain why historical sums differ from general cumulative totals and why
   older annual costs are zero; determine whether tariff changes recalculate
   historical costs.

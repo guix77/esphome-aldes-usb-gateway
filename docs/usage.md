@@ -198,6 +198,10 @@ may remain visible after communication is interrupted: it is the last received
 value, not proof of a current connection. Home Assistant's history and retention
 are controlled by Home Assistant; the gateway does not delete that history.
 
+The PAC also provides monthly and annual archives, documented in the
+[energy-history mapping](../research/topics/energy-history/README.md). These
+archives are not exposed as gateway entities.
+
 ## Vacation dates and device clock
 
 **Vacation departure** and **Vacation return** show the dates received from the

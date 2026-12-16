@@ -111,8 +111,8 @@ and model-specific confidence are detailed in the linked references.
 | `0x22` | 112 | Heating/cooling temperature limits and peak/off-peak electricity tariffs. | Tariff changes and limits were reported against independent interfaces on AIR; no USB tariff write established. |
 | `0x23` | 119 | Four weekly programs, seven 32-bit day words each; low 24 bits interpreted as hourly slots. | A targeted program-A change was observed; weekday order and remaining interpretations still need independent validation. |
 | `0x24` | 87 | Technical monitoring: K1 and operating measurements, including compressor target/actual frequencies on AIR and AquaAIR. | Frequencies have independent IHM validation on AIR and approximately timed AquaAIR IHM corroboration in the [ECS comparison](../../reports/0x24.md#aquaair-ecs-comparison-10-december-2026). TH5, TH6, Th3 and ThoR1 share developer entities on AIR/AquaAIR; AquaAIR Th4, HP temperature and pressure follow the reported six-zone comparisons, without a new hardware validation. Tank/outside corroboration is scoped in the [field record](../../validation/validation.md#aquaair-field-feedback--6-december-2026). [Audit](../../reports/0x24.md). |
-| `0x25`, `0x26` | 175 each | Seven blocks of six little-endian 32-bit values; the final `0x26` block carries cumulative energy and cost candidates. | The `0x26` final block was compared with the AIR IHM; do not assign dates to the other blocks without evidence. `0x25`'s precise role remains open. |
-| `0x27`, `0x28` | 151, 127 | Raw blocks in community layouts, potentially historical energy data. | Layouts are candidates; archive chronology and period labels are unverified. Report 0x27 was captured locally on 30 November 2026; chronology remains unverified. |
+| `0x25`, `0x26` | 175 each | Monthly energy/cost blocks and general cumulative totals. | See the authoritative [energy mapping](../energy-history/README.md#complete-usb-field-mapping) and its evidence limits; navigation alone establishes no periods. |
+| `0x27`, `0x28` | 151, 127 | Annual energy/cost blocks and a current-month copy. | Period assignments and the unobserved annual rollover are scoped in the [energy mapping](../energy-history/README.md#complete-usb-field-mapping). |
 | `0x4A` | 7 in the exact Ping observed | Ping-like message; `0x13` is the tested Pong. | One observed exchange can remain on `0x4A` despite ACK `0x21`; see below. |
 
 A typical PAC-to-device frame starts `FA FD`, with local `0x21` observed as
@@ -430,8 +430,8 @@ remembered context, but does not identify any internal state machine.
 The final `0x26` block beginning at offset 149 was matched to AIR cumulative
 energy values and estimated costs. Costs changed retroactively when tariffs
 changed, consistent with recalculation of cumulative amounts; they should not
-be represented as an independently verified historical bill. Other blocks and
-archive dates remain unresolved. [Evidence](../../captures/README.md#0x26--compteurs-cumulés),
+be represented as an independently verified historical bill. Other block periods
+and annual evidence are consolidated in [energy history](../energy-history/README.md). [Evidence](../../captures/README.md#0x26--compteurs-cumulés),
 [cost observations](../../validation/validation.md#cost-recalculation-after-tariff-change).
 
 ## Leaving `0x24` and the K1 experiments
@@ -605,9 +605,10 @@ fixtures](../../captures/writes-2026-11-27.md#direct-byte-comparison-of-individu
 - Are the observed partial/hybrid frames produced by firmware buffer updates,
   USB transfer boundaries, or another mechanism? Compare timestamped raw USB
   bus captures with complete application logs and independent readbacks.
-- Identify the remaining `0x20`/`0x21`/`0x24` fields, zone/bouche state,
-  `0x25` purpose and `0x26`–`0x28` archive chronology. Compare controlled IHM,
-  USB and Modbus changes without assuming the buses share a layout.
+- Identify the remaining `0x20`/`0x21`/`0x24` fields and zone/bouche state.
+  Compare controlled IHM, USB and Modbus changes without assuming the buses
+  share a layout. Remaining energy questions are maintained in
+  [energy history](../energy-history/README.md#open-questions-and-future-evidence).
 - Validate weekly day ordering, tariff units and cost behavior across models,
   software versions, heating/cooling and actual tariff changes. Compare AIR
   and AquaAIR probe layouts rather than transferring offsets by name.
