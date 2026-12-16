@@ -1,9 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 — Unreleased
 
 - Add the AquaAIR developer-only **DHW heating** diagnostic from simultaneous P24 state, actual compressor frequency and actual valve angles, with P24 availability and freshness checks; preserve existing decoders and raw entities.
-- Incorporate the [15 December AquaAIR findings](research/reports/0x24.md#aquaair-research-handoff-15-december-2026): HP temperature and nonzero fan corroboration, outside-temperature identity, composite DHW recharge evidence and remaining unknowns. Update the linked navigation, counter, outlet-state and energy-history investigations and remaining work.
+- Consolidate the 15–16 December AIR/AquaAIR findings: continuous-monitoring return/resumption evidence, raw Th3 relationship, scoped DHW diagnostic corroboration and rejected direct HST flag identities. Preserve existing decoders and raw developer entities.
+- Close active protocol investigations before 1.0.0 stabilization. Retain findings, hypotheses and limitations; remove completed research tasks and capture requests. Document the corroborated annual-history interpretation and the decision not to add historical-energy export.
+- **Breaking change:** remove the Discovery profile, its configurations, package and adapter. Custom YAML using `profile: DISCOVERY` is no longer accepted. Preserve T.One, T.Flow and InspirAIR behavior and raw logging; rename the shared log extractor to `scripts/extract-stream.py` and retain its supported record formats.
+- Align the five READMEs, user/developer guides, research and Web site with the supported profiles and stabilization scope. Remove links to deleted research discussions/categories; keep T.Flow #2 and InspirAIR #8 open for hardware validation, with their existing qualification limits.
+- Prepare project metadata, component/package pins, adoption references and configuration examples for 0.8.0. Versioned remote installation requires publication of the matching tag.
 
 ## 0.7.0 — 2026-12-15
 

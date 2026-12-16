@@ -3,7 +3,6 @@
 Use this guide if the gateway cannot be installed, is unavailable in Home
 Assistant, or cannot communicate with the PAC. The checks apply to T.One AIR and
 AquaAIR installations using either Web firmware or a personal ESPHome configuration.
-For Discovery, use the [Discovery guide](discovery.md).
 
 For T.Flow connection precautions and diagnostics, use the [T.Flow guide](tflow.md).
 
@@ -210,4 +209,4 @@ confirmed or uncertain.
 
 Remove Wi-Fi credentials, API keys, network addresses, identifiers and private
 information before sharing configuration or logs. For protocol captures and their
-limits, follow the [Discovery guide](discovery.md) and [research evidence guide](../research/reports/README.md).
+limits, follow the [log collection guide](development.md#collect-and-export-a-capture) and [evidence policy](../research/reports/README.md#reproduce-and-contribute-evidence).

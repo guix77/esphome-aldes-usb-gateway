@@ -14,25 +14,24 @@ reception and command handling do not depend on a Home Assistant connection or l
 subscriber. The reference board uses ESP-IDF and owns native USB on GPIO19/20;
 serial flashing uses the separate USB/UART connection.
 
-The component has four mutually exclusive build-time profiles:
+The component has three mutually exclusive build-time profiles:
 
 | Profile | Adapter | Responsibility |
 |---|---|---|
 | `TONE` | `AldesUSB` | T.One AIR/AquaAIR session, decoding, entities, commands, acquisition and bounded recovery. Model selection is explicit. |
-| `DISCOVERY` | `DiscoveryUSB` | Raw transport observation and diagnostics for exploring other equipment. It does not instantiate the T.One session or application controls. |
 | `INSPIRAIR` | `InspirAIRUSB` | Experimental, bounded read-only FC03 polling; no T.One session or application controls. |
 | `TFLOW` | `TFlowUSB` | T.Flow capture/decoding, readings and explicit native commands; no T.One session or automatic TX. See [T.Flow limits](tflow.md). |
 
-All profiles share the USB transport and device descriptors. Discovery does not
-provide automatic model detection or establish compatibility with another device.
-See [Discovery](discovery.md) for capture and export behavior.
+All three profiles share the USB transport and device descriptors. Profile
+selection is explicit; there is no automatic model detection. See
+[log collection](development.md#collect-and-export-a-capture) for stream exports.
 
 ```text
 PAC USB host
     ↕ native USB
 Native CDC or hardware UARTComponent              ESPHome transport
     ↕
-T.One session/controller OR Discovery adapter OR T.Flow reader (build-time selection)
+T.One session/controller OR T.Flow adapter OR InspirAIR reader (build-time selection)
     ↕                                   ↕
 ESPHome entities / native API       ESPHome diagnostics and capture logs
     ↕
@@ -47,7 +46,8 @@ Key implementation files:
 | `native_usb.h`, `packages/usb.yaml` | Native CDC configuration and optional USB link-state binding. |
 | `protocol.h`, `protocol.cpp`, `secondary.h`, `schedule_format.h` | T.One framing, decoding, command construction and session state. |
 | `aldes_usb.h`, `aldes_usb.cpp` | ESPHome adapter, entity publication, acquisition, persistence and recovery. |
-| `discovery.h`, `discovery.cpp`, `stream_capture.h` | Byte-stream capture and export logging. |
+| `stream_capture.h` | Shared raw RX and TX-request logging for T.Flow and InspirAIR. |
+| `inspirair_protocol.h/.cpp`, `inspirair.h/.cpp` | Experimental read-only Modbus framing, allowlisted polling and entities. |
 | `tflow_protocol.h/.cpp`, `tflow.h/.cpp` | T.Flow framing, decoding, command encoding, transactions and native entities. |
 | `packages/`, `firmware/` | Reusable configurations and published model/zone variants. |
 
@@ -57,7 +57,7 @@ for building and testing.
 
 ## USB transport and ownership
 
-All four adapters are native ESPHome `uart::UARTDevice` consumers. Their
+All three adapters are native ESPHome `uart::UARTDevice` consumers. Their
 `uart_id` references an existing `UARTComponent`, either CDC-ACM or a hardware
 UART. The protocol implementations do not install drivers or access endpoints.
 Only one consumer may read the selected stream; disable any UART dummy receiver.
@@ -98,9 +98,6 @@ submitted cannot be withdrawn through UART. On uncertain pending TX, active
 profiles stop further transmissions until an explicit gateway restart; they do
 not reset/reinstall the native USB stack or replay commands. A late application
 of the already-submitted request remains possible before restart.
-
-Discovery only logs consumed bytes. It has no application TX, USB event queue,
-packet reconstruction, EP0/IRQ instrumentation or protocol state machine.
 
 ## Framing, reports and session state
 
@@ -440,7 +437,7 @@ and their limits are recorded in [compatibility](../README.md#hardware-and-compa
 
 `TFlowUSB` and `tflow_protocol` are independent of T.One sessions and journals.
 The reference USB package uses the shared native CDC configuration. T.Flow logs
-raw consumed bytes through the same stream capture helper as Discovery. Neither
+raw consumed bytes through the shared stream capture helper used by InspirAIR. Neither
 profile preserves USB packets, ZLPs or low-level lifecycle traces.
 
 T.Flow sends only explicit commands: no startup request, automatic restoration,

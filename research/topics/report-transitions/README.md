@@ -1,6 +1,8 @@
-# Aldes USB report transitions: observed behavior and open questions
+# Aldes USB report transitions: findings and limitations
 
-Share findings and captures in the [report acquisition discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/4).
+Investigation closed, 16 December 2026. The retained trials do not establish a
+neutral deterministic P24 return. The guarded K1 return remains implemented; no
+further sequence/timing campaign or capture request is planned.
 
 Current tooling: direct Debug K1 buttons, periodic secondary polling and the
 monitoring duration setting used in historical trials below have been removed.
@@ -11,22 +13,43 @@ as an implementation-independent reference. It describes observations, not a ven
 specification. Detailed offsets, original context and fixtures remain in the
 linked source documents; this page does not replace them.
 
-## AquaAIR continuous monitoring, 15 December 2026
+<a id="aquaair-continuous-monitoring-15-december-2026"></a>
+## Continuous monitoring on AIR and AquaAIR, 15–16 December 2026
 
-The maintainer-supplied research handoff reports spontaneous returns to `0x21`
-during continuous P24 monitoring on two AquaAIR, at the following UTC times:
+The 16 December supplied analysis of complete logs corroborates spontaneous
+half-hour P24 → P21 returns on AIR without DHW as well as AquaAIR.
+[Selected timings, monotonic timestamps and provenance](../../captures/technical-monitoring-2026-12-16.json)
+are retained separately from the conclusions here; no private log was reanalysed
+for this update. The earlier Aarklendoia series (11:12:11, 11:42:11, 12:12:11,
+12:42:11 UTC) remains contributor-reported context; its matching complete USB log
+was not inspected for this handoff.
 
-| Installation | Observed spontaneous P21 returns |
-|---|---|
-| Aarklendoia | 11:12:11, 11:42:11, 12:12:11, 12:42:11 |
-| arreus | 10:28:35, 10:58:35, 11:28:35 |
+On the three-zone AIR, 13 periodic returns span the evening of 15 December and
+morning of 16 December. Each resumes through P21 → P22 → P24 with ACK21 then
+ACK22: eleven in 62–85 ms, two in 19,993 and 20,064 ms, measured from monotonic
+`consumed_at` timestamps. No P23 occurs in those 13 sequences. A separate
+nonperiodic 20:09:38.996 UTC exit traverses P21 → P22 → P23 → P24 in 133 ms;
+P23 is therefore not universally absent. Uninterrupted series have approximately
+1,800,000 ms intervals, within 17 ms.
 
-Each series is spaced by 30 minutes, with a different hourly phase. This supports
-an internal periodic mechanism hypothesis, distinct from returns triggered by
-setting changes; it does not prove its trigger or guarantee a neutral return on
-demand. AIR validation remains pending. These are supplied observations, without
-new raw timeline excerpts in the handoff; sources were not retrieved and captures
-were not reanalysed for this update.
+The AIR logging gap spans 23:56:18.899–07:22:38.558 UTC. Monotonic time advances
+26,779,920 ms, consistent with no ESP reboot. The half-hour phase changes from
+:29/:59 to :05/:35. Its cause is unknown; missing logs establish neither stopped
+nor uninterrupted monitoring.
+
+On arreus's six-zone AquaAIR B, the reproduced periodic returns at 10:28:35.420,
+10:58:35.402 and 11:28:35.369 UTC resume through P21 → P22 → P24 in 131, 134
+and 126 ms. All eight direct P24 → P21 returns in that log resume automatically,
+sometimes through additional reports and in up to 40.177 s. The other five exits
+are distinct from the periodic series; reported ECS/valve changes do not explain
+every return.
+
+These two complete-log comparisons close the pending AIR observation and
+corroborate the existing continuous-monitoring behavior. A common internal
+periodic reporting mechanism is likely, independent of DHW equipment or an ECS
+mode change. Its trigger, phase anchor and cross-version scope remain unknown.
+Thirty minutes is neither a guaranteed residence bound nor an ACK timing rule;
+no neutral return on demand or navigation change follows.
 
 ## Scope and evidence
 
@@ -584,63 +607,20 @@ Do not repair or accept an invalid checksum on that basis. The anonymized
 fixtures preserve the original checksum syndromes. [Byte comparisons and
 fixtures](../../captures/writes-2026-11-27.md#direct-byte-comparison-of-individual-writes).
 
-## Open research
+## Unresolved limitations
 
-- What PAC state, pending event or host-side scheduling determines the next
-  page after the same ACK? Does an energy excursion remember its entry page?
-  In the [9 December trials](#manual-navigation-on-9-december-2026), did intermediate
-  controls affect the later ACK26 outcome? Retain the original selected TX/RX and
-  USB-completion excerpts and identify the tested firmware revision before treating
-  the reported timings as independently reproducible capture evidence.
-- Can a mismatched ACK prepare a deferred transition while `0x26` remains
-  active? The ordered 9 December series ended on `0x28` after ACK26, unlike
-  the usual 21-origin route, but did not isolate any intermediate ACK. No
-  observation specifically connects ACK21 with changing the return context;
-  selecting it for a neutral-return trial is unsupported. Neither a neutral
-  return nor a return-context overwrite is established.
-- What triggers spontaneous departure from `0x24`, and when, if ever, is a
-  neutral, reliable return available? The same-value, effective-change, passive,
-  nine-byte and immediate-Pong trials above should not be repeated without new
-  discriminating protocol evidence.
-- Are the observed partial/hybrid frames produced by firmware buffer updates,
-  USB transfer boundaries, or another mechanism? Compare timestamped raw USB
-  bus captures with complete application logs and independent readbacks.
-- Identify the remaining `0x20`/`0x21`/`0x24` fields and zone/bouche state.
-  Compare controlled IHM, USB and Modbus changes without assuming the buses
-  share a layout. Remaining energy questions are maintained in
-  [energy history](../energy-history/README.md#open-questions-and-future-evidence).
-- Validate weekly day ordering, tariff units and cost behavior across models,
-  software versions, heating/cooling and actual tariff changes. Compare AIR
-  and AquaAIR probe layouts rather than transferring offsets by name.
-- Replicate observed cadences and long IN delivery delays on other hosts and
-  installations. Capture submission, USB completion and subsequent valid
-  reports separately; avoid inferring application success from USB completion.
+The ACK-dependent next page and entry context, spontaneous nonperiodic departures,
+partial/hybrid frame origin and long delivery delays are not fully explained.
+USB buffer updates remain a hypothesis rather than a proven cause. A neutral
+deterministic P24 → P21 return was not established. Repeated same-value, effective-
+change, passive, nine-byte and immediate-Pong trials retain their negative results.
 
-For reproducibility, retain model and firmware information, sanitized complete
-RX/TX bytes, event timestamps and IHM observations, change one condition at a
-time, and record whether each result is a raw capture or an owner report.
-
-### Future experimental approach
-
-A temporary local research firmware could let an AI agent (Codex) explore report
-transitions semi-autonomously. This approach is under consideration, **not decided
-or implemented**. Its priority would be a neutral, reproducible P24 → P21
-transition that could replace the K1 modification/restoration mechanism.
-
-The proposed instrument would provide:
-
-- Navigation commands configurable at runtime through text input, a button and
-  an API action usable by Codex, without recompilation or fixed ACK presets.
-- Control over command sequences and timing, with RX/TX logs allowing the agent
-  to adapt subsequent experiments to observed responses.
-- Temporary suspension of automatic navigation and recovery, with explicit
-  limits on permitted command families, frequency, trial counts and stop conditions.
-
-The main benefit would be automated exploration of sequences and timings beyond
-the manual trials already recorded. The agent would consult the experiment
-history to avoid repetitions without new discriminating evidence. Its scope
-would remain local research only.
-
+Cross-model weekly ordering, tariff behavior and probe layouts retain the evidence
+limits in the report audits. Individual outlet states and remaining fields are
+unidentified; [energy-history limits](../energy-history/README.md#unresolved-limitations)
+remain separate. No runtime-programmable or autonomous navigation instrument was
+implemented; the proposed experimental approach is not pursued. These gaps are
+retained as limitations, not stabilization tasks or requests for new captures.
 
 The following observations preserve the original owner-reported navigation record. References to implementation behavior describe that checkpoint; consult the current architecture and developer guides for the current behavior.
 

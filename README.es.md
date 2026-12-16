@@ -13,7 +13,6 @@ Necesita una **[ESP32-S3 DevKitC-1 con módulo WROOM-1 N16R8](https://www.amazon
 - **T.One AIR y AquaAIR:** lecturas y controles de zonas para 1–6 termostatos; instalación Web o ESPHome. Consulte la [guía de T.One](docs/tone.md).
 - **T.Flow Hygro+ con VMC integrada:** lecturas y controles de agua caliente; instalación Web o ESPHome. Las demás variantes T.Flow usan paquetes experimentales. Consulte la [guía de T.Flow](docs/tflow.md).
 - **InspirAIR Top:** perfil experimental de solo lectura, compatibilidad USB sin verificar; instalación con ESPHome. Consulte la [guía de InspirAIR](docs/inspirair.md).
-- **Otros equipos Aldes:** exploración pasiva con [Discovery](docs/discovery.md#install-discovery).
 
 Los paquetes de referencia utilizan el CDC nativo de ESPHome, confirmado en AIR,
 AquaAIR de cinco y seis zonas y T.Flow Hygro+ B200-FAN con VMC integrada
@@ -46,7 +45,7 @@ Consulte la [guía de uso](docs/usage.md) para el uso diario y las guías por mo
 
 Personalice el dispositivo y explore funciones adicionales, incluidas las experimentales, con las [opciones de configuración](docs/configuration.md) y el [catálogo de entidades](docs/entities.md).
 
-**[Discovery](docs/discovery.md)** permite observar datos USB de otros equipos Aldes sin transmisión de aplicación. Para contribuir al conocimiento del protocolo o al código, consulte el [análisis del protocolo](research/reports/README.md) y la [guía de desarrollo](docs/development.md).
+Para los resultados conservados del protocolo y el desarrollo, consulte el [análisis del protocolo](research/reports/README.md) y la [guía de desarrollo](docs/development.md).
 
 Véanse también el [registro de cambios](CHANGELOG.md), el [índice de documentación](docs/README.md) y los proyectos anteriores: [homeassistant-aldes](https://github.com/guix77/homeassistant-aldes) y [esphome-aldes-tone](https://github.com/guix77/esphome-aldes-tone).
 
@@ -76,19 +75,19 @@ Trabajo original: MIT, Copyright (c) 2026 Guillaume Duveau. Las adaptaciones de 
 
 ### Pruebe su equipo
 
-¿Tiene un equipo Aldes? Ayude a validar las funciones existentes y a ampliar la compatibilidad a nuevos modelos.
+Ayude a validar las funciones existentes, especialmente T.Flow e InspirAIR experimental, dentro de sus límites documentados.
 
 [Ver qué necesita validación](research/validation/community-validation.md)
 
-### Participe en las investigaciones
+### Contribuya a la estabilización
 
-Quedan varios retos técnicos abiertos: conectividad USB, adquisición de informes, decodificación de protocolos y exploración de nuevos equipos.
+La investigación activa ha concluido. Estamos estabilizando el comportamiento existente antes de la 1.0.0; los resultados, las hipótesis y las limitaciones siguen documentados.
 
-[Descubrir las investigaciones en curso](TODO.md#open-protocol-research)
+[Ver el trabajo de estabilización pendiente](TODO.md)
 
 ### ¿Tiene una pregunta, una observación o un resultado que compartir?
 
-Únase a la comunidad en GitHub para hablar de sus instalaciones, compartir experiencias y hacer avanzar las investigaciones.
+Únase a la comunidad en GitHub para hablar de sus instalaciones, compartir experiencias e informar de problemas reproducibles.
 
 [Unirse a las discusiones](https://github.com/guix77/esphome-aldes-usb-gateway/discussions)
 

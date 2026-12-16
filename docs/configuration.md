@@ -5,15 +5,15 @@ YAML. Start with [installation](installation.md) for a new device or to adopt
 Web firmware. Changes below take effect after validating, compiling and installing
 the configuration; they do not modify the running gateway on their own.
 
-The examples use the `v0.7.0` references and ESPHome 2026.11.0. Use the
+The examples use the `v0.8.0` references and ESPHome 2026.11.0. Use the
 same version for all project packages in a device configuration. For
 the controls and diagnostics exposed by the component, see the current
-[entity catalogue](entities.md). Discovery uses a different, passive profile:
-see its [configuration guide](discovery.md).
+[entity catalogue](entities.md).
 
-The experimental `TFLOW` profile supports remote ESPHome packages. Follow the
+The `TFLOW` profile supports remote ESPHome packages; variants other than Hygro+
+with integrated VMC remain experimental. Follow the
 [T.Flow guide](tflow.md) for installation, model/VMC selection and controls.
-Do not combine T.Flow with T.One packages or Discovery.
+Do not combine T.Flow with T.One or InspirAIR packages.
 
 Package composition and checkout validation are described in
 [development](development.md#profile-packages).
@@ -70,7 +70,7 @@ T.One AIR/AquaAIR, T.Flow and InspirAIR packages expose the physical Aldes
 equipment as a separate ESPHome sub-device with `relation: via`. The main device
 is the gateway: Restart, firmware updates, connectivity and protocol diagnostics
 belong there. Thermostats, modes, temperatures, energy readings and equipment
-technical data belong to `aldes_equipment`. Discovery keeps a single device.
+technical data belong to `aldes_equipment`.
 The gateway inherits `friendly_name: Aldes Gateway` from `base.yaml`; its machine
 name is unchanged. `equipment_name` customizes the separate equipment's display
 name.
@@ -165,8 +165,8 @@ firmware reference. For example:
 
 ```yaml
 packages:
-  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/tone-air-3.yaml@v0.7.0
-  developer: github://guix77/esphome-aldes-usb-gateway/packages/tone-developer.yaml@v0.7.0
+  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/tone-air-3.yaml@v0.8.0
+  developer: github://guix77/esphome-aldes-usb-gateway/packages/tone-developer.yaml@v0.8.0
 ```
 
 It enables developer mode and DEBUG/raw logging and adds technical entities and
@@ -186,7 +186,7 @@ overridden under `aldes_usb:` in your personal YAML.
 
 | Option | Component default / accepted values | Purpose |
 |---|---|---|
-| `profile` | `TONE`; `TONE`, `DISCOVERY` or `TFLOW` | Selects the adapter; Discovery and T.Flow accept separate restricted schemas. See the T.Flow guide for its package reference. |
+| `profile` | `TONE`; `TONE`, `TFLOW` or `INSPIRAIR` | Selects the adapter; T.Flow and InspirAIR accept separate restricted schemas. See their model guides for package references. |
 | `id` | Generated | Component ID; project packages use `gateway`. |
 | `model` | `TONE_AIR`; `TONE_AIR` or `TONE_AQUAAIR` | Selects model-specific behavior; no model detection. |
 | `developer_mode` | `false` | Permits developer entities and advanced acquisitions. |
@@ -220,13 +220,12 @@ remains experimental. See the
 When upgrading from v0.5.2 or earlier to v0.6.0, remove these retired
 keys from any personal YAML overrides: `rx_packets`, `usb_errors`,
 `queue_overflows`, `trace_drops` and `bus_resets`. They were under
-`aldes_usb.diagnostics` for T.One, T.Flow and InspirAIR, and directly under
-`aldes_usb` for Discovery. Updated project packages already omit them; no change
-is needed if your personal YAML does not declare them. Update affected Home
+`aldes_usb.diagnostics` for T.One, T.Flow and InspirAIR. Updated project packages
+already omit them; no change is needed if your personal YAML does not declare them. Update affected Home
 Assistant dashboards and automations as well.
 
 These custom-driver counters have no equivalent in native CDC. The `rx_bytes`
-counter in Discovery, T.Flow and InspirAIR counts consumed bytes, not USB packets.
+counter in T.Flow and InspirAIR counts consumed bytes, not USB packets.
 Keep all project packages and any explicit `component_source` override on the
 same revision so the matching transport package is included.
 

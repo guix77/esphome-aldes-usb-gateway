@@ -1,10 +1,10 @@
 # Energy history: reports 0x25–0x28
 
-This research tracks the periods, ordering and meaning of the historical energy
-blocks. HST/USB comparison strongly corroborates calendar-month ordering and
+Investigation closed, 16 December 2026. This record retains the periods, ordering
+and meaning inferred for historical energy blocks. HST/USB comparison strongly corroborates calendar-month ordering and
 supports ten previous calendar years, ordered N−1 to N−10. The maintainer
 estimates 99% confidence in the monthly and annual mapping. Annual block shifting
-at the transition to 2027 remains to be observed.
+at the transition to 2027 was not observed; it remains a documented limitation.
 These findings do not introduce entities or change the component.
 
 ## Available evidence
@@ -41,13 +41,6 @@ interpretation, not a live channel identity or established period labels.
 No P25/P27/P28 occurs in the three supplied logs; the earlier limited captures
 of those pages retain their existing limits. These are source-derived summaries,
 not new independent energy acquisitions or publicly replayable extraction.
-
-Commissioning confirmations supplied with the mapping:
-
-- [Aarklendoia: commissioning in 2025](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/1#discussioncomment-20448279).
-- arreus: commissioning in 2022, annual maintenance only and no reset except the
-  filter (reply supplied by the maintainer, 16 December 2026; exact comment URL
-  not supplied).
 
 ## HST/USB mapping
 
@@ -222,10 +215,11 @@ zero in the HST itself as well as in USB; zero cost does not establish zero-pric
 energy. The exact cause of the residual accounting differences is unknown.
 
 The maintainer-supplied mapping of 16 December 2026 reports a fresh extraction
-of all three HST binaries. Commissioning years and absence of energy-counter
-resets were confirmed by both contributors: installation A was commissioned in
-2025 and B in 2022. These are contributor confirmations, separate from the
-numerical comparisons. The annual layout is also consistent with AIR captures;
+of all three HST binaries. [Aarklendoia (A, 2025)](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/1#discussioncomment-20448279)
+and arreus (B, 2022) confirm no energy-counter resets
+(maintainer-supplied confirmations, 16 December 2026). These contributor reports
+corroborate the annual interpretation separately from the numerical comparisons.
+The annual layout is also consistent with AIR captures;
 the dated HST comparison concerns AquaAIR and does not independently qualify
 every AIR installation or rollover behavior.
 
@@ -397,17 +391,17 @@ identify the actual update instants or prove an exact refresh frequency or
 rollover rule. The 25 observed normal navigation cycles support acquisition on
 this installation; navigation behavior is separate from the HST period mapping.
 
-## Open questions and future evidence
+<a id="open-questions-and-future-evidence"></a>
+## Unresolved limitations
 
-- Observe the effective shift of annual blocks at the transition to 2027 and
-  determine archival and clearing rules.
-- Explain why historical sums differ from general cumulative totals and why
-  older annual costs are zero; determine whether tariff changes recalculate
-  historical costs.
-- Establish month/year boundary behavior, including the effect of an incorrect
-  PAC clock, and extend the AquaAIR mapping to independently dated AIR evidence.
+Annual shifting and clearing, month/year rollover, the effect of an incorrect PAC
+clock, residual historical-versus-cumulative differences, zero older annual costs
+and historical tariff recalculation remain unverified. Independently dated HST
+comparisons concern AquaAIR; AIR evidence does not independently qualify every
+installation or rollover behavior. These are retained uncertainties, not requests
+for further captures or prerequisites for stabilization.
 
-Useful evidence pairs dated HST groups and complete USB reports with PAC local
-date/time and model/versions, especially across naturally occurring period or
-tariff changes. Repeated exports from one installation are not independent
-installations. Retain only anonymized excerpts needed to reproduce comparisons.
+No history export, cache, storage or new entities are planned: Home Assistant
+already maintains energy history, and the maintainer judged the incremental
+value insufficient. The closed [T.One discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/1#discussioncomment-20449227)
+records that decision; the component continues to expose cumulative P26 values only.

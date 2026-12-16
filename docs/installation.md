@@ -136,8 +136,8 @@ For a new device managed by ESPHome, start from the model-and-zone reference in
 [firmware/](../firmware/): `tone-air-0.yaml` through `-6.yaml`, or the
 corresponding `tone-aquaair` files. These references use the distribution
 package that also supplies Web provisioning and the adoption import URL. They are
-not the local development YAML files at the repository root. Discovery has a
-separate [configuration and guide](discovery.md).
+not the local development YAML files at the repository root. T.Flow and InspirAIR
+have their own [T.Flow](tflow.md) and [InspirAIR](inspirair.md) guides.
 
 For example, the following personal configuration includes the three-zone AIR
 reference and supplies its own credentials. The non-empty `name` substitution
@@ -149,7 +149,7 @@ substitutions:
   name: aldes-tone-air-3
   zone_1_name: Living room
 packages:
-  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/tone-air-3.yaml@v0.7.0
+  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/tone-air-3.yaml@v0.8.0
 esphome:
   name_add_mac_suffix: true
 wifi:
@@ -177,7 +177,7 @@ python3 -c 'import base64, secrets; print(base64.b64encode(secrets.token_bytes(3
 ```
 
 The example removes the Web provisioning window because this configuration already
-supplies Wi-Fi and API credentials. It pins the `v0.7.0` tag; remote installation requires that tag to be published.
+supplies Wi-Fi and API credentials. It pins the `v0.8.0` tag; remote installation requires that tag to be published.
 
 ### Create and install with Device Builder
 
@@ -212,7 +212,7 @@ esphome run my-device.yaml --device /dev/YOUR_USB_UART_PORT
 
 After flashing, follow the same connection and Home Assistant checks. The component
 and packages require ESPHome **2026.11.0 or newer**; the project reference builds
-use 2026.11.0. Versioned remote installation requires the `v0.7.0` tag to be published.
+use 2026.11.0. Versioned remote installation requires the `v0.8.0` tag to be published.
 
 ### Package updates
 

@@ -1,5 +1,11 @@
 # USB enumeration investigations
 
+Investigation closed, 16 December 2026. Native ESPHome CDC is the current
+transport; the supported connection procedure and its limitations are in
+[installation](../../../docs/installation.md) and [troubleshooting](../../../docs/troubleshooting.md#usb-connections-and-power).
+The findings below retain failed trials, hypotheses and scoped hardware evidence;
+unresolved host behavior is a limitation, not an active capture request.
+
 ## Research outcome — 14 December 2026
 
 On the reference **T.One AIR**, the native ESPHome 2026.11.0 CDC transport
@@ -36,7 +42,8 @@ Four layered YAMLs are retained as reproducible single-variable controls:
 | [`usb-cdc-acm-acquisition.yaml`](usb-cdc-acm-acquisition.yaml) | Framed acquisition and explicit K1 buttons / `01` / Slave |
 | [`usb-cdc-acm-acquisition-dma.yaml`](usb-cdc-acm-acquisition-dma.yaml) | Same acquisition/buttons / `01` / DMA; final successful trial |
 
-All share one build path and device name; select one entry point at a time.
+All shared one build path and device name; these entry points are archived
+experimental controls, not a request for further hardware trials.
 The two headers implement the guarded descriptor override and stream consumer;
 the API helper and host-only tests below are retained for reproducibility.
 No failed/obsolete helper copies, installed dependency edits or experimental
@@ -128,28 +135,28 @@ The five-zone return trials include a spontaneous P24 → P21 return without TX
 and a successful journaled K1 excursion/restoration; their timing and evidence
 limits are recorded in the [existing transition research](../report-transitions/README.md).
 The six-zone controlled IHM trial identifies [Household composition](../../reports/0x21.md#household-composition-at-83).
-Neither report validates the subsequent continuous-monitoring feature or the
-optimized return implementation. T.Flow and InspirAIR remain unqualified with
-the integrated native CDC transport.
+These initial reports did not validate the subsequent continuous-monitoring
+feature or optimized return implementation. Later
+[monitoring observations](../report-transitions/README.md#continuous-monitoring-on-air-and-aquaair-1516-december-2026)
+provide separate scoped evidence.
+[T.Flow native CDC feedback](../tflow/README.md#native-cdc-and-migration-feedback--15-december-2026)
+covers one Hygro+ B200-FAN installation; other variants and InspirAIR retain
+their hardware qualification limits.
 
 ## Custom-driver historical context
 
-> **Current installation procedure — T.One AIR and AquaAIR:** switch off the
-> PAC’s electrical supply, wait 5 minutes, connect the ESP32-S3 to the PAC, then
-> restore PAC power. This is currently the only known procedure that ensures a
-> correct initial USB-host state. It is not needed for subsequent OTA updates.
-> The investigations below document earlier trials; they do not establish the
-> underlying cause. Finding a reliable alternative is tracked in [TODO](../../../TODO.md).
+The current T.One connection procedure is maintained in
+[installation](../../../docs/installation.md) and
+[troubleshooting](../../../docs/troubleshooting.md#usb-connections-and-power).
+No reliable alternative host-initialization procedure was established by the
+custom-driver trials below; finding one is no longer an active task.
 
-Current tooling note: the manual soft reconnect/full-stack reset buttons and
-descriptor/CDC counter entities described in historical trials below have been
-removed. Timestamped SETUP, descriptor, CDC and EP0 traces remain available.
-
-> **Archived USB investigation.** Current activation and names are documented in
-> [developer tools](../../../docs/development.md). Detailed IRQ/EP0, SETUP and raw frame
-> captures now require both `developer_mode: true` and `raw_logging: true`, plus
-> DEBUG logger level. With tracing disabled, IRQ registration uses the original
-> driver handler directly. Earlier DMA descriptions below are historical.
+The soft-reconnect/full-stack-reset buttons, descriptor counters and low-level
+IRQ/EP0 instrumentation described below have been removed. Their timestamped
+SETUP, descriptor, CDC and EP0 traces remain in archived captures. At that
+custom-driver checkpoint, detailed traces required developer mode, raw logging
+and DEBUG level. Current native CDC raw logging and tools are documented in
+[development](../../../docs/development.md#logging-and-usb-observation).
 
 > **Historical investigation context:** The component is configured for DWC2
 > Slave/IRQ mode (DMA disabled). RXFLVL interrupts include a `FIFO` log with
@@ -736,7 +743,7 @@ The excerpt contains no raw P21 payload and is not an electrical bus capture.
 |---|---|
 | Standard initial 115200/8N1 reply | Confirmed on this T.One AIR with valid P21 reception and `ready`. No SET occurred, so this does not validate SET retention on AIR or all AIR installations. |
 | Retaining SET values after ACK | Benjamin's earlier T.Flow Hygro+ B200-FAN feedback supports the local CDC fix and later integrated behavior: [initial trial](../tflow/README.md#first-community-hardware-feedback--10-december-2026), [v0.5.0 feedback](../tflow/README.md#v050-community-control-feedback). This is community hardware evidence, without raw request/value captures. It predates the new USB identity and standard initial reply and does not qualify those changes on T.Flow. |
-| Other profiles/models | No hardware validation of this LINE_CODING standardization on AquaAIR, Discovery, InspirAIR or other T.Flow variants. SET retention outside the previously reported T.Flow installation has software coverage only. |
+| Other profiles/models | No hardware validation of this LINE_CODING standardization on AquaAIR, InspirAIR or other T.Flow variants. SET retention outside the previously reported T.Flow installation has software coverage only. |
 
 The shared driver now starts with 115200/8N1 and retains seven-byte
 `SET_LINE_CODING` data only after ACK for every profile, removing the T.Flow-only
@@ -751,7 +758,6 @@ The identity descriptions and captures below are historical. The shared transpor
 now uses ESPHome's USB identity; see [current behavior](../../../docs/architecture.md#usb-transport-and-ownership)
 and the [AIR reception report and qualification limits](../../validation/validation.md#esphome-usb-identity--13-december-2026).
 
-Share observations and ideas in the [USB connection discussion](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/3).
 
 This section summarizes investigation on one T.One AIR installation with an
 ESP32-S3. It is observational: the exact cause of the intermittent failure
@@ -1085,7 +1091,7 @@ Masked pending flags, absent EPENA/USBAEP, STALL, unexpected DMA state or a
 missing class reset callback provide more specific follow-up directions. Do
 not change registers or disable DMA based solely on one snapshot.
 
-## Test without restarting the PAC
+## Historical test without restarting the PAC
 
 1. Install the compiled diagnostic firmware through the existing programming/
    OTA workflow. Leave the three diagnostic/write/recovery flags as shown above.

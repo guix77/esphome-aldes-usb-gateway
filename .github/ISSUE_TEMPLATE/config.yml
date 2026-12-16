@@ -3,9 +3,6 @@ contact_links:
   - name: Hardware Testing & Validation
     url: https://github.com/guix77/esphome-aldes-usb-gateway/discussions/categories/hardware-testing-validation
     about: Share hardware compatibility, test results and observations from installations.
-  - name: Research & Discovery
-    url: https://github.com/guix77/esphome-aldes-usb-gateway/discussions/categories/research-discovery
-    about: Explore USB connectivity, report acquisition, protocols and new Aldes equipment.
   - name: Questions & Feedback
     url: https://github.com/guix77/esphome-aldes-usb-gateway/discussions/categories/questions-feedback
     about: Ask questions or share experiences, feedback and improvement proposals.

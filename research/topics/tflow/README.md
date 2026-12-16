@@ -309,4 +309,4 @@ protocol evidence.
 
 Outstanding hardware comparisons are listed in the
 [community validation guide](../../validation/community-validation.md#tflow-hygro-and-nano);
-implementation work remains in [TODO](../../../TODO.md#tflow-hygro-and-nano).
+remaining hardware validation is tracked in [TODO](../../../TODO.md#tflow-hygro-and-nano).

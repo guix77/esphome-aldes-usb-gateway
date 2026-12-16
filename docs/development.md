@@ -15,8 +15,7 @@ commands below. Native tests use a C++17 compiler with AddressSanitizer and
 UndefinedBehaviorSanitizer support; the CI native job uses Clang.
 
 The tracked root device configurations, `tone-air.yaml`,
-`tone-aquaair.yaml`, `discovery.yaml` and experimental
-`tflow.yaml`, use the **local checkout's**
+`tone-aquaair.yaml`, `tflow.yaml` and experimental `inspirair.yaml`, use the **local checkout's**
 component and packages. They are for project development and tests. The AIR and
 AquaAIR configurations declare six zones by default. User-facing package and
 firmware references are in [firmware/](../firmware/).
@@ -64,8 +63,8 @@ adds T.One tools. `distribution.yaml` assembles T.One Web firmware and
 `tflow-distribution.yaml` assembles Hygro+ with VMC; both use
 `distribution-common.yaml` for provisioning, adoption and updates.
 
-T.Flow uses `tflow.yaml` with optional `tflow-developer.yaml`, and
-Discovery uses `discovery.yaml`. These profiles do not inherit the T.One packages.
+T.Flow uses `tflow.yaml` with optional `tflow-developer.yaml`. It does not inherit
+the T.One packages.
 T.Flow also supports remote packages; Hygro+ with integrated VMC has a Web variant. Follow its
 [setup guide](tflow.md). The [catalogue](entities.md#tflow-readings)
 defines user/developer and VMC exposure; `model` and `integrated_vmc` are explicit
@@ -121,15 +120,15 @@ python3 -B tests/check_release.py
 
 | Check | Scope |
 |---|---|
-| `scripts/test.sh` | Native protocol, command vectors, native UART adapters, T.One commands/queue/readback and K1 journal, Discovery passivity/export, and T.Flow protocol/adapter/command checks detailed below. Checks capture/fixture provenance; uses sanitizers and test doubles. |
-| `scripts/check-config.sh` | Component schema and resolved packages, including both T.One models, developer mode, zones, Discovery restrictions and T.Flow model/VMC combinations, native entity registrations and rejected cross-profile controls. |
-| `tests/compile_configs.py` | Compiles eight checkout-backed ESP32-S3/ESP-IDF configurations: AIR and AquaAIR user/developer, Discovery, T.Flow Hygro+ with VMC user/developer, and T.Flow Nano without VMC developer. Checks generated registration and build defines. All four T.Flow hardware combinations are checked in user/developer mode by the schema/codegen suite without firmware compilation. |
+| `scripts/test.sh` | Native protocol, command vectors, native UART adapters, T.One commands/queue/readback and K1 journal, shared stream export, and T.Flow protocol/adapter/command checks detailed below. Checks capture/fixture provenance; uses sanitizers and test doubles. |
+| `scripts/check-config.sh` | Component schema and resolved packages, including both T.One models, developer mode, zones and T.Flow model/VMC combinations, native entity registrations and rejected cross-profile controls. |
+| `tests/compile_configs.py` | Compiles seven checkout-backed ESP32-S3/ESP-IDF configurations: AIR and AquaAIR user/developer, T.Flow Hygro+ with VMC user/developer, and T.Flow Nano without VMC developer. Checks generated registration and build defines. All four T.Flow hardware combinations are checked in user/developer mode by the schema/codegen suite without firmware compilation. |
 | `tests/check_release.py` | Checks versions, selected captures and redaction, internal Markdown links and anchors, entity-key coverage, README structure and private-file exclusion. It does not check remote links. |
 
 Native tests retain protocol fixtures and golden command vectors, exercise arbitrary
 stream fragmentation, corruption and rollover, and cover UART-adapter commands,
 readback, retention, queue arbitration, K1 journal reconciliation and no replay.
-Discovery tests verify byte capture and absence of application TX. InspirAIR tests
+Shared export tests check payload preservation and malformed-record rejection. InspirAIR tests
 check the FC03 allowlist, response handling and halt after ambiguity. UART doubles
 do not establish physical USB timing, native loss detection or hardware compatibility.
 
@@ -194,7 +193,7 @@ docker compose run --rm --entrypoint /bin/sh esphome -c '
 '
 ```
 
-Compile the eight checkout-backed reference configurations separately:
+Compile the seven checkout-backed reference configurations separately:
 
 ```sh
 docker compose run --rm --entrypoint /bin/sh esphome -c \
@@ -249,7 +248,7 @@ normal `0x21` reports release this hold; a gateway restart also clears it.
 Do not use a raw ACK as though it selected a guaranteed destination or as a
 substitute for the acquisition controller. Check [Last message and transaction
 status](usage.md#check-the-result-of-a-command), and use the
-[research guide](../research/reports/README.md) when designing an experiment.
+[retained research](../research/reports/README.md) for the limits of these tools.
 
 ## Logging and USB observation
 
@@ -259,13 +258,35 @@ raw logging. Native CDC owns control handling and ISR/task work; the component h
 no SETUP, EP0 or DWC2 instrumentation. Inspect the native `tinyusb` and
 `usb_cdc_acm` logs for transport errors. UART does not expose every loss as a counter.
 
-[Discovery](discovery.md) records bounded stream chunks and never writes application
-bytes. T.Flow and InspirAIR use the same capture format. Logs may contain private
-payloads; follow the [contribution guidance](../research/reports/README.md#reproduce-and-contribute-evidence).
+T.Flow and InspirAIR record bounded raw stream chunks and TX requests using the
+same format. Logs may contain private payloads; follow the
+[evidence policy](../research/reports/README.md#reproduce-and-contribute-evidence).
 
-### USB enumeration experiments
+### Collect and export a capture
 
-For reproduction procedures, observations and evidence limits, see the
+T.Flow and InspirAIR retain DEBUG raw stream logging. T.One retains its
+[developer raw logging](#logging-and-usb-observation).
+Collect network logs privately, using your existing configuration:
+
+```sh
+esphome logs my-gateway.yaml --device GATEWAY_IP > capture-private.log
+```
+
+The shared [extractor](../scripts/extract-stream.py) selects stream records
+and supported historical capture records, preserves replay duplicates and rejects
+malformed or truncated records. It does not redact payloads.
+
+```sh
+python3 scripts/extract-stream.py capture-private.log > capture.jsonl
+```
+
+Logs and boot replay buffers are bounded; exports do not establish losslessness.
+Keep original logs and exports private until reviewed for sensitive data. See the
+[research evidence guide](../research/reports/README.md#reproduce-and-contribute-evidence).
+
+### Archived USB enumeration experiments
+
+The investigation is closed. For retained procedures, results and limits, see the
 [USB enumeration research](../research/topics/usb-enumeration/README.md).
 For current transport requirements and limitations, see
 [configuration](configuration.md#usb-and-timezone-constraints).
@@ -289,7 +310,7 @@ For a published release tag, run:
 python3 -B tests/check_remote_packages.py
 ```
 
-This check resolves the actual public AIR, AquaAIR, Discovery, T.Flow and InspirAIR references
+This check resolves the actual public AIR, AquaAIR, T.Flow and InspirAIR references
 (including all four T.Flow model/VMC combinations in user/developer mode) from a
 fresh configuration directory and compares downloaded component files with the
 checkout. It needs network access and a published tag matching `VERSION`; use the

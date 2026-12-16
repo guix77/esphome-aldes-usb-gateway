@@ -1,7 +1,13 @@
 # Research
 
 This directory contains protocol analyses, detailed mappings, captures,
-experiments, evidence, hypotheses and investigations, whether completed or open.
+experiments, evidence, hypotheses and completed investigations.
+
+Active protocol research is closed as of 16 December 2026. USB initialization,
+report transitions, individual outlet states, energy histories and unknown-field
+investigations retain their results and unresolved limits; no further capture
+campaign is requested. Stabilization work is listed in [TODO](../TODO.md).
+T.Flow and InspirAIR hardware validation remains open within their documented scope.
 [docs/](../docs/README.md) describes the project's current installation, use,
 configuration, operation and development.
 
@@ -14,10 +20,10 @@ hypothesis. Do not treat repeated copies of one capture as independent evidence.
 
 ## Topics
 
-- [Individual outlet states](topics/outlet-states/README.md): consolidated TOUG/HST and USB evidence, mapping limits; investigation suspended pending new evidence (AquaAIR K2-only remains the priority).
+- [Individual outlet states](topics/outlet-states/README.md): consolidated TOUG/HST and USB evidence, mapping limits; investigation closed without a reliable USB mapping.
 - [T.Flow](topics/tflow/README.md): telemetry and commands, sources, fixtures and hardware qualification limits.
 - [Clock writing](topics/clock-write/README.md): three failed AIR USB writes, including the post-IHM-initialization retry; TX/RX evidence, logs and archived patches.
-- [Energy history](topics/energy-history/README.md): block periods, IHM comparisons and open questions.
+- [Energy history](topics/energy-history/README.md): block periods, HST/IHM comparisons and residual uncertainties.
 - [Report transitions](topics/report-transitions/README.md): ACKs, transitions and report interruptions.
 - [USB enumeration](topics/usb-enumeration/README.md): host startup, experiments and recovery findings.
 
@@ -46,6 +52,4 @@ A shared capture is stored once and linked from the relevant topics and report
 audits. Research-only tools and extracts specific to one topic stay in that topic.
 Private originals stay under ignored `captures/`, never under this public directory.
 
-See the [roadmap](../TODO.md#open-protocol-research) for open fundamental research
-and share protocol findings in [Research & Discovery](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/categories/research-discovery).
-See [contributing](../CONTRIBUTING.md) for other ways to participate.
+See [contributing](../CONTRIBUTING.md) for stabilization work and hardware validation.

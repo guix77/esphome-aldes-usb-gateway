@@ -1,4 +1,4 @@
-# Clock-write investigation — suspended, 3 December 2026
+# Clock-write investigation — closed, 16 December 2026
 
 **Three failed hardware trials on one three-zone T.One AIR. Prior manual clock
 initialization from the IHM does not resolve the clock-write failure on this AIR.**
@@ -6,8 +6,8 @@ The normal component retains **Device clock** (`pac_clock`) as a read-only senso
 and preserves vacation reading, drafts, atomic programming and clearing.
 Clock writing and **Synchronize clock** have been removed from standard and
 developer T.One AIR/AquaAIR profiles. No automatic synchronization or drift
-management is implemented. Further trials are suspended pending new protocol
-evidence; these results do not establish behavior on other models or firmware.
+management is implemented. The investigation is closed without a working USB clock-write command; these
+results do not establish behavior on other models or firmware.
 
 ## Overnight clock anomaly, 13 December 2026
 
@@ -25,7 +25,7 @@ Neither causation by the temporary local firmware nor an error in every clock
 is established. Raw calendar values and filenames remain private; the export
 comparison is a supplied finding, not replayable from the derived offsets.
 No clock-write experiment is justified by this observation. Clock writing
-remains suspended.
+is closed with that unresolved limitation.
 
 ### Separate clock states: evidence and limits
 
@@ -70,7 +70,7 @@ The missing discriminator is an existing capture of a successful native clock
 setting/synchronization, with simultaneous IHM/P21 and controller-register
 observations; a successful ConnectBox synchronization trace could identify a
 distinct USB command. **No sufficiently supported fourth USB method was found;
-research and hardware trials remain suspended.**
+research and hardware trials are closed without an established command.**
 
 ## Third trial: FAT LE32 after IHM initialization
 

@@ -1,9 +1,8 @@
 # Individual outlet states (T.One AIR and AquaAIR)
 
-Investigation suspended pending new evidence (13 December 2026). **No individual
-outlet-state mapping has been established over USB.** The objective is to identify
-a live logical channel state that could support zone `hvac_action`, not to claim measurement of mechanical
-damper position. Thermostat mode, target temperature, heat demand, logical channel
+Investigation closed, 16 December 2026. **No individual
+outlet-state mapping has been established over USB.** The investigation sought a live logical channel state for zone `hvac_action`,
+without claiming measurement of mechanical damper position. Thermostat mode, target temperature, heat demand, logical channel
 state, electrical actuator drive and actual opening are distinct quantities.
 
 ## Remote-control Modbus reference
@@ -365,51 +364,24 @@ the established low-bit reference; 30/35 occur in mask-like test preconditions,
 and 142 is read as `canaux_actifs` U_WORD with unknown precise semantics in the
 pinned implementation. None establishes another USB mapping. No active-channel
 bitfield was found in the decoded configuration list; this is not a full-memory
-absence claim. No new mapping is established. Investigation is suspended until
-new discriminating evidence is available.
+absence claim. No new mapping is established. The investigation is closed with this limitation.
 
-## Next discriminating observation
+<a id="next-discriminating-observation"></a>
+## Final evidence and limitations
 
-The maintainer's 15 December 2026 research handoff reports **2,569 K2-only active
-records** in Aarklendoia's history. This makes that installation a useful candidate
-for a future targeted, synchronized USB comparison. No new reliable individual
-outlet-state mapping follows from that count. These are supplied aggregate
-results, without new raw excerpts or a reanalysis of the history here.
+The 15 December handoff reports 2,569 K2-only records in Aarklendoia's HST.
+That aggregate did not establish a synchronized AquaAIR K2-only USB mapping.
+The [16 December handoff excerpts and scope](../../captures/technical-monitoring-2026-12-16.json)
+add 55 arreus five-minute HST records with all ten logical channel flags zero.
+That DHW-focused sample is non-discriminating and cannot establish the absence
+of USB outlet telemetry.
 
-**For resumption: an independently observed K2-only state on AquaAIR remains the
-priority.** The existing AquaAIR capture lacks this discriminating state; AIR
-K2-only observations do not fill that gap. Then compare the other states
-below. Use an existing installation, preferably one with independent logical-channel
-readings. Capture complete P24 reports with several stable
-observations of each state, using normal thermostat controls and actual observed
-activity rather than assuming an immediate response to a target change.
-
-| Observed logical channels | Expected mask if TOUG/HST convention applies |
-|---|---|
-| K1a + K1b only | `0x003` |
-| K2 only | `0x004` |
-| K1a + K1b + K2 | `0x007` |
-| None | `0x000` |
-
-If only K1a is active, use `0x001` and `0x005` instead of `0x003` and `0x007`.
-Record which outlets actually exist. K1a/K1b need not switch together. Record
-independent channel values, observed physical activity when available, target
-and actual temperatures, air mode, fan/compressor state, DHW/defrost state and
-capture times. Allow the real equipment to settle; do not assume the raw P22
-timing values are seconds. Include transition reports and disclose observation,
-polling or debounce delays.
-
-Simultaneous register 5029 readings from an already functioning TOUG setup would
-be especially valuable, but are not required for the initial USB comparison.
-Do not add another bus master, change wiring or send unqualified USB commands.
-Keep anonymized complete frames and independent observations using the existing
-[capture policy](../../captures/README.md) and
-[community validation guide](../../validation/community-validation.md).
-
-Test P24 word 25 and the same two-byte windows against the independently
-observed mask. A repeated K2-only logical state with word 25 still equal to three
-would further weaken that candidate. A matching transition would require
-repetition and cross-installation validation before assigning a mapping.
+Aarklendoia's supplied summary describes K1a/K1b/K2/K5 active at 12:04:56 CET
+and all channels inactive at 12:09:56 before DHW recharge. The corresponding
+complete USB log was unavailable for this comparison. No new direct-mask scan
+or individual outlet identification is claimed. Earlier negative results retain
+their sample and timing limits. The missing synchronized data is a limitation,
+not a request for another capture campaign.
 
 ## Gateway implications
 
@@ -417,8 +389,6 @@ No decoder or climate-action change is justified yet. A zero target alone cannot
 substitute for an observed inactive channel, as the AIR K3 comparison shows.
 Do not expose P24 word 25
 as an individual outlet state or infer that every zone is heating from global
-fan/compressor activity. Once a reliable channel mapping exists, independently
-qualify the distinction between an inactive enabled zone (`idle`) and an explicitly
-off zone, heating/cooling direction, DHW/defrost routing and data freshness.
-If the current reports remain insufficient, investigate other documented or
-observed telemetry paths; no new USB report number or command is established here.
+fan/compressor activity. A zone's enabled/OFF state, logical activity, heating/cooling direction,
+DHW/defrost routing and mechanical position remain distinct. No new decoder,
+climate action, report number or command is justified by the retained evidence.

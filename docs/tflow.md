@@ -23,15 +23,15 @@ Use ESPHome **2026.11.0** or newer and the project's ESP32-S3 DevKitC-1 N16R8 /
 ESP-IDF configuration. [firmware/tflow.yaml](../firmware/tflow.yaml) is the user
 reference for custom configurations: it imports the versioned
 [main package](../packages/tflow.yaml), without Web provisioning, adoption or stock
-OTA manifests. Do not combine it with T.One packages or Discovery.
+OTA manifests. Do not combine it with T.One or InspirAIR packages.
 
 Create a personal configuration, for example `tflow-device.yaml`:
 
 ```yaml
 packages:
-  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/tflow.yaml@v0.7.0
+  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/tflow.yaml@v0.8.0
   # Optional: expose the eight additional raw diagnostics.
-  # developer: github://guix77/esphome-aldes-usb-gateway/packages/tflow-developer.yaml@v0.7.0
+  # developer: github://guix77/esphome-aldes-usb-gateway/packages/tflow-developer.yaml@v0.8.0
 substitutions:
   device_name: aldes-tflow
   model: HYGRO_PLUS
@@ -39,7 +39,7 @@ substitutions:
 ```
 
 Use the same published project tag for both packages and the component.
-These references use `v0.7.0`; installation requires that tag to be published.
+These references use `v0.8.0`; installation requires that tag to be published.
 For validation before publication, see [development checks](development.md#release-checks).
 
 Put `wifi_ssid`, `wifi_password` and a unique `api_encryption_key` in private
@@ -130,7 +130,7 @@ indicators, and [availability invariants](architecture.md#tflow-availability-and
 for implementation details.
 
 DEBUG logging is required. Collect network logs privately using the
-[collection/export workflow](discovery.md#collect-and-export-a-capture).
+[collection/export workflow](development.md#collect-and-export-a-capture).
 Logs are bounded, collection can lose data, and the board keeps no persistent
 capture archive. Keep originals private and review them before sharing.
 

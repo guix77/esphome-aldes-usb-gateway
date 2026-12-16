@@ -15,6 +15,24 @@ extends that evidence for the same installation.
 The [13 December AIR LINE_CODING trial](../topics/usb-enumeration/README.md#line-coding-standardization--13-december-2026)
 separately qualifies the initial 115200/8N1 reply, without an observed SET.
 
+## Continuous monitoring on AIR and AquaAIR — 15–16 December 2026
+
+The [supplied complete-log analysis](../captures/technical-monitoring-2026-12-16.json)
+corroborates automatic P24 resumption after all 13 periodic returns on the
+three-zone AIR and all eight direct returns on arreus's six-zone AquaAIR B.
+The [transition record](../topics/report-transitions/README.md#continuous-monitoring-on-air-and-aquaair-1516-december-2026)
+owns timings, route details, logging-gap limits and the shared half-hour mechanism
+interpretation. These are supplied analysis results from two installations, not
+a new local hardware trial or an endurance guarantee. Aarklendoia's reported
+heating/DHW sequence remains contextual; its matching complete USB log was not
+inspected for this handoff.
+
+Active protocol investigations are closed. Existing evidence and unresolved
+limits remain in the topics and report audits; no further capture campaign is
+requested. Hardware validation of supported behavior remains separate, including
+T.Flow and experimental InspirAIR. Historical Discovery and custom-driver entries
+below describe removed implementations, not current installation options.
+
 ## ESPHome USB identity — 13 December 2026
 
 The maintainer confirms reception on the reference T.One AIR with ESPHome USB
@@ -946,7 +964,7 @@ of a client/log subscriber. No desired settings are sent at boot.
 For a fully passive capture, use developer/raw logging and DEBUG, settings and
 automatic recovery false, **energy_poll_interval: 0 s**, secondary polling false,
 and do not press acquisition/ACK/Pong buttons or issue setting commands. Use
-the Discovery profile for a passive capture enforced by the USB transport.
+the then-available passive capture profile (since removed).
 
 ### USB and power
 
@@ -1468,4 +1486,6 @@ gauge or AIR semantic change follows from this handoff.
 Aarklendoia (five zones) and arreus (six zones) confirm v0.6.0 with native CDC.
 See the [transport record and limits](../topics/usb-enumeration/README.md#aquaair-native-cdc-feedback--15-december-2026)
 for the community provenance and unqualified cases. These confirmations do not
-validate the subsequent optimized-return or continuous-monitoring features.
+validate the subsequent optimized-return or continuous-monitoring features;
+the later [monitoring record](#continuous-monitoring-on-air-and-aquaair--1516-december-2026)
+provides separate scoped evidence.

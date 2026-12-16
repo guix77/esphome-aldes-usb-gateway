@@ -112,12 +112,16 @@ requires its expected length and a valid frame.
 
 ## Reproduce and contribute evidence
 
-Start read-only on the correct model. Capture from startup with the complete
-[developer YAML](../../docs/development.md), DEBUG logging, `developer_mode: true` and
-`raw_logging: true`. Preserve packet offsets, lengths, rejection reasons, USB
-completion and monotonic/log times. Record equipment, firmware, current page,
-IHM readings and any external command. Change one parameter at a time only in a
-supervised experiment; a Debug command does not promise a destination or undo itself.
+The following method documents how existing observations were established and
+how to sanitize logs for a reproducible bug or hardware validation. No new
+protocol capture campaign is requested.
+
+Existing T.One captures used the correct model and the complete
+[developer YAML](../../docs/development.md), DEBUG logging, `developer_mode: true`
+and `raw_logging: true`. Reproduction records distinguish offsets, lengths,
+rejection reasons, local TX-buffer progress, monotonic/log times, equipment,
+firmware, received page, IHM readings and external commands. A Debug command
+does not promise a destination or undo itself.
 Do not interrupt an unresolved K1 restoration or repeatedly reset to obtain a page.
 
 Reassemble complete RAW RX blocks before interpreting them. Require advertised
@@ -135,13 +139,13 @@ and identify that transformation. Check photos visually and strip metadata. Unkn
 fields can still contain sensitive data: review each new corpus, not only these
 known offsets. Keep original raw logs private; see [capture notes](../captures/README.md).
 
-Share protocol research evidence and its limits in [Research & Discovery](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/categories/research-discovery).
+Active protocol investigation is closed. Retained capture procedures describe
+how the existing evidence was established and how to sanitize bug or hardware
+validation logs; they are not an invitation to collect new unknown-field captures.
 Use Issues for reproducible bugs or work accepted by the maintainer, and PRs for
 focused changes; see [contributing](../../CONTRIBUTING.md). Firmware writes,
 clock/vacation creation, schedule writing, physical vent state, and unknown fields
 must not be inferred from a similar value or a successful USB transfer.
 
-For a device without a qualified T.One application mapping, use the independent
-[Discovery profile](../../docs/discovery.md) to capture received USB payloads without T.One
-framing or application transmission. Uncertain fields may be exposed as neutral raw numeric developer sensors;
-semantic hypotheses stay in the byte mapping until independently validated.
+Uncertain fields retain their neutral raw developer views; semantic hypotheses
+remain in the byte maps. Unsupported equipment has no generic exploration profile.

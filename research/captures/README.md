@@ -1,5 +1,13 @@
 # T.One USB captures
 
+## Technical monitoring handoff, 16 December 2026
+
+[Selected word and timing excerpts](technical-monitoring-2026-12-16.json) retain
+the supplied Markdown source digest, corpus scope, transformations and limits.
+These decoded excerpts are not complete frames or a new analysis of private logs.
+Interpretation belongs in the [P24 audit](../reports/0x24.md) and
+[report transitions](../topics/report-transitions/README.md#continuous-monitoring-on-air-and-aquaair-1516-december-2026).
+
 ## Integrated native CDC DMA AIR cold start — 14 December 2026
 
 [`usb/native-cdc-cold-start-air-6e7251a.txt`](usb/native-cdc-cold-start-air-6e7251a.txt)
@@ -100,7 +108,8 @@ invalid frames adjust it to preserve the original error syndrome. Do not retain
 the original checksum beside a masked identifier. Mask the bytes present in a
 partial capture and leave it partial, without inventing a checksum.
 Remove decoded Installation ID values from entity exports, HST selections and
-sensor log messages too. Raw Discovery export remains lossless and private until
+sensor log messages too. Stream export preserves recorded payload bytes, but cannot recover source-log
+losses. Exports remain private until
 reviewed; it does not automatically anonymize this field. Do not publish original
 HST files merely to support an identifier comparison.
 

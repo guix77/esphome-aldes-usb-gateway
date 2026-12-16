@@ -14,7 +14,7 @@ versioned [firmware reference](../firmware/inspirair.yaml), which includes the
 [main package](../packages/inspirair.yaml) and component from the same release.
 No repository checkout is required. There is no InspirAIR Web Installer variant,
 provisioning/adoption entry point or stock OTA manifest.
-Do not combine this profile with T.One, T.Flow or Discovery packages.
+Do not combine this profile with T.One or T.Flow packages.
 
 ### Create the device configuration
 
@@ -22,13 +22,13 @@ Create a personal `inspirair-device.yaml` in your ESPHome configuration director
 
 ```yaml
 packages:
-  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/inspirair.yaml@v0.7.0
+  gateway: github://guix77/esphome-aldes-usb-gateway/firmware/inspirair.yaml@v0.8.0
 substitutions:
   device_name: aldes-inspirair
   slave_address: '2'
 ```
 
-This reference uses `v0.7.0`; installation requires that tag to be published.
+This reference uses `v0.8.0`; installation requires that tag to be published.
 For development against a checkout, the root [inspirair.yaml](../inspirair.yaml)
 uses local packages and components; see [development checks](development.md).
 

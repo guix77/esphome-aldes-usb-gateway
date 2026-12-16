@@ -1,0 +1,358 @@
+{
+  "source": {
+    "filename": "aldes-research-handoff-2026-12-16.md",
+    "sha256": "d8e3e32754220b5055638a7d710eefbc49ee61b44213c5e073caedae5ca42821",
+    "received": "2026-12-16",
+    "attribution": "Maintainer AIR (three zones, no DHW); arreus AquaAIR B (six zones). Aarklendoia AquaAIR A context is contributor-reported only.",
+    "method": "Selected tables copied from the supplied Markdown analysis; columns and values unchanged, whitespace trimmed. Original USB logs and decoded HST CSV were not reanalysed. No complete frames reconstructed from these decoded words.",
+    "offsets": "Zero-based complete USB frame offsets. P24 words are little endian; Th3 word 59 is signed /100 degC.",
+    "privacy": "Only supplied non-identifying word values and timing excerpts; no private logs, HST binaries, identifiers or credentials.",
+    "limits": "The excerpts reproduce selected word comparisons and timing calculations, not the full 1,525-frame bijection, correlations or full-log validation. Statistics and matching counts are supplied analysis results. No source log hashes or firmware hashes supplied."
+  },
+  "corpora": {
+    "AIR": {
+      "window_utc": [
+        "2026-12-15 20:06:39",
+        "2026-12-16 10:17:58"
+      ],
+      "log_lines": 18670,
+      "complete_valid_frames": {
+        "0x21": 23,
+        "0x22": 15,
+        "0x23": 2,
+        "0x24": 1207,
+        "0x26": 1
+      }
+    },
+    "AquaAIR_B": {
+      "window_utc": [
+        "2026-12-15 09:49:55",
+        "2026-12-15 11:39:55"
+      ],
+      "log_lines_splitlines": 1562,
+      "complete_valid_frames": {
+        "0x20": 3,
+        "0x21": 20,
+        "0x22": 10,
+        "0x23": 5,
+        "0x24": 318,
+        "0x26": 1
+      },
+      "hst_csv_records": 55,
+      "hst_window_cet": [
+        "2026-12-15 10:02:22",
+        "2026-12-15 14:32:22"
+      ],
+      "nearest_p24_within_seconds": 15,
+      "matched_pairs": 21
+    }
+  },
+  "selected_tables": {
+    "air_returns": {
+      "columns": [
+        "Date",
+        "First 0x21 (UTC)",
+        "`consumed_at` (ms)",
+        "Delay until 0x24 (ms)"
+      ],
+      "rows": [
+        [
+          "15 Dec",
+          "20:29:58.958",
+          "1417979",
+          "76"
+        ],
+        [
+          "15 Dec",
+          "20:59:58.926",
+          "3217967",
+          "85"
+        ],
+        [
+          "15 Dec",
+          "21:29:58.914",
+          "5017965",
+          "19993"
+        ],
+        [
+          "15 Dec",
+          "21:59:58.926",
+          "6817956",
+          "77"
+        ],
+        [
+          "15 Dec",
+          "22:29:58.926",
+          "8617947",
+          "20064"
+        ],
+        [
+          "15 Dec",
+          "22:59:58.925",
+          "10417943",
+          "62"
+        ],
+        [
+          "15 Dec",
+          "23:29:58.868",
+          "12217934",
+          "70"
+        ],
+        [
+          "16 Dec",
+          "07:35:58.506",
+          "41377827",
+          "78"
+        ],
+        [
+          "16 Dec",
+          "08:05:58.496",
+          "43177829",
+          "84"
+        ],
+        [
+          "16 Dec",
+          "08:35:58.473",
+          "44977820",
+          "83"
+        ],
+        [
+          "16 Dec",
+          "09:05:58.462",
+          "46777803",
+          "78"
+        ],
+        [
+          "16 Dec",
+          "09:35:58.462",
+          "48577809",
+          "77"
+        ],
+        [
+          "16 Dec",
+          "10:05:58.477",
+          "50377798",
+          "62"
+        ]
+      ]
+    },
+    "aquaair_returns": {
+      "columns": [
+        "15 Dec UTC",
+        "`consumed_at` (ms)",
+        "0x24 resumption delay (ms)"
+      ],
+      "rows": [
+        [
+          "10:28:35.420",
+          "2329608",
+          "131"
+        ],
+        [
+          "10:58:35.402",
+          "4129645",
+          "134"
+        ],
+        [
+          "11:28:35.369",
+          "5929661",
+          "126"
+        ]
+      ]
+    },
+    "air_startup": {
+      "columns": [
+        "15 Dec UTC",
+        "Word 25",
+        "Word 27",
+        "Word 37",
+        "Fan actual (rpm)",
+        "Compressor target (Hz)",
+        "Actual (Hz)"
+      ],
+      "rows": [
+        [
+          "21:10:38.913",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "21:10:58.910",
+          "5",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "21:11:18.956",
+          "3",
+          "0",
+          "0",
+          "0",
+          "60.0",
+          "27.7"
+        ],
+        [
+          "21:11:38.911",
+          "3",
+          "0",
+          "0",
+          "0",
+          "60.0",
+          "40.0"
+        ],
+        [
+          "21:11:58.920",
+          "3",
+          "0",
+          "285",
+          "312.2",
+          "60.0",
+          "40.0"
+        ]
+      ]
+    },
+    "th3_pairs": {
+      "columns": [
+        "Corpus",
+        "Word 55",
+        "Word 59 raw",
+        "Th3 °C"
+      ],
+      "rows": [
+        [
+          "AIR",
+          "2306",
+          "1928",
+          "19.28"
+        ],
+        [
+          "AIR",
+          "2262",
+          "2024",
+          "20.24"
+        ],
+        [
+          "AIR",
+          "2239",
+          "2076",
+          "20.76"
+        ],
+        [
+          "AIR",
+          "2041",
+          "2516",
+          "25.16"
+        ],
+        [
+          "AIR",
+          "1618",
+          "3508",
+          "35.08"
+        ],
+        [
+          "AIR",
+          "889",
+          "5736",
+          "57.36"
+        ],
+        [
+          "AquaAIR B",
+          "2132",
+          "2311",
+          "23.11"
+        ],
+        [
+          "AquaAIR B",
+          "1061",
+          "5103",
+          "51.03"
+        ],
+        [
+          "AquaAIR B",
+          "742",
+          "6371",
+          "63.71"
+        ],
+        [
+          "AquaAIR B",
+          "676",
+          "6695",
+          "66.95"
+        ]
+      ]
+    },
+    "hst_flags": {
+      "columns": [
+        "USB word 25",
+        "USB word 27",
+        "HST `AirProd`",
+        "HST `DhwProd`",
+        "HST `HpDesire`",
+        "Pairs"
+      ],
+      "rows": [
+        [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "4"
+        ],
+        [
+          "0",
+          "6",
+          "1",
+          "0",
+          "1",
+          "1"
+        ],
+        [
+          "0",
+          "5",
+          "0",
+          "1",
+          "1",
+          "16"
+        ]
+      ]
+    },
+    "air_hp_pairs": {
+      "columns": [
+        "signed 61",
+        "signed 63",
+        "Count"
+      ],
+      "rows": [
+        [
+          "-14736",
+          "-694",
+          "1104"
+        ],
+        [
+          "-14713",
+          "-693",
+          "100"
+        ],
+        [
+          "-14760",
+          "-695",
+          "3"
+        ]
+      ]
+    }
+  },
+  "air_logging_gap": {
+    "last_report_utc": "2026-12-15 23:56:18.899",
+    "next_report_utc": "2026-12-16 07:22:38.558",
+    "monotonic_advance_ms": 26779920,
+    "meaning": "Consistent with no ESP reboot; neither continuous monitoring nor its interruption is established during this gap."
+  }
+}

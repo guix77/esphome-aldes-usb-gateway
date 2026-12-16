@@ -13,7 +13,6 @@ Servono una **[ESP32-S3 DevKitC-1 con modulo WROOM-1 N16R8](https://www.amazon.f
 - **T.One AIR e AquaAIR:** letture e comandi di zona per 1–6 termostati; installazione Web o ESPHome. Consulta la [guida T.One](docs/tone.md).
 - **T.Flow Hygro+ con VMC integrata:** letture e comandi dell’acqua calda; installazione Web o ESPHome. Le altre varianti T.Flow usano pacchetti sperimentali. Consulta la [guida T.Flow](docs/tflow.md).
 - **InspirAIR Top:** profilo sperimentale di sola lettura, compatibilità USB non verificata; installazione con ESPHome. Consulta la [guida InspirAIR](docs/inspirair.md).
-- **Altre apparecchiature Aldes:** esplorazione passiva con [Discovery](docs/discovery.md#install-discovery).
 
 I pacchetti di riferimento usano il CDC nativo ESPHome, confermato su AIR,
 AquaAIR a cinque e sei zone e T.Flow Hygro+ B200-FAN con VMC integrata
@@ -46,7 +45,7 @@ Consulta la [guida all’uso](docs/usage.md) per l’uso quotidiano e le guide p
 
 Personalizza il dispositivo ed esplora funzionalità aggiuntive, anche sperimentali, con le [opzioni di configurazione](docs/configuration.md) e il [catalogo delle entità](docs/entities.md).
 
-**[Discovery](docs/discovery.md)** permette di osservare dati USB di altre apparecchiature Aldes senza trasmissioni applicative. Per contribuire alla conoscenza del protocollo o al codice, consulta l’[analisi del protocollo](research/reports/README.md) e la [guida di sviluppo](docs/development.md).
+Per i risultati conservati sul protocollo e lo sviluppo, consulta l’[analisi del protocollo](research/reports/README.md) e la [guida di sviluppo](docs/development.md).
 
 Vedi anche il [registro delle modifiche](CHANGELOG.md), l’[indice della documentazione](docs/README.md) e i progetti precedenti: [homeassistant-aldes](https://github.com/guix77/homeassistant-aldes) e [esphome-aldes-tone](https://github.com/guix77/esphome-aldes-tone).
 
@@ -76,19 +75,19 @@ Lavoro originale: MIT, Copyright (c) 2026 Guillaume Duveau. Gli adattamenti di A
 
 ### Prova la tua apparecchiatura
 
-Possiedi un apparecchio Aldes? Aiuta a validare le funzionalità esistenti e ad ampliare la compatibilità a nuovi modelli.
+Aiuta a validare le funzioni esistenti, soprattutto T.Flow e InspirAIR sperimentale, entro i limiti documentati.
 
 [Scopri cosa occorre validare](research/validation/community-validation.md)
 
-### Partecipa alle ricerche
+### Contribuisci alla stabilizzazione
 
-Restano aperte diverse sfide tecniche: connettività USB, acquisizione dei rapporti, decodifica dei protocolli ed esplorazione di nuove apparecchiature.
+La ricerca attiva è conclusa. Stiamo stabilizzando il comportamento esistente prima della 1.0.0; risultati, ipotesi e limiti restano documentati.
 
-[Scopri le ricerche in corso](TODO.md#open-protocol-research)
+[Vedi il lavoro di stabilizzazione rimanente](TODO.md)
 
 ### Una domanda, un’osservazione o un risultato da condividere?
 
-Unisciti alla comunità su GitHub per parlare dei tuoi impianti, condividere esperienze e far avanzare le ricerche.
+Unisciti alla comunità su GitHub per parlare delle installazioni, condividere esperienze e segnalare problemi riproducibili.
 
 [Partecipa alle discussioni](https://github.com/guix77/esphome-aldes-usb-gateway/discussions)
 
