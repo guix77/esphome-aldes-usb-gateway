@@ -5,6 +5,8 @@ Assistant, or cannot communicate with the PAC. The checks apply to T.One AIR and
 AquaAIR installations using either Web firmware or a personal ESPHome configuration.
 
 For T.Flow connection precautions and diagnostics, use the [T.Flow guide](tflow.md).
+For the experimental read-only InspirAIR Top profile and its hardware limits,
+use the [InspirAIR guide](inspirair.md).
 
 ## USB connections and power
 

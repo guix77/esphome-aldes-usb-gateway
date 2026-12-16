@@ -14,14 +14,6 @@
 - **T.Flow Hygro+ com VMC integrada:** leituras e comandos de água quente; instalação Web ou ESPHome. As outras variantes T.Flow usam pacotes experimentais. Consulte o [guia T.Flow](docs/tflow.md).
 - **InspirAIR Top:** perfil experimental apenas de leitura, compatibilidade USB por verificar; instalação com ESPHome. Consulte o [guia InspirAIR](docs/inspirair.md).
 
-Os pacotes de referência utilizam o CDC nativo do ESPHome, confirmado em AIR,
-AquaAIR de cinco e seis zonas e T.Flow Hygro+ B200-FAN com VMC integrada
-(ESP32-S3 N16R8). Consulte o
-[registo de compatibilidade de hardware](research/validation/validation.md).
-
-As integrações UART de hardware são experimentais e não foram testadas em equipamento.
-Veja a [configuração USB/UART](docs/configuration.md#usb-and-timezone-constraints).
-
 ## Instalação
 
 ### Instalação Web (recomendada)
@@ -64,6 +56,7 @@ Estas contribuições anteriores ajudaram a tornar possível esta implementaçã
 - **[benjaminsavoie33](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/2#discussioncomment-20299712)**, pelo primeiro resultado positivo de hardware T.Flow da comunidade.
 - **[saniho](https://github.com/saniho/aldes-bridge)**, pelos trabalhos sobre as comunicações com a infraestrutura Aldes e as correspondências entre modos de funcionamento.
 - **[Yanis (arreus)](https://github.com/kikisarem/aldes-pilot-community/pull/2)**, por alargar o suporte às zonas K5 e K6.
+- **[Édouard (Aarklendoia)](https://github.com/Aarklendoia)**, pelas suas importantes contribuições sobre AquaAIR, capturas USB e análises dos históricos HST.
 
 Obrigado a todos os colaboradores passados e atuais, no [fórum HACF](https://forum.hacf.fr/) e neste projeto, pela investigação, desenvolvimento, testes de hardware, capturas, feedback e contribuições para a manutenção.
 
@@ -78,12 +71,6 @@ Trabalho original: MIT, Copyright (c) 2026 Guillaume Duveau. As adaptações de 
 Ajude a validar as funções existentes, sobretudo T.Flow e InspirAIR experimental, dentro dos limites documentados.
 
 [Ver o que precisa de validação](research/validation/community-validation.md)
-
-### Contribua para a estabilização
-
-A investigação ativa está encerrada. Estamos a estabilizar o comportamento existente antes da 1.0.0; os resultados, hipóteses e limitações continuam documentados.
-
-[Ver o trabalho de estabilização restante](TODO.md)
 
 ### Uma pergunta, uma observação ou um resultado para partilhar?
 

@@ -223,14 +223,11 @@ system information, tariff/limit, schedule and technical monitoring actions. The
 navigation and temporary K1 return conditions are described in
 [acquisition behavior](architecture.md#acquisition-and-return-to-normal-operation).
 
-The package also exposes selected [raw report candidates](entities.md#raw-report-candidates)
-for community comparisons, including the remaining unqualified P24 words.
-They have neutral names containing the report and offsets, no physical units and
-no statistical interpretation. Compare their raw values with complete timestamped
-frames, model/versions and independent IHM readings. For a proposed signed or
-scaled interpretation, retain the original raw value; do not infer state from a
-single zero or coincidental equality. Raw sensors follow the
-[measurement retention policy](architecture.md#availability-and-persistence);
+The package also exposes selected [raw report candidates](entities.md#raw-report-candidates),
+including the remaining unqualified P24 words. They retain neutral names based
+on report and offsets, without physical units or statistical interpretation.
+A raw value or coincidental equality does not establish a physical identity.
+Raw sensors follow the [measurement retention policy](architecture.md#availability-and-persistence);
 held values do not renew source freshness. Configuring them does not request reports.
 
 The package also provides individual diagnostic primitives:

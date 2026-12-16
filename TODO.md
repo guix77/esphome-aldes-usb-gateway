@@ -17,8 +17,9 @@ modes listed under [Hardware validation](#hardware-validation):
 - The 90-second waiting expiry and observed-state rollback while displays remain held.
 - Uncertain delivery or application, and optimistic display rollback after
   failure, cancellation or expiry.
-- Zone reactivation without a remembered target, and combined mode + temperature
-  requests.
+- Zone reactivation without a remembered target; combined mode + temperature
+  requests on AquaAIR and in AIR cooling/scheduled modes beyond the reference
+  heating-mode trials.
 
 ## Hardware validation
 
@@ -33,17 +34,14 @@ for equipment-specific procedures and reporting.
 
 ### T.One AIR and AquaAIR
 
-- Extend integrated native CDC hardware qualification to remaining commands,
-  further K1 return conditions on AIR/AquaAIR, disconnect/backpressure
-  and the other profiles. Qualify remaining
-  expiry-recovery cases and revised retry-budget charging/exhaustion/renewal on
-  AIR; see [native CDC feedback and scope](research/topics/usb-enumeration/README.md#integrated-native-cdc-air-feedback--14-december-2026).
-
-- Extend hardware coverage using the [community validation guide](research/validation/community-validation.md#shared-tone-observations),
-  including vacation programming and queued DHW/vacation actions.
-- Validate existing developer acquisitions and the DHW heating diagnostic on
-  both models where applicable; see the
-  [AquaAIR procedure](research/validation/community-validation.md#tone-aquaair).
+- Qualify disconnect/backpressure recovery, remaining expiry-recovery cases and
+  revised retry-budget charging/exhaustion/renewal on AIR. See
+  [native CDC evidence and limits](research/topics/usb-enumeration/README.md#integrated-native-cdc-air-feedback--14-december-2026).
+- Hardware-validate AquaAIR vacation programming and queued DHW/vacation actions;
+  see the [shared T.One checks](research/validation/community-validation.md#shared-tone-observations).
+- Validate the **AquaAIR-only DHW heating** diagnostic across natural transitions
+  beyond the documented recharge samples; see the
+  [diagnostic scope](docs/entities.md#dhw-activity-diagnostic).
 
 ### T.Flow Hygro+ and Nano
 

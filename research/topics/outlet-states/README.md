@@ -1,7 +1,11 @@
 # Individual outlet states (T.One AIR and AquaAIR)
 
-Investigation closed, 16 December 2026. **No individual
-outlet-state mapping has been established over USB.** The investigation sought a live logical channel state for zone `hvac_action`,
+Investigation closed, 16 December 2026. Earlier experimental comparisons below
+are retained as historical evidence; suggested follow-up comparisons were not
+pursued and are not an active test plan.
+
+**No individual outlet-state mapping has been established over USB.**
+The investigation sought a live logical channel state for zone `hvac_action`,
 without claiming measurement of mechanical damper position. Thermostat mode, target temperature, heat demand, logical channel
 state, electrical actuator drive and actual opening are distinct quantities.
 

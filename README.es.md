@@ -14,14 +14,6 @@ Necesita una **[ESP32-S3 DevKitC-1 con módulo WROOM-1 N16R8](https://www.amazon
 - **T.Flow Hygro+ con VMC integrada:** lecturas y controles de agua caliente; instalación Web o ESPHome. Las demás variantes T.Flow usan paquetes experimentales. Consulte la [guía de T.Flow](docs/tflow.md).
 - **InspirAIR Top:** perfil experimental de solo lectura, compatibilidad USB sin verificar; instalación con ESPHome. Consulte la [guía de InspirAIR](docs/inspirair.md).
 
-Los paquetes de referencia utilizan el CDC nativo de ESPHome, confirmado en AIR,
-AquaAIR de cinco y seis zonas y T.Flow Hygro+ B200-FAN con VMC integrada
-(ESP32-S3 N16R8). Consulte el
-[registro de compatibilidad de hardware](research/validation/validation.md).
-
-Las integraciones UART de hardware son experimentales y no se han probado en equipos.
-Véase la [configuración USB/UART](docs/configuration.md#usb-and-timezone-constraints).
-
 ## Instalación
 
 ### Instalación Web (recomendada)
@@ -64,6 +56,7 @@ Estas contribuciones anteriores ayudaron a hacer posible esta implementación ES
 - **[benjaminsavoie33](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/2#discussioncomment-20299712)**, por el primer resultado positivo de hardware T.Flow de la comunidad.
 - **[saniho](https://github.com/saniho/aldes-bridge)**, por sus trabajos sobre los intercambios con la infraestructura Aldes y las correspondencias entre modos de funcionamiento.
 - **[Yanis (arreus)](https://github.com/kikisarem/aldes-pilot-community/pull/2)**, por ampliar el soporte a las zonas K5 y K6.
+- **[Édouard (Aarklendoia)](https://github.com/Aarklendoia)**, por sus importantes contribuciones sobre AquaAIR, las capturas USB y el análisis de los históricos HST.
 
 Gracias a todos los colaboradores pasados y actuales, en el [foro HACF](https://forum.hacf.fr/) y en este proyecto, por sus investigaciones, desarrollos, pruebas de hardware, capturas, comentarios y contribuciones al mantenimiento.
 
@@ -78,12 +71,6 @@ Trabajo original: MIT, Copyright (c) 2026 Guillaume Duveau. Las adaptaciones de 
 Ayude a validar las funciones existentes, especialmente T.Flow e InspirAIR experimental, dentro de sus límites documentados.
 
 [Ver qué necesita validación](research/validation/community-validation.md)
-
-### Contribuya a la estabilización
-
-La investigación activa ha concluido. Estamos estabilizando el comportamiento existente antes de la 1.0.0; los resultados, las hipótesis y las limitaciones siguen documentados.
-
-[Ver el trabajo de estabilización pendiente](TODO.md)
 
 ### ¿Tiene una pregunta, una observación o un resultado que compartir?
 

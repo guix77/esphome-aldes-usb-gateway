@@ -14,14 +14,6 @@ Servono una **[ESP32-S3 DevKitC-1 con modulo WROOM-1 N16R8](https://www.amazon.f
 - **T.Flow Hygro+ con VMC integrata:** letture e comandi dell’acqua calda; installazione Web o ESPHome. Le altre varianti T.Flow usano pacchetti sperimentali. Consulta la [guida T.Flow](docs/tflow.md).
 - **InspirAIR Top:** profilo sperimentale di sola lettura, compatibilità USB non verificata; installazione con ESPHome. Consulta la [guida InspirAIR](docs/inspirair.md).
 
-I pacchetti di riferimento usano il CDC nativo ESPHome, confermato su AIR,
-AquaAIR a cinque e sei zone e T.Flow Hygro+ B200-FAN con VMC integrata
-(ESP32-S3 N16R8). Consulta il
-[registro di compatibilità hardware](research/validation/validation.md).
-
-Le integrazioni UART hardware sono sperimentali e non sono state provate sull’apparecchiatura.
-Vedi la [configurazione USB/UART](docs/configuration.md#usb-and-timezone-constraints).
-
 ## Installazione
 
 ### Installazione Web (consigliata)
@@ -64,6 +56,7 @@ Questi contributi precedenti hanno contribuito a rendere possibile questa implem
 - **[benjaminsavoie33](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/2#discussioncomment-20299712)**, per il primo riscontro hardware positivo T.Flow della comunità.
 - **[saniho](https://github.com/saniho/aldes-bridge)**, per il lavoro sugli scambi con l’infrastruttura Aldes e sulle corrispondenze tra le modalità di funzionamento.
 - **[Yanis (arreus)](https://github.com/kikisarem/aldes-pilot-community/pull/2)**, per aver esteso il supporto alle zone K5 e K6.
+- **[Édouard (Aarklendoia)](https://github.com/Aarklendoia)**, per i suoi importanti contributi su AquaAIR, le acquisizioni USB e le analisi degli storici HST.
 
 Grazie a tutti i collaboratori passati e attuali, sul [forum HACF](https://forum.hacf.fr/) e in questo progetto, per le ricerche, gli sviluppi, le prove hardware, le acquisizioni, i riscontri e i contributi alla manutenzione.
 
@@ -78,12 +71,6 @@ Lavoro originale: MIT, Copyright (c) 2026 Guillaume Duveau. Gli adattamenti di A
 Aiuta a validare le funzioni esistenti, soprattutto T.Flow e InspirAIR sperimentale, entro i limiti documentati.
 
 [Scopri cosa occorre validare](research/validation/community-validation.md)
-
-### Contribuisci alla stabilizzazione
-
-La ricerca attiva è conclusa. Stiamo stabilizzando il comportamento esistente prima della 1.0.0; risultati, ipotesi e limiti restano documentati.
-
-[Vedi il lavoro di stabilizzazione rimanente](TODO.md)
 
 ### Una domanda, un’osservazione o un risultato da condividere?
 

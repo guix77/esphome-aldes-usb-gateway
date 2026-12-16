@@ -1,6 +1,7 @@
 # Documentation
 
 - [Installation and updates](installation.md): Web, adoption and ESPHome packages.
+- [Daily use](usage.md) and [troubleshooting](troubleshooting.md).
 - [T.One AIR and AquaAIR guide](tone.md): installation, operation, configuration and troubleshooting.
 - [Configuration](configuration.md) and [entity catalogue](entities.md).
 - [Experimental InspirAIR Top](inspirair.md): read-only profile and hardware limits.

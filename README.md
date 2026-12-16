@@ -14,14 +14,6 @@ You need an **[ESP32-S3 DevKitC-1 with a WROOM-1 N16R8 module](https://www.amazo
 - **T.Flow Hygro+ with integrated VMC:** hot water readings and controls; Web or ESPHome installation. Other T.Flow variants use experimental packages. See the [T.Flow guide](docs/tflow.md).
 - **InspirAIR Top:** experimental read-only profile, USB compatibility unverified; ESPHome installation. See the [InspirAIR guide](docs/inspirair.md).
 
-The reference packages use native ESPHome CDC, confirmed on AIR, five- and
-six-zone AquaAIR, and T.Flow Hygro+ B200-FAN with integrated VMC (ESP32-S3 N16R8).
-See the
-[hardware compatibility record](research/validation/validation.md).
-
-Hardware UART integrations are experimental and untested on equipment. See the
-[USB/UART configuration](docs/configuration.md#usb-and-timezone-constraints).
-
 ## Installation
 
 ### Web installation (recommended)
@@ -64,6 +56,7 @@ These earlier contributions helped make this ESPHome implementation possible:
 - **[benjaminsavoie33](https://github.com/guix77/esphome-aldes-usb-gateway/discussions/2#discussioncomment-20299712)**, for the first positive community T.Flow hardware feedback.
 - **[saniho](https://github.com/saniho/aldes-bridge)**, for his work on exchanges with Aldes infrastructure and operating mode correspondences.
 - **[Yanis (arreus)](https://github.com/kikisarem/aldes-pilot-community/pull/2)**, for extending support to zones K5 and K6.
+- **[Édouard (Aarklendoia)](https://github.com/Aarklendoia)**, for his AquaAIR contributions, USB captures and HST history analyses.
 
 Thanks to all past and current contributors, on the [HACF forum](https://forum.hacf.fr/) and in this project, for their research, development, hardware testing, captures, feedback and maintenance contributions.
 
@@ -78,12 +71,6 @@ Original work: MIT, Copyright (c) 2026 Guillaume Duveau. Aldes Pilot Community a
 Help validate existing features, especially T.Flow and experimental InspirAIR, within their documented limits.
 
 [See what needs validation](research/validation/community-validation.md)
-
-### Help stabilize the project
-
-Active protocol research is closed. We are stabilizing existing behavior before 1.0.0; findings, hypotheses and limitations remain documented.
-
-[See remaining stabilization work](TODO.md)
 
 ### A question, an observation or a result to share?
 

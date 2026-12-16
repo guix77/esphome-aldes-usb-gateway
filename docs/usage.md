@@ -34,8 +34,10 @@ To change a room's target, select its climate entity and set a temperature in
 This follows the Aldes thermostat specification
 ([ATec 14.5/17-2271_V9, §2.2.3.2](https://assets.aldes.fr/assets/docsFR/t.one-aquaair-t.one-air-avis-technique-14.5-17-2271_v9.pdf#page=18)).
 Measured-temperature precision and USB encoding are unchanged.
-Fractional-degree requests and requests outside the current effective limits are refused. Change
-the zone mode and target separately; a combined request is refused. A climate's
+Fractional-degree requests and requests outside the current effective limits are refused.
+A matching Heat/Cool mode and explicit target can be submitted together when
+the global air mode is active; see [zone reactivation](#stop-and-restart-one-zone).
+Off combined with a temperature is refused. A climate's
 mode and target do not tell you whether a damper is physically open or whether the
 PAC is actively heating or cooling that room.
 
@@ -265,8 +267,11 @@ Transient admission refusals leave it on. Each acquisition retains its existing
 six-control budget and deadlines; incomplete or suspended acquisitions pause
 automatic relaunches. Check **Last message**, resolve the cause, then toggle off
 and on to resume. Navigation recovery retains its existing budgets. No automatic
-replay of uncertain writes is introduced. Continuous mode is experimental and
-has not been validated on hardware.
+replay of uncertain writes is introduced. Continuous mode remains experimental.
+Automatic resumption after spontaneous
+returns has scoped AIR and AquaAIR hardware evidence; this does not establish
+uninterrupted recording or endurance across all installations. See the
+[monitoring validation record](../research/validation/validation.md#continuous-monitoring-on-air-and-aquaair--1516-december-2026).
 
 On AIR and AquaAIR, an acquisition may need a temporary 1 °C change to K1 to return to
 normal operation, followed by restoration of its original target. The gateway

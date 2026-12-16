@@ -39,6 +39,7 @@ by report:
 
 - [0x20 — system information](reports/0x20.md)
 - [0x21 — operating settings and measurements](reports/0x21.md)
+- [0x22 — configuration, limits and tariffs](reports/0x22.md)
 - [0x24 — technical monitoring](reports/0x24.md)
 
 ## Shared evidence and validation
