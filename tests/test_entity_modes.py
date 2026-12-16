@@ -148,8 +148,14 @@ for model in ('tone-air', 'tone-aquaair'):
                      'Unknown 0x21 65-66', 'Unknown 0x21 67-68', 'Unknown 0x21 69-70', 'Unknown 0x21 71-72',
                      'Unknown 0x21 86', 'Report: System information (0x20)'):
             assert (name in entries) == dev, (model, mode, name)
-        for name in ('Cooling cost', 'Heating cost', 'Total cost'):
-            assert 'disabled_by_default' not in entries[name]
+        energy_names = ('Cooling energy', 'Heating energy', 'Total energy') + (('DHW energy',) if model == 'tone-aquaair' else ())
+        cost_names = ('Cooling cost', 'Heating cost', 'Total cost') + (('DHW cost',) if model == 'tone-aquaair' else ())
+        assert ('DHW cost' in entries) == (model == 'tone-aquaair')
+        for name in cost_names:
+            assert ('disabled_by_default' in entries[name]) == (not dev), name
+            assert 'category:' not in entries[name] and 'uom:EUR' in entries[name] and 'dc:monetary' in entries[name]
+        for name in energy_names:
+            assert 'disabled_by_default' not in entries[name] and 'uom:kWh' in entries[name], name
         for name in ('Writes available', 'Last command result'):
             assert ('disabled_by_default' in entries[name]) == (not dev)
         for name in ('Vacation departure', 'Vacation return'):

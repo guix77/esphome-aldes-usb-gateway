@@ -242,6 +242,8 @@ def default_diagnostics(config):
     config = dict(config)
     config["diagnostics"] = {key: {"disabled_by_default": not developer and key not in ("usb_mounted", "data_available", "status"), **entity}
         for key, entity in config.get("diagnostics", {}).items()}
+    config["secondary"] = {key: {"disabled_by_default": not developer, **entity} if key.endswith("_cost") else entity
+        for key, entity in config.get("secondary", {}).items()}
     if developer:
         for key in ("pac_clock", "installation_id", "heating_setback", "household_composition", "temperature_limits_source", *("effective_" + k for k in LIMIT_KEYS)):
             if key in config: config[key] = {"disabled_by_default": False, **config[key]}

@@ -2,7 +2,7 @@
 
 ## 0.8.0 — Unreleased
 
-- Finalize standard/Web entity defaults for T.One and T.Flow, keeping optional diagnostics available but disabled by default and all developer-package entities enabled. Expose T.One effective temperature limits, their source and frame diagnostics in standard packages; add RX bytes to T.Flow (disabled) and InspirAIR (enabled).
+- Finalize standard/Web entity defaults for T.One and T.Flow, keeping optional diagnostics available but disabled by default and all developer-package entities enabled. Keep T.One cooling, heating, total and AquaAIR DHW costs available but disabled by default in standard/Web packages; keep all kWh consumption entities enabled. Expose T.One effective temperature limits, their source and frame diagnostics in standard packages; add RX bytes to T.Flow (disabled) and InspirAIR (enabled).
 - Add the passive T.One **Clock out of sync** Diagnostic problem sensor, enabled by default. Compare new valid clock reports with the existing timezone-aware time source using a 120-second tolerance; retain the last result when observations are unavailable or invalid. No extra acquisitions or clock writes.
 - Correct delayed K1 restoration/reversion investigation references to issue #9, preserving historical issue #6 evidence.
 

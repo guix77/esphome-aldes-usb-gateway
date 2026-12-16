@@ -215,10 +215,10 @@ of −40 are ignored; zero fan speed is valid. AIR packages omit DHW entities.
 | `secondary.cooling_energy` <!-- entity: secondary.cooling_energy --> | Cooling energy; kWh / energy / total_increasing | Standard + developer; Normal; yes | Retained; PAC-provided value. |
 | `secondary.heating_energy` <!-- entity: secondary.heating_energy --> | Heating energy; kWh / energy / total_increasing | Standard + developer; Normal; yes | Retained; PAC-provided value. |
 | `secondary.total_energy` <!-- entity: secondary.total_energy --> | Total energy; kWh / energy / total_increasing | Standard + developer; Normal; yes | Retained; sum of PAC-provided values. |
-| `secondary.dhw_cost` <!-- entity: secondary.dhw_cost --> | DHW cost; EUR / monetary / total | Standard + developer; Normal; yes | Retained; PAC-provided value. |
-| `secondary.cooling_cost` <!-- entity: secondary.cooling_cost --> | Cooling cost; EUR / monetary / total | Standard + developer; Normal; yes | Retained; PAC-provided value. |
-| `secondary.heating_cost` <!-- entity: secondary.heating_cost --> | Heating cost; EUR / monetary / total | Standard + developer; Normal; yes | Retained; PAC-provided value. |
-| `secondary.total_cost` <!-- entity: secondary.total_cost --> | Total cost; EUR / monetary / total | Standard + developer; Normal; yes | Retained; sum of PAC-provided values. |
+| `secondary.dhw_cost` <!-- entity: secondary.dhw_cost --> | DHW cost; EUR / monetary / total | Standard + developer; Normal; no in standard/Web; yes in developer | Retained; PAC-provided value. |
+| `secondary.cooling_cost` <!-- entity: secondary.cooling_cost --> | Cooling cost; EUR / monetary / total | Standard + developer; Normal; no in standard/Web; yes in developer | Retained; PAC-provided value. |
+| `secondary.heating_cost` <!-- entity: secondary.heating_cost --> | Heating cost; EUR / monetary / total | Standard + developer; Normal; no in standard/Web; yes in developer | Retained; PAC-provided value. |
+| `secondary.total_cost` <!-- entity: secondary.total_cost --> | Total cost; EUR / monetary / total | Standard + developer; Normal; no in standard/Web; yes in developer | Retained; sum of PAC-provided values. |
 
 Compressor target/actual frequencies use P24 bytes 41–42 / 43–44 respectively,
 unsigned little-endian words divided by ten. See the

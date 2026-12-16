@@ -215,8 +215,10 @@ if __name__ == '__main__':
                 for key, entity in a['secondary'].items():
                     if key.endswith('_cost'):
                         assert entity['state_class'] == 'total' and entity.get('entity_category') != 'diagnostic'
+                        assert entity['disabled_by_default'] == (not developer)
+                    if key.endswith('_energy'):
+                        assert entity['state_class'] == 'total_increasing'
                         assert entity['disabled_by_default'] is False
-                    if key.endswith('_energy'): assert entity['state_class'] == 'total_increasing'
                 count += 1
     shutil.copytree(ROOT / 'firmware', OUTPUT / 'firmware', dirs_exist_ok=True)
     for developer in (False, True):
@@ -240,17 +242,19 @@ if __name__ == '__main__':
     data = config('tone-air')
     data['substitutions'].update(zone_1_name='Living room')
     data.setdefault('aldes_usb', {})
-    data['aldes_usb']['secondary'] = {'cooling_cost': {'disabled_by_default': True}}
+    data['aldes_usb']['secondary'] = {'cooling_cost': {'disabled_by_default': False}}
     result = validate('entity-and-permission-overrides', data)
     assert result['aldes_usb']['zones'][0]['climate']['name'] == 'Living room'
-    assert result['aldes_usb']['secondary']['cooling_cost']['disabled_by_default'] is True
+    assert result['aldes_usb']['secondary']['cooling_cost']['disabled_by_default'] is False
     count += 1
     data = config('tone-air', developer=True)
     data['aldes_usb'] = {key: {'disabled_by_default': True}
                          for key in ('installation_id', 'heating_setback')}
+    data['aldes_usb']['secondary'] = {'cooling_cost': {'disabled_by_default': True}}
     result = validate('developer-explicit-diagnostic-defaults', data)
     assert all(result['aldes_usb'][key]['disabled_by_default']
                for key in ('installation_id', 'heating_setback'))
+    assert result['aldes_usb']['secondary']['cooling_cost']['disabled_by_default'] is True
     count += 1
     data = config('tone-air')
     data['sensor'] = [{'platform': 'template', 'id': 'external_room', 'name': 'External room', 'lambda': 'return 20.0f;'}]
