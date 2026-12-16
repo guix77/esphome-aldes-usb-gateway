@@ -1,12 +1,20 @@
 # Clock-write investigation — closed, 16 December 2026
 
+Clock setting and synchronization for T.One AIR and AquaAIR remain desired if
+new supporting USB protocol evidence becomes available, despite the closure of
+this investigation. This does not imply a development commitment.
+
 **Three failed hardware trials on one three-zone T.One AIR. Prior manual clock
 initialization from the IHM does not resolve the clock-write failure on this AIR.**
 The normal component retains **Device clock** (`pac_clock`) as a read-only sensor
 and preserves vacation reading, drafts, atomic programming and clearing.
 Clock writing and **Synchronize clock** have been removed from standard and
-developer T.One AIR/AquaAIR profiles. No automatic synchronization or drift
-management is implemented. The investigation is closed without a working USB clock-write command; these
+developer T.One AIR/AquaAIR profiles. The passive **Clock out of sync** diagnostic
+compares received P21 clock observations with the configured reference time;
+it performs no extra acquisition or clock write. See the
+[clock diagnostic](../../../docs/troubleshooting.md#clock-diagnostic) for behavior
+and limitations. No automatic synchronization or clock correction is implemented.
+The investigation is closed without a working USB clock-write command; these
 results do not establish behavior on other models or firmware.
 
 ## Overnight clock anomaly, 13 December 2026
@@ -291,8 +299,9 @@ already correct. A shorter delivery window provides stronger evidence of accurac
 
 Keep original timestamps, travel dates and network identifiers private. Redact
 clock/vacation fields in public captures and recompute checksums, while retaining
-relative times and documented clock-error measurements. Automatic drift detection/correction is a separate follow-up after the USB write
-is established.
+relative times and documented clock-error measurements. The passive **Clock out
+of sync** diagnostic does not validate the archived write path; automatic clock
+correction would require an established USB write command.
 
 ## AIR observations on 30 November 2026
 

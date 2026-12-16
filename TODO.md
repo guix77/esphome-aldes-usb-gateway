@@ -2,6 +2,12 @@
 
 Open work only. Evidence and procedures belong in the linked records and guides.
 
+## Future improvements
+
+- Clock setting and synchronization for T.One AIR and AquaAIR remain desired if
+  new USB protocol evidence becomes available; this is not a prerequisite for
+  1.0.0. See the [closed clock-write investigation](research/topics/clock-write/README.md).
+
 ## User command reliability
 
 - Investigate the underlying cause of delayed K1 reversion in
