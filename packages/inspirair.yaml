@@ -42,6 +42,8 @@ aldes_usb:
     device_id: aldes_equipment
     name: Error code raw
   diagnostics:
+    rx_bytes:
+      name: RX bytes
     status:
       name: InspirAIR reception status
     usb_mounted:

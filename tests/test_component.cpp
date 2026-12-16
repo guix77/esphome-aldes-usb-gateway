@@ -49,6 +49,7 @@ struct Gateway : AldesUSB {
     assert(std::equal(event.frame.bytes.begin(),event.frame.bytes.begin()+event.frame.size,data));
     present_frames_(); // Exercise logging with the stored length as well.
   }
+  void clock_sample(uint32_t raw, uint32_t at) { observe_clock_(raw, at); }
   uint8_t acquisition() const {return acquisition_phase_;}
   bool vary_k1(uint16_t target) {return submit_return_(target,false,uint32_t(fake_time/1000));}
   bool k1_stable() const {return return_stable_valid_;}
@@ -885,4 +886,51 @@ static void monitoring_and_manual_ownership() {
   }
 }
 
-int main(){optimistic_modes_and_publication();explicit_activation_and_memory();persistent_limits();continuous_technical_monitoring();event_driven_technical_return();acquisition_lifecycle();monitoring_and_manual_ownership();energy_waiting_settings();waiting_deadlines_and_conflicts();vacation_transactions();k1_return_safety();ack_connection_changes();rejected_capture_bounds();fragmented_k1_restoration();ack_before_presentation();immediate_technical_navigation();immediate_navigation_acks();captured_timeout_recovery();old_report_after_tx_drain();commands_and_queue();native_failures();stream_and_retention();recovery_and_acquisition();journal_and_revalidation();journal_protocol_recovery();captured_queue_replay();test_report21_entities();test_ecs_level();test_zone_temperature_steps();test_no_fan_modes();test_raw_report_sensors();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_dhw_heating();test_household_composition();test_unknown_86();test_unknown_words();test_heating_setback();test_installation_id();std::cout<<"PASS T.One UART commands, queue, readback, failure/no replay, retention, recovery and K1 journal\n";}
+static void test_clock_out_of_sync() {
+  setenv("TZ", "UTC0", 1); tzset();
+  reset_storage(); Fixture f(false, false);
+  esphome::binary_sensor::BinarySensor diagnostic;
+  esphome::time::RealTimeClock source;
+  f.g.set_clock_out_of_sync(&diagnostic); f.g.set_time_source(&source);
+  assert(!diagnostic.has_state());
+  f.rx(frame(), 50); assert(!diagnostic.has_state() && !diagnostic.publications);
+  uint32_t raw; assert(encode_fat_datetime({2026, 12, 16, 12, 0, 0}, raw));
+  auto report = frame();
+  for (unsigned i=0; i<4; i++) report.bytes[77+i] = raw >> (8*i);
+  seal(report.bytes.data(), report.size);
+  auto local = esphome::ESPTime::from_epoch_local(0);
+  local.year=2026; local.month=12; local.day_of_month=16; local.hour=12;
+  local.minute=local.second=0; local.recalc_timestamp_local();
+  source.timestamp = local.timestamp;
+  f.rx(report, 100); assert(diagnostic.has_state() && !diagnostic.state && diagnostic.publications==1);
+  f.rx(report, 200); assert(diagnostic.publications==1);
+  uint32_t at=300;
+  for (int delta : {120, -120, 121, -121, 0}) {
+    source.timestamp = local.timestamp + delta;
+    f.rx(report, at); at+=100;
+    assert(diagnostic.has_state() && diagnostic.state == (std::abs(delta)>120));
+  }
+  const auto count=diagnostic.publications;
+  source.timestamp += 3600;
+  time_at(10000); f.g.loop(); // No comparison against the retained PAC clock.
+  assert(diagnostic.has_state() && !diagnostic.state && diagnostic.publications==count);
+  time_at(60422); f.g.loop(); assert(diagnostic.has_state() && !diagnostic.state);
+  f.rx(report, 61000); assert(diagnostic.has_state() && diagnostic.state);
+  source.valid=false; time_at(62000); f.g.loop(); assert(diagnostic.has_state() && diagnostic.state);
+  f.rx(report, 62500); assert(diagnostic.has_state() && diagnostic.state);
+  source.valid=true;
+  time_at(63000); f.g.loop(); assert(diagnostic.has_state() && diagnostic.state); // retained
+  f.rx(report, 64000); assert(diagnostic.has_state());
+  f.rx(frame(), 65000); assert(diagnostic.has_state() && diagnostic.state); // invalid PAC date ignored
+  f.rx(report, 66000); assert(diagnostic.has_state());
+  f.g.set_link_available(false); time_at(67000); f.g.loop(); assert(diagnostic.has_state() && diagnostic.state);
+  const auto retained_count=diagnostic.publications;
+  time_at(130000); f.g.clock_sample(raw, 66000); // stale deferred observation
+  assert(diagnostic.state && diagnostic.publications==retained_count);
+  source.timestamp=local.timestamp+5;
+  time_at(135000); f.g.clock_sample(raw, 130000); // receipt-time comparison
+  assert(diagnostic.has_state() && !diagnostic.state);
+  assert(f.port.writes.empty()); // passive, including outside developer mode
+}
+
+int main(){test_clock_out_of_sync();optimistic_modes_and_publication();explicit_activation_and_memory();persistent_limits();continuous_technical_monitoring();event_driven_technical_return();acquisition_lifecycle();monitoring_and_manual_ownership();energy_waiting_settings();waiting_deadlines_and_conflicts();vacation_transactions();k1_return_safety();ack_connection_changes();rejected_capture_bounds();fragmented_k1_restoration();ack_before_presentation();immediate_technical_navigation();immediate_navigation_acks();captured_timeout_recovery();old_report_after_tx_drain();commands_and_queue();native_failures();stream_and_retention();recovery_and_acquisition();journal_and_revalidation();journal_protocol_recovery();captured_queue_replay();test_report21_entities();test_ecs_level();test_zone_temperature_steps();test_no_fan_modes();test_raw_report_sensors();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_dhw_heating();test_household_composition();test_unknown_86();test_unknown_words();test_heating_setback();test_installation_id();std::cout<<"PASS T.One UART commands, queue, readback, failure/no replay, retention, recovery and K1 journal\n";}

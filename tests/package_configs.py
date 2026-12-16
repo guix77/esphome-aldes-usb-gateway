@@ -204,16 +204,13 @@ if __name__ == '__main__':
                         assert entity['unit_of_measurement'] == 'Hz' and entity['device_class'] == 'frequency'
                         assert entity['state_class'] == 'measurement' and entity['entity_category'] == 'diagnostic'
                         assert not entity['disabled_by_default']
-                normal_enabled = {"usb_mounted", "data_available", "active_page", "status"}
-                operational = normal_enabled | {"writes_available", "last_command",
-                    "frame_errors"}
+                normal_enabled = {"usb_mounted", "data_available", "status"}
+                operational = normal_enabled | {"writes_available", "last_command", "active_page", "recovery",
+                    "frame_errors", "valid_frames", "recognized_interruptions", "last_report_age"}
                 assert not a['last_message']['disabled_by_default']
                 for key in operational:
-                    if key in normal_enabled or key in {"writes_available", "last_command"} or developer:
-                        assert a['diagnostics'][key]['disabled_by_default'] == (not developer and key not in normal_enabled), key
-                    else:
-                        assert key not in a['diagnostics'], key
-                assert not a['pac_clock']['disabled_by_default']
+                    assert a['diagnostics'][key]['disabled_by_default'] == (not developer and key not in normal_enabled), key
+                assert a['pac_clock']['disabled_by_default'] == (not developer)
                 assert ('ecs_mode' in a) == (model == 'tone-aquaair')
                 for key, entity in a['secondary'].items():
                     if key.endswith('_cost'):
@@ -230,16 +227,13 @@ if __name__ == '__main__':
         result = validate(f'web-tone-air-{"developer" if developer else "user"}-diagnostics', data)
         a = result['aldes_usb']
         check_equipment_device(result)
-        normal_enabled = {"usb_mounted", "data_available", "active_page", "status"}
-        operational = normal_enabled | {"writes_available", "last_command",
-            "frame_errors"}
+        normal_enabled = {"usb_mounted", "data_available", "status"}
+        operational = normal_enabled | {"writes_available", "last_command", "active_page", "recovery",
+            "frame_errors", "valid_frames", "recognized_interruptions", "last_report_age"}
         assert not a['last_message']['disabled_by_default']
         for key in operational:
-            if key in normal_enabled or key in {"writes_available", "last_command"} or developer:
-                assert a['diagnostics'][key]['disabled_by_default'] == (not developer and key not in normal_enabled), key
-            else:
-                assert key not in a['diagnostics'], key
-        assert not a['pac_clock']['disabled_by_default']
+            assert a['diagnostics'][key]['disabled_by_default'] == (not developer and key not in normal_enabled), key
+        assert a['pac_clock']['disabled_by_default'] == (not developer)
         count += 1
     for bad in (-1, 7):
         validate(f'invalid-zone-count-{bad}', config('tone-air', zones=bad), False); count += 1

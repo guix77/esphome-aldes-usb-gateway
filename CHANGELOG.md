@@ -2,6 +2,10 @@
 
 ## 0.8.0 — Unreleased
 
+- Finalize standard/Web entity defaults for T.One and T.Flow, keeping optional diagnostics available but disabled by default and all developer-package entities enabled. Expose T.One effective temperature limits, their source and frame diagnostics in standard packages; add RX bytes to T.Flow (disabled) and InspirAIR (enabled).
+- Add the passive T.One **Clock out of sync** Diagnostic problem sensor, enabled by default. Compare new valid clock reports with the existing timezone-aware time source using a 120-second tolerance; retain the last result when observations are unavailable or invalid. No extra acquisitions or clock writes.
+- Correct delayed K1 restoration/reversion investigation references to issue #9, preserving historical issue #6 evidence.
+
 - Add the AquaAIR developer-only **DHW heating** diagnostic from simultaneous P24 state, actual compressor frequency and actual valve angles, with P24 availability and freshness checks; preserve existing decoders and raw entities.
 - **Breaking change:** remove the Discovery profile, configurations and adapter. Custom YAML using `profile: DISCOVERY` is no longer accepted. Preserve raw logging for the remaining profiles; the shared extractor is now `scripts/extract-stream.py`.
 - Document scoped AIR/AquaAIR continuous-monitoring results and close active protocol investigations, retaining findings and limitations. No historical-energy export is planned.

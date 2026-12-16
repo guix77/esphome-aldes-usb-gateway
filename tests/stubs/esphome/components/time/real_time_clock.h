@@ -10,5 +10,5 @@ struct ESPTime {
  static ESPTime from_epoch_utc(time_t t){ESPTime r;r.timestamp=t;return r;}
  size_t strftime(char *b,size_t n,const char *f){auto t=*std::gmtime(&timestamp);return std::strftime(b,n,f,&t);}
 };
-namespace time {class RealTimeClock { public: bool valid{true}; ESPTime now() { ESPTime t; t.year=valid?2026:1970; return t; } };}
+namespace time {class RealTimeClock { public: bool valid{true}; time_t timestamp{0}; ESPTime now() { ESPTime t; t.year=valid?2026:1970; t.timestamp=timestamp; return t; } };}
 }

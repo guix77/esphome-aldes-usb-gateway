@@ -79,21 +79,6 @@ aldes_usb:
   unknown_21_86:
     device_id: aldes_equipment
     name: Unknown 0x21 86
-  temperature_limits_source:
-    device_id: aldes_equipment
-    name: Temperature limits source
-  effective_heating_min:
-    device_id: aldes_equipment
-    name: Effective heating minimum
-  effective_heating_max:
-    device_id: aldes_equipment
-    name: Effective heating maximum
-  effective_cooling_min:
-    device_id: aldes_equipment
-    name: Effective cooling minimum
-  effective_cooling_max:
-    device_id: aldes_equipment
-    name: Effective cooling maximum
   report_system_information:
     name: "Report: System information (0x20)"
   report_tariffs_and_limits:

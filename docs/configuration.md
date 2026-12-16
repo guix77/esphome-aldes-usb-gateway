@@ -153,7 +153,9 @@ Developer packages extend the matching main package:
 `tone-developer.yaml` is for T.One AIR/AquaAIR tools and raw logging;
 `tflow-developer.yaml` adds raw T.Flow diagnostics without T.One
 `developer_mode` or `raw_logging` options. Neither selects hardware or establishes
-compatibility. See the [T.Flow setup](tflow.md#telemetry) and the
+compatibility. All entities supplied by these packages are enabled by default;
+Home Assistant registry choices and explicit overrides still take precedence.
+See the [T.Flow setup](tflow.md#telemetry) and the
 [entity catalogue](entities.md) for exposure conditions.
 
 For T.One in a local checkout, add

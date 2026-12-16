@@ -808,7 +808,10 @@ void AldesUSB::present_frame_(const FramePresentation &event) {
   }
 
   Report21 checked;
-  if(decode21(frame,checked)) observe_raw_sensors_(frame);
+  if(decode21(frame,checked)) {
+    observe_clock_(checked.clock, event.at);
+    observe_raw_sensors_(frame);
+  }
   if(event.settings_confirmed) ESP_LOGI(TAG,"Settings confirmed by new matching report 0x21 (TX drain alone was not sufficient)");
   if(event.ack_page) ESP_LOGD(TAG,"ACK 0x%02X observed report 0x%02X after %lu ms; consumed_at=%lu ms",event.ack_page,frame.opcode(),(unsigned long)(event.at-event.ack_at),(unsigned long)event.at);
   if(event.recovery_page) ESP_LOGI(TAG,"Recovery ACK 0x%02X: observed report 0x%02X after TX request",event.recovery_page,frame.opcode());
@@ -1331,6 +1334,21 @@ bool AldesUSB::submit_setting_(const PendingSetting &setting) {
            command_status_name(session_.status));
   publish_diagnostics_(now);
   return true; // Consumed even after definite refusal. Never replay a submission.
+}
+
+void AldesUSB::observe_clock_(uint32_t raw, uint32_t at) {
+  if (!clock_out_of_sync_) return;
+  const uint32_t age = now_ms() - at;
+  if (!time_source_) return;
+  const auto reference = time_source_->now();
+  time_t epoch;
+  if (!reference.is_valid() || age > protocol::FRESH_MS ||
+      !vacation_local_time(raw, epoch)) {
+    return;
+  }
+  // Match the source to report receipt, even if presentation was deferred.
+  const double delta = std::difftime(epoch, reference.timestamp) + age / 1000;
+  publish_changed(clock_out_of_sync_, std::abs(delta) > 120.0);
 }
 
 void AldesUSB::publish_timestamp_(ObservedTextSensor *sensor, uint32_t raw) {

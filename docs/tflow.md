@@ -129,6 +129,10 @@ not guarantee every optional field is known. See the
 indicators, and [availability invariants](architecture.md#tflow-availability-and-errors)
 for implementation details.
 
+Enable the optional diagnostics in Home Assistant entity settings when needed;
+the [catalogue](entities.md#tflow-diagnostics) lists the standard/Web defaults.
+The developer package enables all entities by default.
+
 DEBUG logging is required. Collect network logs privately using the
 [collection/export workflow](development.md#collect-and-export-a-capture).
 Logs are bounded, collection can lose data, and the board keeps no persistent

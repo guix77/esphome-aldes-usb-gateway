@@ -47,7 +47,7 @@ For existing developer acquisitions, distinguish report navigation from lasting
 K1 restoration. Check the original setting after the pre-restoration hold and
 60-second passive watch; do not interrupt an unresolved restoration to reproduce
 an edge case. The delayed-reversion investigation remains in
-[issue #6](https://github.com/guix77/esphome-aldes-usb-gateway/issues/6).
+[issue #9](https://github.com/guix77/esphome-aldes-usb-gateway/issues/9).
 The [DHW heating diagnostic](../../docs/entities.md#dhw-activity-diagnostic) is a
 composite observation with sample limits, not a universal state enumeration.
 

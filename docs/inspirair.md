@@ -36,7 +36,9 @@ Choose a unique `device_name` if another gateway already uses this name. The
 package explicitly selects `profile: INSPIRAIR` and `model: TOP`; it provides
 readings and USB diagnostics only. Change `slave_address` only to match the
 known device setting (1–247, default 2); broadcast address zero is prohibited.
-Do not select this profile for other models.
+Do not select this profile for other models. All package entities remain enabled
+by default, including the **RX bytes** (`diagnostics.rx_bytes`) counter of consumed
+bytes since boot; this does not certify complete reception.
 
 Create or update private `secrets.yaml` beside your personal YAML, using
 [secrets.yaml.example](../secrets.yaml.example) as the template. Preserve any

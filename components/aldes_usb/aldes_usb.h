@@ -159,6 +159,7 @@ class AldesUSB : public Component, public uart::UARTDevice {
   void set_ecs_level(sensor::Sensor *ent) { ecs_level_ = ent; }
   void set_installation_id(text_sensor::TextSensor *ent) { installation_id_ = ent; }
   void set_time_source(time::RealTimeClock *source) { time_source_ = source; }
+  void set_clock_out_of_sync(binary_sensor::BinarySensor *sensor) { clock_out_of_sync_ = sensor; }
   void set_pac_clock(ObservedTextSensor *sensor) { pac_clock_ = sensor; }
   void set_unknown_word(uint8_t index, sensor::Sensor *sensor) { unknown_words_[index] = sensor; }
   void set_heating_setback(sensor::Sensor *sensor) { heating_setback_ = sensor; }
@@ -238,6 +239,7 @@ class AldesUSB : public Component, public uart::UARTDevice {
   static void rejected_callback_(void *context, const uint8_t *data, size_t size, const char *reason);
   static void frame_callback_(void *context, const protocol::Frame &frame);
   void publish_(uint32_t now);
+  void observe_clock_(uint32_t raw, uint32_t at);
   void publish_timestamp_(ObservedTextSensor *sensor, uint32_t raw);
   void publish_diagnostics_(uint32_t now);
   const char *recovery_status_(uint32_t now) const;
@@ -285,6 +287,7 @@ class AldesUSB : public Component, public uart::UARTDevice {
   VacationDateTime *vacation_departure_draft_{nullptr}, *vacation_return_draft_{nullptr};
   ObservedTextSensor *vacation_departure_{nullptr}, *vacation_return_{nullptr};
   ObservedTextSensor *pac_clock_{nullptr};
+  binary_sensor::BinarySensor *clock_out_of_sync_{nullptr};
   time::RealTimeClock *time_source_{nullptr};
   protocol::Framer framer_{};
   protocol::Session session_{};

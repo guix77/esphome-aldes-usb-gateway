@@ -41,9 +41,9 @@ gateway and look at its diagnostic entities. Names can differ if customized.
 |---|---|
 | **USB mounted** | Whether the gateway currently sees its native USB connection as mounted. It does not by itself prove that PAC data is being received. |
 | **Data available** | Whether the gateway has recently received a valid report. It does not by itself mean that zone controls are ready. |
-| **Recovery diagnostic** | Automatic recovery summary, enabled by default: latest ACK attempt, TX request/drain outcome, first subsequent report and current wait reason. |
+| **Recovery diagnostic** | Automatic recovery summary, disabled by default: latest ACK attempt, TX request/drain outcome, first subsequent report and current wait reason. |
 | **Last message** | The latest connection, command or acquisition message, including refusal reasons when available. It can be replaced by a later event. |
-| **Active report** | The report currently observed by the gateway; `none` means no active report. |
+| **Active report** | Disabled by default; enable it in the device entity settings. The report currently observed by the gateway; `none` means no active report. |
 | **Protocol status** | A technical indication of the current connection or operation state. |
 | **Writes available** | Whether a settings request can currently be accepted. This diagnostic is disabled by default in the standard configuration; enable it in the device's entity settings if needed. |
 | **Last command result** | The current or last transaction status. It is also disabled by default in the standard configuration. |
@@ -99,7 +99,7 @@ send a command.
    port. Check the power arrangement described above.
 2. If **USB mounted** is on but **Data available** is off, the USB connection alone
    has not established that a valid PAC report is being received. Wait for data and
-   inspect **Last message** and **Active report**. Check the selected model and the
+   inspect **Last message** and enable **Active report** if needed. Check the selected model and the
    cable; an unsupported device or a cable that works with a computer is not proof
    of PAC compatibility.
 3. If **Data available** is on but commands are refused, wait for
@@ -177,6 +177,16 @@ an unrelated test while the operation is unresolved. The Web firmware updater do
 not check for a command or acquisition in progress; wait until operations are
 complete before starting an update.
 
+## Clock diagnostic
+
+**Clock out of sync** is enabled by default for T.One AIR and AquaAIR. ON means
+that the latest valid comparison exceeded 120 seconds; OFF means it did not.
+Check the PAC clock on its interface, the existing Home Assistant time source and
+`pac_timezone` if it is ON. Enable **Device clock** (disabled by default) to inspect
+the reported timestamp. See the [entity catalogue](entities.md#normal-controls-and-readings)
+for comparison and retention rules. This diagnostic never sets the PAC clock or
+requests another report; a retained state does not establish current synchronization.
+
 ## Recovery diagnostic
 
 Navigation ACK logs are emitted after the UART request. `requested_at` is the
@@ -185,7 +195,11 @@ consumption, not physical USB receipt. Report logs/dumps can appear later becaus
 presentation follows ACK admission; `consumed_at` retains the observation time.
 UART submission does not prove bus delivery or that the PAC's receive window was open.
 
-The standard firmware exposes **Recovery diagnostic** without developer mode.
+The standard firmware exposes **Recovery diagnostic** without developer mode,
+disabled by default. Enable it in the device entity settings before investigating
+recovery. **Active report**, **Valid frames**, **Frame errors**, **Recognized report
+interruptions** and **Last valid report age** are also available there without
+the developer package and default disabled.
 It identifies the latest ACK request, local buffer progress, first subsequent
 report, wait reason and retries in the current ten-minute budget.
 The first automatic ACK of each page in a navigation episode is free; only

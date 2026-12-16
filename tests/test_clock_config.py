@@ -14,7 +14,11 @@ for model in ('tone-air', 'tone-aquaair'):
         assert 'sync_clock' not in component
         assert component['pac_clock']['name'] == 'Device clock'
         assert component['pac_clock']['device_class'] == 'timestamp'
-        assert component['pac_clock']['disabled_by_default'] is False
+        assert component['pac_clock']['disabled_by_default'] == (mode != 'developer')
+        diagnostic = component['clock_out_of_sync']
+        assert diagnostic['name'] == 'Clock out of sync'
+        assert diagnostic['entity_category'] == 'diagnostic'
+        assert diagnostic['device_class'] == 'problem' and not diagnostic['disabled_by_default']
         for key in ('vacation_departure', 'vacation_return', 'vacation_departure_draft',
                     'vacation_return_draft', 'program_vacation', 'clear_vacation'):
             assert key in component and component[key]['disabled_by_default'] is False

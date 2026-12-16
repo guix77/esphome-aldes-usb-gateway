@@ -55,6 +55,8 @@ for label, fixture in [('inspirair',data), ('inspirair-remote',reference)] + [(p
     assert ('aldes_usb::InspirAIRUSB();' in generated) == label.startswith('inspirair')
     assert ('#define USE_ALDES_USB_INSPIRAIR\n' in defines) == label.startswith('inspirair')
     if label.startswith('inspirair'):
+        assert 'ESPHOME_PSTR("RX bytes")' in generated
+        assert not any('disabled_by_default' in line for line in generated.splitlines() if 'App.register_' in line)
         for forbidden in ('aldes_usb::AldesUSB','aldes_usb::TFlow','ZoneClimate','AckButton','PongButton',
                           'App.register_climate','App.register_number','App.register_select','App.register_switch'):
             assert forbidden not in generated,forbidden

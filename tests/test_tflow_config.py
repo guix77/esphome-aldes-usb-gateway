@@ -70,6 +70,10 @@ if __name__ == '__main__':
         resolved_variant = validate(label, data)
         check_equipment_device(resolved_variant)
         a = resolved_variant['aldes_usb']
+        for key in ('heating_mode_code', 'software', *(('ventilation_flow',) if vmc else ())):
+            assert a[key]['disabled_by_default'] == (not developer), key
+        for key, entity in a['diagnostics'].items():
+            assert entity['disabled_by_default'] == (not developer and key not in ('status', 'last_command', 'usb_mounted', 'data_available')), key
         assert a['model'] == model and a['integrated_vmc'] == vmc
         assert resolved_variant['esphome']['name'] == 'aldes-tflow'
         assert resolved_variant['esphome']['name_add_mac_suffix'] is False
@@ -89,6 +93,12 @@ if __name__ == '__main__':
         result = subprocess.run(['esphome','compile',str(path),'--only-generate'], capture_output=True,text=True)
         assert result.returncode == 0, result.stderr + result.stdout
         generated = (build / 'src/main.cpp').read_text()
+        registrations = [line for line in generated.splitlines() if 'App.register_' in line]
+        disabled = {re.search(r'ESPHOME_PSTR\("([^"]+)"\)', line).group(1) for line in registrations if 'disabled_by_default' in line}
+        expected_disabled = {'Heating mode code', 'Software raw hex', 'RX bytes', 'USB capture status',
+                             'Last T.Flow report age', 'Valid T.Flow reports', 'Rejected T.Flow candidates', 'Abandoned T.Flow fragments'}
+        if vmc: expected_disabled.add('Ventilation flow without confirmed unit')
+        assert disabled == (set() if developer else expected_disabled), disabled
         defines = (build / 'src/esphome/core/defines.h').read_text()
         assert 'aldes_usb::TFlowUSB();' in generated
         for forbidden in ('aldes_usb::AldesUSB', 'ZoneClimate', 'AckButton', 'PongButton', 'AcquisitionButton',

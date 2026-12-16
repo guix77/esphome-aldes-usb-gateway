@@ -14,6 +14,7 @@ substitutions:
     ventilation_flow:
       device_id: aldes_equipment
       name: Ventilation flow without confirmed unit
+      disabled_by_default: true
     vmc_energy:
       device_id: aldes_equipment
       name: Ventilation energy experimental
@@ -102,28 +103,38 @@ aldes_usb:
   heating_mode_code:
     device_id: aldes_equipment
     name: Heating mode code
+    disabled_by_default: true
   dhw_level_raw:
     device_id: aldes_equipment
     name: Hot water level raw
   software:
     device_id: aldes_equipment
     name: Software raw hex
+    disabled_by_default: true
   diagnostics:
+    rx_bytes:
+      name: RX bytes
+      disabled_by_default: true
     last_command:
       name: Last command result
     status:
       name: T.Flow reception status
     capture_status:
       name: USB capture status
+      disabled_by_default: true
     usb_mounted:
       name: USB mounted
     data_available:
       name: Data available
     report_age:
       name: Last T.Flow report age
+      disabled_by_default: true
     valid_frames:
       name: Valid T.Flow reports
+      disabled_by_default: true
     invalid_frames:
       name: Rejected T.Flow candidates
+      disabled_by_default: true
     truncated_frames:
       name: Abandoned T.Flow fragments
+      disabled_by_default: true

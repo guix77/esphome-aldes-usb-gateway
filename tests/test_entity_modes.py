@@ -99,10 +99,22 @@ for model in ('tone-air', 'tone-aquaair'):
         assert 'Unknown 75-76' not in entries
         assert 'set_heating_setback(' in generated and 'set_unknown_75_76(' not in generated
         registration = entries['Recovery diagnostic']
-        assert 'category:diagnostic' in registration and 'disabled_by_default' not in registration
+        assert 'category:diagnostic' in registration
+        assert ('disabled_by_default' in registration) == (not dev)
         recovery_id = re.search(r'App.register_text_sensor\((\w+),', registration).group(1)
         assert f'gateway->set_diagnostic_text(3, {recovery_id});' in generated
         assert 'Device clock' in entries
+        clock = entries['Clock out of sync']
+        assert 'App.register_binary_sensor' in clock and 'category:diagnostic' in clock and 'dc:problem' in clock
+        assert 'disabled_by_default' not in clock
+        clock_id = re.search(r'App.register_binary_sensor\((\w+),', clock).group(1)
+        assert f'gateway->set_clock_out_of_sync({clock_id});' in generated
+        for name in ('Device clock', 'Active report', 'Recovery diagnostic', 'Valid frames', 'Frame errors',
+                     'Recognized report interruptions', 'Last valid report age', 'Temperature limits source',
+                     'Effective heating minimum', 'Effective heating maximum', 'Effective cooling minimum', 'Effective cooling maximum'):
+            assert ('disabled_by_default' in entries[name]) == (not dev), name
+        for name in ('Last message', 'USB mounted', 'Data available', 'Protocol status'):
+            assert 'disabled_by_default' not in entries[name], name
         assert 'Synchronize clock' not in entries
         for name, slot in (('Compressor target frequency',27),('Compressor frequency',28)):
             assert (name in entries) == dev
@@ -153,3 +165,26 @@ for model in ('tone-air', 'tone-aquaair'):
                 for flag in ('disabled_by_default', 'category:config', 'category:diagnostic'):
                     assert (flag in entries[name]) == (flag in standard[model][name]), (name, flag)
         print(f'PASS actual entity registrations: {model} {mode} ({len(entries)})', flush=True)
+
+# T.Flow's public Web variant must preserve standard package entities and defaults.
+tflow_standard = None
+for mode in ('user', 'distribution'):
+    data = config('tflow')
+    if mode == 'distribution':
+        source = ROOT / 'build/web-validation/source/firmware/tflow-hygro-fan.yaml'
+        data = {'packages': {'firmware': '__INCLUDE__' + str(source)}}
+    build = ROOT / f'build/entity-validation/tflow-parity-{mode}'
+    data['esphome'] = {'build_path': str(build)}
+    path = write(f'tflow-parity-{mode}', data)
+    result = subprocess.run(['esphome', 'compile', str(path), '--only-generate'], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr + result.stdout
+    generated = (build / 'src/main.cpp').read_text()
+    entries = {re.search(r'ESPHOME_PSTR\("([^"]+)"\)', line).group(1):
+               tuple(flag in line for flag in ('disabled_by_default', 'category:config', 'category:diagnostic'))
+               for line in generated.splitlines() if 'App.register_' in line and 'ESPHOME_PSTR(' in line}
+    if mode == 'user':
+        tflow_standard = entries
+    else:
+        entries.pop('Firmware update')
+        assert entries == tflow_standard, (entries, tflow_standard)
+    print(f'PASS T.Flow standard/Web entity parity: {mode}', flush=True)

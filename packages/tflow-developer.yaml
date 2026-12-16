@@ -1,5 +1,8 @@
 # Optional raw diagnostics for both T.Flow models, with or without integrated VMC.
 # Include alongside tflow.yaml; hardware substitutions remain in the main package.
+packages:
+  enabled_vmc:
+    aldes_usb: ${dict(ventilation_flow=dict(disabled_by_default=False)) if integrated_vmc == "true" else {}}
 logger:
   level: DEBUG
 aldes_usb:
@@ -27,3 +30,20 @@ aldes_usb:
   hp_active_raw:
     device_id: aldes_equipment
     name: Heat pump active raw
+  heating_mode_code:
+    disabled_by_default: false
+  software:
+    disabled_by_default: false
+  diagnostics:
+    rx_bytes:
+      disabled_by_default: false
+    valid_frames:
+      disabled_by_default: false
+    invalid_frames:
+      disabled_by_default: false
+    truncated_frames:
+      disabled_by_default: false
+    report_age:
+      disabled_by_default: false
+    capture_status:
+      disabled_by_default: false

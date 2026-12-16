@@ -180,7 +180,7 @@ in one row are separate observations, not an ordered sequence. Full sources:
 | `0x28` + ACK `0x26` | `0x28` again | Reported on 9 December; delivery timing not supplied. |
 | `0x28` + ACK `0x28` | `0x21` or `0x24` | Return to 24 reported historically and on 9 December after entry from 24. Return to 21 reported on 9 December in the 21-origin energy route and after the ordered 26 trials. |
 | `0x4A` + Pong `0x13` | `0x24`, or `0x21` when a setting had changed | Reported in different contexts. ACK `0x21` from `0x4A` did not produce `0x21` during a >3-minute trial. |
-| `0x24` + effective K1 change | `0x21` | AIR USB trials reported; a Modbus change was also followed by `0x21`. AquaAIR issue #6 adds a logged return, with unresolved delayed setpoint reversion; see below. Not a neutral navigation command. |
+| `0x24` + effective K1 change | `0x21` | AIR USB trials reported; a Modbus change was also followed by `0x21`. AquaAIR issue #6 adds a logged return; delayed setpoint reversion is investigated in [issue #9](https://github.com/guix77/esphome-aldes-usb-gateway/issues/9); see below. Not a neutral navigation command. |
 | `0x24` + no observed gateway action | `0x21` | Reported spontaneous returns, including after approximately 2 min 20 s and 13 min 40 s. Trigger unknown. |
 
 The latest owner-reported manual weekly-schedule requests produced two partial
@@ -544,7 +544,7 @@ to valid `0x21` after the automatic K1 variation. Navigation succeeded, but the
 restored target later reverted despite two matching readbacks. The
 [field record](../../validation/validation.md#aquaair-field-feedback--6-december-2026)
 separates log evidence, IHM/thermostat observations and unconfirmed explanations;
-the bug chronology remains in the linked issue. This adds cross-model evidence
+the delayed-reversion bug chronology remains in [issue #9](https://github.com/guix77/esphome-aldes-usb-gateway/issues/9). This adds cross-model evidence
 for a return involving a real setting change, not a deterministic neutral exit
 or hardware validation of the newer restoration timing and passive watch.
 The later [AIR restoration run](../../validation/validation.md#air-k1-restoration--7-december-2026)

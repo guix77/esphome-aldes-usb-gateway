@@ -15,9 +15,27 @@ aldes_usb:
     name: Installation ID
   last_message:
     name: Last message
+  clock_out_of_sync:
+    device_id: aldes_equipment
+    name: Clock out of sync
   pac_clock:
     device_id: aldes_equipment
     name: Device clock
+  temperature_limits_source:
+    device_id: aldes_equipment
+    name: Temperature limits source
+  effective_heating_min:
+    device_id: aldes_equipment
+    name: Effective heating minimum
+  effective_heating_max:
+    device_id: aldes_equipment
+    name: Effective heating maximum
+  effective_cooling_min:
+    device_id: aldes_equipment
+    name: Effective cooling minimum
+  effective_cooling_max:
+    device_id: aldes_equipment
+    name: Effective cooling maximum
   heating_setback:
     device_id: aldes_equipment
     name: Active heating setback
@@ -43,6 +61,14 @@ aldes_usb:
     device_id: aldes_equipment
     name: Clear vacation
   diagnostics:
+    last_report_age:
+      name: Last valid report age
+    recognized_interruptions:
+      name: Recognized report interruptions
+    frame_errors:
+      name: Frame errors
+    valid_frames:
+      name: Valid frames
     active_page:
       name: Active report
     status:

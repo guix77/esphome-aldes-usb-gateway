@@ -12,7 +12,8 @@ an operation can leave its result uncertain; see [update boundaries](architectur
 ## How to read this catalogue
 
 For T.One, the same standard entities are used by Web distribution and model packages.
-The T.One developer package adds technical reports and tools. **Standard + developer**
+The T.One developer package adds technical reports and tools. All entities supplied
+by developer packages are enabled by default. **Standard + developer**
 means the entity can be declared in either mode; **Developer** means it is rejected
 without T.One developer mode. T.Flow has separate package exposure rules in its
 [section](#tflow-readings). Package presence and initial HA activation are separate.
@@ -60,7 +61,8 @@ See [compatibility](../README.md#hardware-and-compatibility) for hardware suppor
 | `household_composition` <!-- entity: household_composition --> | Household composition (text): `2`, `3`, `4`, `5`, `5+` people | AquaAIR; Diagnostic; no (yes in developer mode) | P21 UInt8 offset 83: codes 0–4 respectively. Read-only; unknown codes ignored, last valid state retained under the native retention policy. |
 | `unknown_21_86` <!-- entity: unknown_21_86 --> | Raw UInt8 at report 21 offset 86; no unit | Developer only; Diagnostic; yes | P21; read-only, no inferred meaning; exposed for passive HA history. May belong to a wider field; see the report 21 research. |
 | `installation_id` <!-- entity: installation_id --> | Installation ID; exact unsigned decimal text | Standard + developer + Web; Diagnostic; developer only | P22 bytes 5–8, U32LE. No unit or state class; last valid value retained natively until a new valid P22 or reboot. Disabled by default in user/Web profiles; redact from public captures and exported entity states. |
-| `pac_clock` <!-- entity: pac_clock --> | PAC local clock as UTC ISO8601 timestamp | Standard + developer; Diagnostic; yes | P21; requires time_id and a valid time source/timezone; invalid or nonexistent local samples are ignored; the last valid timestamp is held. Read-only. |
+| `pac_clock` <!-- entity: pac_clock --> | PAC local clock as UTC ISO8601 timestamp | Standard + developer; Diagnostic; no in standard; yes in developer | P21; requires time_id and a valid time source/timezone; invalid or nonexistent local samples are ignored; the last valid timestamp is held. Read-only. |
+| `clock_out_of_sync` <!-- entity: clock_out_of_sync --> | Clock out of sync; binary, problem class | Standard + developer; Diagnostic; yes | Compare each newly received valid P21 clock with the existing time source in the configured PAC timezone. ON for an absolute difference >120 s, OFF otherwise. Invalid, stale (>60 s) or missing observations are ignored; unknown until the first valid comparison, then retain the last state. Only changes are published. No extra acquisition or clock write. |
 | `vacation_departure` <!-- entity: vacation_departure --> | Vacation departure as UTC timestamp | Standard + developer; none; yes | Retained; an explicit zero clears it, invalid samples are ignored. Requires time_id and a valid time source. |
 | `vacation_return` <!-- entity: vacation_return --> | Vacation return as UTC timestamp | Standard + developer; none; yes | Retained independently of departure; an explicit zero clears it, invalid samples are ignored. Requires time_id and a valid time source. |
 | `vacation_departure_draft` <!-- entity: vacation_departure_draft --> | Prepared departure datetime | Standard + developer; Configuration; yes | Local draft only; Program vacation sends both dates. |
@@ -102,11 +104,11 @@ because the destination is not deterministic. All share the serialization, acces
 
 | Key | Source / unit | Mode; category; enabled by default | Availability |
 |---|---|---|---|
-| `effective_heating_min` <!-- entity: effective_heating_min --> | PAC22 → identity-bound cache → YAML → built-in; °C, temperature | Developer; Diagnostic; yes | Local effective limit; no PAC limit write. |
-| `effective_heating_max` <!-- entity: effective_heating_max --> | PAC22 → identity-bound cache → YAML → built-in; °C, temperature | Developer; Diagnostic; yes | Local effective limit; no PAC limit write. |
-| `effective_cooling_min` <!-- entity: effective_cooling_min --> | PAC22 → identity-bound cache → YAML → built-in; °C, temperature | Developer; Diagnostic; yes | Local effective limit; no PAC limit write. |
-| `effective_cooling_max` <!-- entity: effective_cooling_max --> | PAC22 → identity-bound cache → YAML → built-in; °C, temperature | Developer; Diagnostic; yes | Local effective limit; no PAC limit write. |
-| `temperature_limits_source` <!-- entity: temperature_limits_source --> | Text report_22 / persistent / yaml / builtin | Developer; Diagnostic; yes | Local effective limit; no PAC limit write. |
+| `effective_heating_min` <!-- entity: effective_heating_min --> | PAC22 → identity-bound cache → YAML → built-in; °C, temperature | Standard + developer; Diagnostic; no in standard; yes in developer | Local effective limit; no PAC limit write. |
+| `effective_heating_max` <!-- entity: effective_heating_max --> | PAC22 → identity-bound cache → YAML → built-in; °C, temperature | Standard + developer; Diagnostic; no in standard; yes in developer | Local effective limit; no PAC limit write. |
+| `effective_cooling_min` <!-- entity: effective_cooling_min --> | PAC22 → identity-bound cache → YAML → built-in; °C, temperature | Standard + developer; Diagnostic; no in standard; yes in developer | Local effective limit; no PAC limit write. |
+| `effective_cooling_max` <!-- entity: effective_cooling_max --> | PAC22 → identity-bound cache → YAML → built-in; °C, temperature | Standard + developer; Diagnostic; no in standard; yes in developer | Local effective limit; no PAC limit write. |
+| `temperature_limits_source` <!-- entity: temperature_limits_source --> | Text report_22 / persistent / yaml / builtin | Standard + developer; Diagnostic; no in standard; yes in developer | Local effective limit; no PAC limit write. |
 
 ## DHW activity diagnostic
 
@@ -311,13 +313,13 @@ transport [investigation](../research/topics/usb-enumeration/README.md) for desc
 
 | Key | Exact meaning / source | Mode; category; enabled by default | Update / lifetime |
 |---|---|---|---|
-| `diagnostics.valid_frames` <!-- entity: diagnostics.valid_frames --> | Complete checksum-valid assembled frames | Developer; Diagnostic; yes | Local; session state or counter. |
-| `diagnostics.last_report_age` <!-- entity: diagnostics.last_report_age --> | Age of last valid report of any type (s) | Developer; Diagnostic; yes | Local; session state or counter. |
-| `diagnostics.recognized_interruptions` <!-- entity: diagnostics.recognized_interruptions --> | Incomplete report replaced by complete valid frame in the byte stream | Developer; Diagnostic; yes | Local; session state or counter. |
-| `diagnostics.frame_errors` <!-- entity: diagnostics.frame_errors --> | Rejected + truncated minus recognized interruptions | Developer; Diagnostic; yes | Local; session state or counter. |
+| `diagnostics.valid_frames` <!-- entity: diagnostics.valid_frames --> | Complete checksum-valid assembled frames | Standard + developer; Diagnostic; no in standard; yes in developer | Local; session state or counter. |
+| `diagnostics.last_report_age` <!-- entity: diagnostics.last_report_age --> | Age of last valid report of any type (s) | Standard + developer; Diagnostic; no in standard; yes in developer | Local; session state or counter. |
+| `diagnostics.recognized_interruptions` <!-- entity: diagnostics.recognized_interruptions --> | Incomplete report replaced by complete valid frame in the byte stream | Standard + developer; Diagnostic; no in standard; yes in developer | Local; session state or counter. |
+| `diagnostics.frame_errors` <!-- entity: diagnostics.frame_errors --> | Rejected + truncated minus recognized interruptions | Standard + developer; Diagnostic; no in standard; yes in developer | Local; session state or counter. |
 | `diagnostics.status` <!-- entity: diagnostics.status --> | Current protocol/controller status token | Standard + developer; Diagnostic; yes | Local; session state or counter. |
-| `diagnostics.active_page` <!-- entity: diagnostics.active_page --> | Last active report as 0xNN, or none | Standard + developer; Diagnostic; yes | Local; session state or counter. |
-| `diagnostics.recovery` <!-- entity: diagnostics.recovery --> | Latest automatic ACK outcome, first report after local TX drain and current wait reason | Standard + developer; Diagnostic; yes | Event-driven summary; RAM-only, no full history. See [troubleshooting](troubleshooting.md#recovery-diagnostic). |
+| `diagnostics.active_page` <!-- entity: diagnostics.active_page --> | Last active report as 0xNN, or none | Standard + developer; Diagnostic; no in standard; yes in developer | Local; session state or counter. |
+| `diagnostics.recovery` <!-- entity: diagnostics.recovery --> | Latest automatic ACK outcome, first report after local TX drain and current wait reason | Standard + developer; Diagnostic; no in standard; yes in developer | Event-driven summary; RAM-only, no full history. See [troubleshooting](troubleshooting.md#recovery-diagnostic). |
 | `diagnostics.last_command` <!-- entity: diagnostics.last_command --> | Current/last session transaction status, not Last message | Standard + developer; Diagnostic; no in standard; yes in developer | Local; session state or counter. |
 | `diagnostics.usb_mounted` <!-- entity: diagnostics.usb_mounted --> | Current mounted USB bus state | Standard + developer; Diagnostic; yes | Local; session state or counter. |
 | `diagnostics.data_available` <!-- entity: diagnostics.data_available --> | Any current valid report; 100 s on 20, 60 s elsewhere | Standard + developer; Diagnostic; yes | Local; session state or counter. |
@@ -364,7 +366,7 @@ The eight candidate report 21 words are exposed raw only in developer mode; repo
 | --- | --- |
 | `web.firmware_update` <!-- entity: web.firmware_update --> | Web firmware only; native HA Update entity using the ESPHome HTTP updater. An update can interrupt an Aldes operation; K1 journal recovery applies after reboot. |
 
-Web and model packages expose the same standard 0x21 controls, 0x26 energy/cost data and operational diagnostics. The developer package adds acquisition buttons, technical reports and detailed diagnostics. Distribution adds the stock firmware update entity until adoption.
+Web and model packages expose the same standard 0x21 controls, 0x26 energy/cost data and diagnostics. The developer package adds acquisition buttons, technical reports, unknown fields and advanced tools. Distribution adds the stock firmware update entity until adoption.
 
 <a id="experimental-tflow-readings"></a>
 
@@ -427,12 +429,17 @@ the HA Energy dashboard.
 
 Keys are nested under `diagnostics` in this profile and included by the main
 package, independently of model, VMC and developer diagnostics. They are local,
-enabled by default and classified as diagnostic entities. Capture loss and
+classified as diagnostic entities. **Last command result**, **USB mounted**,
+**Data available** and **T.Flow reception status** are enabled by default.
+The counters (including **RX bytes**), report age and **USB capture status** are
+disabled by default. **Heating mode code**, **Software raw hex** and
+**Ventilation flow without confirmed unit** also default disabled; other readings
+and commands remain enabled. The developer package enables all of them. Capture loss and
 fresh-report availability are separate.
 
 | Key | Function |
 |---|---|
-| `rx_bytes` <!-- entity: tflow.diagnostics.rx_bytes --> | Consumed byte count since boot; optional |
+| `rx_bytes` <!-- entity: tflow.diagnostics.rx_bytes --> | Consumed byte count since boot; included, disabled by default |
 | `valid_frames` <!-- entity: tflow.diagnostics.valid_frames --> | Structurally valid reconstructions; publication may be withheld after a fault |
 | `invalid_frames` <!-- entity: tflow.diagnostics.invalid_frames --> | Rejected structural/checksum candidates |
 | `truncated_frames` <!-- entity: tflow.diagnostics.truncated_frames --> | Abandoned partial reconstructions |
@@ -442,3 +449,10 @@ fresh-report availability are separate.
 | `capture_status` <!-- entity: tflow.diagnostics.capture_status --> | `capturing_stream`, `waiting_for_link` or `stopped`; does not certify losslessness |
 | `usb_mounted` <!-- entity: tflow.diagnostics.usb_mounted --> | Current USB mounted and not suspended |
 | `data_available` <!-- entity: tflow.diagnostics.data_available --> | Fresh valid report; individual fields may be unknown |
+
+## InspirAIR entities
+
+The InspirAIR package enables all its readings and diagnostics by default,
+including **RX bytes** (`diagnostics.rx_bytes`, consumed bytes since boot).
+See the [InspirAIR reference](inspirair.md) for the read-only register catalogue,
+reception diagnostics and experimental hardware limitations.

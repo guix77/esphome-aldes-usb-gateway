@@ -5,7 +5,7 @@ Open work only. Evidence and procedures belong in the linked records and guides.
 ## User command reliability
 
 - Investigate the underlying cause of delayed K1 reversion in
-  [AquaAIR issue #6](https://github.com/guix77/esphome-aldes-usb-gateway/issues/6)
+  [AquaAIR issue #9](https://github.com/guix77/esphome-aldes-usb-gateway/issues/9)
   and extend coverage to other scenarios, including the warning-on-reversion path. See the
   [AquaAIR validation scope](research/validation/validation.md#aquaair-v040-validation-sample--78-december-2026).
 

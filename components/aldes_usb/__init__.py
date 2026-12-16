@@ -65,7 +65,7 @@ def validate_zones(config):
     zones = [z["zone"] for z in config.get("zones", [])]
     if len(zones) != len(set(zones)):
         raise cv.Invalid("Each zone K1-K6 may be configured only once")
-    if any(key in config for key in ("pac_clock", "vacation_departure", "vacation_return", "vacation_departure_draft", "vacation_return_draft")) and "time_id" not in config:
+    if any(key in config for key in ("clock_out_of_sync", "pac_clock", "vacation_departure", "vacation_return", "vacation_departure_draft", "vacation_return_draft")) and "time_id" not in config:
         raise cv.Invalid("Timestamp entities require time_id referencing a standard ESPHome time component with the PAC timezone")
     interval = config.get("energy_poll_interval")
     if interval is not None and 0 < interval.total_milliseconds < 900000:
@@ -166,7 +166,7 @@ SECONDARY_SENSORS = {
  **{f"{post}_cost": (16+i,"EUR","monetary","total") for i,post in enumerate(("dhw","cooling","heating","total"))},
 }
 ENERGY_SENSORS = {f"{post}_{kind}" for post in ("dhw", "cooling", "heating", "total") for kind in ("energy", "cost")}
-USER_DIAGNOSTIC_SENSORS = set()
+USER_DIAGNOSTIC_SENSORS = set(DIAGNOSTIC_SENSORS)
 USER_DIAGNOSTIC_TEXT = {"status", "active_page", "last_command", "recovery"}
 USER_DIAGNOSTIC_BINARY = {"usb_mounted", "data_available", "writes_available"}
 UNKNOWN_WORDS = ['unknown_21_25_26', 'unknown_21_27_28', 'unknown_21_29_30', 'unknown_21_31_32', 'unknown_21_65_66', 'unknown_21_67_68', 'unknown_21_69_70', 'unknown_21_71_72']
@@ -202,7 +202,6 @@ RAW_FIELDS = [
 ]
 RAW_KEYS = {field[0] for field in RAW_FIELDS}
 DEVELOPER_ROOT = {*RAW_KEYS, *UNKNOWN_WORDS, *ACQUISITION_BUTTONS, "unknown_21_86",
-    "temperature_limits_source", *("effective_" + k for k in LIMIT_KEYS),
     "recovery_switch", "continuous_technical_monitoring", "dhw_heating", "pong_13",
     *(f"ack_{p:02x}" for p in range(0x20, 0x29))}
 
@@ -235,16 +234,16 @@ def default_diagnostics(config):
         forbidden = set(config) & DEVELOPER_ROOT
         forbidden.update("secondary." + key for key in config.get("secondary", {}) if key not in ENERGY_SENSORS)
         forbidden.update("diagnostics." + key for key in config.get("diagnostics", {})
-                         if key not in USER_DIAGNOSTIC_TEXT | USER_DIAGNOSTIC_BINARY)
+                         if key not in USER_DIAGNOSTIC_TEXT | USER_DIAGNOSTIC_BINARY | USER_DIAGNOSTIC_SENSORS)
         if config.get("raw_logging"):
             forbidden.add("raw_logging")
         if forbidden:
             raise cv.Invalid("Requires developer_mode: true (add packages/tone-developer.yaml): " + ", ".join(sorted(forbidden)))
     config = dict(config)
-    config["diagnostics"] = {key: {"disabled_by_default": not developer and key in ("writes_available", "last_command"), **entity}
+    config["diagnostics"] = {key: {"disabled_by_default": not developer and key not in ("usb_mounted", "data_available", "status"), **entity}
         for key, entity in config.get("diagnostics", {}).items()}
     if developer:
-        for key in ("installation_id", "heating_setback", "household_composition", "temperature_limits_source", *("effective_" + k for k in LIMIT_KEYS)):
+        for key in ("pac_clock", "installation_id", "heating_setback", "household_composition", "temperature_limits_source", *("effective_" + k for k in LIMIT_KEYS)):
             if key in config: config[key] = {"disabled_by_default": False, **config[key]}
     return config
 
@@ -291,7 +290,8 @@ TONE_SCHEMA = cv.All(default_diagnostics, cv.Schema({
     cv.Optional("household_composition"): diagnostic_disabled(text_sensor.text_sensor_schema(text_sensor.TextSensor, entity_category="diagnostic")),
     cv.Optional("unknown_21_86"): sensor.sensor_schema(sensor.Sensor, accuracy_decimals=0, entity_category="diagnostic"),
     cv.Optional("time_id"): cv.use_id(time.RealTimeClock),
-    cv.Optional("pac_clock"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp", entity_category="diagnostic"),
+    cv.Optional("pac_clock"): diagnostic_disabled(text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp", entity_category="diagnostic")),
+    cv.Optional("clock_out_of_sync"): binary_sensor.binary_sensor_schema(device_class="problem", entity_category="diagnostic"),
     cv.Optional("vacation_departure"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp"),
     cv.Optional("vacation_departure_draft"): datetime.datetime_schema(VacationDateTime).extend({cv.Optional("entity_category", default="config"): cv.entity_category}),
     cv.Optional("vacation_return"): text_sensor.text_sensor_schema(ObservedTextSensor, device_class="timestamp"),
@@ -562,6 +562,8 @@ async def to_code(config):
         cg.add(var.set_unknown_86(await sensor.new_sensor(config["unknown_21_86"])))
     if "time_id" in config:
         cg.add(var.set_time_source(await cg.get_variable(config["time_id"])))
+    if "clock_out_of_sync" in config:
+        cg.add(var.set_clock_out_of_sync(await binary_sensor.new_binary_sensor(config["clock_out_of_sync"])))
     for key in ("pac_clock", "vacation_departure", "vacation_return"):
         if key in config:
             cg.add(getattr(var, "set_" + key)(await text_sensor.new_text_sensor(config[key])))

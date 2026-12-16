@@ -144,7 +144,7 @@ class TextSensor : public EntityBase {
 };
 }
 namespace binary_sensor {
-class BinarySensor : public EntityBase {public:bool state{false};void publish_state(bool b){state=b;set_has_state(true);}void invalidate_state(){set_has_state(false);}};
+class BinarySensor : public EntityBase {public:bool state{false};void publish_state(bool b){publications++;state=b;set_has_state(true);}void invalidate_state(){set_has_state(false);}};
 }
 namespace button {class Button : public EntityBase {protected:virtual void press_action()=0;};}
 }
