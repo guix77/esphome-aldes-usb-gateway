@@ -56,10 +56,11 @@ Open work only. Evidence and procedures belong in the linked records and guides.
 
 ### Energy history
 
-- Identify the meaning, periods and chronological order of historical energy
-  and cost blocks in reports `0x25`–`0x28`, once raw HST and its
-  `ConsoMonth`/`ConsoYear` blocks are available for independent comparison.
-  See the [energy history investigation](research/topics/energy-history/README.md).
+- Assign exact calendar years to the annual energy groups and establish
+  month/year rollover rules; explain historical-versus-cumulative differences,
+  zero older annual costs and historical tariff recalculation. Extend the AquaAIR
+  mapping with independently dated AIR evidence. See the
+  [remaining energy-history questions](research/topics/energy-history/README.md#open-questions-and-future-evidence).
 
 ## User command reliability
 

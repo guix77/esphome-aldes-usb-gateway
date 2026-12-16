@@ -1,8 +1,9 @@
 # Energy history: reports 0x25–0x28
 
 This research tracks the periods, ordering and meaning of the historical energy
-blocks. **No dates or chronological order have been established.** It does not
-introduce entities or change the component.
+blocks. HST/USB comparison strongly corroborates calendar-month ordering and
+identifies ten annual groups; their exact calendar years remain unconfirmed.
+These findings do not introduce entities or change the component.
 
 ## Available evidence
 
@@ -39,12 +40,59 @@ No P25/P27/P28 occurs in the three supplied logs; the earlier limited captures
 of those pages retain their existing limits. These are source-derived summaries,
 not new independent energy acquisitions or publicly replayable extraction.
 
-The [14 December 2026 AquaAIR capture from arreus](https://github.com/guix77/esphome-aldes-usb-gateway/issues/10#issuecomment-7714526964)
-provides a complete P25–P28 sequence. Maintainer-verified observations include
-P28 B5 identical to P25 B1 (1-based blocks), as on the reference AIR;
-P25/P26 costs corresponding to 0.230 EUR/kWh; and P27 again containing energy
-blocks without associated costs. The source is available for a future HST/USB
-comparison; these observations do not establish historical periods or ordering.
+## HST/USB mapping
+
+The supplied verified analysis compares **three private HST exports from two
+AquaAIR installations**, labeled A and B here, and all four USB history reports
+from B. The [USB provenance](https://github.com/guix77/esphome-aldes-usb-gateway/issues/10#issuecomment-7714526964)
+identifies the 14 December sequence. Selected unchanged decoded words, dates,
+anonymization and evidence limits are retained in the
+[comparison excerpts](../../captures/energy-history-hst-usb.json). Full private
+exports are not retained.
+
+Each `ConsoMonth0`–`ConsoMonth6` and `ConsoYear0`–`ConsoYear4` contains two
+groups of eight U32LE words (64 bytes per named field). For a group `g`, with
+zero-based indices, the six-word USB block is:
+
+```text
+[g[2]+g[3], g[4], g[0]+g[1], g[7], g[6], g[5]]
+```
+
+The order is **DHW, cooling, heating** in **kWh**, followed by their respective
+costs in **mEUR**. The conversion combines the two HST energy words for DHW
+and heating; USB does not expose those contributions separately.
+
+| USB report | Blocks (1-based) | Interpretation |
+|---|---|---|
+| `0x25` | B1; B2–B7 | Current month; January–June |
+| `0x26` | B1–B6; B7 | July–December; general cumulative totals |
+| `0x27` | B1–B6 | First six annual groups |
+| `0x28` | B1–B4; B5 | Last four annual groups; current month |
+
+Calendar-month ordering is **strongly corroborated** across these AquaAIR HST
+exports. Annual group order is established as the first six followed by the last
+four; assignment to exact calendar years remains open. This comparison does not
+independently qualify every AIR installation or rollover behavior.
+
+The retained examples cover July in A, January in B and B's first annual group.
+Their cost/energy ratios match the supplied tariffs of **150 mEUR/kWh for A**
+and **230 mEUR/kWh for B**.
+
+Comparing B's **15 December HST** with its **14 December USB reports** gives
+**21 of 25 blocks strictly identical**, according to the supplied complete
+analysis. The four differing blocks are current counters: `0x25 B1` and
+`0x28 B5` both move from `[21,0,99]` to `[22,0,101]` kWh; December's `0x26 B6`
+from `[21,0,97]` to `[22,0,101]`; general totals `0x26 B7` from
+`[2289,575,3454]` to `[2290,575,3456]`. These are USB-to-HST comparisons on
+successive dates, not simultaneous discrepancies. The excerpts support these
+conversions and differences; they do not reproduce the full 21-block equality
+check.
+
+Older annual costs are zero **in the HST as well as USB**, so those zeros are
+not introduced by USB decoding. General cumulative totals do **not** strictly
+equal the sum of historical groups. Neither observation establishes free
+consumption, a reset date or a complete accounting rule. The repeated current
+month is one period and must not be added twice.
 
 ## Established observations and limits
 
@@ -66,7 +114,7 @@ corresponding PAC cost estimates in thousandths of a euro. On the reference AIR,
 cooling/heating and totals were compared with the IHM. AquaAIR DHW evidence is
 scoped in the [field record](../../validation/validation.md#aquaair-overnight-capture--67-december-2026):
 reported IHM agreement plus sample counter/cost increments around a recharge.
-This does not establish detailed periods or separate auxiliary consumption.
+The implemented cumulative block does not separate auxiliary consumption.
 The values are PAC estimates and tariff changes may recalculate costs; they are
 not independently validated historical invoices.
 
@@ -93,61 +141,33 @@ For 30 November, this final block decodes to raw words
 `[0, 119, 3160, 0, 25466, 676240]`. The six-word block
 `[0, 0, 67, 0, 0, 14338]` appears identically at `0x25` offset 5, `0x26`
 offset 101 and `0x28` offset 101. This equality is a **byte-level observation**
-from one sequence, not proof that the blocks share a period or independent
-measurements. All six words in `0x28` blocks 0–3 are zero in that capture; zeros
-do not establish empty months, missing data or reset behaviour.
+from one AIR sequence. The AquaAIR mapping identifies B1 of `0x25` and B5 of
+`0x28` as current-month copies; equality with another block alone does not
+establish a shared period. All six words in `0x28` B1–B4 are zero in that
+capture; zeros do not establish empty years, missing data or reset behaviour.
 
 The 0x25/0x26/0x27/0x28 sequence followed manual ACKs. It does not establish a
 deterministic route or validate automatic recovery. The supplied log time is not
 proof of the PAC calendar: the clock after the restart was incorrect, as documented
 in the separate [clock investigation](../clock-write/README.md).
 
-## Decoded blocks from 30 November
+## AIR accounting observations, 30 November
 
-The 25 rows below reproduce the six unsigned words supplied in the handover and
-can be checked against the [reconstructed frames](../../captures/navigation-2026-11-30.json).
-Starred column labels apply the confirmed final-0x26 interpretation as a **working
-hypothesis** to the other blocks, not as established meanings or periods.
-
-| Report | Block (1-based) | Offset | DHW kWh* | Cooling kWh* | Heating kWh* | DHW m€* | Cooling m€* | Heating m€* |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `0x25` | 1 | 5 | 0 | 0 | 67 | 0 | 0 | 14338 |
-| `0x25` | 2 | 29 | 0 | 0 | 259 | 0 | 0 | 69930 |
-| `0x25` | 3 | 53 | 0 | 0 | 67 | 0 | 0 | 18090 |
-| `0x25` | 4 | 77 | 0 | 0 | 19 | 0 | 0 | 5130 |
-| `0x25` | 5 | 101 | 0 | 0 | 11 | 0 | 0 | 2970 |
-| `0x25` | 6 | 125 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `0x25` | 7 | 149 | 0 | 11 | 0 | 0 | 2970 | 0 |
-| `0x26` | 1 | 5 | 0 | 26 | 0 | 0 | 7020 | 0 |
-| `0x26` | 2 | 29 | 0 | 25 | 0 | 0 | 6750 | 0 |
-| `0x26` | 3 | 53 | 0 | 9 | 0 | 0 | 2430 | 0 |
-| `0x26` | 4 | 77 | 0 | 0 | 6 | 0 | 0 | 1620 |
-| `0x26` | 5 | 101 | 0 | 0 | 67 | 0 | 0 | 14338 |
-| `0x26` | 6 | 125 | 0 | 0 | 156 | 0 | 0 | 42120 |
-| `0x26` | 7 | 149 | 0 | 119 | 3160 | 0 | 25466 | 676240 |
-| `0x27` | 1 | 5 | 0 | 23 | 599 | 0 | 6210 | 161730 |
-| `0x27` | 2 | 29 | 0 | 25 | 610 | 0 | 0 | 0 |
-| `0x27` | 3 | 53 | 0 | 0 | 659 | 0 | 0 | 0 |
-| `0x27` | 4 | 77 | 0 | 0 | 567 | 0 | 0 | 0 |
-| `0x27` | 5 | 101 | 0 | 0 | 259 | 0 | 0 | 0 |
-| `0x27` | 6 | 125 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `0x28` | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `0x28` | 2 | 29 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `0x28` | 3 | 53 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `0x28` | 4 | 77 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `0x28` | 5 | 101 | 0 | 0 | 67 | 0 | 0 | 14338 |
+The [reconstructed frames](../../captures/navigation-2026-11-30.json) retain all
+25 six-word blocks. The AquaAIR category mapping is consistent with the earlier
+AIR cumulative interpretation; calendar labels on this AIR remain limited by its
+incorrect PAC clock after restart.
 
 The identical `[0, 0, 67, 0, 0, 14338]` in 0x25 block 1, 0x26 block 5
-and 0x28 block 5 gives an implicit 0.214 EUR/kWh if those columns are energy and
-cost. Do not add these occurrences as independent periods. 0x25 block 3 also has
+and 0x28 block 5 gives an implicit 0.214 EUR/kWh under the energy/cost interpretation. Do not add these occurrences as independent periods. 0x25 block 3 also has
 67 heating units but 18.090 EUR, or 0.270 EUR/kWh: equal energy does not prove
 equal periods. Most other nonzero 0x25/0x26 historical blocks yield 0.270 under
-the same provisional interpretation. In 0x27 block 1, 23 cooling and 599 heating
+the same interpretation. In 0x27 block 1, 23 cooling and 599 heating
 units pair with 6.210 and 161.730 EUR respectively, both 0.270 EUR/kWh. Later
-0x27 blocks have nonzero energy-like words and zero cost-like words; this does not
+0x27 blocks have nonzero energy words and zero cost words; this does not
 establish free consumption or a reset. 0x27 block 5 and 0x25 block 2 both contain
-259 heating-like units but different costs. The first four 0x28 blocks are all zero;
-empty, unused and zero-consumption periods cannot be distinguished.
+259 heating units but different costs. The first four 0x28 blocks are all zero;
+empty, unused and zero-consumption years cannot be distinguished.
 
 These rates are arithmetic ratios, not proof of tariffs, periods or calculation
 rules. The captured 0x26 cumulative total on 30 November is 3279 kWh and 701.706
@@ -164,7 +184,8 @@ establish a general formula.
   archive; attempted navigation to 0x4A could lock up. This is separate from the
   locally validated 0x26 acquisition. The community description mentions 15
   historical blocks whereas 7 + 6 + 5 gives 18 non-cumulative slots; duplicates
-  or exclusions are possible but not established. A handover reports historical
+  or exclusions were unresolved in that source; the HST mapping above supersedes
+  its tentative period inventory. A handover reports historical
   totals of 444 DHW, 859 cooling and 1017 heating kWh at 0.150 EUR/kWh, and other
   totals without costs. The original forum post was not reopened for the handover;
   verify those numbers in the primary source before treating them as evidence.
@@ -177,17 +198,13 @@ establish a general formula.
   history or USB addresses/scales.
 - [Evariste86's public AquaAIR HST export](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/576)
   and [AndroidDRE's journal observations](https://forum.hacf.fr/t/aldes-t-one-air-aquaair/42974/580)
-  provide an independent source for the supplied comparison findings, which were
-  not reanalysed here. The reported HST configuration contains seven named
-  `ConsoMonth0`–`ConsoMonth6` blocks and five `ConsoYear0`–`ConsoYear4` blocks,
-  each 64 bytes, plus a `ConsoSettings` field. In the examined 2021 specimen,
-  each 64-byte block can be split into two eight-U32LE groups; the 24 groups
+  supply earlier HST evidence, separate from the three private exports above.
+  The 2021 specimen also has a `ConsoSettings` field. Its 24 consumption groups
   (six nonzero) obey `g[5] = 150*(g[0]+g[1])`,
   `g[7] = 150*(g[2]+g[3])`, with `g[4] = g[6] = 0`. The configuration tariff
   candidates are 150 and 120 mEUR/kWh. All annual blocks are zero in this
-  specimen. The names support monthly/yearly archive hypotheses, but the
-  eight-word subgroup structure differs from USB's six-word groups. No
-  one-to-one period, category or chronology mapping is established.
+  specimen. The mapping above reconciles its group structure with USB; the
+  all-zero annual specimen alone cannot establish calendar years.
   The hourly HST also contains seven running-time counters in seconds, distinct
   from consumption counters; do not convert them to kWh without power data.
 - The [Aldes consumption instructions](https://assets.aldes.fr/assets/docsFR/FuYzzH7O/t.one-aquaair-notice-d-utilisation.pdf#page=11)
@@ -195,16 +212,6 @@ establish a general formula.
   established. [AldesConnect documentation](https://assets.aldes.fr/assets/docsFR/t.one-aquaair-t.one-air-notice-d-utilisation.pdf#page=15)
   is a reported lead for monthly consumption by category. No matching app series
   was supplied; verify availability and granularity before relying on it.
-
-The 15 December 2026 AquaAIR research handoff adds no reliable history mapping.
-Further comparison awaits the raw HST and its `ConsoMonth`/`ConsoYear` blocks;
-aggregate exports alone do not resolve USB period or block ordering.
-
-Potential future independent comparisons include dated `.hst` exports, available
-AldesConnect data, complete community captures with reliable dates, and already
-available captures across dates or tariffs. The public HST specimen above is an
-existing lead, but direct comparability with the USB block layout remains
-unestablished. No new hardware action is part of this consolidation.
 
 ## AquaAIR block updates, 6–7 December 2026
 
@@ -227,13 +234,9 @@ The intervals between the last three observed B6 changes are approximately six
 hours; hourly sampling only brackets actual update times. Its six raw words are
 `[11,0,50,1650,0,7500]`, then `[11,0,54,1650,0,8100]`,
 `[11,0,58,1650,0,8700]`, and `[13,0,61,1950,0,9150]`.
-Under the candidate energy/cost interpretation, these could be a current-period
-block refreshed less often than cumulative totals. The five stable predecessors
-are compatible with completed periods. This strengthens the existing historical
-blocks followed by cumulative counters hypothesis, including its **monthly**
-variant, but does not discriminate months from other periods or cached snapshots.
-A six-hour refresh interval is not a six-hour accounting period. No month, order,
-calendar boundary or new energy entity is assigned.
+The HST mapping identifies B6 as December, refreshed less often than cumulative
+B7; B1–B5 correspond to July–November. A roughly six-hour observed refresh
+interval is not an accounting period or a precise update schedule.
 
 ## AquaAIR follow-up, 7–8 December 2026
 
@@ -243,43 +246,14 @@ Blocks 1–7 have respectively **1,1,1,1,1,4,19** distinct contents. B6 raw word
 are `[13,0,68,1950,0,10200]`, `[13,0,74,1950,0,11100]`,
 `[13,0,79,1950,0,11850]`, `[15,0,83,2250,0,12450]`; changes are first sampled
 at 14:21:49.221, 20:22:28.988 on 7 December and 02:22:49.748 on 8 December UTC.
-Roughly six-hour spacing corroborates the older refresh observation, without
-identifying its accounting period. Stable predecessors and no sampled midnight
-rollover do not distinguish monthly archives from other cached periods.
+Roughly six-hour spacing corroborates the older refresh observation for the
+December block. The sample does not establish the month-boundary update rule.
 
 B7 gives DHW 872 → 875 kWh, cooling unchanged at 462, heating 2562 → 2581;
 costs respectively 130.800 → 131.250, 69.300 unchanged, 384.300 → 387.150 EUR.
 These increments again match 0.150 EUR/kWh; no independent IHM totals are
 supplied. Hourly sampling and gauge changes support a DHW recharge interval,
 without identifying the exact physical switching instant or valve state.
-
-## Hypotheses, not established mappings
-
-The community reference describes a six-word energy/cost pattern across the
-pages, suggests fifteen monthly historical blocks in `0x25`/`0x26`/`0x28` and
-archived totals in `0x27`, possibly from before a reset. These are useful leads,
-not verified period labels, ordering, reset dates or local IHM matches. The
-observed duplicate block could reflect repeated data or another relationship;
-the capture alone cannot distinguish them. `0x27` contains nonzero words whose
-meaning and monetary interpretation have not been independently established.
-
-## Open questions and future evidence
-
-- Which IHM screen and period corresponds to each block? Are the blocks monthly,
-  annual, rolling periods, partial current periods, or another grouping?
-- What is the chronology within and across pages, and why do some blocks repeat?
-- Are all six fields, units and scales consistent between pages and models?
-- What event, if any, archives or clears `0x27` data? How do power loss and an
-  incorrect PAC calendar affect boundaries and labels?
-- Do tariff changes recalculate historical monetary values as they do observed
-  cumulative estimates? Are IHM values rounded or aggregates of other blocks?
-
-Useful future evidence would pair complete frames with independent dated data,
-PAC local date/time and model/versions, including naturally occurring period changes.
-The IHM may validate cumulative readings, but its detailed history capability is unconfirmed. Repeated observations of one installation
-must remain distinguishable from independent installations. Preserve raw frames
-privately and redact identifying information before sharing. No new hardware test
-is part of this inventory.
 
 ## AquaAIR follow-up, 8–9 December 2026
 
@@ -302,14 +276,26 @@ B7 at offset 149 moves from `[875,462,2582,131250,69300,387300]` to
 `[877,462,2598,131550,69300,389700]`: DHW +2 kWh, cooling unchanged, heating
 +16 kWh under the existing cumulative interpretation. In every supplied P26,
 both B6 and B7 cost-like words equal 150 times the corresponding energy-like
-words, consistent with **150 m€/kWh** under the candidate B6 interpretation and
-the existing B7 scale. No new independent IHM comparison or tariff experiment is
+words, consistent with **150 m€/kWh** for December B6 and cumulative B7. No new independent IHM comparison or tariff experiment is
 supplied.
 
-B6 changes less often than cumulative B7, supporting the working hypothesis of
-counters for a current period with less frequent updates. Sampled changes are
+December B6 changes less often than cumulative B7. Sampled changes are
 roughly six hours apart, with the interval spanning the OTA longer; this does not
-identify the actual update instants or prove an exact refresh frequency. Neither
-monthly nor other calendar periods, ordering or rollover boundaries are assigned.
-The 25 observed normal navigation cycles support acquisition on this installation;
-they do not resolve energy-history semantics or require a controller change.
+identify the actual update instants or prove an exact refresh frequency or
+rollover rule. The 25 observed normal navigation cycles support acquisition on
+this installation; navigation behavior is separate from the HST period mapping.
+
+## Open questions and future evidence
+
+- Assign the ten annual groups to exact calendar years and determine their
+  rollover, archival and clearing rules.
+- Explain why historical sums differ from general cumulative totals and why
+  older annual costs are zero; determine whether tariff changes recalculate
+  historical costs.
+- Establish month/year boundary behavior, including the effect of an incorrect
+  PAC clock, and extend the AquaAIR mapping to independently dated AIR evidence.
+
+Useful evidence pairs dated HST groups and complete USB reports with PAC local
+date/time and model/versions, especially across naturally occurring period or
+tariff changes. Repeated exports from one installation are not independent
+installations. Retain only anonymized excerpts needed to reproduce comparisons.
