@@ -40,7 +40,7 @@
 
 ### Experimental hardware UART
 
-- Allow all four component profiles to use an existing hardware UART without TinyUSB or the reference-board packages. Qualification is limited to compilation, including a TOUG AquaAIR configuration with its existing `U0`; operation on equipment remains untested. See [configuration and limits](docs/configuration.md#usb-and-timezone-constraints).
+- Allow all four component profiles to use an existing hardware UART without TinyUSB or the reference-board packages. Initial qualification was limited to compilation, including a TOUG AquaAIR configuration with its existing `U0`. Subsequent hardware feedback and experimental configuration are retained in the [UART/MCP2221 research topic](research/topics/uart-mcp2221/README.md).
 
 ### T.One reliability and developer entities
 

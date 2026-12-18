@@ -20,6 +20,8 @@ hypothesis. Do not treat repeated copies of one capture as independent evidence.
 
 ## Topics
 
+- [Hardware UART through MCP2221 / TOUG](topics/uart-mcp2221/README.md): AquaAIR reception reported on two TOUG boards, no confirmed writes, suspected USB behavioral incompatibility and bridge configuration limits.
+
 - [Individual outlet states](topics/outlet-states/README.md): consolidated TOUG/HST and USB evidence, mapping limits; investigation closed without a reliable USB mapping.
 - [T.Flow](topics/tflow/README.md): telemetry and commands, sources, fixtures and hardware qualification limits.
 - [Clock writing](topics/clock-write/README.md): three failed AIR USB writes, including the post-IHM-initialization retry; TX/RX evidence, logs and archived patches.

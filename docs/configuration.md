@@ -238,39 +238,8 @@ The supplied packages target the ESP32-S3 reference board with ESP-IDF and
 native CDC on GPIO19/20. Do not share that controller or those pins with a USB
 host, another USB function or a USB console. Use the separate COM/USB-UART port
 for initial flashing. The optional `tinyusb_id` is for the supported single-CDC
-configuration; it is not required for a hardware UART.
-
-Hardware UART composition is **experimental**. Operation over a hardware UART
-or MCP2221/PAC path is untested on equipment. See the
-[transport evidence and limits](../research/topics/usb-enumeration/README.md).
-
-For a custom board or an integration such as TOUG, use the external `aldes_usb`
-component with ESP-IDF and an ordinary UART, without the reference-board packages:
-
-```yaml
-uart:
-  id: aldes_serial
-  tx_pin: GPIO1
-  rx_pin: GPIO3
-  baud_rate: 115200
-  data_bits: 8
-  parity: NONE
-  stop_bits: 1
-  rx_buffer_size: 1024
-
-aldes_usb:
-  id: gateway
-  uart_id: aldes_serial
-  profile: TONE
-  model: TONE_AIR
-```
-
-Pin assignments are examples and must match the board. Disable any other reader,
-including a UART debug `dummy_receiver`. The component does not configure or
-emulate an external USB bridge. Keep an existing integration’s peripherals and
-UART settings; use `uart_id` to select its stream.
+configuration.
 
 Keep the ESPHome timezone aligned with the PAC for timestamps and vacation dates.
-A hardware UART provides no USB mount indication; protocol freshness remains the
-authority for communication and command admission. See the
-[transport contract](architecture.md#usb-transport-and-ownership).
+See the [transport contract](architecture.md#usb-transport-and-ownership) for
+communication and command admission.

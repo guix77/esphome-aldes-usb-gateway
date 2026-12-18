@@ -29,7 +29,7 @@ selection is explicit; there is no automatic model detection. See
 ```text
 PAC USB host
     ↕ native USB
-Native CDC or hardware UARTComponent              ESPHome transport
+Native CDC UARTComponent              ESPHome transport
     ↕
 T.One session/controller OR T.Flow adapter OR InspirAIR reader (build-time selection)
     ↕                                   ↕
@@ -58,8 +58,8 @@ for building and testing.
 ## USB transport and ownership
 
 All three adapters are native ESPHome `uart::UARTDevice` consumers. Their
-`uart_id` references an existing `UARTComponent`, either CDC-ACM or a hardware
-UART. The protocol implementations do not install drivers or access endpoints.
+`uart_id` references the native CDC-ACM `UARTComponent`. The protocol
+implementations do not install drivers or access endpoints.
 Only one consumer may read the selected stream; disable any UART dummy receiver.
 
 The reference-board packages use ESPHome `tinyusb` and `usb_cdc_acm`, one CDC
@@ -74,14 +74,10 @@ helper verifies the supported single-CDC descriptor and changes only the control
 interface's `bInterfaceProtocol` from `00` to `01`. Other fields remain native.
 Unexpected descriptor layouts fail explicitly instead of silently reusing offsets.
 `packages/usb.yaml` binds the native transport; a shared link monitor reports
-mount/suspend availability to the configured consumer instance. A hardware UART
-omits this package and `tinyusb_id`; protocol freshness then determines
-communication availability.
+mount/suspend availability to the configured consumer instance.
 
 For hardware compatibility and evidence limits, see the
 [validation record](../research/validation/validation.md).
-Hardware UART composition is experimental and untested on equipment; see the
-[integration requirements](configuration.md#usb-and-timezone-constraints).
 
 The ESPHome loop consumes bounded batches of stream bytes and runs parsers,
 controllers and entity publication. Read boundaries have no USB or protocol

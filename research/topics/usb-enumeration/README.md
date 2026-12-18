@@ -6,6 +6,11 @@ transport; the supported connection procedure and its limitations are in
 The findings below retain failed trials, hypotheses and scoped hardware evidence;
 unresolved host behavior is a limitation, not an active capture request.
 
+The separate [UART/MCP2221/TOUG investigation](../uart-mcp2221/README.md)
+records reported AquaAIR reception, unconfirmed writes and a suspected USB
+behavioral incompatibility on two TOUG boards.
+These results are distinct from the native CDC trials below.
+
 ## Research outcome — 14 December 2026
 
 On the reference **T.One AIR**, the native ESPHome 2026.11.0 CDC transport
