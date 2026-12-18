@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add on-demand startup log replay with begin/end markers to the T.One and T.Flow developer packages. Remove automatic replay and startup buffering from the standard T.Flow package.
+
 ## 0.8.0 — 2026-12-16
 
 - Finalize standard/Web entity defaults for T.One and T.Flow, keeping optional diagnostics available but disabled by default and all developer-package entities enabled. Keep T.One cooling, heating, total and AquaAIR DHW costs available but disabled by default in standard/Web packages; keep all kWh consumption entities enabled. Expose T.One effective temperature limits, their source and frame diagnostics in standard packages; add RX bytes to T.Flow (disabled) and InspirAIR (enabled).

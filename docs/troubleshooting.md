@@ -187,6 +187,28 @@ the reported timestamp. See the [entity catalogue](entities.md#normal-controls-a
 for comparison and retention rules. This diagnostic never sets the PAC clock or
 requests another report; a retained state does not establish current synchronization.
 
+## Retrieve startup logs
+
+The T.One (AIR and AquaAIR) and T.Flow developer packages include a
+**Replay startup logs** diagnostic button and a DEBUG startup buffer. Compile
+and flash with the appropriate developer package enabled, open ESPHome network
+logs, then press the button in Home Assistant. Replay is on demand, with explicit
+begin/end markers; connecting to the API does not trigger it in these profiles.
+
+Replayed lines include `@...ms`, the original time since boot. Capture starts
+when the logger starts and stops at the first replay; the same snapshot can be
+replayed again until the ESP restarts or loses power. This uses native ESPHome
+functionality available since 2026.11.0.
+
+The buffer keeps the first 16 kB and drops new lines once full; the replay
+summary reports the dropped count. DEBUG includes enabled raw frame and UART
+debug output, which can fill the buffer quickly. Only messages allowed by the
+active logger and per-tag levels are captured. Logs preceding logger
+initialization and logs from a previous reboot cannot be recovered. Save the
+output before rebooting and review it for private information before sharing.
+See the [ESPHome logger documentation](https://esphome.io/components/logger/#loggerreplay_boot_logs-action)
+for custom capture levels.
+
 ## Recovery diagnostic
 
 Navigation ACK logs are emitted after the UART request. `requested_at` is the

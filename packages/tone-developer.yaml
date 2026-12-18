@@ -3,6 +3,20 @@ packages:
     aldes_usb: ${dict(developer_raw_common, **(developer_raw_air if model == "TONE_AIR" else developer_raw_aquaair))}
 logger:
   level: DEBUG
+  boot_log_buffer_size: 16kB
+  boot_log_level: DEBUG
+button:
+  - platform: template
+    name: Replay startup logs
+    entity_category: diagnostic
+    on_press:
+      - logger.log:
+          level: INFO
+          format: "=== Startup replay begins ==="
+      - logger.replay_boot_logs: {}
+      - logger.log:
+          level: INFO
+          format: "=== Startup replay ends ==="
 aldes_usb:
   secondary: ${developer_secondary}
   continuous_technical_monitoring:

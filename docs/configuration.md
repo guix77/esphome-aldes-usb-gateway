@@ -155,6 +155,7 @@ Developer packages extend the matching main package:
 `developer_mode` or `raw_logging` options. Neither selects hardware or establishes
 compatibility. All entities supplied by these packages are enabled by default;
 Home Assistant registry choices and explicit overrides still take precedence.
+Both developer packages add on-demand [startup log replay](troubleshooting.md#retrieve-startup-logs).
 See the [T.Flow setup](tflow.md#telemetry) and the
 [entity catalogue](entities.md) for exposure conditions.
 

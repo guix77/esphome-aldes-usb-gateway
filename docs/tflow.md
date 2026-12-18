@@ -135,6 +135,8 @@ The developer package enables all entities by default.
 
 DEBUG logging is required. Collect network logs privately using the
 [collection/export workflow](development.md#collect-and-export-a-capture).
+Startup log buffering and manual replay are available only with the developer
+package; see [startup logs](troubleshooting.md#retrieve-startup-logs).
 Logs are bounded, collection can lose data, and the board keeps no persistent
 capture archive. Keep originals private and review them before sharing.
 

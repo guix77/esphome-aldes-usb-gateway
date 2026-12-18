@@ -5,6 +5,20 @@ packages:
     aldes_usb: ${dict(ventilation_flow=dict(disabled_by_default=False)) if integrated_vmc == "true" else {}}
 logger:
   level: DEBUG
+  boot_log_buffer_size: 16kB
+  boot_log_level: DEBUG
+button:
+  - platform: template
+    name: Replay startup logs
+    entity_category: diagnostic
+    on_press:
+      - logger.log:
+          level: INFO
+          format: "=== Startup replay begins ==="
+      - logger.replay_boot_logs: {}
+      - logger.log:
+          level: INFO
+          format: "=== Startup replay ends ==="
 aldes_usb:
   state_raw:
     device_id: aldes_equipment

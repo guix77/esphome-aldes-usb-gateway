@@ -278,6 +278,8 @@ python3 scripts/extract-stream.py capture-private.log > capture.jsonl
 ```
 
 Logs and boot replay buffers are bounded; exports do not establish losslessness.
+The T.One and T.Flow developer packages provide an on-demand
+[startup log replay button](troubleshooting.md#retrieve-startup-logs).
 Keep original logs and exports private until reviewed for sensitive data. See the
 [research evidence guide](../research/reports/README.md#reproduce-and-contribute-evidence).
 

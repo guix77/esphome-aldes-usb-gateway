@@ -89,12 +89,13 @@ def validate(label, data, expected=True):
     return yaml.load(result.stdout, Loader=Loader) if expected else None
 
 def check_restart_button(resolved, generated=None):
-    restart, = resolved['button']
+    restart, = [b for b in resolved['button'] if b['platform'] == 'restart']
     assert restart['platform'] == 'restart' and restart['name'] == 'Restart'
     assert restart['entity_category'] == 'config' and restart['device_class'] == 'restart'
     assert 'device_id' not in restart
     if generated is not None:
-        registration, = [line for line in generated.splitlines() if 'App.register_button(' in line]
+        registration, = [line for line in generated.splitlines()
+                         if 'App.register_button(' in line and 'ESPHOME_PSTR("Restart")' in line]
         assert 'ESPHOME_PSTR("Restart")' in registration
         assert 'category:config' in registration and 'dc:restart' in registration
 
