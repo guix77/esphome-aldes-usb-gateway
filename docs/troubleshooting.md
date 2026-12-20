@@ -156,9 +156,10 @@ Read **Last message** first. A request can be refused because current PAC data i
 not ready, another operation is in progress, the requested temperature or mode is
 not allowed, or storage or connectivity needs attention. Check the reported cause
 and wait for current data before trying again. For a zone, choose the correct
-**Global air mode**, use a valid whole-degree target and change mode and target
-separately. An individually stopped zone must be reactivated before its target
-can be changed.
+**Global air mode** and use a valid whole-degree target. An explicit temperature
+can reactivate an individually stopped zone, either alone or with the matching
+Heat/Cool mode. See [zone reactivation](usage.md#stop-and-restart-one-zone) for
+activation defaults when no target is saved.
 
 If the message says **Sent but not confirmed** or **Delivery uncertain**, check
 the physical thermostat or PAC interface before requesting another change. The

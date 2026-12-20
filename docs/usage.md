@@ -73,9 +73,9 @@ Mode compatibility and effective limits are checked again before sending. Off
 combined with a temperature is refused. When the global air mode is Off, select
 heating or cooling globally before reactivating an individually stopped zone.
 
-Without an explicit or remembered target, a mode-only request is refused with a
-message asking for a temperature in HA. No fallback temperature is chosen: a room
-measurement or a limit is not a user-selected target. An out-of-limits remembered
+Without an explicit or remembered target, a deliberate Heat/Cool activation uses
+19 °C for heating or 26 °C for cooling, clamped to the current effective limits.
+This default is remembered only after confirmation by the PAC. An out-of-limits remembered
 target is not clamped; supply a valid temperature explicitly instead. A change of
 global mode does not automatically reactivate an individually stopped zone.
 Global Off also makes climates display Off, but does not by itself mean each

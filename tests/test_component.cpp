@@ -709,8 +709,7 @@ static void explicit_activation_and_memory() {
     f.rx(state,100);f.rx(state,20100);f.rx(state,40100);
     ClimateCall call;call.mode=air==1?CLIMATE_MODE_COOL:CLIMATE_MODE_HEAT;call.target=23;
     f.zone.control(call);assert(f.port.writes.empty()); // Global Air determines compatible zone modes.
-    call.mode=air==1?CLIMATE_MODE_HEAT:CLIMATE_MODE_COOL;call.target.reset();
-    f.zone.control(call);assert(f.port.writes.empty() && f.zone.remembered()==0);
+    call.mode=air==1?CLIMATE_MODE_HEAT:CLIMATE_MODE_COOL;
     call.target=23;f.zone.control(call);
     assert(f.zone.target_temperature==23 && f.zone.remembered()==0 && esphome::fake_preferences.empty());
     target(state,0,2300);finish_setting(f,state,40200);assert(f.zone.remembered()==2300);
@@ -721,6 +720,36 @@ static void explicit_activation_and_memory() {
     Zone retry;retry.set_fake_id(101);retry.init_memory();assert(retry.remembered()==2300);
     reload.remember(2400);Zone saved,other_saved;saved.set_fake_id(101);other_saved.set_fake_id(102);
     saved.init_memory();other_saved.init_memory();assert(saved.remembered()==2400 && other_saved.remembered()==1900);
+  }
+}
+static void default_activation() {
+  using namespace esphome::climate;
+  for (uint8_t air : {1, 4, 5, 8}) {
+    for (bool restricted : {false, true}) {
+      reset_storage();Fixture f;
+      if (restricted) f.g.limits({20,24,22,24});
+      auto state=frame(0x21,0);byte(state,81,air);
+      f.rx(state,100);f.rx(state,20100);f.rx(state,40100);
+      assert(f.port.writes.empty() && f.zone.remembered()==0); // No automatic activation.
+      ClimateCall call;call.mode=air<5?CLIMATE_MODE_HEAT:CLIMATE_MODE_COOL;
+      f.zone.control(call);
+      const uint16_t expected=air<5?(restricted?2000:1900):(restricted?2400:2600);
+      assert(f.port.writes.size()==1 && f.g.session().command().value==expected);
+      assert(f.zone.remembered()==0 && esphome::fake_preferences.empty());
+      target(state,0,expected);finish_setting(f,state,40200);
+      assert(f.zone.remembered()==expected);
+    }
+  }
+  reset_storage();{
+    Fixture f;auto state=frame(0x21,0);byte(state,81,0);
+    f.rx(state,100);f.rx(state,20100);f.rx(state,40100);
+    ClimateCall call;call.mode=CLIMATE_MODE_HEAT;f.zone.control(call);
+    assert(f.port.writes.empty()); // Global Off still blocks individual activation.
+  }
+  reset_storage();{
+    Fixture f;f.stable(0);f.zone.remember(2300);
+    ClimateCall call;call.mode=CLIMATE_MODE_HEAT;f.zone.control(call);
+    assert(f.g.session().command().value==2300); // Saved target wins over the default.
   }
 }
 static void persistent_limits() {
@@ -933,4 +962,4 @@ static void test_clock_out_of_sync() {
   assert(f.port.writes.empty()); // passive, including outside developer mode
 }
 
-int main(){test_clock_out_of_sync();optimistic_modes_and_publication();explicit_activation_and_memory();persistent_limits();continuous_technical_monitoring();event_driven_technical_return();acquisition_lifecycle();monitoring_and_manual_ownership();energy_waiting_settings();waiting_deadlines_and_conflicts();vacation_transactions();k1_return_safety();ack_connection_changes();rejected_capture_bounds();fragmented_k1_restoration();ack_before_presentation();immediate_technical_navigation();immediate_navigation_acks();captured_timeout_recovery();old_report_after_tx_drain();commands_and_queue();native_failures();stream_and_retention();recovery_and_acquisition();journal_and_revalidation();journal_protocol_recovery();captured_queue_replay();test_report21_entities();test_ecs_level();test_zone_temperature_steps();test_no_fan_modes();test_raw_report_sensors();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_dhw_heating();test_household_composition();test_unknown_86();test_unknown_words();test_heating_setback();test_installation_id();std::cout<<"PASS T.One UART commands, queue, readback, failure/no replay, retention, recovery and K1 journal\n";}
+int main(){test_clock_out_of_sync();optimistic_modes_and_publication();explicit_activation_and_memory();default_activation();persistent_limits();continuous_technical_monitoring();event_driven_technical_return();acquisition_lifecycle();monitoring_and_manual_ownership();energy_waiting_settings();waiting_deadlines_and_conflicts();vacation_transactions();k1_return_safety();ack_connection_changes();rejected_capture_bounds();fragmented_k1_restoration();ack_before_presentation();immediate_technical_navigation();immediate_navigation_acks();captured_timeout_recovery();old_report_after_tx_drain();commands_and_queue();native_failures();stream_and_retention();recovery_and_acquisition();journal_and_revalidation();journal_protocol_recovery();captured_queue_replay();test_report21_entities();test_ecs_level();test_zone_temperature_steps();test_no_fan_modes();test_raw_report_sensors();test_indoor_fan_speed();test_compressor_frequencies();test_shared_probe_sensors();test_aquaair_valves_and_pressure();test_dhw_heating();test_household_composition();test_unknown_86();test_unknown_words();test_heating_setback();test_installation_id();std::cout<<"PASS T.One UART commands, queue, readback, failure/no replay, retention, recovery and K1 journal\n";}

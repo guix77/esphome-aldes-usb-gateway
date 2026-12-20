@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.8.1 — 2026-12-20
+
+- Fix mode-only activation of a T.One zone without a saved target after restart: use 19 °C in heating or 26 °C in cooling, within the effective limits, only on explicit activation (#11).
+
 - Add on-demand startup log replay with the native start summary and an explicit end marker to the T.One and T.Flow developer packages. Remove automatic replay and startup buffering from the standard T.Flow package.
 
 ## 0.8.0 — 2026-12-16

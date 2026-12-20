@@ -1140,6 +1140,7 @@ const char *AldesUSB::build_setting_(const PendingSetting &setting, Command &com
       if (setting.explicit_target) return "Not sent. Change Off mode and temperature separately.";
       zone_off_command(setting.zone, command); return nullptr;
     }
+    const unsigned index = air >= 5 ? 2 : 0;
     uint16_t target = setting.value;
     if (setting.zone_mode) {
       if (zones_[setting.zone].climate == nullptr) return "Not sent. This thermostat is not configured.";
@@ -1148,9 +1149,13 @@ const char *AldesUSB::build_setting_(const PendingSetting &setting, Command &com
         return "Not sent. Use Global air mode to select heating or cooling.";
       target = setting.explicit_target ? setting.explicit_target :
           (current ? current : zones_[setting.zone].climate->remembered());
-      if (!target) return "Not sent. No saved temperature; provide a target temperature in Home Assistant.";
+      // Only a deliberate activation may choose a default. Keep confirmed and
+      // explicit targets authoritative; remember the fallback only on readback.
+      if (!target) {
+        const float fallback = air >= 5 ? 26.0f : 19.0f;
+        target = uint16_t(std::clamp(fallback, setpoint_limits_[index], setpoint_limits_[index+1]) * 100);
+      }
     } else if (current == 0 && air == 0) return "Not sent. Use Global air mode to select heating or cooling.";
-    const unsigned index = air >= 5 ? 2 : 0;
     if (!setpoint_command(setting.zone, target / 100.0f, command, setpoint_limits_[index], setpoint_limits_[index+1]))
       return setting.zone_mode && !setting.explicit_target ? "Not sent. Saved temperature is outside current limits." : "Not sent. Choose a valid temperature.";
   } else if (setting.kind == CommandKind::AIR) {

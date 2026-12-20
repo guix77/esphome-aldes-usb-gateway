@@ -4,11 +4,11 @@ substitutions:
   integrated_vmc: 'true'
   variant: aldes-tflow-hygro-fan
   device_name: aldes-tflow-hygro-fan
-  release_version: 0.8.0
+  release_version: 0.8.1
 
 packages:
-  firmware: github://guix77/esphome-aldes-usb-gateway/packages/tflow-distribution.yaml@v0.8.0
+  firmware: github://guix77/esphome-aldes-usb-gateway/packages/tflow-distribution.yaml@v0.8.1
 
 dashboard_import:
-  package_import_url: github://guix77/esphome-aldes-usb-gateway/firmware/tflow-hygro-fan.yaml@v0.8.0
+  package_import_url: github://guix77/esphome-aldes-usb-gateway/firmware/tflow-hygro-fan.yaml@v0.8.1
   import_full_config: false
