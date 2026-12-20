@@ -192,8 +192,10 @@ requests another report; a retained state does not establish current synchroniza
 The T.One (AIR and AquaAIR) and T.Flow developer packages include a
 **Replay startup logs** diagnostic button and a DEBUG startup buffer. Compile
 and flash with the appropriate developer package enabled, open ESPHome network
-logs, then press the button in Home Assistant. Replay is on demand, with explicit
-begin/end markers; connecting to the API does not trigger it in these profiles.
+logs, then press the button in Home Assistant. Replay is on demand: the native
+`Replaying boot logs (... bytes used, ... lines dropped)` message marks its start,
+and `=== Startup replay ends ===` marks its end. Connecting to the API does not
+trigger it in these profiles.
 
 Replayed lines include `@...ms`, the original time since boot. Capture starts
 when the logger starts and stops at the first replay; the same snapshot can be

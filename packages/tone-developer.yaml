@@ -10,9 +10,6 @@ button:
     name: Replay startup logs
     entity_category: diagnostic
     on_press:
-      - logger.log:
-          level: INFO
-          format: "=== Startup replay begins ==="
       - logger.replay_boot_logs: {}
       - logger.log:
           level: INFO

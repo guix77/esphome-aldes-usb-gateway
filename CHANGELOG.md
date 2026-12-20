@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Add on-demand startup log replay with begin/end markers to the T.One and T.Flow developer packages. Remove automatic replay and startup buffering from the standard T.Flow package.
+- Add on-demand startup log replay with the native start summary and an explicit end marker to the T.One and T.Flow developer packages. Remove automatic replay and startup buffering from the standard T.Flow package.
 
 ## 0.8.0 — 2026-12-16
 
